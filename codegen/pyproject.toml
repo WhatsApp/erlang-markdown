@@ -54,7 +54,7 @@ line-length = 132
 packages = [{include = "erlang_markdown_codegen", from = "src"}]
 
 [tool.poetry.group.dev.dependencies]
-black = "^25.9.0"
+black = "^26.3.1"
 pytest = "^8.4.2"
 
 [tool.pytest.ini_options]
