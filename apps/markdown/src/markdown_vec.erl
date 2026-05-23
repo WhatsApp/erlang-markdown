@@ -258,15 +258,10 @@ last_option(Vec = #markdown_vec{}) ->
     MapFun :: fun((index(), ItemIn) -> ItemOut),
     ItemOut :: item(),
     VecOut :: t(ItemOut).
-map(VecIn = #markdown_vec{items = ItemsIn}, MapFun) when is_function(MapFun, 2) ->
-    Function =
-        fun(Index, {some, ItemIn}) ->
-            ItemOut = MapFun(Index, ItemIn),
-            {some, ItemOut}
-        end,
-    ItemsOut = array:map(Function, ItemsIn),
-    VecOut = VecIn#markdown_vec{items = ItemsOut},
-    VecOut.
+map(VecIn = #markdown_vec{}, MapFun) when is_function(MapFun, 2) ->
+    reduce(VecIn, new(), fun(Index, ItemIn, VecOut) ->
+        push(VecOut, MapFun(Index, ItemIn))
+    end).
 
 -spec new() -> Vec :: t().
 new() ->
