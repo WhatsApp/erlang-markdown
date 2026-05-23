@@ -60,6 +60,8 @@
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
+    test_earmark_ial_thematic_break_classes/1,
+    test_earmark_ial_thematic_break_mdast_attributes/1,
     test_kramdown_ial_fenced_code_classes/1,
     test_kramdown_ial_fenced_code_mdast_attributes/1,
     test_earmark_ial_missing_element_without_colon/1,
@@ -98,6 +100,8 @@ groups() ->
             test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
+            test_earmark_ial_thematic_break_classes,
+            test_earmark_ial_thematic_break_mdast_attributes,
             test_kramdown_ial_fenced_code_classes,
             test_kramdown_ial_fenced_code_mdast_attributes,
             test_earmark_ial_missing_element_without_colon,
@@ -311,6 +315,39 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to setext heading mdast"
+    ).
+
+-spec test_earmark_ial_thematic_break_classes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_thematic_break_classes(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/horizontal_rules_test.exs
+    ?assertMatch(
+        {ok, <<"<hr class=\"alpha beta\" />\n"/utf8>>},
+        markdown:to_html_with_options(<<"---\n{:.alpha .beta}\n"/utf8>>, ?ial),
+        "should apply a following block IAL class to a thematic break"
+    ).
+
+-spec test_earmark_ial_thematic_break_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_thematic_break_mdast_attributes(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/horizontal_rules_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 4, 3)},
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 20)}
+            })},
+        markdown:to_mdast(<<"---\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
+        "should apply a following block IAL class to thematic break mdast"
     ).
 
 -spec test_kramdown_ial_fenced_code_classes(Config) -> markdown_test:testcase() when

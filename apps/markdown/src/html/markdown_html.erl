@@ -2605,7 +2605,11 @@ on_exit_strong(CompileContext1 = #markdown_html_compile_context{}) ->
 Handle [`Exit`][Kind::Exit]:[`ThematicBreak`][Name::ThematicBreak].
 """.
 -spec on_exit_thematic_break(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
-on_exit_thematic_break(CompileContext1 = #markdown_html_compile_context{}) ->
+on_exit_thematic_break(
+    CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}
+) ->
     CompileContext2 = markdown_html_compile_context:line_ending_if_needed(CompileContext1),
-    CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"<hr />">>),
+    ThematicBreakIndex = markdown_util_skip:to_back(Events, Index - 1, [thematic_break]),
+    Attributes = block_attribute_list_after_at(CompileContext2, ThematicBreakIndex, thematic_break),
+    CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"<hr", Attributes/bytes, " />">>),
     CompileContext3.

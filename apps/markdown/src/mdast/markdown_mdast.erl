@@ -1270,11 +1270,13 @@ Handle [`Enter`][Kind::Enter]:[`ThematicBreak`][Name::ThematicBreak].
 -spec on_enter_thematic_break(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_thematic_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = block_attributes_after(CompileContext1, thematic_break),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     {ok, CompileContext2}.

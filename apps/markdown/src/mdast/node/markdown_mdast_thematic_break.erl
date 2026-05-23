@@ -58,7 +58,8 @@ Thematic break.
     ThematicBreak :: t().
 new() ->
     #markdown_mdast_thematic_break{
-        position = none
+        position = none,
+        attributes = markdown_vec:new()
     }.
 
 %%%-----------------------------------------------------------------------------

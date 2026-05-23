@@ -749,7 +749,9 @@
 -record(markdown_mdast_thematic_break, {
     %% Void.
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t())
+    position :: markdown_option:t(markdown_unist_position:t()),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 %% Frontmatter: toml.
