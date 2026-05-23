@@ -665,8 +665,11 @@ on_enter_block_quote(CompileContext1 = #markdown_html_compile_context{tight_stac
     TightStack2 = markdown_vec:push(TightStack1, false),
     CompileContext2 = CompileContext1#markdown_html_compile_context{tight_stack = TightStack2},
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<blockquote>">>),
-    CompileContext4.
+    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<blockquote">>),
+    Attributes = block_attribute_list_after(CompileContext4, block_quote),
+    CompileContext5 = markdown_html_compile_context:push(CompileContext4, Attributes),
+    CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">">>),
+    CompileContext6.
 
 %% @private
 -doc """

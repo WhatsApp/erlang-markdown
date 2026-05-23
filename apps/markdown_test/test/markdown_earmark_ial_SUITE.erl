@@ -49,6 +49,9 @@
 
 %% Test Cases
 -export([
+    test_earmark_ial_blockquote_classes/1,
+    test_earmark_ial_blockquote_mdast_attributes/1,
+    test_earmark_ial_list_item_unsupported/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_missing_element_without_colon/1,
@@ -76,6 +79,9 @@ all() ->
 groups() ->
     [
         {static, [parallel], [
+            test_earmark_ial_blockquote_classes,
+            test_earmark_ial_blockquote_mdast_attributes,
+            test_earmark_ial_list_item_unsupported,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_missing_element_without_colon,
@@ -107,6 +113,58 @@ end_per_group(_Group, _Config) ->
 %%%=============================================================================
 %%% Test Cases
 %%%=============================================================================
+
+-spec test_earmark_ial_blockquote_classes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_blockquote_classes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<blockquote class=\"class1 class2\">\n<p>bq with IAL</p>\n</blockquote>\n"/utf8>>},
+        markdown:to_html_with_options(<<"> bq with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial),
+        "should apply block IAL classes to the previous blockquote"
+    ).
+
+-spec test_earmark_ial_blockquote_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_blockquote_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
+                        children = ?'vec!'([
+                            markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                                children = ?'vec!'([
+                                    markdown_mdast_node:text(#markdown_mdast_text{
+                                        value = <<"bq with IAL">>,
+                                        position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)},
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"class1 class2">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 33)}
+            })},
+        markdown:to_mdast(<<"> bq with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
+        "should apply block IAL classes to blockquote mdast"
+    ).
+
+-spec test_earmark_ial_list_item_unsupported(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_list_item_unsupported(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<ul>\n<li>li with IAL</li>\n</ul>\n"/utf8>>},
+        markdown:to_html_with_options(<<"- li with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial),
+        "should leave list-item block IALs unsupported"
+    ).
 
 -spec test_earmark_ial_paragraph_classes(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().

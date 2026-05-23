@@ -442,12 +442,14 @@ Handle [`Enter`][Kind::Enter]:[`BlockQuote`][Name::BlockQuote].
 -spec on_enter_block_quote(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_block_quote(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = block_attributes_after(CompileContext1, block_quote),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
                 children = markdown_vec:new(),
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     {ok, CompileContext2}.
