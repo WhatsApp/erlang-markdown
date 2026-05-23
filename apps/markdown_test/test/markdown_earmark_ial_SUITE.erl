@@ -1,0 +1,143 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_earmark_ial_SUITE).
+-moduledoc """
+
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-23", modified => "2026-05-23"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("stdlib/include/assert.hrl").
+
+-behaviour(ct_suite).
+
+%% ct_suite callbacks
+-export([
+    all/0,
+    groups/0,
+    init_per_suite/1,
+    end_per_suite/1,
+    init_per_group/2,
+    end_per_group/2
+]).
+
+%% Test Cases
+-export([
+    test_earmark_ial_paragraph_classes/1,
+    test_earmark_ial_missing_element_without_colon/1,
+    test_kramdown_ial_paragraph_id/1,
+    test_kramdown_ial_key_value_attribute/1
+]).
+
+%% Macros
+-define(ial, markdown_options:default(#{parse => #{constructs => #{attribute_list_flow => true}}})).
+
+%%%=============================================================================
+%%% ct_suite callbacks
+%%%=============================================================================
+
+-spec all() -> markdown_test:all().
+all() ->
+    [
+        {group, static}
+    ].
+
+-spec groups() -> markdown_test:groups().
+groups() ->
+    [
+        {static, [parallel], [
+            test_earmark_ial_paragraph_classes,
+            test_earmark_ial_missing_element_without_colon,
+            test_kramdown_ial_paragraph_id,
+            test_kramdown_ial_key_value_attribute
+        ]}
+    ].
+
+-spec init_per_suite(Config :: ct_suite:ct_config()) -> markdown_test:init_per_suite().
+init_per_suite(Config) ->
+    Config.
+
+-spec end_per_suite(Config :: ct_suite:ct_config()) -> markdown_test:end_per_suite().
+end_per_suite(_Config) ->
+    ok.
+
+-spec init_per_group(GroupName :: ct_suite:ct_groupname(), Config :: ct_suite:ct_config()) ->
+    markdown_test:init_per_group().
+init_per_group(_Group, Config) ->
+    Config.
+
+-spec end_per_group(GroupName :: ct_suite:ct_groupname(), Config :: ct_suite:ct_config()) ->
+    markdown_test:end_per_group().
+end_per_group(_Group, _Config) ->
+    ok.
+
+%%%=============================================================================
+%%% Test Cases
+%%%=============================================================================
+
+-spec test_earmark_ial_paragraph_classes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_paragraph_classes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p class=\"class1 class2\">text with IAL</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"text with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial),
+        "should apply block IAL classes to the previous paragraph"
+    ).
+
+-spec test_earmark_ial_missing_element_without_colon(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_missing_element_without_colon(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>{.hello}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"{.hello}\n"/utf8>>, ?ial),
+        "should leave non-kramdown attribute syntax as paragraph text"
+    ).
+
+-spec test_kramdown_ial_paragraph_id(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_paragraph_id(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p id=\"para-one\">A simple paragraph with an ID attribute.</p>\n"/utf8>>},
+        markdown:to_html_with_options(
+            <<"A simple paragraph with an ID attribute.\n{: #para-one}\n"/utf8>>,
+            ?ial
+        ),
+        "should apply a block IAL id to the previous paragraph"
+    ).
+
+-spec test_kramdown_ial_key_value_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_key_value_attribute(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p lang=\"en\" title=\"note\">Paragraph.</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Paragraph.\n{: lang=\"en\" title='note'}\n"/utf8>>, ?ial),
+        "should apply key-value block IAL attributes to the previous paragraph"
+    ).

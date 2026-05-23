@@ -66,7 +66,7 @@ start(
     Tokenizer3 = markdown_tokenizer:enter(Tokenizer2, attribute_list_marker),
     Tokenizer4 = markdown_tokenizer:consume(Tokenizer3),
     Tokenizer5 = markdown_tokenizer:exit(Tokenizer4, attribute_list_marker),
-    TokenizeState2 = TokenizeState1#markdown_tokenize_state{start = markdown_vec:size(Events1) - 1},
+    TokenizeState2 = TokenizeState1#markdown_tokenize_state{seen = false, start = markdown_vec:size(Events1) - 1},
     Tokenizer6 = Tokenizer5#markdown_tokenizer{tokenize_state = TokenizeState2},
     State = markdown_state:next(attribute_list_before),
     {Tokenizer6, State}.
@@ -80,14 +80,24 @@ Before data.
 ```
 """.
 -spec before(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+before(Tokenizer = #markdown_tokenizer{current = {some, $\n}, tokenize_state = #markdown_tokenize_state{seen = false}}) ->
+    State = markdown_state:nok(),
+    {Tokenizer, State};
 before(Tokenizer1 = #markdown_tokenizer{current = {some, $\n}}) ->
     Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, line_ending),
     Tokenizer3 = markdown_tokenizer:consume(Tokenizer2),
     Tokenizer4 = markdown_tokenizer:exit(Tokenizer3, line_ending),
     State = markdown_state:next(attribute_list_eol_after),
     {Tokenizer4, State};
+before(
+    Tokenizer = #markdown_tokenizer{current = {some, C}, tokenize_state = #markdown_tokenize_state{seen = false}}
+) when
+    C =:= $}
+->
+    State = markdown_state:nok(),
+    {Tokenizer, State};
 before(Tokenizer1 = #markdown_tokenizer{current = {some, C}, tokenize_state = TokenizeState1}) when C =:= $} ->
-    TokenizeState2 = TokenizeState1#markdown_tokenize_state{start = 0},
+    TokenizeState2 = TokenizeState1#markdown_tokenize_state{seen = false, start = 0},
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
     Tokenizer3 = markdown_tokenizer:enter(Tokenizer2, attribute_list_marker),
     Tokenizer4 = markdown_tokenizer:consume(Tokenizer3),
@@ -97,10 +107,18 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, C}, tokenize_state = To
     ),
     State = markdown_state:ok(),
     {Tokenizer6, State};
-before(Tokenizer1 = #markdown_tokenizer{current = {some, _}}) ->
-    Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, attribute_list_data),
-    State = markdown_state:next(attribute_list_inside),
-    {Tokenizer2, State};
+before(Tokenizer1 = #markdown_tokenizer{current = {some, C}, tokenize_state = TokenizeState1}) ->
+    case TokenizeState1#markdown_tokenize_state.seen orelse C =:= $: of
+        true ->
+            TokenizeState2 = TokenizeState1#markdown_tokenize_state{seen = true},
+            Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
+            Tokenizer3 = markdown_tokenizer:enter(Tokenizer2, attribute_list_data),
+            State = markdown_state:retry(attribute_list_inside),
+            {Tokenizer3, State};
+        false ->
+            State = markdown_state:nok(),
+            {Tokenizer1, State}
+    end;
 before(Tokenizer = #markdown_tokenizer{}) ->
     State = markdown_state:nok(),
     {Tokenizer, State}.

@@ -212,6 +212,210 @@ generate_autolink(
 
 %% @private
 -doc """
+Generate HTML attributes from a following block attribute list.
+""".
+-spec block_attribute_list_after(CompileContext, Name) -> Attributes when
+    CompileContext :: markdown_html_compile_context:t(), Name :: markdown_event:name(), Attributes :: binary().
+block_attribute_list_after(
+    #markdown_html_compile_context{bytes = Bytes, encode_html = EncodeHtml, events = Events, index = Index}, Name
+) ->
+    AfterBlock = markdown_util_skip:opt(Events, Index, [Name]),
+    AfterLineEnding = markdown_util_skip:opt(Events, AfterBlock, [line_ending]),
+    case markdown_vec:get_option(Events, AfterLineEnding) of
+        {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
+            AttributeEnd = markdown_util_skip:opt(Events, AfterLineEnding, [attribute_flow_list]),
+            AttributeData = collect_attribute_list_data(Events, Bytes, AfterLineEnding + 1, AttributeEnd, <<>>),
+            render_attribute_list(AttributeData, EncodeHtml);
+        _ ->
+            <<>>
+    end.
+
+%% @private
+-spec collect_attribute_list_data(Events, Bytes, Index, End, Acc) -> Acc when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index(),
+    End :: markdown_vec:index(),
+    Acc :: binary().
+collect_attribute_list_data(Events, Bytes, Index, End, Acc) when Index < End ->
+    Acc2 =
+        case markdown_vec:get(Events, Index) of
+            #markdown_event{kind = 'exit', name = attribute_list_data} ->
+                Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index)),
+                <<Acc/bytes, (markdown_slice:as_binary(Slice))/bytes>>;
+            _ ->
+                Acc
+        end,
+    collect_attribute_list_data(Events, Bytes, Index + 1, End, Acc2);
+collect_attribute_list_data(_Events, _Bytes, _Index, _End, Acc) ->
+    Acc.
+
+%% @private
+-spec render_attribute_list(AttributeData, EncodeHtml) -> Attributes when
+    AttributeData :: binary(), EncodeHtml :: boolean(), Attributes :: binary().
+render_attribute_list(<<$:, AttributeData/bytes>>, EncodeHtml) ->
+    Tokens = scan_attribute_tokens(trim_ascii(AttributeData)),
+    Attributes = lists:foldl(fun attribute_from_token/2, [], Tokens),
+    render_attributes(Attributes, EncodeHtml, <<>>);
+render_attribute_list(_AttributeData, _EncodeHtml) ->
+    <<>>.
+
+%% @private
+-spec scan_attribute_tokens(Bytes) -> Tokens when Bytes :: binary(), Tokens :: [binary()].
+scan_attribute_tokens(Bytes) ->
+    lists:reverse(scan_attribute_tokens(Bytes, none, false, [], [])).
+
+%% @private
+-spec scan_attribute_tokens(Bytes, Quote, Escaped, Current, Acc) -> Acc when
+    Bytes :: binary(),
+    Quote :: none | byte(),
+    Escaped :: boolean(),
+    Current :: [byte()],
+    Acc :: [binary()].
+scan_attribute_tokens(<<>>, _Quote, _Escaped, Current, Acc) ->
+    finish_attribute_token(Current, Acc);
+scan_attribute_tokens(<<C, Rest/bytes>>, Quote, true, Current, Acc) ->
+    scan_attribute_tokens(Rest, Quote, false, [C | Current], Acc);
+scan_attribute_tokens(<<$\\, Rest/bytes>>, Quote, false, Current, Acc) when Quote =/= none ->
+    scan_attribute_tokens(Rest, Quote, true, Current, Acc);
+scan_attribute_tokens(<<C, Rest/bytes>>, none, false, Current, Acc) when
+    C =:= $\s orelse C =:= $\t orelse C =:= $\n orelse C =:= $\r
+->
+    scan_attribute_tokens(Rest, none, false, [], finish_attribute_token(Current, Acc));
+scan_attribute_tokens(<<C, Rest/bytes>>, none, false, Current, Acc) when C =:= $" orelse C =:= $' ->
+    scan_attribute_tokens(Rest, C, false, [C | Current], Acc);
+scan_attribute_tokens(<<C, Rest/bytes>>, C, false, Current, Acc) when C =:= $" orelse C =:= $' ->
+    scan_attribute_tokens(Rest, none, false, [C | Current], Acc);
+scan_attribute_tokens(<<C, Rest/bytes>>, Quote, false, Current, Acc) ->
+    scan_attribute_tokens(Rest, Quote, false, [C | Current], Acc).
+
+%% @private
+-spec finish_attribute_token(Current, Acc) -> Acc when Current :: [byte()], Acc :: [binary()].
+finish_attribute_token([], Acc) ->
+    Acc;
+finish_attribute_token(Current, Acc) ->
+    [erlang:list_to_binary(lists:reverse(Current)) | Acc].
+
+%% @private
+-spec attribute_from_token(Token, Attributes) -> Attributes when
+    Token :: binary(), Attributes :: [{binary(), binary()}].
+attribute_from_token(<<$., Class/bytes>>, Attributes) when Class =/= <<>> ->
+    append_attribute_class(Class, Attributes);
+attribute_from_token(<<$#, Id/bytes>>, Attributes) when Id =/= <<>> ->
+    put_attribute(<<"id">>, Id, Attributes);
+attribute_from_token(Token, Attributes) ->
+    case binary:split(Token, <<"=">>) of
+        [Key, Value] ->
+            case is_attribute_name(Key) of
+                true ->
+                    put_attribute(Key, unquote_attribute_value(Value), Attributes);
+                false ->
+                    Attributes
+            end;
+        _ ->
+            Attributes
+    end.
+
+%% @private
+-spec append_attribute_class(Class, Attributes) -> Attributes when
+    Class :: binary(), Attributes :: [{binary(), binary()}].
+append_attribute_class(Class, Attributes) ->
+    case take_attribute(<<"class">>, Attributes, []) of
+        {none, Attributes2} ->
+            put_attribute(<<"class">>, Class, Attributes2);
+        {{some, Existing}, Attributes2} ->
+            put_attribute(<<"class">>, <<Existing/bytes, " ", Class/bytes>>, Attributes2)
+    end.
+
+%% @private
+-spec put_attribute(Key, Value, Attributes) -> Attributes when
+    Key :: binary(), Value :: binary(), Attributes :: [{binary(), binary()}].
+put_attribute(Key, Value, Attributes) ->
+    {_OptionExisting, Attributes2} = take_attribute(Key, Attributes, []),
+    Attributes2 ++ [{Key, Value}].
+
+%% @private
+-spec take_attribute(Key, Attributes, Acc) -> {OptionValue, Attributes} when
+    Key :: binary(),
+    Attributes :: [{binary(), binary()}],
+    Acc :: [{binary(), binary()}],
+    OptionValue :: markdown_option:t(binary()).
+take_attribute(Key, [{Key, Value} | Rest], Acc) ->
+    {{some, Value}, lists:reverse(Acc) ++ Rest};
+take_attribute(Key, [Attribute | Rest], Acc) ->
+    take_attribute(Key, Rest, [Attribute | Acc]);
+take_attribute(_Key, [], Acc) ->
+    {none, lists:reverse(Acc)}.
+
+%% @private
+-spec unquote_attribute_value(Value) -> Unquoted when Value :: binary(), Unquoted :: binary().
+unquote_attribute_value(<<Quote, Rest/bytes>>) when Quote =:= $" orelse Quote =:= $' ->
+    Size = byte_size(Rest),
+    case Size > 0 andalso binary:at(Rest, Size - 1) =:= Quote of
+        true ->
+            binary:part(Rest, 0, Size - 1);
+        false ->
+            Rest
+    end;
+unquote_attribute_value(Value) ->
+    Value.
+
+%% @private
+-spec render_attributes(Attributes, EncodeHtml, Acc) -> Acc when
+    Attributes :: [{binary(), binary()}], EncodeHtml :: boolean(), Acc :: binary().
+render_attributes([{Key, Value} | Rest], EncodeHtml, Acc) ->
+    EncodedValue = markdown_util_encode:encode(Value, EncodeHtml),
+    render_attributes(Rest, EncodeHtml, <<Acc/bytes, " ", Key/bytes, "=\"", EncodedValue/bytes, "\"">>);
+render_attributes([], _EncodeHtml, Acc) ->
+    Acc.
+
+%% @private
+-spec trim_ascii(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
+trim_ascii(Bytes) ->
+    trim_ascii_left(trim_ascii_right(Bytes)).
+
+%% @private
+-spec trim_ascii_left(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
+trim_ascii_left(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t orelse C =:= $\n orelse C =:= $\r ->
+    trim_ascii_left(Rest);
+trim_ascii_left(Bytes) ->
+    Bytes.
+
+%% @private
+-spec trim_ascii_right(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
+trim_ascii_right(Bytes) when byte_size(Bytes) > 0 ->
+    LastIndex = byte_size(Bytes) - 1,
+    case binary:at(Bytes, LastIndex) of
+        C when C =:= $\s orelse C =:= $\t orelse C =:= $\n orelse C =:= $\r ->
+            trim_ascii_right(binary:part(Bytes, 0, LastIndex));
+        _ ->
+            Bytes
+    end;
+trim_ascii_right(Bytes) ->
+    Bytes.
+
+%% @private
+-spec is_attribute_name(Name) -> boolean() when Name :: binary().
+is_attribute_name(<<C, Rest/bytes>>) ->
+    is_attribute_name_start(C) andalso is_attribute_name_rest(Rest);
+is_attribute_name(<<>>) ->
+    false.
+
+%% @private
+-spec is_attribute_name_start(C) -> boolean() when C :: byte().
+is_attribute_name_start(C) ->
+    (C >= $a andalso C =< $z) orelse (C >= $A andalso C =< $Z) orelse (C >= $0 andalso C =< $9) orelse C =:= $_.
+
+%% @private
+-spec is_attribute_name_rest(Rest) -> boolean() when Rest :: binary().
+is_attribute_name_rest(<<C, Rest/bytes>>) ->
+    (is_attribute_name_start(C) orelse C =:= $- orelse C =:= $:) andalso is_attribute_name_rest(Rest);
+is_attribute_name_rest(<<>>) ->
+    true.
+
+%% @private
+-doc """
 Generate a footnote section.
 """.
 -spec generate_footnote_section(CompileContext) -> CompileContext when
@@ -960,8 +1164,11 @@ on_enter_paragraph(CompileContext1 = #markdown_html_compile_context{tight_stack 
     case not Tight of
         true ->
             CompileContext2 = markdown_html_compile_context:line_ending_if_needed(CompileContext1),
-            CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"<p>">>),
-            CompileContext3;
+            CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"<p">>),
+            Attributes = block_attribute_list_after(CompileContext3, paragraph),
+            CompileContext4 = markdown_html_compile_context:push(CompileContext3, Attributes),
+            CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<">">>),
+            CompileContext5;
         false ->
             CompileContext1
     end.
@@ -1075,6 +1282,7 @@ exit(CompileContext1 = #markdown_html_compile_context{events = Events, index = I
             mdx_esm -> on_exit_drop_slurp(CompileContext1);
             mdx_flow_expression -> on_exit_drop_slurp(CompileContext1);
             mdx_jsx_flow_tag -> on_exit_drop_slurp(CompileContext1);
+            attribute_flow_list -> on_exit_attribute_flow_list(CompileContext1);
             character_escape_value -> on_exit_data(CompileContext1);
             code_text_data -> on_exit_data(CompileContext1);
             data -> on_exit_data(CompileContext1);
@@ -1175,6 +1383,16 @@ on_exit_autolink_protocol(
     Slice = markdown_slice:from_position(Bytes, Position),
     SliceBytes = markdown_slice:as_binary(Slice),
     CompileContext2 = generate_autolink(CompileContext1, none, SliceBytes, false),
+    CompileContext2.
+
+%% @private
+-doc """
+Handle [`Exit`][Kind::Exit]:[`AttributeFlowList`][Name::AttributeFlowList].
+""".
+-spec on_exit_attribute_flow_list(CompileContext) -> CompileContext when
+    CompileContext :: markdown_html_compile_context:t().
+on_exit_attribute_flow_list(CompileContext1 = #markdown_html_compile_context{}) ->
+    CompileContext2 = CompileContext1#markdown_html_compile_context{slurp_one_line_ending = true},
     CompileContext2.
 
 %% @private

@@ -138,7 +138,7 @@ start(Tokenizer1 = #markdown_tokenizer{current = {some, ${}}) ->
     Tokenizer2 = markdown_tokenizer:attempt(
         Tokenizer1,
         markdown_state:next(flow_after),
-        markdown_state:next(flow_before_content)
+        markdown_state:next(flow_before_attribute_list)
     ),
     State = markdown_state:retry(mdx_expression_flow_start),
     {Tokenizer2, State};
