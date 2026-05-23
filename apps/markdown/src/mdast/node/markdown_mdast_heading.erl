@@ -60,7 +60,8 @@ new() ->
     #markdown_mdast_heading{
         children = markdown_vec:new(),
         position = none,
-        depth = 1
+        depth = 1,
+        attributes = markdown_vec:new()
     }.
 
 %%%-----------------------------------------------------------------------------

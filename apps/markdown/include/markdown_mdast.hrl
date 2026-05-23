@@ -45,6 +45,12 @@
     stops :: markdown_vec:t(markdown_mdast_stop:t())
 }).
 
+%% HTML-compatible attribute attached to an Mdast block node.
+-record(markdown_mdast_attribute, {
+    name :: binary(),
+    value :: binary()
+}).
+
 %% Block quote.
 %%
 %% ```markdown
@@ -246,7 +252,9 @@
     position :: markdown_option:t(markdown_unist_position:t()),
     %% Extra.
     %%% Rank (between `1` and `6`, both including).
-    depth :: markdown_types:u8()
+    depth :: markdown_types:u8(),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 %% Html (flow or phrasing).
@@ -626,7 +634,9 @@
     %%% Content model.
     children :: markdown_vec:t(markdown_mdast_node:t()),
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t())
+    position :: markdown_option:t(markdown_unist_position:t()),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 -record(markdown_mdast_root, {

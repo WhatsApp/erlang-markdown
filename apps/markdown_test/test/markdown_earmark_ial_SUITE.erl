@@ -31,6 +31,8 @@
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
 
+-include_lib("markdown/include/markdown_mdast.hrl").
+-include_lib("markdown/include/markdown_util.hrl").
 -include_lib("stdlib/include/assert.hrl").
 
 -behaviour(ct_suite).
@@ -48,13 +50,17 @@
 %% Test Cases
 -export([
     test_earmark_ial_paragraph_classes/1,
+    test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_missing_element_without_colon/1,
+    test_kramdown_ial_heading_attributes/1,
+    test_kramdown_ial_heading_mdast_attributes/1,
     test_kramdown_ial_paragraph_id/1,
     test_kramdown_ial_key_value_attribute/1
 ]).
 
 %% Macros
 -define(ial, markdown_options:default(#{parse => #{constructs => #{attribute_list_flow => true}}})).
+-define(ial_parse, markdown_parse_options:default(#{constructs => #{attribute_list_flow => true}})).
 
 %%%=============================================================================
 %%% ct_suite callbacks
@@ -71,7 +77,10 @@ groups() ->
     [
         {static, [parallel], [
             test_earmark_ial_paragraph_classes,
+            test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_missing_element_without_colon,
+            test_kramdown_ial_heading_attributes,
+            test_kramdown_ial_heading_mdast_attributes,
             test_kramdown_ial_paragraph_id,
             test_kramdown_ial_key_value_attribute
         ]}
@@ -109,6 +118,33 @@ test_earmark_ial_paragraph_classes(_Config) ->
         "should apply block IAL classes to the previous paragraph"
     ).
 
+-spec test_earmark_ial_paragraph_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_paragraph_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:text(#markdown_mdast_text{
+                                value = <<"text with IAL">>,
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)}
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)},
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"class1 class2">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 33)}
+            })},
+        markdown:to_mdast(<<"text with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
+        "should apply block IAL classes to paragraph mdast"
+    ).
+
 -spec test_earmark_ial_missing_element_without_colon(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_earmark_ial_missing_element_without_colon(_Config) ->
@@ -117,6 +153,45 @@ test_earmark_ial_missing_element_without_colon(_Config) ->
         {ok, <<"<p>{.hello}</p>\n"/utf8>>},
         markdown:to_html_with_options(<<"{.hello}\n"/utf8>>, ?ial),
         "should leave non-kramdown attribute syntax as paragraph text"
+    ).
+
+-spec test_kramdown_ial_heading_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_heading_attributes(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<h1 id=\"heading-one\" class=\"primary\">Heading</h1>\n"/utf8>>},
+        markdown:to_html_with_options(<<"# Heading\n{: #heading-one .primary}\n"/utf8>>, ?ial),
+        "should apply block IAL attributes to the previous heading"
+    ).
+
+-spec test_kramdown_ial_heading_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_heading_mdast_attributes(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:heading(#markdown_mdast_heading{
+                        depth = 1,
+                        children = ?'vec!'([
+                            markdown_mdast_node:text(#markdown_mdast_text{
+                                value = <<"Heading">>,
+                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 10, 9)}
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)},
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"id">>, <<"heading-one">>),
+                            markdown_mdast_attribute:new(<<"class">>, <<"primary">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 36)}
+            })},
+        markdown:to_mdast(<<"# Heading\n{: #heading-one .primary}\n"/utf8>>, ?ial_parse),
+        "should apply block IAL attributes to heading mdast"
     ).
 
 -spec test_kramdown_ial_paragraph_id(Config) -> markdown_test:testcase() when

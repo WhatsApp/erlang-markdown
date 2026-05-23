@@ -180,6 +180,31 @@ trim_eol(Bytes, AtStart, true) ->
             binary:part(Bytes, Start2, End2 - Start2)
     end.
 
+%% @private
+-spec block_attributes_after(CompileContext, Name) -> Attributes when
+    CompileContext :: markdown_mdast_compile_context:t(),
+    Name :: markdown_event:name(),
+    Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
+block_attributes_after(
+    #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}, Name
+) ->
+    case markdown_attribute_list:collect_after(Events, Bytes, Index, Name) of
+        {some, AttributeData} ->
+            attributes_from_list(markdown_attribute_list:parse(AttributeData));
+        none ->
+            markdown_vec:new()
+    end.
+
+%% @private
+-spec attributes_from_list(Attributes) -> AttributeVec when
+    Attributes :: [markdown_attribute_list:attribute()],
+    AttributeVec :: markdown_vec:t(markdown_mdast_attribute:t()).
+attributes_from_list(Attributes) ->
+    markdown_vec:from_list([
+        markdown_mdast_attribute:new(Name, Value)
+     || {Name, Value} <- Attributes
+    ]).
+
 %%%-----------------------------------------------------------------------------
 %%% Internal enter functions
 %%%-----------------------------------------------------------------------------
@@ -194,6 +219,13 @@ enter(CompileContext1 = #markdown_mdast_compile_context{events = Events, index =
     Event = markdown_vec:get(Events, Index),
     Name = Event#markdown_event.name,
     case Name of
+        %% on_ignore
+        attribute_flow_list ->
+            {ok, CompileContext1};
+        attribute_list_data ->
+            {ok, CompileContext1};
+        attribute_list_marker ->
+            {ok, CompileContext1};
         %% on_enter_data
         autolink_email ->
             on_enter_data(CompileContext1);
@@ -715,7 +747,9 @@ Handle [`Enter`][Kind::Enter]:[`HeadingAtx`][Name::HeadingAtx].
 """.
 -spec on_enter_heading(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
-on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{}) ->
+on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
+    Name = (markdown_vec:get(Events, Index))#markdown_event.name,
+    Attributes = block_attributes_after(CompileContext1, Name),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
@@ -723,7 +757,8 @@ on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{}) ->
                 % Will be set later.
                 depth = 0,
                 children = markdown_vec:new(),
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     {ok, CompileContext2}.
@@ -1154,12 +1189,14 @@ Handle [`Enter`][Kind::Enter]:[`Paragraph`][Name::Paragraph].
 -spec on_enter_paragraph(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_paragraph(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = block_attributes_after(CompileContext1, paragraph),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                 children = markdown_vec:new(),
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     {ok, CompileContext2}.
@@ -1246,6 +1283,13 @@ exit(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = 
     Event = markdown_vec:get(Events, Index),
     Name = Event#markdown_event.name,
     case Name of
+        %% on_ignore
+        attribute_flow_list ->
+            {ok, CompileContext1};
+        attribute_list_data ->
+            {ok, CompileContext1};
+        attribute_list_marker ->
+            {ok, CompileContext1};
         %% on_exit
         autolink ->
             on_exit(CompileContext1);
