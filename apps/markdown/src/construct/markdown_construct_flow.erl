@@ -296,7 +296,7 @@ before_thematic_break(Tokenizer1) ->
     Tokenizer2 = markdown_tokenizer:attempt(
         Tokenizer1,
         markdown_state:next(flow_after),
-        markdown_state:next(flow_before_mdx_expression)
+        markdown_state:next(flow_before_attribute_list)
     ),
     State = markdown_state:retry(thematic_break_start),
     {Tokenizer2, State}.

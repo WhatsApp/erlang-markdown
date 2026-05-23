@@ -37,7 +37,8 @@
 %% API
 -export([
     start/1,
-    before/1
+    before/1,
+    'after'/1
 ]).
 
 %%%=============================================================================
@@ -113,5 +114,28 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current
     State = markdown_state:retry(attribute_list_start),
     {Tokenizer3, State};
 before(Tokenizer = #markdown_tokenizer{}) ->
+    State = markdown_state:nok(),
+    {Tokenizer, State}.
+
+-doc """
+After attribute list.
+
+```markdown
+> | {.red}
+         ^
+```
+""".
+-spec 'after'(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+'after'(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= $\t orelse Current =:= $\s ->
+    OkState = markdown_state:next(attribute_list_flow_after),
+    NokState = markdown_state:nok(),
+    Tokenizer2 = markdown_tokenizer:attempt(Tokenizer1, OkState, NokState),
+    {Tokenizer3, SpaceOrTabState} = markdown_construct_partial_space_or_tab:space_or_tab(Tokenizer2),
+    State = markdown_state:retry(SpaceOrTabState),
+    {Tokenizer3, State};
+'after'(Tokenizer = #markdown_tokenizer{current = Current}) when Current =:= none orelse Current =:= {some, $\n} ->
+    State = markdown_state:ok(),
+    {Tokenizer, State};
+'after'(Tokenizer = #markdown_tokenizer{}) ->
     State = markdown_state:nok(),
     {Tokenizer, State}.

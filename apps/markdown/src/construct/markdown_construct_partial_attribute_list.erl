@@ -38,7 +38,8 @@
 -export([
     start/1,
     before/1,
-    inside/1
+    inside/1,
+    eol_after/1
 ]).
 
 %%%=============================================================================
@@ -99,7 +100,10 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, C}, tokenize_state = To
 before(Tokenizer1 = #markdown_tokenizer{current = {some, _}}) ->
     Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, attribute_list_data),
     State = markdown_state:next(attribute_list_inside),
-    {Tokenizer2, State}.
+    {Tokenizer2, State};
+before(Tokenizer = #markdown_tokenizer{}) ->
+    State = markdown_state:nok(),
+    {Tokenizer, State}.
 
 -doc """
 In data.
@@ -117,10 +121,21 @@ inside(Tokenizer1 = #markdown_tokenizer{current = Current, tokenize_state = #mar
     Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, attribute_list_data),
     State = markdown_state:retry(attribute_list_before),
     {Tokenizer2, State};
-inside(Tokenizer1 = #markdown_tokenizer{current = Current, tokenize_state = #markdown_tokenize_state{size = Size}}) when
-    ?is_option_none(Current) orelse ?is_option_some(Current, $\n) orelse
-        (?is_option_some(Current, $}) andalso Size =:= 0)
-->
+inside(Tokenizer1 = #markdown_tokenizer{}) ->
     Tokenizer2 = markdown_tokenizer:consume(Tokenizer1),
     State = markdown_state:next(attribute_list_inside),
     {Tokenizer2, State}.
+
+-doc """
+After eol.
+
+```markdown
+  | {.red
+> | #id}
+    ^
+```
+""".
+-spec eol_after(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+eol_after(Tokenizer = #markdown_tokenizer{}) ->
+    State = markdown_state:retry(attribute_list_before),
+    {Tokenizer, State}.
