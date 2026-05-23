@@ -54,6 +54,8 @@
     test_earmark_ial_list_item_unsupported/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
+    test_earmark_ial_setext_heading_classes/1,
+    test_earmark_ial_setext_heading_mdast_attributes/1,
     test_earmark_ial_missing_element_without_colon/1,
     test_kramdown_ial_heading_attributes/1,
     test_kramdown_ial_heading_mdast_attributes/1,
@@ -84,6 +86,8 @@ groups() ->
             test_earmark_ial_list_item_unsupported,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
+            test_earmark_ial_setext_heading_classes,
+            test_earmark_ial_setext_heading_mdast_attributes,
             test_earmark_ial_missing_element_without_colon,
             test_kramdown_ial_heading_attributes,
             test_kramdown_ial_heading_mdast_attributes,
@@ -201,6 +205,44 @@ test_earmark_ial_paragraph_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"text with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to paragraph mdast"
+    ).
+
+-spec test_earmark_ial_setext_heading_classes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_setext_heading_classes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<h1 class=\"alpha beta\">Headline</h1>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial),
+        "should apply block IAL classes to the previous setext heading"
+    ).
+
+-spec test_earmark_ial_setext_heading_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:heading(#markdown_mdast_heading{
+                        depth = 1,
+                        children = ?'vec!'([
+                            markdown_mdast_node:text(#markdown_mdast_text{
+                                value = <<"Headline">>,
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 9, 8)}
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 2, 10, 18)},
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 4, 1, 35)}
+            })},
+        markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
+        "should apply block IAL classes to setext heading mdast"
     ).
 
 -spec test_earmark_ial_missing_element_without_colon(Config) -> markdown_test:testcase() when
