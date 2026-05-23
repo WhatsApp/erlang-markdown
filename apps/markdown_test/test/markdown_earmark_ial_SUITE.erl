@@ -51,6 +51,8 @@
 -export([
     test_earmark_ial_blockquote_classes/1,
     test_earmark_ial_blockquote_mdast_attributes/1,
+    test_earmark_ial_fenced_code_blockquote_heading_literal/1,
+    test_earmark_ial_fenced_code_literal/1,
     test_earmark_ial_list_item_unsupported/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
@@ -83,6 +85,8 @@ groups() ->
         {static, [parallel], [
             test_earmark_ial_blockquote_classes,
             test_earmark_ial_blockquote_mdast_attributes,
+            test_earmark_ial_fenced_code_blockquote_heading_literal,
+            test_earmark_ial_fenced_code_literal,
             test_earmark_ial_list_item_unsupported,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
@@ -158,6 +162,26 @@ test_earmark_ial_blockquote_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"> bq with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to blockquote mdast"
+    ).
+
+-spec test_earmark_ial_fenced_code_blockquote_heading_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_fenced_code_blockquote_heading_literal(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<pre><code>&gt; ## hello {: .example}\n</code></pre>\n"/utf8>>},
+        markdown:to_html_with_options(<<"```\n> ## hello {: .example}\n```\n"/utf8>>, ?ial),
+        "should leave IAL-looking text inside fenced code literal"
+    ).
+
+-spec test_earmark_ial_fenced_code_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_fenced_code_literal(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<pre><code>hello {: .example}\n</code></pre>\n"/utf8>>},
+        markdown:to_html_with_options(<<"```\nhello {: .example}\n```\n"/utf8>>, ?ial),
+        "should leave IAL-looking text inside fenced code literal"
     ).
 
 -spec test_earmark_ial_list_item_unsupported(Config) -> markdown_test:testcase() when
