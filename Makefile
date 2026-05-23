@@ -50,7 +50,7 @@ export ARCH
 endif
 
 # Configuration.
-ELP_VERSION ?= 2025-09-01
+ELP_VERSION ?= 2026-02-27
 ELP_OTP_VERSION ?= 28
 
 ELP ?= $(CURDIR)/elp
@@ -96,7 +96,7 @@ distclean-eqwalizer:
 .PHONY: erlfmt erlfmt-check distclean-erlfmt format
 
 # Configuration.
-ERLFMT_VERSION ?= 1.7.0
+ERLFMT_VERSION ?= 1.8.0
 
 ERLFMT ?= $(CURDIR)/erlfmt
 export ERLFMT

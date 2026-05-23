@@ -1,7 +1,7 @@
 {"1.2.0",
 [{<<"eqwalizer_support">>,
   {git_subdir,"https://github.com/WhatsApp/eqwalizer.git",
-              {ref,"e2f3829fb82cc217ffd6220f8eeb248cb054dbf5"},
+              {ref,"c57aa9e3a05553d1ba66ea647a2177eaa469211b"},
               "eqwalizer_support"},
   0},
  {<<"proper">>,
