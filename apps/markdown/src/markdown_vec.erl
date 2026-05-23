@@ -825,8 +825,19 @@ repair(_Index, {some, _Item}, Acc = {halt, _Items}) ->
     Item :: item().
 shrink(Items) ->
     %% TODO: make this less expensive, maybe upstream fix
-    List = array:to_list(Items),
-    markdown_types:dynamic_cast(array:fix(array:from_list(List, none))).
+    List = array:foldr(fun collect_shrink/3, [], Items),
+    Size = length(List),
+    Items1 = array_with_capacity(Size),
+    {Size, Items2} = lists:foldl(fun from_list/2, {0, Items1}, List),
+    Items2.
+
+%% @private
+-spec collect_shrink(Index, Entry, Items) -> Items when
+    Index :: index(), Entry :: none | {some, Item}, Item :: item(), Items :: [Item].
+collect_shrink(_Index, {some, Item}, Items) ->
+    [Item | Items];
+collect_shrink(_Index, none, Items) ->
+    Items.
 
 %% @private
 -spec split_off_keep(Items, Index, KeepSize, KeepItems) -> KeepItems when
