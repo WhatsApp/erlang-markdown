@@ -690,7 +690,8 @@ Handle [`Enter`][Kind::Enter]:[`CodeIndented`][Name::CodeIndented].
 on_enter_code_indented(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext2 = CompileContext1#markdown_html_compile_context{raw_flow_seen_data = {some, false}},
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre><code>">>),
+    Attributes = block_attribute_list_after(CompileContext3, code_indented),
+    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre", Attributes/bytes, "><code>">>),
     CompileContext4.
 
 %% @private
@@ -1005,10 +1006,18 @@ Handle [`Enter`][Kind::Enter]:{[`CodeFenced`][Name::CodeFenced],[`MathFlow`][Nam
 on_enter_raw_flow(CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}) ->
     CompileContext2 = CompileContext1#markdown_html_compile_context{raw_flow_seen_data = {some, false}},
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
+    Event = markdown_vec:get(Events, Index),
+    Attributes =
+        case Event of
+            #markdown_event{name = code_fenced} ->
+                block_attribute_list_after(CompileContext3, code_fenced);
+            _ ->
+                <<>>
+        end,
     %% Note that no `>` is used, which is added later (due to info)
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre><code">>),
+    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre", Attributes/bytes, "><code">>),
     CompileContext5 = CompileContext4#markdown_html_compile_context{raw_flow_fences_count = {some, 0}},
-    case markdown_vec:get(Events, Index) of
+    case Event of
         #markdown_event{name = math_flow} ->
             markdown_html_compile_context:push(CompileContext5, <<" class=\"language-math math-display\"">>);
         _ ->

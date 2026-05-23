@@ -470,6 +470,13 @@ Handle [`Enter`][Kind::Enter]:[`CodeFenced`][Name::CodeFenced].
 -spec on_enter_code_fenced(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_code_fenced(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    on_enter_code(CompileContext1, code_fenced).
+
+%% @private
+-spec on_enter_code(CompileContext, Name) -> {ok, CompileContext} when
+    CompileContext :: markdown_mdast_compile_context:t(), Name :: markdown_event:name().
+on_enter_code(CompileContext1 = #markdown_mdast_compile_context{}, Name) ->
+    Attributes = block_attributes_after(CompileContext1, Name),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
@@ -477,7 +484,8 @@ on_enter_code_fenced(CompileContext1 = #markdown_mdast_compile_context{}) ->
                 lang = none,
                 meta = none,
                 value = <<>>,
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     {ok, CompileContext2}.
@@ -490,7 +498,7 @@ Handle [`Enter`][Kind::Enter]:[`CodeIndented`][Name::CodeIndented].
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_code_indented(CompileContext1 = #markdown_mdast_compile_context{}) ->
     maybe
-        {ok, CompileContext2} ?= on_enter_code_fenced(CompileContext1),
+        {ok, CompileContext2} ?= on_enter_code(CompileContext1, code_indented),
         {ok, CompileContext3} ?= on_enter_buffer(CompileContext2),
         {ok, CompileContext3}
     end.

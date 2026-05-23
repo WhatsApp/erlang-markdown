@@ -100,7 +100,9 @@
     %%% The language of computer code being marked up.
     lang :: markdown_option:t(binary()),
     %%% Custom info relating to the node.
-    meta :: markdown_option:t(binary())
+    meta :: markdown_option:t(binary()),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 %% Context used to compile markdown.

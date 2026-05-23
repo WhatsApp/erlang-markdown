@@ -65,7 +65,8 @@ new() ->
         value = <<>>,
         position = none,
         lang = none,
-        meta = none
+        meta = none,
+        attributes = markdown_vec:new()
     }.
 
 %%%-----------------------------------------------------------------------------

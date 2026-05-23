@@ -53,11 +53,15 @@
     test_earmark_ial_blockquote_mdast_attributes/1,
     test_earmark_ial_fenced_code_blockquote_heading_literal/1,
     test_earmark_ial_fenced_code_literal/1,
+    test_earmark_ial_indented_code_attribute/1,
+    test_earmark_ial_indented_code_mdast_attribute/1,
     test_earmark_ial_list_item_unsupported/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
+    test_kramdown_ial_fenced_code_classes/1,
+    test_kramdown_ial_fenced_code_mdast_attributes/1,
     test_earmark_ial_missing_element_without_colon/1,
     test_kramdown_ial_heading_attributes/1,
     test_kramdown_ial_heading_mdast_attributes/1,
@@ -87,11 +91,15 @@ groups() ->
             test_earmark_ial_blockquote_mdast_attributes,
             test_earmark_ial_fenced_code_blockquote_heading_literal,
             test_earmark_ial_fenced_code_literal,
+            test_earmark_ial_indented_code_attribute,
+            test_earmark_ial_indented_code_mdast_attribute,
             test_earmark_ial_list_item_unsupported,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
+            test_kramdown_ial_fenced_code_classes,
+            test_kramdown_ial_fenced_code_mdast_attributes,
             test_earmark_ial_missing_element_without_colon,
             test_kramdown_ial_heading_attributes,
             test_kramdown_ial_heading_mdast_attributes,
@@ -184,6 +192,42 @@ test_earmark_ial_fenced_code_literal(_Config) ->
         "should leave IAL-looking text inside fenced code literal"
     ).
 
+-spec test_earmark_ial_indented_code_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_indented_code_attribute(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/indented_code_blocks_test.exs
+    ?assertMatch(
+        {ok, <<"<pre lang=\"de:at\"><code>wunderbar\n</code></pre>\n"/utf8>>},
+        markdown:to_html_with_options(<<"    wunderbar\n{: lang=\"de:at\"}\n"/utf8>>, ?ial),
+        "should apply a following block IAL attribute to indented code"
+    ).
+
+-spec test_earmark_ial_indented_code_mdast_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_indented_code_mdast_attribute(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/indented_code_blocks_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:code(#markdown_mdast_code{
+                        value = <<"hello">>,
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)},
+                        lang = none,
+                        meta = none,
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"lang">>, <<"de:at">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 27)}
+            })},
+        markdown:to_mdast(<<"    hello\n{: lang=\"de:at\"}\n"/utf8>>, ?ial_parse),
+        "should apply a following block IAL attribute to indented code mdast"
+    ).
+
 -spec test_earmark_ial_list_item_unsupported(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_earmark_ial_list_item_unsupported(_Config) ->
@@ -267,6 +311,40 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to setext heading mdast"
+    ).
+
+-spec test_kramdown_ial_fenced_code_classes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_fenced_code_classes(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#language-of-code-blocks
+    ?assertMatch(
+        {ok, <<"<pre class=\"alpha beta\"><code>hello\n</code></pre>\n"/utf8>>},
+        markdown:to_html_with_options(<<"~~~\nhello\n~~~\n{:.alpha .beta}\n"/utf8>>, ?ial),
+        "should apply a following block IAL class to fenced code"
+    ).
+
+-spec test_kramdown_ial_fenced_code_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_kramdown_ial_fenced_code_mdast_attributes(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#language-of-code-blocks
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:code(#markdown_mdast_code{
+                        value = <<"hello">>,
+                        position = {some, markdown_unist_position:new(1, 1, 0, 3, 4, 13)},
+                        lang = none,
+                        meta = none,
+                        attributes = ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
+                        ])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 5, 1, 30)}
+            })},
+        markdown:to_mdast(<<"~~~\nhello\n~~~\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
+        "should apply a following block IAL class to fenced code mdast"
     ).
 
 -spec test_earmark_ial_missing_element_without_colon(Config) -> markdown_test:testcase() when
