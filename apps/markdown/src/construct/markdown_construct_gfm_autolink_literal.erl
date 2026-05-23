@@ -1010,7 +1010,7 @@ algorithm.
     Min :: non_neg_integer(),
     End :: non_neg_integer(),
     Index :: non_neg_integer(),
-    Name :: markdown_token:name().
+    Name :: markdown_event:name().
 peek_protocol(Bytes, Min, End) when End > Min ->
     case binary:at(Bytes, End - 1) of
         $: ->

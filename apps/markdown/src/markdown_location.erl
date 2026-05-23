@@ -88,7 +88,7 @@ where that certain string is in the whole document.
     Stops :: [Stop],
     Relative :: non_neg_integer(),
     Point :: markdown_unist_point:t(),
-    Stop :: {non_neg_integer(), non_neg_integer()}.
+    Stop :: markdown_stop:t().
 relative_to_point(Location = #markdown_location{}, Stops, Relative) when ?is_non_neg_integer(Relative) ->
     case relative_to_absolute(Stops, Relative) of
         {some, Absolute} ->

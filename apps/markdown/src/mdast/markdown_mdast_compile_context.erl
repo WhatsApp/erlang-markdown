@@ -176,7 +176,7 @@ on_mismatch_error(
         {{some, #markdown_event{name = LeftName}}, RightName} when
             LeftName =:= mdx_jsx_flow_tag orelse LeftName =:= mdx_jsx_text_tag
         ->
-            Tag = JsxTag,
+            {some, Tag} = JsxTag,
             OptionPlace = {some, markdown_place:point(Tag#markdown_mdast_jsx_tag.start)},
             Reason = ?'format!'(
                 "Expected the closing tag `~ts` either before the start of `~ts` (~w:~w), or another opening tag after that start",

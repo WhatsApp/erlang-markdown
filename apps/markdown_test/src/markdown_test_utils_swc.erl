@@ -472,13 +472,7 @@ find_identifier_then_brace(<<>>, _Offset, _SeenNonWS, _SeenWS) ->
 % If we see a brace after seeing an identifier and whitespace, find where it ends
 find_identifier_then_brace(<<"{", Rest/binary>>, Offset, true, true) ->
     % Found the pattern - now find the end of the brace expression
-    case find_matching_brace(Rest, Offset + 1, 1) of
-        {found, EndOffset} ->
-            {found, EndOffset};
-        not_found ->
-            % If we can't find the end, just return current offset
-            {found, Offset}
-    end;
+    find_matching_brace(Rest, Offset + 1, 1);
 % Track non-whitespace characters (potential identifier)
 find_identifier_then_brace(<<C:8, Rest/binary>>, Offset, _SeenNonWS, SeenWS) when
     C =/= $\s andalso C =/= $\t andalso C =/= $\n andalso C =/= $\r
@@ -497,7 +491,7 @@ find_identifier_then_brace(<<_:8, Rest/binary>>, Offset, SeenNonWS, SeenWS) ->
     find_identifier_then_brace(Rest, Offset + 1, SeenNonWS, SeenWS).
 
 %% @private
--spec find_matching_brace(Value, Offset, Depth) -> {found, Offset} | not_found when
+-spec find_matching_brace(Value, Offset, Depth) -> {found, Offset} when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
     Depth :: pos_integer().
@@ -553,7 +547,7 @@ validate_attribute_expression(Value) ->
     end.
 
 %% @private
--spec case_not_empty_spread(Trimmed, Value, ValueLen) -> {ok | {error, Message, Offset}} when
+-spec case_not_empty_spread(Trimmed, Value, ValueLen) -> ok | {error, Message, Offset} when
     Trimmed :: unicode:unicode_binary(),
     Value :: unicode:unicode_binary(),
     ValueLen :: non_neg_integer(),

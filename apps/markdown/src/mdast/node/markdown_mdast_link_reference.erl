@@ -58,6 +58,7 @@ Image reference.
     LinkReference :: t().
 new() ->
     #markdown_mdast_link_reference{
+        children = markdown_vec:new(),
         position = none,
         reference_kind = shortcut,
         identifier = <<>>,

@@ -81,7 +81,7 @@ JSX expression.
 ```
 """.
 -spec expression(MdxJsxExpressionAttribute) -> AttributeContent when
-    MdxJsxExpressionAttribute :: expression(), AttributeContent :: t().
+    MdxJsxExpressionAttribute :: markdown_mdast_mdx_jsx_expression_attribute:t(), AttributeContent :: t().
 expression(MdxJsxExpressionAttribute = #markdown_mdast_mdx_jsx_expression_attribute{}) ->
     #markdown_mdast_attribute_content{
         inner = {expression, MdxJsxExpressionAttribute}
@@ -95,7 +95,8 @@ JSX property.
        ^
 ```
 """.
--spec property(MdxJsxAttribute) -> AttributeContent when MdxJsxAttribute :: property(), AttributeContent :: t().
+-spec property(MdxJsxAttribute) -> AttributeContent when
+    MdxJsxAttribute :: markdown_mdast_mdx_jsx_attribute:t(), AttributeContent :: t().
 property(MdxJsxAttribute = #markdown_mdast_mdx_jsx_attribute{}) ->
     #markdown_mdast_attribute_content{
         inner = {property, MdxJsxAttribute}

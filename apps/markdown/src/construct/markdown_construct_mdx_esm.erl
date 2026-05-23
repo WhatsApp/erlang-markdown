@@ -296,7 +296,9 @@ parse_esm(
             ?assertMatch({some, _}, OptionLocation, "expected location index if aware mdx is on"),
             %% END: assertions
             {some, Location} = OptionLocation,
-            OptionRelativePoint = markdown_location:relative_to_point(Location, CollectStops, Relative),
+            OptionRelativePoint = markdown_location:relative_to_point(
+                Location, markdown_vec:to_list(CollectStops), Relative
+            ),
             %% BEGIN: assertions
             ?assertMatch({some, _}, OptionRelativePoint, "expected non-empty string"),
             %% END: assertions

@@ -1157,7 +1157,7 @@ walk_improper_list(Tail, AccIn, Fun, Index) ->
     AccIn :: dynamic(),
     Fun :: walk_func(AccIn, AccOut),
     AccOut :: dynamic(),
-    Index :: pos_integer(),
+    Index :: non_neg_integer(),
     Action :: walk_action().
 walk_map(MapIterator, AccIn, Fun, Index) ->
     case maps:next(MapIterator) of

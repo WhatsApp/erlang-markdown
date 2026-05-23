@@ -473,7 +473,7 @@ children_mut(Node1 = #markdown_mdast_node{inner = Inner1}, AccIn, ChildrenMutFun
 Get position of a node.
 """.
 -spec position(Node) -> OptionPosition when
-    Node :: t(), OptionPosition :: markdown_option:t(Position), Position :: markdown_position:t().
+    Node :: t(), OptionPosition :: markdown_option:t(Position), Position :: markdown_unist_position:t().
 position(Node = #markdown_mdast_node{}) ->
     case Node#markdown_mdast_node.inner of
         #markdown_mdast_root{position = OptionPosition} ->
@@ -550,7 +550,7 @@ position(Node = #markdown_mdast_node{}) ->
 Set position of a node.
 """.
 -spec position_set(Node, OptionPosition) -> Node when
-    Node :: t(), OptionPosition :: markdown_option:t(Position), Position :: markdown_position:t().
+    Node :: t(), OptionPosition :: markdown_option:t(Position), Position :: markdown_unist_position:t().
 position_set(Node = #markdown_mdast_node{}, OptionPosition) when
     ?is_option_record(OptionPosition, markdown_unist_position)
 ->

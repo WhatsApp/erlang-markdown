@@ -140,8 +140,8 @@ serialize_abbreviated_tag(#markdown_mdast_jsx_tag{close = Close, name = OptionNa
 -doc """
 Remove initial/final EOLs.
 """.
--spec trim_eol(Bytes, AtStart, AtEnd) -> Bytes when Bytes :: binary(), AtStart :: boolean(), AtEnd :: boolean().
-trim_eol(Bytes, AtStart, AtEnd) ->
+-spec trim_eol(Bytes, AtStart, AtEnd) -> Bytes when Bytes :: binary(), AtStart :: boolean(), AtEnd :: true.
+trim_eol(Bytes, AtStart, true) ->
     Start1 = 0,
     End1 = byte_size(Bytes),
     Start2 =
@@ -163,20 +163,15 @@ trim_eol(Bytes, AtStart, AtEnd) ->
     Skip1 = byte_size(Bytes) - 1,
     Skip2 = byte_size(Bytes) - 2,
     End2 =
-        case AtEnd of
-            false ->
-                End1;
-            true ->
-                case Bytes of
-                    <<_:Skip2/bytes, "\r\n">> ->
-                        End1 - 2;
-                    <<_:Skip1/bytes, "\n">> ->
-                        End1 - 1;
-                    <<_:Skip1/bytes, "\r">> ->
-                        End1 - 1;
-                    _ ->
-                        End1
-                end
+        case Bytes of
+            <<_:Skip2/bytes, "\r\n">> ->
+                End1 - 2;
+            <<_:Skip1/bytes, "\n">> ->
+                End1 - 1;
+            <<_:Skip1/bytes, "\r">> ->
+                End1 - 1;
+            _ ->
+                End1
         end,
     case Start2 > 0 orelse End2 < byte_size(Bytes) of
         false ->
