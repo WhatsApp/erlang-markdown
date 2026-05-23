@@ -91,6 +91,22 @@ The constructs found in text are:
     "~"   %% `attention` (gfm strikethrough)
 >>).
 
+%% erlfmt-ignore
+-define(MARKERS_WITHOUT_GFM_AUTOLINK_LITERAL, <<
+    "!",  %% `label_start_image`
+    "$",  %% `raw_text` (math (text))
+    "&",  %% `character_reference`
+    "*",  %% `attention` (emphasis, strong)
+    "<",  %% `autolink`, `html_text`, `mdx_jsx_text`
+    "[",  %% `label_start_link`
+    "\\", %% `character_escape`, `hard_break_escape`
+    "]",  %% `label_end`, `gfm_label_start_footnote`
+    "_",  %% `attention` (emphasis, strong)
+    "`",  %% `raw_text` (code (text))
+    "{",  %% `mdx_expression_text`
+    "~"   %% `attention` (gfm strikethrough)
+>>).
+
 %%%=============================================================================
 %%% API functions
 %%%=============================================================================
@@ -108,8 +124,17 @@ So we start by checking for that.
 ```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
-start(Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1 = #markdown_tokenize_state{}}) ->
-    TokenizeState2 = TokenizeState1#markdown_tokenize_state{markers = ?MARKERS},
+start(
+    Tokenizer1 = #markdown_tokenizer{
+        tokenize_state = TokenizeState1 = #markdown_tokenize_state{text_inside_label = TextInsideLabel}
+    }
+) ->
+    Markers =
+        case TextInsideLabel of
+            true -> ?MARKERS_WITHOUT_GFM_AUTOLINK_LITERAL;
+            false -> ?MARKERS
+        end,
+    TokenizeState2 = TokenizeState1#markdown_tokenize_state{markers = Markers},
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
     Tokenizer3 = markdown_tokenizer:attempt(
         Tokenizer2,
@@ -178,7 +203,11 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, $<}}) ->
     ),
     State = markdown_state:retry(autolink_start),
     {Tokenizer2, State};
-before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= $H orelse Current =:= $h ->
+before(
+    Tokenizer1 = #markdown_tokenizer{
+        current = {some, Current}, tokenize_state = #markdown_tokenize_state{text_inside_label = false}
+    }
+) when Current =:= $H orelse Current =:= $h ->
     Tokenizer2 = markdown_tokenizer:attempt(
         Tokenizer1,
         markdown_state:next(text_before),
@@ -186,7 +215,11 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current
     ),
     State = markdown_state:retry(gfm_autolink_literal_protocol_start),
     {Tokenizer2, State};
-before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= $W orelse Current =:= $w ->
+before(
+    Tokenizer1 = #markdown_tokenizer{
+        current = {some, Current}, tokenize_state = #markdown_tokenize_state{text_inside_label = false}
+    }
+) when Current =:= $W orelse Current =:= $w ->
     Tokenizer2 = markdown_tokenizer:attempt(
         Tokenizer1,
         markdown_state:next(text_before),
@@ -351,15 +384,18 @@ resolve(
                     hard_break_trailing = HardBreakTrailing
                 }
             }
-        }
+        },
+        tokenize_state = #markdown_tokenize_state{text_inside_label = TextInsideLabel}
     }
 ) ->
     % io:format("\n\n[~w] BEFORE text:resolve\n\n~ts\n\n", [
     %     markdown:counter_get(), markdown_debug:rust_debug_string(Tokenizer1)
     % ]),
-    Tokenizer2 = markdown_construct_partial_whitespace:resolve_whitespace(Tokenizer1, HardBreakTrailing, true),
+    Tokenizer2 = markdown_construct_partial_whitespace:resolve_whitespace(
+        Tokenizer1, HardBreakTrailing, not TextInsideLabel
+    ),
     Tokenizer3 =
-        case GfmAutolinkLiteral of
+        case GfmAutolinkLiteral andalso not TextInsideLabel of
             true ->
                 markdown_construct_gfm_autolink_literal:resolve(Tokenizer2);
             false ->

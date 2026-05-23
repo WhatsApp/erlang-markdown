@@ -432,10 +432,16 @@ subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccR
             _ -> text_start
         end
     ),
+    TextInsideLabel = LinkContent =:= text andalso subtokenize__inside_label_text(Events1, Index),
+    TokenizeState2 =
+        case TextInsideLabel of
+            true -> TokenizeState1#markdown_tokenize_state{text_inside_label = true};
+            false -> TokenizeState1
+        end,
     %% Check if this is the first paragraph, after zero or more
     %% definitions (or a blank line), in a list item.
     %% Used for GFM task list items.
-    TokenizeState2 =
+    TokenizeState3 =
         case ParseState#markdown_parse_state.options#markdown_parse_options.constructs of
             #markdown_construct_options{gfm_task_list_item = true} when Index > 2 ->
                 case markdown_vec:get(Events1, Index - 1) of
@@ -447,19 +453,19 @@ subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccR
                         ),
                         case markdown_vec:get(Events1, Before) of
                             #markdown_event{kind = 'exit', name = 'list_item_prefix'} ->
-                                TokenizeState1#markdown_tokenize_state{
+                                TokenizeState2#markdown_tokenize_state{
                                     document_at_first_paragraph_of_list_item = true
                                 };
                             _ ->
-                                TokenizeState1
+                                TokenizeState2
                         end;
                     _ ->
-                        TokenizeState1
+                        TokenizeState2
                 end;
             _ ->
-                TokenizeState1
+                TokenizeState2
         end,
-    Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
+    Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState3},
     %% Loop through links to pass them in order to the subtokenizer.
     % io:format("\n\n[~w] BEFORE subtokenize:link\n~ts\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events1), markdown_debug:rust_debug_string(Tokenizer2)]),
     {Tokenizer3, State2} = subtokenize__link_while(LinkIndex, Events1, Tokenizer2, State1),
@@ -536,6 +542,32 @@ subtokenize__events_loop(Index, Events1, ParseState, OptionFilter, EditMap1, Sub
     end;
 subtokenize__events_loop(_Index, Events, _ParseState, _OptionFilter, EditMap, Subresult, _AccRm, _AccAdd) ->
     {{Events, EditMap}, {ok, Subresult}}.
+
+%% @private
+-spec subtokenize__inside_label_text(Events, Index) -> boolean() when
+    Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index().
+subtokenize__inside_label_text(Events, Index) ->
+    subtokenize__inside_label_text_loop(Events, Index - 1, 0).
+
+%% @private
+-spec subtokenize__inside_label_text_loop(Events, Index, Depth) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: integer(),
+    Depth :: non_neg_integer().
+subtokenize__inside_label_text_loop(Events, Index, Depth) when Index >= 0 ->
+    case markdown_vec:get(Events, Index) of
+        #markdown_event{kind = 'exit', name = label_text} ->
+            subtokenize__inside_label_text_loop(Events, Index - 1, Depth + 1);
+        #markdown_event{kind = 'enter', name = label_text} when Depth =:= 0 ->
+            true;
+        #markdown_event{kind = 'enter', name = label_text} ->
+            subtokenize__inside_label_text_loop(Events, Index - 1, Depth - 1);
+        _ ->
+            subtokenize__inside_label_text_loop(Events, Index - 1, Depth)
+    end;
+subtokenize__inside_label_text_loop(_Events, _Index, _Depth) ->
+    false.
 
 %% @private
 -spec subtokenize__link_while(OptionIndex, Events, Tokenizer, State) -> {Tokenizer, State} when

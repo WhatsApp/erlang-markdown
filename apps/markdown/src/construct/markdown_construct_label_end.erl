@@ -867,7 +867,8 @@ resolve(Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1 = #mark
     Tokenizer6 = Tokenizer5#markdown_tokenizer{tokenize_state = TokenizeState6},
     Tokenizer7 = mark_as_data(Tokenizer6, LabelStartsLoose),
     Tokenizer8 = markdown_tokenizer:map_consume(Tokenizer7),
-    {Tokenizer8, {ok, none}}.
+    Tokenizer9 = resolve_label_text(Tokenizer8),
+    {Tokenizer9, {ok, none}}.
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
@@ -1080,3 +1081,90 @@ mark_as_data__loop(Tokenizer1 = #markdown_tokenizer{events = Events, map = EditM
     mark_as_data__loop(Tokenizer2, LabelStarts, Index + 1);
 mark_as_data__loop(Tokenizer = #markdown_tokenizer{}, _LabelStart, _Index) ->
     Tokenizer.
+
+%% @private
+-spec resolve_label_text(Tokenizer) -> Tokenizer when Tokenizer :: markdown_tokenizer:t().
+resolve_label_text(Tokenizer1 = #markdown_tokenizer{events = Events1, map = EditMap1}) ->
+    EditMap2 = resolve_label_text__loop(Events1, 0, EditMap1, none, 0),
+    {EditMap3, Events2} = markdown_edit_map:consume(EditMap2, Events1),
+    Tokenizer1#markdown_tokenizer{events = Events2, map = EditMap3}.
+
+%% @private
+-spec resolve_label_text__loop(Events, Index, EditMap, OptionStart, Depth) -> EditMap when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    EditMap :: markdown_edit_map:t(),
+    OptionStart :: markdown_types:option({StartIndex, StartPoint}),
+    StartIndex :: markdown_vec:index(),
+    StartPoint :: markdown_point:t(),
+    Depth :: non_neg_integer().
+resolve_label_text__loop(Events1, Index, EditMap1, OptionStart1, Depth1) when
+    Index >= 0 andalso Index < ?markdown_vec_size(Events1)
+->
+    Event = markdown_vec:get(Events1, Index),
+    {EditMap2, OptionStart2, Depth2} =
+        case Event of
+            #markdown_event{kind = 'enter', name = label_text, point = Point} when Depth1 =:= 0 ->
+                {EditMap1, {some, {Index, Point}}, 1};
+            #markdown_event{kind = 'enter', name = label_text} ->
+                {EditMap1, OptionStart1, Depth1 + 1};
+            #markdown_event{kind = 'exit', name = label_text, point = Point} when Depth1 =:= 1 ->
+                {some, {StartIndex, StartPoint}} = OptionStart1,
+                EditMap3 = resolve_label_text__replace(Events1, EditMap1, StartIndex, Index, StartPoint, Point),
+                {EditMap3, none, 0};
+            #markdown_event{kind = 'exit', name = label_text} when Depth1 > 1 ->
+                {EditMap1, OptionStart1, Depth1 - 1};
+            _ ->
+                {EditMap1, OptionStart1, Depth1}
+        end,
+    resolve_label_text__loop(Events1, Index + 1, EditMap2, OptionStart2, Depth2);
+resolve_label_text__loop(_Events, _Index, EditMap, _OptionStart, _Depth) ->
+    EditMap.
+
+%% @private
+-spec resolve_label_text__replace(Events, EditMap, StartIndex, EndIndex, StartPoint, EndPoint) -> EditMap when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    EditMap :: markdown_edit_map:t(),
+    StartIndex :: markdown_vec:index(),
+    EndIndex :: markdown_vec:index(),
+    StartPoint :: markdown_point:t(),
+    EndPoint :: markdown_point:t().
+resolve_label_text__replace(Events, EditMap1, StartIndex, EndIndex, StartPoint, EndPoint) when
+    EndIndex > StartIndex + 1
+->
+    case resolve_label_text__needs_reparse(Events, StartIndex + 1, EndIndex) of
+        true ->
+            Link = markdown_event_link:new(none, none, text),
+            markdown_edit_map:add(EditMap1, StartIndex + 1, EndIndex - StartIndex - 1, [
+                markdown_event:data('enter', StartPoint, {some, Link}),
+                markdown_event:data('exit', EndPoint, none)
+            ]);
+        false ->
+            EditMap1
+    end;
+resolve_label_text__replace(_Events, EditMap, _StartIndex, _EndIndex, _StartPoint, _EndPoint) ->
+    EditMap.
+
+%% @private
+-spec resolve_label_text__needs_reparse(Events, Index, EndIndex) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    EndIndex :: markdown_vec:index().
+resolve_label_text__needs_reparse(Events, Index, EndIndex) when Index < EndIndex ->
+    case markdown_vec:get(Events, Index) of
+        #markdown_event{name = attention_sequence} ->
+            true;
+        #markdown_event{kind = 'enter', name = link} ->
+            true;
+        #markdown_event{kind = 'enter', name = image} ->
+            true;
+        #markdown_event{kind = 'enter', name = gfm_footnote_call} ->
+            true;
+        _ ->
+            resolve_label_text__needs_reparse(Events, Index + 1, EndIndex)
+    end;
+resolve_label_text__needs_reparse(_Events, _Index, _EndIndex) ->
+    false.

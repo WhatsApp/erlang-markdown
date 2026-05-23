@@ -1393,6 +1393,8 @@
     %%
     %% Used when tokenizing [text content][crate::construct::text].
     labels = markdown_vec:new() :: markdown_vec:t(markdown_label:t()),
+    %% Whether text content is parsed from the label of a link or image.
+    text_inside_label = false :: boolean(),
 
     %% List of defined definition identifiers.
     definitions = markdown_vec:new() :: markdown_vec:t(unicode:unicode_binary()),
