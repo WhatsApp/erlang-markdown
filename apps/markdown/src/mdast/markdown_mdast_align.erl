@@ -56,7 +56,7 @@ GFM: alignment of phrasing content.
 
 Used to align the contents of table cells within a table.
 """.
--type kind() :: left() | right() | center() | none().
+-type kind() :: markdown_align_kind:t().
 -doc """
 Left alignment.
 

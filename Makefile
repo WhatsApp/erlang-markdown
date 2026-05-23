@@ -87,14 +87,8 @@ $(ELP):
 	$(verbose) chmod +x $(ELP)
 	$(verbose) rm -rf $(ELP_BUILD_DIR)
 
-eqwalizer:
-	$(verbose) otp_release="$$(erl -noshell -eval 'io:format("~s", [erlang:system_info(otp_release)]), halt().' 2>/dev/null || true)"; \
-		if [ "$${EQWALIZER_FORCE:-0}" != "1" ] && [ "$${otp_release:-0}" -ge 29 ]; then \
-			printf "%s\n" "Skipping eqWAlizer: ELP $(ELP_VERSION) cannot analyze OTP $${otp_release} stdlib array/formatting types yet."; \
-			printf "%s\n" "Set EQWALIZER_FORCE=1 to run eqWAlizer anyway."; \
-		else \
-			$(MAKE) $(ELP) && $(ELP) eqwalize-all; \
-		fi
+eqwalizer: $(ELP)
+	$(verbose) $(ELP) eqwalize-all
 
 distclean-eqwalizer:
 	$(gen_verbose) rm -rf $(ELP)

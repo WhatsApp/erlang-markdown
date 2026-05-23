@@ -85,7 +85,8 @@
 -type index() :: non_neg_integer().
 -type item() :: dynamic().
 -type iterator() :: iterator(item()).
--opaque iterator(Item) :: none | {{ordered, index()} | {reversed, index()} | {custom, [{index(), Item}]}, t(Item)}.
+-type live_iterator(Item) :: {{ordered, index()} | {reversed, index()} | {custom, [{index(), Item}]}, t(Item)}.
+-opaque iterator(Item) :: none | live_iterator(Item).
 -type iterator_order() :: iterator_order(item()).
 -type iterator_order(Item) :: ordered | reversed | key_func(Item) | order_func(Item).
 -type key_func() :: key_func(item()).
@@ -526,7 +527,10 @@ take(Vec1 = #markdown_vec{items = Items1, size = Size1}, Index) when Index >= 0 
     Vec2 = Vec1#markdown_vec{items = Items4, size = Size2},
     {Vec2, Item}.
 
--spec to_list(Vec) -> List when Vec :: t(Item), Item :: item(), List :: [Item].
+-spec to_list(VecOrIterator) -> List when
+    VecOrIterator :: t(Item) | live_iterator(Item),
+    Item :: item(),
+    List :: [Item].
 to_list(#markdown_vec{size = 0}) ->
     [];
 to_list(#markdown_vec{items = Items}) ->

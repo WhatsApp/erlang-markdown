@@ -387,9 +387,8 @@ primary_name(
     %% End of name.
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $.) orelse
-                ?is_option_some(Current, $.) orelse
-                ?is_option_some(Current, $:) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${))
+            (current_is(Current, $.) orelse
+                current_is(Current, $:) orelse current_is(Current, $>) orelse current_is(Current, ${))
     of
         true ->
             Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, mdx_jsx_tag_name_primary),
@@ -525,8 +524,8 @@ member_name(
     %% Note: no `:` allowed here.
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $.) orelse
-                ?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${))
+            (current_is(Current, $.) orelse
+                current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${))
     of
         true ->
             Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, mdx_jsx_tag_name_member),
@@ -586,7 +585,7 @@ member_name_after(
     %% End of name.
     CharAfter = markdown_util_char:after_index(Bytes, Index),
     case
-        (?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${)) orelse
+        (current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${)) orelse
             id_start_opt(CharAfter)
     of
         true ->
@@ -653,7 +652,7 @@ local_name(
     %% End of local name (note that we don't expect another colon, or a member).
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${))
+            (current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${))
     of
         true ->
             Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, mdx_jsx_tag_name_local),
@@ -703,7 +702,7 @@ local_name_after(
     %% End of name.
     CharAfter = markdown_util_char:after_index(Bytes, Index),
     case
-        (?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${)) orelse
+        (current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${)) orelse
             id_start_opt(CharAfter)
     of
         true ->
@@ -833,9 +832,9 @@ attribute_primary_name(
     %% End of attribute name or tag.
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $/) orelse
-                ?is_option_some(Current, $:) orelse
-                ?is_option_some(Current, $=) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${))
+            (current_is(Current, $/) orelse
+                current_is(Current, $:) orelse
+                current_is(Current, $=) orelse current_is(Current, $>) orelse current_is(Current, ${))
     of
         true ->
             Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, mdx_jsx_tag_attribute_primary_name),
@@ -907,7 +906,7 @@ attribute_primary_name_after(
     CharAfter = markdown_util_char:after_index(Bytes, Index),
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${)) orelse
+            (current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${)) orelse
             id_start_opt(CharAfter)
     of
         true ->
@@ -978,8 +977,8 @@ attribute_local_name(
     %% End of local name (note that we don't expect another colon).
     case
         Kind =:= whitespace orelse
-            (?is_option_some(Current, $/) orelse
-                ?is_option_some(Current, $=) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${))
+            (current_is(Current, $/) orelse
+                current_is(Current, $=) orelse current_is(Current, $>) orelse current_is(Current, ${))
     of
         true ->
             Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, mdx_jsx_tag_attribute_name_local),
@@ -1037,7 +1036,7 @@ attribute_local_name_after(
     %% End of name.
     CharAfter = markdown_util_char:after_index(Bytes, Index),
     case
-        (?is_option_some(Current, $/) orelse ?is_option_some(Current, $>) orelse ?is_option_some(Current, ${)) orelse
+        (current_is(Current, $/) orelse current_is(Current, $>) orelse current_is(Current, ${)) orelse
             id_start_opt(CharAfter)
     of
         true ->
@@ -1364,6 +1363,13 @@ id_cont_opt(none) ->
     false;
 id_cont_opt({some, Code}) ->
     markdown_util_identifier:id_cont(Code, true).
+
+%% @private
+-spec current_is(Current, Code) -> boolean() when Current :: markdown_option:t(number()), Code :: number().
+current_is({some, Code}, Code) ->
+    true;
+current_is(_, _) ->
+    false.
 
 %% @private
 -doc """

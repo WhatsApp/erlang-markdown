@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - elixir: 1.19.2
-            otp: "29"
+            otp: "28"
             rebar3: 3.27.0
             lint: true
 

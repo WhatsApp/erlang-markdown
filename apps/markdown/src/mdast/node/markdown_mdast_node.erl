@@ -379,89 +379,89 @@ children_mut(Node1 = #markdown_mdast_node{inner = Inner1}, AccIn, ChildrenMutFun
 ->
     case Inner1 of
         %% Parent.
-        #markdown_mdast_root{children = Children1} ->
+        Inner = #markdown_mdast_root{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_root{children = Children2},
+            Inner2 = Inner#markdown_mdast_root{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_paragraph{children = Children1} ->
+        Inner = #markdown_mdast_paragraph{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_paragraph{children = Children2},
+            Inner2 = Inner#markdown_mdast_paragraph{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_heading{children = Children1} ->
+        Inner = #markdown_mdast_heading{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_heading{children = Children2},
+            Inner2 = Inner#markdown_mdast_heading{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_blockquote{children = Children1} ->
+        Inner = #markdown_mdast_blockquote{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_blockquote{children = Children2},
+            Inner2 = Inner#markdown_mdast_blockquote{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_list{children = Children1} ->
+        Inner = #markdown_mdast_list{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_list{children = Children2},
+            Inner2 = Inner#markdown_mdast_list{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_list_item{children = Children1} ->
+        Inner = #markdown_mdast_list_item{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_list_item{children = Children2},
+            Inner2 = Inner#markdown_mdast_list_item{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_emphasis{children = Children1} ->
+        Inner = #markdown_mdast_emphasis{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_emphasis{children = Children2},
+            Inner2 = Inner#markdown_mdast_emphasis{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_strong{children = Children1} ->
+        Inner = #markdown_mdast_strong{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_strong{children = Children2},
+            Inner2 = Inner#markdown_mdast_strong{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_link{children = Children1} ->
+        Inner = #markdown_mdast_link{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_link{children = Children2},
+            Inner2 = Inner#markdown_mdast_link{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_link_reference{children = Children1} ->
+        Inner = #markdown_mdast_link_reference{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_link_reference{children = Children2},
+            Inner2 = Inner#markdown_mdast_link_reference{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_footnote_definition{children = Children1} ->
+        Inner = #markdown_mdast_footnote_definition{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_footnote_definition{children = Children2},
+            Inner2 = Inner#markdown_mdast_footnote_definition{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_table{children = Children1} ->
+        Inner = #markdown_mdast_table{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_table{children = Children2},
+            Inner2 = Inner#markdown_mdast_table{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_table_row{children = Children1} ->
+        Inner = #markdown_mdast_table_row{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_table_row{children = Children2},
+            Inner2 = Inner#markdown_mdast_table_row{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_table_cell{children = Children1} ->
+        Inner = #markdown_mdast_table_cell{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_table_cell{children = Children2},
+            Inner2 = Inner#markdown_mdast_table_cell{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_delete{children = Children1} ->
+        Inner = #markdown_mdast_delete{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_delete{children = Children2},
+            Inner2 = Inner#markdown_mdast_delete{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_mdx_jsx_flow_element{children = Children1} ->
+        Inner = #markdown_mdast_mdx_jsx_flow_element{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_mdx_jsx_flow_element{children = Children2},
+            Inner2 = Inner#markdown_mdast_mdx_jsx_flow_element{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
-        #markdown_mdast_mdx_jsx_text_element{children = Children1} ->
+        Inner = #markdown_mdast_mdx_jsx_text_element{children = Children1} ->
             {Children2, AccOut} = ChildrenMutFunc(Children1, AccIn),
-            Inner2 = Inner1#markdown_mdast_mdx_jsx_text_element{children = Children2},
+            Inner2 = Inner#markdown_mdast_mdx_jsx_text_element{children = Children2},
             Node2 = Node1#markdown_mdast_node{inner = Inner2},
             {Node2, AccOut};
         %% Non-parent.
