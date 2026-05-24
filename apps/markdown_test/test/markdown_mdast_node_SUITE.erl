@@ -60,6 +60,7 @@
     test_mdast_node_media_conversion/1,
     test_mdast_node_mdx_jsx_and_esm_conversion/1,
     test_mdast_node_reference_conversion/1,
+    test_mdast_reference_new_contracts/1,
     test_mdast_node_root_paragraph_strong_conversion/1,
     test_mdast_node_span_ial_annotation_preservation/1,
     test_mdast_node_table_conversion/1
@@ -105,6 +106,7 @@ groups() ->
             test_mdast_node_media_conversion,
             test_mdast_node_mdx_jsx_and_esm_conversion,
             test_mdast_node_reference_conversion,
+            test_mdast_reference_new_contracts,
             test_mdast_node_root_paragraph_strong_conversion,
             test_mdast_node_span_ial_annotation_preservation,
             test_mdast_node_table_conversion
@@ -516,6 +518,47 @@ test_mdast_node_reference_conversion(_Config) ->
     assert_image_reference(FullImage, full, <<"alt">>),
     ok.
 
+-spec test_mdast_reference_new_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_reference_new_contracts(_Config) ->
+    ?assertEqual(
+        #markdown_mdast_reference{
+            kind = none,
+            identifier = <<"identifier">>,
+            label = <<"label">>
+        },
+        markdown_mdast_reference:new(none, <<"identifier">>, <<"label">>),
+        "should preserve a resource reference without a kind"
+    ),
+    ?assertEqual(
+        #markdown_mdast_reference{
+            kind = {some, shortcut},
+            identifier = <<"shortcut-id">>,
+            label = <<"shortcut-label">>
+        },
+        markdown_mdast_reference:new({some, shortcut}, <<"shortcut-id">>, <<"shortcut-label">>),
+        "should preserve shortcut reference fields"
+    ),
+    ?assertEqual(
+        #markdown_mdast_reference{
+            kind = {some, collapsed},
+            identifier = <<"collapsed-id">>,
+            label = <<"collapsed-label">>
+        },
+        markdown_mdast_reference:new({some, collapsed}, <<"collapsed-id">>, <<"collapsed-label">>),
+        "should preserve collapsed reference fields"
+    ),
+    ?assertEqual(
+        #markdown_mdast_reference{
+            kind = {some, full},
+            identifier = <<"full-id">>,
+            label = <<"full-label">>
+        },
+        markdown_mdast_reference:new({some, full}, <<"full-id">>, <<"full-label">>),
+        "should preserve full reference fields"
+    ),
+    ok.
+
 -spec test_mdast_node_list_conversion(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdast_node_list_conversion(_Config) ->
@@ -628,7 +671,10 @@ test_mdast_node_mdx_jsx_and_esm_conversion(_Config) ->
     } = MdxEsm,
     assert_non_empty_stops(MdxEsmStops, "should keep MDX ESM stop data"),
 
-    [FlowElement] = root_children(<<"<Box enabled {...props}>\nchild\n</Box>"/utf8>>, ?swc_parse),
+    [FlowElement] = root_children(
+        <<"<Box enabled title=\"Tom &amp; Jerry\" path='a&#x2F;b' {...props}>\nchild\n</Box>"/utf8>>,
+        ?swc_parse
+    ),
     #markdown_mdast_node{
         inner = #markdown_mdast_mdx_jsx_flow_element{
             name = {some, <<"Box">>},
@@ -637,7 +683,7 @@ test_mdast_node_mdx_jsx_and_esm_conversion(_Config) ->
             position = {some, _}
         }
     } = FlowElement,
-    [FlowProperty, FlowExpression] = markdown_vec:to_list(FlowAttributes),
+    [FlowProperty, FlowTitle, FlowPath, FlowExpression] = markdown_vec:to_list(FlowAttributes),
     ?assertMatch(
         #markdown_mdast_attribute_content{
             inner = {property, #markdown_mdast_mdx_jsx_attribute{name = <<"enabled">>, value = none}}
@@ -645,6 +691,8 @@ test_mdast_node_mdx_jsx_and_esm_conversion(_Config) ->
         FlowProperty,
         "should keep JSX flow property attributes"
     ),
+    assert_mdx_property_literal_attribute(FlowTitle, <<"title">>, <<"Tom & Jerry">>),
+    assert_mdx_property_literal_attribute(FlowPath, <<"path">>, <<"a/b">>),
     assert_mdx_expression_attribute(FlowExpression, <<"...props">>),
     [FlowParagraph] = node_children(FlowElement),
     [FlowText] = node_children(FlowParagraph),
@@ -934,6 +982,25 @@ assert_mdx_property_expression_attribute(AttributeContent, Name, Value) ->
             }}
     } = AttributeContent,
     assert_non_empty_stops(Stops, "should keep JSX property expression stop data"),
+    ok.
+
+%% @private
+-spec assert_mdx_property_literal_attribute(AttributeContent, Name, Value) -> ok when
+    AttributeContent :: markdown_mdast_attribute_content:t(),
+    Name :: unicode:unicode_binary(),
+    Value :: unicode:unicode_binary().
+assert_mdx_property_literal_attribute(AttributeContent, Name, Value) ->
+    ?assertMatch(
+        #markdown_mdast_attribute_content{
+            inner =
+                {property, #markdown_mdast_mdx_jsx_attribute{
+                    name = Name,
+                    value = {some, #markdown_mdast_attribute_value{inner = {literal, Value}}}
+                }}
+        },
+        AttributeContent,
+        "should keep decoded JSX literal attribute values"
+    ),
     ok.
 
 %% @private
