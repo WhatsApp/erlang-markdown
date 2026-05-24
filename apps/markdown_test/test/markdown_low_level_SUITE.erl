@@ -51,8 +51,12 @@
     test_event_core_names_preserve_fields/1,
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
+    test_option_contracts/1,
     test_tokenize_state_default_contract/1,
+    test_unicode_conversion_contracts/1,
+    test_unicode_conversion_error_messages/1,
     test_unicode_identifier_contracts/1,
+    test_unicode_next_contracts/1,
     test_unicode_punctuation_and_whitespace_contracts/1
 ]).
 
@@ -73,8 +77,12 @@ groups() ->
             test_event_core_names_preserve_fields,
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
+            test_option_contracts,
             test_tokenize_state_default_contract,
+            test_unicode_conversion_contracts,
+            test_unicode_conversion_error_messages,
             test_unicode_identifier_contracts,
+            test_unicode_next_contracts,
             test_unicode_punctuation_and_whitespace_contracts
         ]}
     ].
@@ -140,6 +148,26 @@ test_mdx_expression_kind_accessors(_Config) ->
     ?assertEqual(expression, markdown_mdx_expression_kind:expression()),
     ok.
 
+-spec test_option_contracts(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
+test_option_contracts(_Config) ->
+    ?assertEqual(none, markdown_option:none()),
+    ?assertEqual({some, value}, markdown_option:some(value)),
+    ?assertEqual(
+        none,
+        markdown_option:map(none, fun(_Value) ->
+            error(unexpected_option_mapping)
+        end),
+        "none should not call the mapper"
+    ),
+    ?assertEqual(
+        {some, 6},
+        markdown_option:map({some, 3}, fun(Value) ->
+            Value * 2
+        end),
+        "some should map exactly the wrapped value"
+    ),
+    ok.
+
 -spec test_tokenize_state_default_contract(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_tokenize_state_default_contract(_Config) ->
@@ -154,6 +182,41 @@ test_tokenize_state_default_contract(_Config) ->
     ?assertEqual(false, State#markdown_tokenize_state.connect),
     ?assertEqual(data, State#markdown_tokenize_state.token_1),
     ?assertEqual(data, State#markdown_tokenize_state.token_6),
+    ok.
+
+-spec test_unicode_conversion_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_unicode_conversion_contracts(_Config) ->
+    Chardata = [<<"A"/utf8>>, [16#03B1], <<"z"/utf8>>],
+    ?assertEqual(<<"Aαz"/utf8>>, markdown_types:unicode_binary(Chardata)),
+    ?assertEqual([65, 16#03B1, 122], markdown_types:unicode_string(Chardata)),
+    ?assertEqual(<<"ok�tail"/utf8>>, markdown_types:unicode_binary_lossy(<<"ok", 16#C2, "tail">>)),
+    ?assertEqual(
+        [$o, $k, 16#FFFD, $t, $a, $i, $l],
+        markdown_types:unicode_string_lossy(["ok", 16#110000, "tail"])
+    ),
+    ?assertEqual(3, markdown_types:unicode_length(<<"Aαz"/utf8>>)),
+    ?assertEqual(3, markdown_types:unicode_length([65, 16#03B1, 122])),
+    ?assertEqual(16#FFFFFFFFFFFFFFFF, markdown_types:usize_max()),
+    ok.
+
+-spec test_unicode_conversion_error_messages(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_unicode_conversion_error_messages(_Config) ->
+    BinaryError = format_badarg(fun() ->
+        markdown_types:unicode_binary([<<"ab"/utf8>>, 16#110000, <<"cd"/utf8>>])
+    end),
+    assert_error_message_prefix(<<"invalid Unicode chardata at position 2:">>, BinaryError),
+
+    StringError = format_badarg(fun() ->
+        markdown_types:unicode_string(<<"ab", 16#C2>>)
+    end),
+    assert_error_message_prefix(<<"incomplete Unicode chardata at position 2:">>, StringError),
+
+    LengthError = format_badarg(fun() ->
+        markdown_types:unicode_length(<<"ab", 16#C2>>)
+    end),
+    assert_error_message_prefix(<<"invalid length calculation of Unicode chardata at position 2:">>, LengthError),
     ok.
 
 -spec test_unicode_identifier_contracts(Config) -> markdown_test:testcase() when
@@ -172,6 +235,37 @@ test_unicode_identifier_contracts(_Config) ->
     ?assertNot(markdown_util_unicode:is_id_continue($-), "hyphen should not continue identifiers"),
     ok.
 
+-spec test_unicode_next_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_unicode_next_contracts(_Config) ->
+    ?assertEqual({<<>>, {ok, none}}, markdown_types:unicode_next(<<>>)),
+    ?assertEqual({[], {ok, none}}, markdown_types:unicode_next([])),
+    ?assertEqual({<<"z"/utf8>>, {ok, {some, 16#03B1}}}, markdown_types:unicode_next(<<"αz"/utf8>>)),
+    ?assertEqual(
+        {[[16#03B1], <<"z"/utf8>>], {ok, {some, $A}}},
+        markdown_types:unicode_next([<<"A"/utf8>>, [16#03B1], <<"z"/utf8>>])
+    ),
+    ?assertEqual(
+        {[<<"tail"/utf8>>], {error, {invalid_codepoint, 16#110000}}},
+        markdown_types:unicode_next([16#110000, <<"tail"/utf8>>])
+    ),
+    ?assertEqual(
+        {<<"x"/utf8>>, {error, {invalid_codepoint, 16#D800}}}, markdown_types:unicode_next(<<16#ED, 16#A0, 16#80, $x>>)
+    ),
+    ?assertEqual(
+        {<<"x"/utf8>>, {error, {unexpected_continuation_byte, 16#80}}}, markdown_types:unicode_next(<<16#80, $x>>)
+    ),
+    ?assertEqual({<<"x"/utf8>>, {error, {overlong_encoding, 1}}}, markdown_types:unicode_next(<<16#C0, $x>>)),
+    ?assertEqual({<<"x"/utf8>>, {error, {overlong_encoding, 2}}}, markdown_types:unicode_next(<<16#E0, 16#80, $x>>)),
+    ?assertEqual(
+        {<<"x"/utf8>>, {error, {overlong_encoding, 3}}}, markdown_types:unicode_next(<<16#F0, 16#80, 16#80, $x>>)
+    ),
+    ?assertEqual({<<>>, {error, {incomplete_sequence, 2}}}, markdown_types:unicode_next(<<16#C2>>)),
+    ?assertEqual({<<>>, {error, {incomplete_sequence, 3}}}, markdown_types:unicode_next(<<16#E2, 16#82>>)),
+    ?assertEqual({<<>>, {error, {incomplete_sequence, 4}}}, markdown_types:unicode_next(<<16#F0, 16#9F, 16#98>>)),
+    ?assertEqual({<<"x"/utf8>>, {error, {malformed_utf8_byte, 16#F8}}}, markdown_types:unicode_next(<<16#F8, $x>>)),
+    ok.
+
 -spec test_unicode_punctuation_and_whitespace_contracts(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_unicode_punctuation_and_whitespace_contracts(_Config) ->
@@ -187,3 +281,29 @@ test_unicode_punctuation_and_whitespace_contracts(_Config) ->
     ?assert(markdown_util_unicode:is_whitespace(16#3000), "ideographic space should be Unicode whitespace"),
     ?assertNot(markdown_util_unicode:is_whitespace($A)),
     ok.
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+%% @private
+-spec format_badarg(fun(() -> term())) -> map().
+format_badarg(Fun) ->
+    try Fun() of
+        Value ->
+            ct:fail({expected_badarg, Value})
+    catch
+        error:badarg:Stack ->
+            markdown_types:format_error(badarg, Stack)
+    end.
+
+%% @private
+-spec assert_error_message_prefix(binary(), map()) -> ok.
+assert_error_message_prefix(Prefix, #{1 := Message}) ->
+    case unicode:characters_to_binary(Message) of
+        MessageBinary when is_binary(MessageBinary) ->
+            ?assertMatch({0, _}, binary:match(MessageBinary, Prefix)),
+            ok;
+        Error ->
+            ct:fail({invalid_error_message, Error})
+    end.
