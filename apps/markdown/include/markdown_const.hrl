@@ -23,19 +23,16 @@
 %%% @doc Constants needed to parse markdown.
 %%%
 %%% Most of these constants are magic numbers, such as the number of markers
-%%% needed to parse [code (fenced)][raw_flow]
+%%% needed to parse code (fenced)
 %%% ([`CODE_FENCED_SEQUENCE_SIZE_MIN`][]) or the max number of allowed markers
-%%% in a [heading (atx)][heading_atx]
+%%% in a heading (atx)
 %%% ([`HEADING_ATX_OPENING_FENCE_SIZE_MAX`][]).
 %%%
 %%% Some constants are instead lists of things, such as the list of tag names
-%%% considered in the **raw** production of [HTML (flow)][html_flow]
+%%% considered in the **raw** production of HTML (flow)
 %%% ([`HTML_RAW_NAMES`][]), or the list of named character references
 %%% ([`CHARACTER_REFERENCES`][]).
 %%%
-%%% [raw_flow]: crate::construct::raw_flow
-%%% [heading_atx]: crate::construct::heading_atx
-%%% [html_flow]: crate::construct::html_flow
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -44,54 +41,49 @@
 -ifndef(MARKDOWN_CONST_HRL).
 -define(MARKDOWN_CONST_HRL, 1).
 
-%% The number of characters allowed in a domain of an email [autolink][].
+%% The number of characters allowed in a domain of an email autolink.
 %%
 %% There can be multiple “domains”.
 %% A domain part is each `xxx` in `<example@xxx.xxx.xxx>`.
 %% 63 characters is fine, 64 is too many.
 %%
-%% [autolink]: crate::construct::autolink
 -define(AUTOLINK_DOMAIN_SIZE_MAX, 63).
 
-%% The number of characters allowed in a protocol of an [autolink][].
+%% The number of characters allowed in a protocol of an autolink.
 %%
 %% The protocol part is the `xxx` in `<xxx://example.com>`.
 %% 32 characters is fine, 33 is too many.
 %%
-%% [autolink]: crate::construct::autolink
 -define(AUTOLINK_SCHEME_SIZE_MAX, 32).
 
 %% The max number of characters in a decimal numeric
-%% [character reference][character_reference].
+%% character reference.
 %%
 %% To illustrate, this allows `&#9999999;` and disallows `&#99999990;`.
 %% This limit is imposed because all bigger numbers are invalid.
 %%
-%% [character_reference]: crate::construct::character_reference
 -define(CHARACTER_REFERENCE_DECIMAL_SIZE_MAX, 7).
 
 %% The max number of characters in a hexadecimal numeric
-%% [character reference][character_reference].
+%% character reference.
 %%
 %% To illustrate, this allows `&#xff9999;` and disallows `&#xff99990;`.
 %% This limit is imposed because all bigger numbers are invalid.
 %%
-%% [character_reference]: crate::construct::character_reference
 -define(CHARACTER_REFERENCE_HEXADECIMAL_SIZE_MAX, 6).
 
 %% The max number of characters in a named
-%% [character reference][character_reference].
+%% character reference.
 %%
 %% This is the number of the longest name in [`CHARACTER_REFERENCES`][].
 %% It allows `&CounterClockwiseContourIntegral;` and prevents the parser from
 %% continuing for eons.
 %%
-%% [character_reference]: crate::construct::character_reference
 -define(CHARACTER_REFERENCE_NAMED_SIZE_MAX, 31).
 
 %% Important: please touch the below lists as few times as possible to keep Git small.
 
-%% List of names and values that form named [character reference][character_reference]s.
+%% List of names and values that form named character references.
 %%
 %% This list is sensitive to casing.
 %%
@@ -102,7 +94,6 @@
 %%
 %% *   [*§ 2.5 Entity and numeric character references* in `CommonMark`](https://spec.commonmark.org/0.31/#entity-and-numeric-character-references)
 %%
-%% [character_reference]: crate::construct::character_reference
 -define(CHARACTER_REFERENCES, #{
     <<"AElig"/utf8>> => <<"Æ"/utf8>>,
     <<"AMP"/utf8>> => <<"&"/utf8>>,
@@ -2499,18 +2490,16 @@
     <<"zwnj"/utf8>> => <<"‌"/utf8>>
 }).
 
-%% The number of markers needed for [code (fenced)][raw_flow] to form.
+%% The number of markers needed for code (fenced) to form.
 %%
 %% Like many things in markdown, the number is `3`.
 %%
-%% [raw_flow]: crate::construct::raw_flow
 -define(CODE_FENCED_SEQUENCE_SIZE_MIN, 3).
 
-%% The number of markers needed for [frontmatter][] to form.
+%% The number of markers needed for frontmatter to form.
 %%
 %% Like many things in markdown, the number is `3`.
 %%
-%% [frontmatter]: crate::construct::frontmatter
 -define(FRONTMATTER_SEQUENCE_SIZE, 3).
 
 %% List of HTML tag names that are escaped by GFMs tag filter.
@@ -2538,22 +2527,19 @@
 %% This is currently the size of `plaintext`.
 -define(GFM_HTML_TAGFILTER_SIZE_MAX, 9).
 
-%% The number of preceding spaces needed for a [hard break
-%% (trailing)][whitespace] to form.
+%% The number of preceding spaces needed for a trailing hard break to form.
 %%
-%% [whitespace]: crate::construct::partial_whitespace
 -define(HARD_BREAK_PREFIX_SIZE_MIN, 2).
 
-%% The max number of markers allowed to form a [heading (atx)][heading_atx].
+%% The max number of markers allowed to form a heading (atx).
 %%
 %% This limitation is imposed by HTML, which imposes a max heading rank of
 %% `6`.
 %%
-%% [heading_atx]: crate::construct::heading_atx
 -define(HEADING_ATX_OPENING_FENCE_SIZE_MAX, 6).
 
 %% List of HTML tag names that form the **basic** production of
-%% [HTML (flow)][html_flow].
+%% HTML (flow).
 %%
 %% The **basic** production allows interleaving HTML and markdown with blank
 %% lines and allows flow (block) elements to interrupt definitions, paragraphs,
@@ -2571,7 +2557,6 @@
 %% *   [*§ 4.6 HTML blocks* in `CommonMark`](https://spec.commonmark.org/0.31/#html-blocks)
 %% *   [*Remove source element as HTML block start condition* as `commonmark/commonmark-spec#710`](https://github.com/commonmark/commonmark-spec/pull/710)
 %%
-%% [html_flow]: crate::construct::html_flow
 -define(HTML_BLOCK_NAMES, #{
     <<"address">> => [],
     <<"article">> => [],
@@ -2639,15 +2624,12 @@
 
 %% Magic string of CDATA (after `<![`).
 %%
-%% Used in the **cdata** production of [HTML (flow)][html_flow] and
-%% [HTML (text)][html_text].
+%% Used in the **cdata** production of HTML (flow) and HTML (text).
 %%
-%% [html_flow]: crate::construct::html_flow
-%% [html_text]: crate::construct::html_text
 -define(HTML_CDATA_PREFIX, <<"CDATA[">>).
 
 %% List of HTML tag names that form the **raw** production of
-%% [HTML (flow)][html_flow].
+%% HTML (flow).
 %%
 %% The **raw** production allows blank lines and thus no interleaving with
 %% markdown.
@@ -2663,7 +2645,6 @@
 %%
 %% *   [*§ 4.6 HTML blocks* in `CommonMark`](https://spec.commonmark.org/0.31/#html-blocks)
 %%
-%% [html_flow]: crate::construct::html_flow
 -define(HTML_RAW_NAMES, #{<<"pre">> => [], <<"script">> => [], <<"style">> => [], <<"textarea">> => []}).
 
 %% The number of the longest tag name in [`HTML_RAW_NAMES`][].
@@ -2675,7 +2656,7 @@
 -define(LINK_REFERENCE_SIZE_MAX, 999).
 
 %% The max number of decimals allowed to form an (ordered)
-%% [list item][list-item].
+%% list item.
 %%
 %% `CommonMark` caps this at 10 digits (9 is fine, 10 not).
 %% This limit is imposed because bigger numbers result in integer overflows
@@ -2685,14 +2666,12 @@
 %%
 %% *   [*§ 5.2 List items* in `CommonMark`](https://spec.commonmark.org/0.31/#ordered-list-marker)
 %%
-%% [list-item]: crate::construct::list_item
 -define(LIST_ITEM_VALUE_SIZE_MAX, 10).
 
-%% The number of markers needed for [math (flow)][raw_flow] to form.
+%% The number of markers needed for math (flow) to form.
 %%
 %% Unlike code (fenced), this number is `2`.
 %%
-%% [raw_flow]: crate::construct::raw_flow
 -define(MATH_FLOW_SEQUENCE_SIZE_MIN, 2).
 
 %% Maximum allowed unbalanced parens in destination.
@@ -2719,16 +2698,14 @@
 %%
 %% This relates to the number of whitespace characters needed to form certain
 %% constructs in markdown, most notable the whitespace required to form
-%% [code (indented)][code_indented].
+%% code (indented).
 %%
-%% [code_indented]: crate::construct::code_indented
 -define(TAB_SIZE, 4).
 
-%% The number of markers needed for a [thematic break][thematic_break] to form.
+%% The number of markers needed for a thematic break to form.
 %%
 %% Like many things in markdown, the number is `3`.
 %%
-%% [thematic_break]: crate::construct::thematic_break
 -define(THEMATIC_BREAK_MARKER_COUNT_MIN, 3).
 
 -endif.

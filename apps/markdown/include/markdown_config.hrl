@@ -493,8 +493,8 @@
     %% It only makes sense to pass this when compiling to a syntax tree
     %% with `to_mdast()`.
     %%
-    %% For an example that adds support for JavaScript with SWC, see
-    %% `tests/test_utils/mod.rs`.
+    %% The test suite includes SWC-backed callback examples in
+    %% `markdown_test_utils_swc`.
     % mdx_expression_parse :: fun((binary()) -> term()) | undefined,
     mdx_expression_parse = none :: markdown_types:option(markdown_config_parse_opts:mdx_expression_parse()),
 
@@ -504,14 +504,14 @@
     %% languages within ESM blocks, however, the keywords (`export`,
     %% `import`) are currently hardcoded JavaScript-specific.
     %%
-    %% @note Please raise an issue if you're interested in working on
-    %% MDX that is aware of, say, Rust, or other programming languages.
+    %% @note Please raise an issue if you're interested in expanding MDX ESM
+    %% parsing beyond JavaScript-specific module syntax.
     %%
     %% It only makes sense to pass this when compiling to a syntax tree
     %% with `to_mdast()`.
     %%
-    %% For an example that adds support for JavaScript with SWC, see
-    %% `tests/test_utils/mod.rs`.
+    %% The test suite includes SWC-backed callback examples in
+    %% `markdown_test_utils_swc`.
     mdx_esm_parse = none :: markdown_types:option(markdown_config_parse_opts:mdx_esm_parse())
 }).
 

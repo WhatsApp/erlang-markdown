@@ -50,7 +50,7 @@ Valid label.
     %%       ^^
     %% ```
     %%
-    %% Construct: [Label start (image)][crate::construct::label_start_image].
+    %% Construct: `markdown_construct_label_start_image`.
     image
     %% Label (image) link.
     %%
@@ -59,7 +59,7 @@ Valid label.
     %%       ^
     %% ```
     %%
-    %% Construct: [Label start (link)][crate::construct::label_start_link].
+    %% Construct: `markdown_construct_label_start_link`.
     | link
     %% GFM: Label (footnote) link.
     %%
@@ -68,7 +68,7 @@ Valid label.
     %%       ^^
     %% ```
     %%
-    %% Construct: [GFM: Label start (footnote)][crate::construct::gfm_label_start_footnote].
+    %% Construct: `markdown_construct_gfm_label_start_footnote`.
     | gfm_footnote
     %% GFM: Label (footnote) link, not matching a footnote definition, so
     %% handled as a label (link) start.
@@ -78,7 +78,7 @@ Valid label.
     %%       ^^
     %% ```
     %%
-    %% Construct: [Label end][crate::construct::label_end].
+    %% Construct: `markdown_construct_label_end`.
     | gfm_undefined_footnote.
 
 -doc """
