@@ -118,8 +118,9 @@ Optional callbacks add hook surfaces:
   `markdown_extension_html:exit/3`. It can also return link or image
   destination rewrite hooks built with
   `markdown_extension_html:link_destination/1` and
-  `markdown_extension_html:image_destination/1`, or code-block rewrite hooks
-  built with `markdown_extension_html:code_block/1`, or heading rewrite hooks
+  `markdown_extension_html:image_destination/1`, link-attribute hooks built
+  with `markdown_extension_html:link_attribute/1`, code-block rewrite hooks
+  built with `markdown_extension_html:code_block/1`, heading rewrite hooks
   built with `markdown_extension_html:heading/1`, or final document rewrite
   hooks built with `markdown_extension_html:document/1`.
 - `mdast_hooks/1` returns Mdast hooks built with
@@ -200,9 +201,12 @@ HTML hooks can append escaped text with `append_text/2` or trusted output with
 `append_safe_html/2`, and can read the consumed source for an exit event with
 `source/1`. Link and image destination rewrite hooks can inspect the current
 destination with `destination/1` and replace it with `replace_destination/2`;
-the result is still sanitized by the HTML renderer. Code-block rewrite hooks
-can inspect `kind/1`, `code/1`, `language/1`, `pre_attributes/1`, and
-`default_code_block_html/1`, then replace the rendered block with
+the result is still sanitized by the HTML renderer. Link-attribute hooks can
+inspect the rendered link destination with `destination/1`, inspect rendered
+attributes with `link_attributes/1`, then replace those attributes with
+`replace_link_attributes/2`. Code-block rewrite hooks can inspect `kind/1`,
+`code/1`, `language/1`, `pre_attributes/1`, and `default_code_block_html/1`,
+then replace the rendered block with
 `replace_code_block/2`. Heading rewrite hooks can inspect `heading_rank/1`,
 `heading_text/1`, `heading_content/1`, `heading_attributes/1`, and
 `default_heading_html/1`, keep per-document state with `get_state/3` and

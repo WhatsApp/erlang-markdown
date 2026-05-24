@@ -61,6 +61,8 @@ HTML hook helpers for markdown extensions.
     image_destination/1,
     kind/1,
     language/1,
+    link_attribute/1,
+    link_attributes/1,
     link_destination/1,
     pre_attributes/1,
     get_state/3,
@@ -69,10 +71,12 @@ HTML hook helpers for markdown extensions.
     replace_destination/2,
     replace_document/2,
     replace_heading/2,
+    replace_link_attributes/2,
     rewrite_code_block/6,
     rewrite_destination/3,
     rewrite_document/2,
     rewrite_heading/6,
+    rewrite_link_attributes/3,
     source/1
 ]).
 
@@ -87,6 +91,10 @@ HTML hook helpers for markdown extensions.
 -record(markdown_extension_html_destination_hook, {
     media :: media(),
     run :: destination_run()
+}).
+
+-record(markdown_extension_html_link_hook, {
+    run :: link_run()
 }).
 
 -record(markdown_extension_html_code_hook, {
@@ -112,6 +120,12 @@ HTML hook helpers for markdown extensions.
     compile_context :: markdown_html_compile_context:t(),
     media :: media(),
     destination :: binary()
+}).
+
+-record(markdown_extension_html_link_context, {
+    compile_context :: markdown_html_compile_context:t(),
+    destination :: binary(),
+    attributes :: binary()
 }).
 
 -record(markdown_extension_html_code_context, {
@@ -145,6 +159,7 @@ HTML hook helpers for markdown extensions.
 -opaque destination_context() :: #markdown_extension_html_destination_context{}.
 -opaque document_context() :: #markdown_extension_html_document_context{}.
 -opaque heading_context() :: #markdown_extension_html_heading_context{}.
+-opaque link_context() :: #markdown_extension_html_link_context{}.
 -type code_kind() :: code_fenced | code_indented.
 -type code_result() :: pass | {ok, code_context()}.
 -type code_run() :: fun((code_context()) -> code_result()).
@@ -154,12 +169,15 @@ HTML hook helpers for markdown extensions.
 -type document_run() :: fun((document_context()) -> document_result()).
 -type heading_result() :: pass | {ok, heading_context()}.
 -type heading_run() :: fun((heading_context()) -> heading_result()).
+-type link_result() :: pass | {ok, link_context()}.
+-type link_run() :: fun((link_context()) -> link_result()).
 -type hook() ::
     #markdown_extension_html_hook{}
     | #markdown_extension_html_destination_hook{}
     | #markdown_extension_html_code_hook{}
     | #markdown_extension_html_document_hook{}
-    | #markdown_extension_html_heading_hook{}.
+    | #markdown_extension_html_heading_hook{}
+    | #markdown_extension_html_link_hook{}.
 -type media() :: link | image.
 -type phase() :: enter | exit.
 -type result() :: pass | {ok, context()}.
@@ -181,6 +199,9 @@ HTML hook helpers for markdown extensions.
     heading_result/0,
     heading_run/0,
     hook/0,
+    link_context/0,
+    link_result/0,
+    link_run/0,
     media/0,
     phase/0,
     result/0,
@@ -263,8 +284,11 @@ default_heading_html(#markdown_extension_html_heading_context{default_html = Htm
 -doc """
 Return the destination currently being rewritten.
 """.
--spec destination(Context) -> Destination when Context :: destination_context(), Destination :: binary().
+-spec destination(Context) -> Destination when
+    Context :: destination_context() | link_context(), Destination :: binary().
 destination(#markdown_extension_html_destination_context{destination = Destination}) ->
+    Destination;
+destination(#markdown_extension_html_link_context{destination = Destination}) ->
     Destination.
 
 -doc """
@@ -313,6 +337,20 @@ Return the explicit language for the current code block, if one was provided.
     Language :: markdown_option:t(binary()).
 language(#markdown_extension_html_code_context{language = Language}) ->
     Language.
+
+-doc """
+Build a hook that can rewrite rendered link attributes.
+""".
+-spec link_attribute(Run) -> Hook when Run :: link_run(), Hook :: hook().
+link_attribute(Run) ->
+    new_link(Run).
+
+-doc """
+Return rendered attributes for the current link.
+""".
+-spec link_attributes(Context) -> Attributes when Context :: link_context(), Attributes :: binary().
+link_attributes(#markdown_extension_html_link_context{attributes = Attributes}) ->
+    Attributes.
 
 -doc """
 Build a hook that can rewrite link destinations before URI sanitization.
@@ -528,6 +566,14 @@ replace_heading(Context1 = #markdown_extension_html_heading_context{}, Html) whe
     {ok, Context1#markdown_extension_html_heading_context{html = Html}}.
 
 -doc """
+Replace the rendered attributes for the current link.
+""".
+-spec replace_link_attributes(Context, Attributes) -> Result when
+    Context :: link_context(), Attributes :: binary(), Result :: {ok, link_context()}.
+replace_link_attributes(Context1 = #markdown_extension_html_link_context{}, Attributes) when is_binary(Attributes) ->
+    {ok, Context1#markdown_extension_html_link_context{attributes = Attributes}}.
+
+-doc """
 Apply HTML heading rewrite hooks.
 """.
 -spec rewrite_heading(CompileContext, Rank, Text, Content, Attributes, DefaultHtml) -> {CompileContext, Html} when
@@ -566,6 +612,29 @@ rewrite_heading(
         Context2#markdown_extension_html_heading_context.compile_context,
         Context2#markdown_extension_html_heading_context.html
     }.
+
+-doc """
+Apply HTML link-attribute rewrite hooks.
+""".
+-spec rewrite_link_attributes(CompileContext, Destination, Attributes) -> Attributes when
+    CompileContext :: markdown_html_compile_context:t(),
+    Destination :: binary(),
+    Attributes :: binary().
+rewrite_link_attributes(
+    CompileContext = #markdown_html_compile_context{
+        options = #markdown_compile_options{extensions = Extensions}
+    },
+    Destination,
+    Attributes
+) when is_binary(Destination) andalso is_binary(Attributes) ->
+    Hooks = markdown_extension_registry:html_hooks(Extensions),
+    Context1 = #markdown_extension_html_link_context{
+        compile_context = CompileContext,
+        destination = Destination,
+        attributes = Attributes
+    },
+    Context2 = run_link_hooks(Hooks, Context1),
+    Context2#markdown_extension_html_link_context.attributes.
 
 -doc """
 Return the original source bytes consumed by the current extension exit event.
@@ -614,6 +683,13 @@ new_document(Run) when is_function(Run, 1) ->
 -spec new_heading(Run) -> Hook when Run :: heading_run(), Hook :: hook().
 new_heading(Run) when is_function(Run, 1) ->
     #markdown_extension_html_heading_hook{
+        run = Run
+    }.
+
+%% @private
+-spec new_link(Run) -> Hook when Run :: link_run(), Hook :: hook().
+new_link(Run) when is_function(Run, 1) ->
+    #markdown_extension_html_link_hook{
         run = Run
     }.
 
@@ -693,6 +769,22 @@ run_heading_hooks([#markdown_extension_html_heading_hook{run = Run} | Rest], Con
     end;
 run_heading_hooks([_Hook | Rest], Context) ->
     run_heading_hooks(Rest, Context).
+
+%% @private
+-spec run_link_hooks(Hooks, Context) -> Context when
+    Hooks :: [hook()],
+    Context :: link_context().
+run_link_hooks([], Context) ->
+    Context;
+run_link_hooks([#markdown_extension_html_link_hook{run = Run} | Rest], Context1) ->
+    case Run(Context1) of
+        pass ->
+            run_link_hooks(Rest, Context1);
+        {ok, Context2 = #markdown_extension_html_link_context{}} ->
+            run_link_hooks(Rest, Context2)
+    end;
+run_link_hooks([_Hook | Rest], Context) ->
+    run_link_hooks(Rest, Context).
 
 %% @private
 -spec run_hooks(Phase, Module, Name, Hooks, Context) -> Context when

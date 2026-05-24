@@ -196,8 +196,11 @@ generate_autolink(
                             markdown_util_sanitize_uri:sanitize_with_protocols(Url1, ?SAFE_PROTOCOL_HREF)
                     end,
                 CompileContext1_3 = markdown_html_compile_context:push(CompileContext1_2, Url2),
-                CompileContext1_4 = markdown_html_compile_context:push(CompileContext1_3, <<"\">"/utf8>>),
-                CompileContext1_4;
+                Attributes = markdown_extension_html:rewrite_link_attributes(CompileContext1_3, Url2, <<>>),
+                CompileContext1_4 = markdown_html_compile_context:push(CompileContext1_3, <<"\""/utf8>>),
+                CompileContext1_5 = markdown_html_compile_context:push(CompileContext1_4, Attributes),
+                CompileContext1_6 = markdown_html_compile_context:push(CompileContext1_5, <<">"/utf8>>),
+                CompileContext1_6;
             false ->
                 CompileContext1
         end,
@@ -2428,7 +2431,12 @@ on_exit_media(
             _ ->
                 none
         end,
-    CompileContext3 = on_exit_media__maybe_open_tag(CompileContext2, IsInImage, Media, OptionDestinationIndex),
+    {CompileContext3, OptionRenderedDestination} = on_exit_media__maybe_open_tag(
+        CompileContext2,
+        IsInImage,
+        Media,
+        OptionDestinationIndex
+    ),
     CompileContext4 =
         case Media#markdown_html_media.image of
             true ->
@@ -2436,7 +2444,13 @@ on_exit_media(
             false ->
                 CompileContext3
         end,
-    CompileContext5 = on_exit_media__maybe_close_tag(CompileContext4, IsInImage, Media, OptionDestinationIndex),
+    CompileContext5 = on_exit_media__maybe_close_tag(
+        CompileContext4,
+        IsInImage,
+        Media,
+        OptionDestinationIndex,
+        OptionRenderedDestination
+    ),
     CompileContext6 =
         case not Media#markdown_html_media.image of
             true ->
@@ -2454,21 +2468,26 @@ on_exit_media(
     CompileContext6.
 
 %% @private
--spec on_exit_media__maybe_close_tag(CompileContext, IsInImage, Media, OptionDestinationIndex) -> CompileContext when
+-spec on_exit_media__maybe_close_tag(
+    CompileContext, IsInImage, Media, OptionDestinationIndex, OptionRenderedDestination
+) ->
+    CompileContext
+when
     CompileContext :: markdown_html_compile_context:t(),
     IsInImage :: boolean(),
     Media :: markdown_html_media:t(),
     OptionDestinationIndex :: markdown_option:t(DestinationIndex),
-    DestinationIndex :: markdown_vec:index().
+    DestinationIndex :: markdown_vec:index(),
+    OptionRenderedDestination :: markdown_option:t(binary()).
 on_exit_media__maybe_close_tag(
     CompileContext1 = #markdown_html_compile_context{
         definitions = Definitions
     },
     false,
     Media,
-    OptionDestinationIndex
+    OptionDestinationIndex,
+    OptionRenderedDestination
 ) ->
-    CompileContext2 = markdown_html_compile_context:push(CompileContext1, <<"\"">>),
     OptionTitle =
         case OptionDestinationIndex of
             {some, DestinationIndex} ->
@@ -2476,45 +2495,56 @@ on_exit_media__maybe_close_tag(
             none ->
                 Media#markdown_html_media.title
         end,
-    CompileContext3 =
+    TitleAttributes =
         case OptionTitle of
             {some, Title} ->
-                CompileContext2_1 = CompileContext2,
-                CompileContext2_2 = markdown_html_compile_context:push(CompileContext2_1, <<" title=\"">>),
-                CompileContext2_3 = markdown_html_compile_context:push(CompileContext2_2, Title),
-                CompileContext2_4 = markdown_html_compile_context:push(CompileContext2_3, <<"\"">>),
-                CompileContext2_4;
+                <<" title=\"", Title/bytes, "\"">>;
             none ->
-                CompileContext2
+                <<>>
         end,
-    CompileContext4 =
+    IalAttributes =
         case Media#markdown_html_media.image of
             true ->
-                Attributes = text_attribute_list_after(CompileContext3, image),
-                markdown_html_compile_context:push(CompileContext3, Attributes);
+                text_attribute_list_after(CompileContext1, image);
             false ->
-                Attributes = text_attribute_list_after(CompileContext3, link),
-                markdown_html_compile_context:push(CompileContext3, Attributes)
+                text_attribute_list_after(CompileContext1, link)
+        end,
+    BaseAttributes = <<TitleAttributes/bytes, IalAttributes/bytes>>,
+    Attributes =
+        case {Media#markdown_html_media.image, OptionRenderedDestination} of
+            {false, {some, RenderedDestination}} ->
+                markdown_extension_html:rewrite_link_attributes(CompileContext1, RenderedDestination, BaseAttributes);
+            _ ->
+                BaseAttributes
+        end,
+    CompileContext2 = markdown_html_compile_context:push(CompileContext1, <<"\"", Attributes/bytes>>),
+    CompileContext3 =
+        case Media#markdown_html_media.image of
+            true -> markdown_html_compile_context:push(CompileContext2, <<" /">>);
+            false -> CompileContext2
         end,
     CompileContext5 =
-        case Media#markdown_html_media.image of
-            true -> markdown_html_compile_context:push(CompileContext4, <<" /">>);
-            false -> CompileContext4
-        end,
-    CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">">>),
-    CompileContext6;
+        markdown_html_compile_context:push(CompileContext3, <<">">>),
+    CompileContext5;
 on_exit_media__maybe_close_tag(
-    CompileContext1 = #markdown_html_compile_context{}, true, _Media, _OptionDestinationIndex
+    CompileContext1 = #markdown_html_compile_context{},
+    true,
+    _Media,
+    _OptionDestinationIndex,
+    _OptionRenderedDestination
 ) ->
     CompileContext1.
 
 %% @private
--spec on_exit_media__maybe_open_tag(CompileContext, IsInImage, Media, OptionDestinationIndex) -> CompileContext when
+-spec on_exit_media__maybe_open_tag(CompileContext, IsInImage, Media, OptionDestinationIndex) ->
+    {CompileContext, OptionRenderedDestination}
+when
     CompileContext :: markdown_html_compile_context:t(),
     IsInImage :: boolean(),
     Media :: markdown_html_media:t(),
     OptionDestinationIndex :: markdown_option:t(DestinationIndex),
-    DestinationIndex :: markdown_vec:index().
+    DestinationIndex :: markdown_vec:index(),
+    OptionRenderedDestination :: markdown_option:t(binary()).
 on_exit_media__maybe_open_tag(
     CompileContext1 = #markdown_html_compile_context{
         definitions = Definitions,
@@ -2540,7 +2570,7 @@ on_exit_media__maybe_open_tag(
             none ->
                 Media#markdown_html_media.destination
         end,
-    CompileContext3 =
+    {CompileContext3, OptionRenderedDestination} =
         case OptionDestination of
             {some, Destination} ->
                 AllowDangerous = AllowDangerousProtocol orelse (AllowAnyImgSrc andalso Media#markdown_html_media.image),
@@ -2567,20 +2597,20 @@ on_exit_media__maybe_open_tag(
                                 end
                             )
                     end,
-                markdown_html_compile_context:push(CompileContext2, Url);
+                {markdown_html_compile_context:push(CompileContext2, Url), {some, Url}};
             none ->
-                CompileContext2
+                {CompileContext2, none}
         end,
     CompileContext4 =
         case Media#markdown_html_media.image of
             true -> markdown_html_compile_context:push(CompileContext3, <<"\" alt=\"">>);
             false -> CompileContext3
         end,
-    CompileContext4;
+    {CompileContext4, OptionRenderedDestination};
 on_exit_media__maybe_open_tag(
     CompileContext1 = #markdown_html_compile_context{}, true, _Media, _OptionDestinationIndex
 ) ->
-    CompileContext1.
+    {CompileContext1, none}.
 
 %% @private
 -doc """
