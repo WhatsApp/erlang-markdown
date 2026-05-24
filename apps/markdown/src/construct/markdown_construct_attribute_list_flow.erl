@@ -104,7 +104,26 @@ After optional whitespace, before attribute list.
 ```
 """.
 -spec before(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
-before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= ${ ->
+before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}, events = Events}) when Current =:= ${ ->
+    case can_associate(Events) of
+        true ->
+            before_associated(Tokenizer1);
+        false ->
+            State = markdown_state:nok(),
+            {Tokenizer1, State}
+    end;
+before(Tokenizer = #markdown_tokenizer{}) ->
+    State = markdown_state:nok(),
+    {Tokenizer, State}.
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+%% @private
+-spec before_associated(Tokenizer) -> {Tokenizer, State} when
+    Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+before_associated(Tokenizer1 = #markdown_tokenizer{}) ->
     Tokenizer2 = Tokenizer1#markdown_tokenizer{concrete = true},
     Tokenizer3 = markdown_tokenizer:attempt(
         Tokenizer2,
@@ -112,10 +131,34 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current
         markdown_state:nok()
     ),
     State = markdown_state:retry(attribute_list_start),
-    {Tokenizer3, State};
-before(Tokenizer = #markdown_tokenizer{}) ->
-    State = markdown_state:nok(),
-    {Tokenizer, State}.
+    {Tokenizer3, State}.
+
+%% @private
+-spec can_associate(Events) -> boolean() when Events :: markdown_vec:t(markdown_event:t()).
+can_associate(Events) ->
+    Size = markdown_vec:size(Events),
+    Size > 0 andalso
+        case markdown_vec:get(Events, Size - 1) of
+            #markdown_event{kind = exit, name = line_ending} ->
+                has_association_event(Events, Size - 2);
+            _ ->
+                false
+        end.
+
+%% @private
+-spec has_association_event(Events, Index) -> boolean() when
+    Events :: markdown_vec:t(markdown_event:t()), Index :: integer().
+has_association_event(_Events, Index) when Index < 0 ->
+    false;
+has_association_event(Events, Index) ->
+    case markdown_vec:get(Events, Index) of
+        #markdown_event{name = line_ending} ->
+            has_association_event(Events, Index - 1);
+        #markdown_event{name = attribute_flow_list} ->
+            false;
+        #markdown_event{} ->
+            true
+    end.
 
 -doc """
 After attribute list.

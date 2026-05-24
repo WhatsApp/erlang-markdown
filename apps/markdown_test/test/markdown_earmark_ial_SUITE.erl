@@ -56,6 +56,12 @@
     test_earmark_ial_indented_code_attribute/1,
     test_earmark_ial_indented_code_mdast_attribute/1,
     test_earmark_ial_list_item_unsupported/1,
+    test_earmark_block_ial_standalone_verbatim/1,
+    test_earmark_block_ial_standalone_mdast_verbatim/1,
+    test_earmark_block_ial_standalone_spaced_verbatim/1,
+    test_earmark_block_ial_between_paragraphs/1,
+    test_earmark_block_ial_invalid_ignored/1,
+    test_earmark_block_ial_partly_invalid_keeps_valid/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_ial_mdast_wrapper_annotations/1,
@@ -171,6 +177,12 @@ groups() ->
             test_earmark_ial_indented_code_attribute,
             test_earmark_ial_indented_code_mdast_attribute,
             test_earmark_ial_list_item_unsupported,
+            test_earmark_block_ial_standalone_verbatim,
+            test_earmark_block_ial_standalone_mdast_verbatim,
+            test_earmark_block_ial_standalone_spaced_verbatim,
+            test_earmark_block_ial_between_paragraphs,
+            test_earmark_block_ial_invalid_ignored,
+            test_earmark_block_ial_partly_invalid_keeps_valid,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
             test_ial_mdast_wrapper_annotations,
@@ -362,6 +374,73 @@ test_earmark_ial_list_item_unsupported(_Config) ->
         {ok, <<"<ul>\n<li>li with IAL</li>\n</ul>\n"/utf8>>},
         markdown:to_html_with_options(<<"- li with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial),
         "should leave list-item block IALs unsupported"
+    ).
+
+-spec test_earmark_block_ial_standalone_verbatim(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_standalone_verbatim(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>{:hello=world}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"{:hello=world}\n"/utf8>>, ?ial),
+        "should render an unassociated block IAL as verbatim paragraph text"
+    ).
+
+-spec test_earmark_block_ial_standalone_mdast_verbatim(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_standalone_mdast_verbatim(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} =
+        markdown:to_mdast(<<"{:hello=world}\n"/utf8>>, ?ial_parse),
+    Paragraph =
+        #markdown_mdast_node{inner = #markdown_mdast_paragraph{children = ParagraphChildren}} =
+        markdown_vec:get(Children, 0),
+    #markdown_mdast_node{inner = #markdown_mdast_text{value = <<"{:hello=world}">>}} =
+        markdown_vec:get(ParagraphChildren, 0),
+    ?assertEqual(
+        markdown_vec:new(),
+        markdown_ial:attributes(Paragraph),
+        "should not annotate an unassociated block IAL paragraph"
+    ).
+
+-spec test_earmark_block_ial_standalone_spaced_verbatim(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_standalone_spaced_verbatim(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>{: hello=world  }</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"{: hello=world  }\n"/utf8>>, ?ial),
+        "should render a spaced unassociated block IAL as verbatim paragraph text"
+    ).
+
+-spec test_earmark_block_ial_between_paragraphs(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_between_paragraphs(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p hello=\"world\">Before</p>\n<p>After</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{:hello=world}\nAfter\n"/utf8>>, ?ial),
+        "should associate a block IAL only with the preceding paragraph"
+    ).
+
+-spec test_earmark_block_ial_invalid_ignored(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_invalid_ignored(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>Before</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{:hello}\n"/utf8>>, ?ial),
+        "should ignore illegal block IAL tokens without changing the paragraph"
+    ).
+
+-spec test_earmark_block_ial_partly_invalid_keeps_valid(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_partly_invalid_keeps_valid(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p title=\"world\">Before</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{:hello title=world}\n"/utf8>>, ?ial),
+        "should ignore illegal block IAL tokens while keeping valid attributes"
     ).
 
 -spec test_earmark_ial_paragraph_classes(Config) -> markdown_test:testcase() when
