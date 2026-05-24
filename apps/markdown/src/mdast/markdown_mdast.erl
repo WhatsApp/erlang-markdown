@@ -211,6 +211,59 @@ text_attributes_after(
     end.
 
 %% @private
+-spec heading_attributes_after(CompileContext, Name) -> Attributes when
+    CompileContext :: markdown_mdast_compile_context:t(),
+    Name :: markdown_event:name(),
+    Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
+heading_attributes_after(CompileContext = #markdown_mdast_compile_context{}, heading_atx) ->
+    TextAttributes = heading_atx_text_attributes_after(CompileContext),
+    BlockAttributes = block_attributes_after(CompileContext, heading_atx),
+    markdown_vec:append(TextAttributes, BlockAttributes);
+heading_attributes_after(CompileContext = #markdown_mdast_compile_context{}, Name) ->
+    block_attributes_after(CompileContext, Name).
+
+%% @private
+-spec heading_atx_text_attributes_after(CompileContext) -> Attributes when
+    CompileContext :: markdown_mdast_compile_context:t(),
+    Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
+heading_atx_text_attributes_after(
+    CompileContext = #markdown_mdast_compile_context{events = Events, index = HeadingIndex}
+) ->
+    case heading_atx_text_index(Events, HeadingIndex) of
+        {some, TextIndex} ->
+            text_attributes_after(CompileContext#markdown_mdast_compile_context{index = TextIndex}, heading_atx_text);
+        none ->
+            markdown_vec:new()
+    end.
+
+%% @private
+-spec heading_atx_text_index(Events, HeadingIndex) -> OptionIndex when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    HeadingIndex :: markdown_vec:index(),
+    OptionIndex :: markdown_option:t(markdown_vec:index()).
+heading_atx_text_index(Events = #markdown_vec{}, HeadingIndex) ->
+    HeadingEnd = markdown_util_skip:opt(Events, HeadingIndex, [heading_atx]),
+    heading_atx_text_index(Events, HeadingIndex, HeadingEnd).
+
+%% @private
+-spec heading_atx_text_index(Events, Index, End) -> OptionIndex when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    End :: markdown_vec:index(),
+    OptionIndex :: markdown_option:t(markdown_vec:index()).
+heading_atx_text_index(Events = #markdown_vec{}, Index, End) when Index < End ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'enter', name = heading_atx_text}} ->
+            {some, Index};
+        _ ->
+            heading_atx_text_index(Events, Index + 1, End)
+    end;
+heading_atx_text_index(_Events, _Index, _End) ->
+    none.
+
+%% @private
 -spec attributes_from_list(Attributes) -> AttributeVec when
     Attributes :: [markdown_attribute_list:attribute()],
     AttributeVec :: markdown_vec:t(markdown_mdast_attribute:t()).
@@ -784,7 +837,7 @@ Handle [`Enter`][Kind::Enter]:[`HeadingAtx`][Name::HeadingAtx].
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
     Name = (markdown_vec:get(Events, Index))#markdown_event.name,
-    Attributes = block_attributes_after(CompileContext1, Name),
+    Attributes = heading_attributes_after(CompileContext1, Name),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,

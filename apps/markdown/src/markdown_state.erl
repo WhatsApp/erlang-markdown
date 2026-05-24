@@ -212,6 +212,7 @@ States of the state machine.
     heading_atx_sequence_open/1,
     heading_atx_at_break/1,
     heading_atx_sequence_further/1,
+    heading_atx_before_data/1,
     heading_atx_data/1,
     heading_setext_start/1,
     heading_setext_before/1,
@@ -606,6 +607,7 @@ Only used by MDX.
     | heading_atx_sequence_open
     | heading_atx_at_break
     | heading_atx_sequence_further
+    | heading_atx_before_data
     | heading_atx_data
     | heading_setext_start
     | heading_setext_before
@@ -1811,6 +1813,11 @@ heading_atx_at_break(Tokenizer = #markdown_tokenizer{}) ->
 -compile({inline, [heading_atx_sequence_further/1]}).
 heading_atx_sequence_further(Tokenizer = #markdown_tokenizer{}) ->
     markdown_construct_heading_atx:'sequence_further'(Tokenizer).
+
+-spec heading_atx_before_data(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: t().
+-compile({inline, [heading_atx_before_data/1]}).
+heading_atx_before_data(Tokenizer = #markdown_tokenizer{}) ->
+    markdown_construct_heading_atx:'before_data'(Tokenizer).
 
 -spec heading_atx_data(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: t().
 -compile({inline, [heading_atx_data/1]}).

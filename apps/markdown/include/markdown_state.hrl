@@ -198,6 +198,7 @@
         (X) =:= heading_atx_sequence_open orelse
         (X) =:= heading_atx_at_break orelse
         (X) =:= heading_atx_sequence_further orelse
+        (X) =:= heading_atx_before_data orelse
         (X) =:= heading_atx_data orelse
         (X) =:= heading_setext_start orelse
         (X) =:= heading_setext_before orelse

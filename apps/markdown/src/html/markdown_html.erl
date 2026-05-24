@@ -261,6 +261,48 @@ text_attribute_list_after_at(
     end.
 
 %% @private
+-spec heading_atx_text_attribute_list_after_at(CompileContext, HeadingIndex) -> Attributes when
+    CompileContext :: markdown_html_compile_context:t(),
+    HeadingIndex :: markdown_vec:index(),
+    Attributes :: binary().
+heading_atx_text_attribute_list_after_at(
+    CompileContext = #markdown_html_compile_context{events = Events}, HeadingIndex
+) ->
+    case heading_atx_text_index(Events, HeadingIndex) of
+        {some, TextIndex} ->
+            text_attribute_list_after_at(CompileContext, TextIndex, heading_atx_text);
+        none ->
+            <<>>
+    end.
+
+%% @private
+-spec heading_atx_text_index(Events, HeadingIndex) -> OptionIndex when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    HeadingIndex :: markdown_vec:index(),
+    OptionIndex :: markdown_option:t(markdown_vec:index()).
+heading_atx_text_index(Events = #markdown_vec{}, HeadingIndex) ->
+    HeadingEnd = markdown_util_skip:opt(Events, HeadingIndex, [heading_atx]),
+    heading_atx_text_index(Events, HeadingIndex, HeadingEnd).
+
+%% @private
+-spec heading_atx_text_index(Events, Index, End) -> OptionIndex when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    End :: markdown_vec:index(),
+    OptionIndex :: markdown_option:t(markdown_vec:index()).
+heading_atx_text_index(Events = #markdown_vec{}, Index, End) when Index < End ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'enter', name = heading_atx_text}} ->
+            {some, Index};
+        _ ->
+            heading_atx_text_index(Events, Index + 1, End)
+    end;
+heading_atx_text_index(_Events, _Index, _End) ->
+    none.
+
+%% @private
 -doc """
 Generate a footnote section.
 """.
@@ -1258,7 +1300,8 @@ on_exit_attribute_flow_list(
     case
         attribute_list_text_follows(Events, Bytes, Index, link) orelse
             attribute_list_text_follows(Events, Bytes, Index, image) orelse
-            attribute_list_text_follows(Events, Bytes, Index, code_text)
+            attribute_list_text_follows(Events, Bytes, Index, code_text) orelse
+            attribute_list_text_follows(Events, Bytes, Index, heading_atx_text)
     of
         true ->
             CompileContext1;
@@ -1958,7 +2001,9 @@ on_exit_heading_atx_sequence(
     CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<h">>),
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, erlang:integer_to_binary(Rank)),
     HeadingIndex = markdown_util_skip:to_back(Events, Index, [heading_atx]),
-    Attributes = block_attribute_list_after_at(CompileContext5, HeadingIndex, heading_atx),
+    TextAttributes = heading_atx_text_attribute_list_after_at(CompileContext5, HeadingIndex),
+    BlockAttributes = block_attribute_list_after_at(CompileContext5, HeadingIndex, heading_atx),
+    Attributes = <<TextAttributes/bytes, BlockAttributes/bytes>>,
     CompileContext6 = markdown_html_compile_context:push(CompileContext5, Attributes),
     CompileContext7 = markdown_html_compile_context:push(CompileContext6, <<">">>),
     CompileContext7;

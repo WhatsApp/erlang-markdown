@@ -104,6 +104,7 @@ Always use heading (atx), never heading (setext).
     sequence_open/1,
     at_break/1,
     sequence_further/1,
+    before_data/1,
     data/1,
     resolve/1
 ]).
@@ -240,7 +241,33 @@ at_break(Tokenizer1 = #markdown_tokenizer{current = {some, $#}}) ->
     Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, heading_atx_sequence),
     State = markdown_state:retry(heading_atx_sequence_further),
     {Tokenizer2, State};
+at_break(Tokenizer1 = #markdown_tokenizer{current = {some, ${}}) ->
+    case maybe_attribute_list_text(Tokenizer1) of
+        {some, Tokenizer2} ->
+            Tokenizer3 = markdown_tokenizer:attempt(
+                Tokenizer2,
+                markdown_state:next(heading_atx_at_break),
+                markdown_state:next(heading_atx_before_data)
+            ),
+            State = markdown_state:retry(attribute_list_start),
+            {Tokenizer3, State};
+        none ->
+            before_data(Tokenizer1)
+    end;
 at_break(Tokenizer1 = #markdown_tokenizer{}) ->
+    before_data(Tokenizer1).
+
+-doc """
+Before data.
+
+```markdown
+> | ## aa
+       ^
+```
+""".
+-spec before_data(Tokenizer) -> {Tokenizer, State} when
+    Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+before_data(Tokenizer1 = #markdown_tokenizer{}) ->
     Link = markdown_event_link:new(none, none, text),
     Tokenizer2 = markdown_tokenizer:enter_link(Tokenizer1, data, Link),
     State = markdown_state:retry(heading_atx_data),
@@ -308,6 +335,53 @@ resolve(Tokenizer1 = #markdown_tokenizer{events = Events1, map = Map1}) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
+
+%% @private
+-spec maybe_attribute_list_text(Tokenizer) -> OptionTokenizer when
+    Tokenizer :: markdown_tokenizer:t(),
+    OptionTokenizer :: markdown_option:t(markdown_tokenizer:t()).
+maybe_attribute_list_text(
+    Tokenizer1 = #markdown_tokenizer{
+        events = Events,
+        parse_state = #markdown_parse_state{
+            options = #markdown_parse_options{
+                constructs = #markdown_construct_options{attribute_list_text = true}
+            }
+        },
+        tokenize_state = TokenizeState1
+    }
+) ->
+    case attribute_list_text_follows_heading_text(Events) of
+        true ->
+            TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
+            Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
+            {some, Tokenizer2};
+        false ->
+            none
+    end;
+maybe_attribute_list_text(_Tokenizer) ->
+    none.
+
+%% @private
+-spec attribute_list_text_follows_heading_text(Events) -> boolean() when
+    Events :: markdown_vec:t(Event), Event :: markdown_event:t().
+attribute_list_text_follows_heading_text(Events = #markdown_vec{size = Size}) when Size > 0 ->
+    attribute_list_text_follows_heading_text_at(Events, Size - 1);
+attribute_list_text_follows_heading_text(_Events) ->
+    false.
+
+%% @private
+-spec attribute_list_text_follows_heading_text_at(Events, Index) -> boolean() when
+    Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index().
+attribute_list_text_follows_heading_text_at(Events = #markdown_vec{}, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = data}} ->
+            true;
+        {some, #markdown_event{name = space_or_tab}} when Index > 0 ->
+            attribute_list_text_follows_heading_text_at(Events, Index - 1);
+        _ ->
+            false
+    end.
 
 %% @private
 -spec resolve_loop(Events, Map, Index, HeadingInside, DataStart, DataEnd) -> {Events, Map} when

@@ -200,16 +200,18 @@ skip_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) ->
     ExitIndex :: markdown_vec:index().
 text_attribute_space_indices(Events = #markdown_vec{}, Index) when Index >= 0 ->
     case markdown_vec:get_option(Events, Index) of
-        {some, #markdown_event{kind = 'enter', name = data}} ->
+        {some, #markdown_event{kind = 'enter', name = Name}} when Name =:= data orelse Name =:= space_or_tab ->
             case markdown_vec:get_option(Events, Index + 1) of
-                {some, #markdown_event{kind = 'exit', name = data}} ->
+                {some, #markdown_event{kind = 'exit', name = Name}} ->
                     {some, {Index, Index + 1}};
                 _ ->
                     none
             end;
-        {some, #markdown_event{kind = 'exit', name = data}} when Index > 0 ->
+        {some, #markdown_event{kind = 'exit', name = Name}} when
+            Index > 0, Name =:= data orelse Name =:= space_or_tab
+        ->
             case markdown_vec:get_option(Events, Index - 1) of
-                {some, #markdown_event{kind = 'enter', name = data}} ->
+                {some, #markdown_event{kind = 'enter', name = Name}} ->
                     {some, {Index - 1, Index}};
                 _ ->
                     none

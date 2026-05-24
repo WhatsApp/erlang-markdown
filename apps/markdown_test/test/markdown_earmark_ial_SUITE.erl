@@ -60,6 +60,10 @@
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
+    test_earmark_span_ial_blockquote_heading_class/1,
+    test_earmark_span_ial_blockquote_heading_disabled/1,
+    test_earmark_span_ial_blockquote_heading_mdast_attributes/1,
+    test_earmark_span_ial_blockquote_heading_ordinary/1,
     test_earmark_span_ial_link_class/1,
     test_earmark_span_ial_link_disabled/1,
     test_earmark_span_ial_link_mdast_attributes/1,
@@ -125,6 +129,10 @@ groups() ->
             test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
+            test_earmark_span_ial_blockquote_heading_class,
+            test_earmark_span_ial_blockquote_heading_disabled,
+            test_earmark_span_ial_blockquote_heading_mdast_attributes,
+            test_earmark_span_ial_blockquote_heading_ordinary,
             test_earmark_span_ial_link_class,
             test_earmark_span_ial_link_disabled,
             test_earmark_span_ial_link_mdast_attributes,
@@ -357,6 +365,69 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to setext heading mdast"
+    ).
+
+-spec test_earmark_span_ial_blockquote_heading_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_blockquote_heading_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<blockquote>\n<h3 class=\"classy\">some code</h3>\n</blockquote>\n"/utf8>>},
+        markdown:to_html_with_options(<<"> ### some code {: .classy}\n"/utf8>>, ?ial_span),
+        "should apply a same-line span IAL class to a blockquote heading"
+    ).
+
+-spec test_earmark_span_ial_blockquote_heading_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_blockquote_heading_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<blockquote>\n<h3>some code {: .classy}</h3>\n</blockquote>\n"/utf8>>},
+        markdown:to_html_with_options(<<"> ### some code {: .classy}\n"/utf8>>, ?ial),
+        "should leave heading IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_blockquote_heading_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_blockquote_heading_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
+                        children = ?'vec!'([
+                            markdown_mdast_node:heading(#markdown_mdast_heading{
+                                depth = 3,
+                                children = ?'vec!'([
+                                    markdown_mdast_node:text(#markdown_mdast_text{
+                                        value = <<"some code">>,
+                                        position = {some, markdown_unist_position:new(1, 7, 6, 1, 16, 15)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 28, 27)},
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 28, 27)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 28)}
+            })},
+        markdown:to_mdast(<<"> ### some code {: .classy}\n"/utf8>>, ?ial_span_parse),
+        "should apply a same-line span IAL class to blockquote heading mdast"
+    ).
+
+-spec test_earmark_span_ial_blockquote_heading_ordinary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_blockquote_heading_ordinary(_Config) ->
+    ?assertMatch(
+        {ok, <<"<blockquote>\n<h3>some code</h3>\n</blockquote>\n"/utf8>>},
+        markdown:to_html_with_options(<<"> ### some code\n"/utf8>>, ?ial_span),
+        "should preserve ordinary blockquote heading output"
     ).
 
 -spec test_earmark_span_ial_link_class(Config) -> markdown_test:testcase() when
