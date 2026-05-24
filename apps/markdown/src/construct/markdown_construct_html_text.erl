@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_html_text).
 -moduledoc """
-HTML (text) occurs in the [text][] content type.
+HTML (text) occurs in the `text` content type.
 
 ## Grammar
 
 HTML (text) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 html_text ::= comment | instruction | declaration | cdata | tag_close | tag_open
@@ -51,7 +51,7 @@ attribute_value ::= '"' *(byte - '"') '"' | "'" *(byte - "'")  "'" | 1*(text - '
 The grammar for HTML in markdown does not follow the rules of parsing
 HTML according to the [*§ 13.2 Parsing HTML documents* in the HTML
 spec][html_parsing].
-See the related flow construct [HTML (flow)][html_flow] for more info.
+See the related HTML (flow) construct for more info.
 
 Because the **tag open** and **tag close** productions in the grammar form
 with just tags instead of complete elements, it is possible to interleave
@@ -64,16 +64,14 @@ This is equivalent to <code>*emphasised* code</code>.
 
 ## Tokens
 
-*   [`HtmlText`][Name::HtmlText]
-*   [`HtmlTextData`][Name::HtmlTextData]
+*   `HtmlText`
+*   `HtmlTextData`
 
 ## References
 
 *   [`html-text.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/html-text.js)
 *   [*§ 6.6 Raw HTML* in `CommonMark`](https://spec.commonmark.org/0.31/#raw-html)
 
-[text]: crate::construct::text
-[html_flow]: crate::construct::html_flow
 [html_parsing]: https://html.spec.whatwg.org/multipage/parsing.html#parsing
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

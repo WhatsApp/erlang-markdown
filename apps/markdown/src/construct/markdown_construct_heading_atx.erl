@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_heading_atx).
 -moduledoc """
-Heading (atx) occurs in the [flow][] content type.
+Heading (atx) occurs in the `flow` content type.
 
 ## Grammar
 
 Heading (atx) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 heading_atx ::= 1*6'#' [ 1*space_or_tab line [ 1*space_or_tab 1*'#' ] ] *space_or_tab
@@ -43,10 +43,10 @@ In older markdown versions, this was not required, and headings would form
 without it.
 
 In markdown, it is also possible to create headings with a
-[heading (setext)][heading_setext] construct.
+heading (setext) construct.
 The benefit of setext headings is that their text can include line endings,
-and by extensions also hard breaks (e.g., with
-[hard break (escape)][hard_break_escape]).
+and by extensions also hard breaks, for example with the hard break escape
+construct.
 However, their limit is that they cannot form `<h3>` through `<h6>`
 headings.
 
@@ -70,19 +70,16 @@ Always use heading (atx), never heading (setext).
 
 ## Tokens
 
-*   [`HeadingAtx`][Name::HeadingAtx]
-*   [`HeadingAtxSequence`][Name::HeadingAtxSequence]
-*   [`HeadingAtxText`][Name::HeadingAtxText]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `HeadingAtx`
+*   `HeadingAtxSequence`
+*   `HeadingAtxText`
+*   `SpaceOrTab`
 
 ## References
 
 *   [`heading-atx.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/heading-atx.js)
 *   [*§ 4.2 ATX headings* in `CommonMark`](https://spec.commonmark.org/0.31/#atx-headings)
 
-[flow]: crate::construct::flow
-[heading_setext]: crate::construct::heading_setext
-[hard_break_escape]: crate::construct::hard_break_escape
 [html]: https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements
 [wiki_setext]: https://en.wikipedia.org/wiki/Setext
 [atx]: http://www.aaronsw.com/2002/atx/

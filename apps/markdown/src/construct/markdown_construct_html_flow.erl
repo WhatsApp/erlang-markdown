@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_html_flow).
 -moduledoc """
-HTML (flow) occurs in the [flow][] content type.
+HTML (flow) occurs in the `flow` content type.
 
 ## Grammar
 
 HTML (flow) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 html_flow ::= raw | comment | instruction | declaration | cdata | basic | complete
@@ -43,7 +43,7 @@ basic ::= '< ['/'] basic_tag_name [['/'] '>' *line *(eol 1*line)]
 complete ::= (opening_tag | closing_tag) [*space_or_tab *(eol 1*line)]
 
 raw_tag_name ::= 'pre' | 'script' | 'style' | 'textarea' ; Note: case-insensitive.
-basic_tag_name ::= 'address' | 'article' | 'aside' | ... ; See `constants.rs`, and note: case-insensitive.
+basic_tag_name ::= 'address' | 'article' | 'aside' | ... ; Note: case-insensitive.
 opening_tag ::= '<' tag_name *(1*space_or_tab attribute) [*space_or_tab '/'] *space_or_tab '>'
 closing_tag ::= '</' tag_name *space_or_tab '>'
 tag_name ::= ascii_alphabetic *('-' | ascii_alphanumeric)
@@ -65,7 +65,7 @@ result in invalid HTML, in that it allows things that wouldn’t work or
 wouldn’t work well in HTML, such as mismatched tags.
 
 Interestingly, most of the productions above have a clear opening and
-closing condition (raw, comment, insutrction, declaration, cdata), but the
+closing condition (raw, comment, instruction, declaration, cdata), but the
 closing condition does not need to be satisfied.
 In this case, the parser never has to backtrack.
 
@@ -88,17 +88,17 @@ This is a paragraph in a `div` and with `code` and *emphasis*.
 
 The **complete** production of HTML (flow) is not allowed to interrupt
 content.
-That means that a blank line is needed between a [paragraph][] and it.
-However, [HTML (text)][html_text] has a similar production, which will
-typically kick-in instead.
+That means that a blank line is needed between a paragraph and it.
+However, HTML (text) has a similar production, which will typically kick in
+instead.
 
 The list of tag names allowed in the **raw** production are defined in
-[`HTML_RAW_NAMES`][].
+`?HTML_RAW_NAMES` in `markdown_const.hrl`.
 This production exists because there are a few cases where markdown
 *inside* some elements, and hence interleaving, does not make sense.
 
 The list of tag names allowed in the **basic** production are defined in
-[`HTML_BLOCK_NAMES`][].
+`?HTML_BLOCK_NAMES` in `markdown_const.hrl`.
 This production exists because there are a few cases where we can decide
 early that something is going to be a flow (block) element instead of a
 phrasing (inline) element.
@@ -107,20 +107,15 @@ well-formed.
 
 ## Tokens
 
-*   [`HtmlFlow`][Name::HtmlFlow]
-*   [`HtmlFlowData`][Name::HtmlFlowData]
-*   [`LineEnding`][Name::LineEnding]
+*   `HtmlFlow`
+*   `HtmlFlowData`
+*   `LineEnding`
 
 ## References
 
 *   [`html-flow.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/html-flow.js)
 *   [*§ 4.6 HTML blocks* in `CommonMark`](https://spec.commonmark.org/0.31/#html-blocks)
 
-[flow]: crate::construct::flow
-[html_text]: crate::construct::html_text
-[paragraph]: crate::construct::paragraph
-[html_raw_names]: crate::util::constant::HTML_RAW_NAMES
-[html_block_names]: crate::util::constant::HTML_BLOCK_NAMES
 [html_parsing]: https://html.spec.whatwg.org/multipage/parsing.html#parsing
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

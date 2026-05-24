@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_heading_setext).
 -moduledoc """
-Heading (setext) occurs in the [flow][] content type.
+Heading (setext) occurs in the `flow` content type.
 
 ## Grammar
 
 Heading (setext) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 heading_setext ::= paragraph eol *space_or_tab (1*'-' | 1*'=') *space_or_tab
@@ -39,20 +39,20 @@ heading_setext ::= paragraph eol *space_or_tab (1*'-' | 1*'=') *space_or_tab
 As this construct occurs in flow, like all flow constructs, it must be
 followed by an eol (line ending) or eof (end of file).
 
-See [`paragraph`][paragraph] for grammar, notes, and recommendations on
-that part.
+See `markdown_construct_paragraph` for grammar, notes, and recommendations
+on that part.
 
 In markdown, it is also possible to create headings with a
-[heading (atx)][heading_atx] construct.
+heading (atx) construct.
 The benefit of setext headings is that their text can include line endings,
-and by extensions also hard breaks (e.g., with
-[hard break (escape)][hard_break_escape]).
+and by extensions also hard breaks, for example with the hard break escape
+construct.
 However, their limit is that they cannot form `<h3>` through `<h6>`
 headings.
 
-[Thematic breaks][thematic_break] formed with dashes and without whitespace
+Thematic breaks formed with dashes and without whitespace
 could be interpreted as a heading (setext).
-Which one forms depends on whether there is text directly in fron of the
+Which one forms depends on whether there is text directly in front of the
 sequence.
 
 > 🏛 **Background**: the word *setext* originates from a small markup
@@ -76,21 +76,16 @@ Always use heading (atx), never heading (setext).
 
 ## Tokens
 
-*   [`HeadingSetext`][Name::HeadingSetext]
-*   [`HeadingSetextText`][Name::HeadingSetextText]
-*   [`HeadingSetextUnderline`][Name::HeadingSetextUnderline]
-*   [`HeadingSetextUnderlineSequence`][Name::HeadingSetextUnderlineSequence]
+*   `HeadingSetext`
+*   `HeadingSetextText`
+*   `HeadingSetextUnderline`
+*   `HeadingSetextUnderlineSequence`
 
 ## References
 
 *   [`setext-underline.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/setext-underline.js)
 *   [*§ 4.3 Setext headings* in `CommonMark`](https://spec.commonmark.org/0.31/#setext-headings)
 
-[flow]: crate::construct::flow
-[paragraph]: crate::construct::paragraph
-[heading_atx]: crate::construct::heading_atx
-[thematic_break]: crate::construct::thematic_break
-[hard_break_escape]: crate::construct::hard_break_escape
 [html]: https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements
 [wiki_setext]: https://en.wikipedia.org/wiki/Setext
 [atx]: http://www.aaronsw.com/2002/atx/

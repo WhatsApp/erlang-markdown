@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_thematic_break).
 -moduledoc """
-Thematic break occurs in the [flow][] content type.
+Thematic break occurs in the `flow` content type.
 
 ## Grammar
 
 Thematic break forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: all markers must be identical.
@@ -52,12 +52,12 @@ It is recommended to use exactly three asterisks without whitespace when
 writing markdown.
 As using more than three markers has no effect other than wasting space,
 it is recommended to use exactly three markers.
-Thematic breaks formed with asterisks or dashes can interfere with
-[list][list-item]s if there is whitespace between them: `* * *` and `- - -`.
-For these reasons, it is recommend to not use spaces or tabs between the
+Thematic breaks formed with asterisks or dashes can interfere with list
+items if there is whitespace between them: `* * *` and `- - -`.
+For these reasons, it is recommended to not use spaces or tabs between the
 markers.
 Thematic breaks formed with dashes (without whitespace) can also form
-[heading (setext)][heading_setext].
+a heading (setext).
 As dashes and underscores frequently occur in natural language and URLs, it
 is recommended to use asterisks for thematic breaks to distinguish from
 such use.
@@ -68,17 +68,14 @@ characters.
 
 ## Tokens
 
-*   [`ThematicBreak`][Name::ThematicBreak]
-*   [`ThematicBreakSequence`][Name::ThematicBreakSequence]
+*   `ThematicBreak`
+*   `ThematicBreakSequence`
 
 ## References
 
 *   [`thematic-break.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/thematic-break.js)
 *   [*§ 4.1 Thematic breaks* in `CommonMark`](https://spec.commonmark.org/0.31/#thematic-breaks)
 
-[flow]: crate::construct::flow
-[heading_setext]: crate::construct::heading_setext
-[list-item]: crate::construct::list_item
 [html]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-hr-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_code_indented).
 -moduledoc """
-Code (indented) occurs in the [flow][] content type.
+Code (indented) occurs in the `flow` content type.
 
 ## Grammar
 
 Code (indented) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 code_indented ::= filled_line *( eol *( blank_line eol ) filled_line )
@@ -41,10 +41,9 @@ blank_line ::= *space_or_tab
 As this construct occurs in flow, like all flow constructs, it must be
 followed by an eol (line ending) or eof (end of file).
 
-In markdown, it is also possible to use [code (text)][raw_text] in the
-[text][] content type.
-It is also possible to create code with the [code (fenced)][raw_flow]
-construct.
+In markdown, it is also possible to use code (text) in the `text` content
+type.
+It is also possible to create code with the code (fenced) construct.
 
 ## HTML
 
@@ -61,20 +60,16 @@ for specifying the programming language.
 
 ## Tokens
 
-*   [`CodeIndented`][Name::CodeIndented]
-*   [`CodeFlowChunk`][Name::CodeFlowChunk]
-*   [`LineEnding`][Name::LineEnding]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `CodeIndented`
+*   `CodeFlowChunk`
+*   `LineEnding`
+*   `SpaceOrTab`
 
 ## References
 
 *   [`code-indented.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/code-indented.js)
 *   [*§ 4.4 Indented code blocks* in `CommonMark`](https://spec.commonmark.org/0.31/#indented-code-blocks)
 
-[flow]: crate::construct::flow
-[text]: crate::construct::text
-[raw_flow]: crate::construct::raw_flow
-[raw_text]: crate::construct::raw_text
 [html_code]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-code-element
 [html_pre]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-pre-element
 """.

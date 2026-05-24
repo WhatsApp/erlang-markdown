@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_list_item).
 -moduledoc """
-List item occurs in the [document][] content type.
+List item occurs in the `document` content type.
 
 ## Grammar
 
 List item forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: if there is no space after the marker, the start must be followed by an `eol`.
@@ -64,12 +64,12 @@ Never use lazy continuation.
 
 ## Tokens
 
-*   [`ListItem`][Name::ListItem]
-*   [`ListItemMarker`][Name::ListItemMarker]
-*   [`ListItemPrefix`][Name::ListItemPrefix]
-*   [`ListItemValue`][Name::ListItemValue]
-*   [`ListOrdered`][Name::ListOrdered]
-*   [`ListUnordered`][Name::ListUnordered]
+*   `ListItem`
+*   `ListItemMarker`
+*   `ListItemPrefix`
+*   `ListItemValue`
+*   `ListOrdered`
+*   `ListUnordered`
 
 ## References
 
@@ -77,7 +77,6 @@ Never use lazy continuation.
 *   [*§ 5.2 List items* in `CommonMark`](https://spec.commonmark.org/0.31/#list-items)
 *   [*§ 5.3 Lists* in `CommonMark`](https://spec.commonmark.org/0.31/#lists)
 
-[document]: crate::construct::document
 [html_li]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-li-element
 [html_ol]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-ol-element
 [html_ul]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-ul-element
