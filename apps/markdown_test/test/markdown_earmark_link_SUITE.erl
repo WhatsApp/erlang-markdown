@@ -49,7 +49,8 @@
 -export([
     test_earmark_link_autolink_unsafe_url_chars/1,
     test_earmark_link_resource_parenthesized_destination/1,
-    test_earmark_link_text_escaped_punctuation/1
+    test_earmark_link_text_escaped_punctuation/1,
+    test_earmark_link_utf8_autolink_trailing_punctuation/1
 ]).
 
 %%%=============================================================================
@@ -68,7 +69,8 @@ groups() ->
         {static, [parallel], [
             test_earmark_link_autolink_unsafe_url_chars,
             test_earmark_link_resource_parenthesized_destination,
-            test_earmark_link_text_escaped_punctuation
+            test_earmark_link_text_escaped_punctuation,
+            test_earmark_link_utf8_autolink_trailing_punctuation
         ]}
     ].
 
@@ -139,5 +141,24 @@ test_earmark_link_text_escaped_punctuation(_Config) ->
         {ok, <<"<p><a href=\"http://some.where\">hello [world]</a></p>"/utf8>>},
         markdown:to_html(<<"[hello \\[world\\]](http://some.where)"/utf8>>),
         "should unescape brackets in link text"
+    ),
+    ok.
+
+-spec test_earmark_link_utf8_autolink_trailing_punctuation(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_link_utf8_autolink_trailing_punctuation(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/utf8_test.exs
+    Ellipsis = <<226, 128, 166>>,
+    Markdown = <<" foo (http://test.com)", Ellipsis/binary, " bar">>,
+    Html = <<
+        "<p>foo (<a href=\"http://test.com)%E2%80%A6\">http://test.com)",
+        Ellipsis/binary,
+        "</a> bar</p>"/utf8
+    >>,
+    ?assertEqual(
+        {ok, Html},
+        markdown:to_html_with_options(Markdown, markdown_options:gfm()),
+        "should percent-encode trailing Unicode punctuation in GFM autolink literals"
     ),
     ok.
