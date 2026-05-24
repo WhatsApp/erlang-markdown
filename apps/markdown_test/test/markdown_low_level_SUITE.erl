@@ -32,6 +32,7 @@
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_parser.hrl").
+-include_lib("markdown/include/markdown_unist.hrl").
 -include_lib("stdlib/include/assert.hrl").
 
 -behaviour(ct_suite).
@@ -48,6 +49,10 @@
 
 %% Test Cases
 -export([
+    test_diagnostics_message_formatting_contracts/1,
+    test_diagnostics_point_conversion_contracts/1,
+    test_diagnostics_position_contracts/1,
+    test_diagnostics_unist_and_place_formatting_contracts/1,
     test_event_core_names_preserve_fields/1,
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
@@ -74,6 +79,10 @@ all() ->
 groups() ->
     [
         {static, [parallel], [
+            test_diagnostics_message_formatting_contracts,
+            test_diagnostics_point_conversion_contracts,
+            test_diagnostics_position_contracts,
+            test_diagnostics_unist_and_place_formatting_contracts,
             test_event_core_names_preserve_fields,
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
@@ -108,6 +117,133 @@ end_per_group(_Group, _Config) ->
 %%%=============================================================================
 %%% Test Cases
 %%%=============================================================================
+
+-spec test_diagnostics_message_formatting_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_diagnostics_message_formatting_contracts(_Config) ->
+    Point = markdown_unist_point:new(3, 9, 17),
+    Place = markdown_place:point(Point),
+    Message = markdown_message:new(
+        {some, Place},
+        <<"Unexpected marker">>,
+        <<"unexpected-marker">>,
+        <<"markdown">>
+    ),
+    ?assertEqual(
+        #markdown_message{
+            place = {some, Place},
+            reason = <<"Unexpected marker">>,
+            rule_id = <<"unexpected-marker">>,
+            source = <<"markdown">>
+        },
+        Message,
+        "should preserve diagnostic message fields"
+    ),
+    ?assertEqual(
+        <<"3:9: Unexpected marker (markdown:unexpected-marker)">>,
+        markdown_message:format(Message),
+        "should include point line and column when a point place is present"
+    ),
+    ?assertEqual(
+        <<"Missing label (markdown:missing-label)">>,
+        markdown_message:format(markdown_message:new(none, <<"Missing label">>, <<"missing-label">>, <<"markdown">>)),
+        "should omit location prefix when no place is present"
+    ),
+    ok.
+
+-spec test_diagnostics_point_conversion_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_diagnostics_point_conversion_contracts(_Config) ->
+    Point = markdown_point:new(2, 4, 12, 3),
+    ?assertEqual(
+        #markdown_index{offset = 12, virtual = 3},
+        markdown_point:to_index(Point),
+        "should convert parser points to byte/virtual indices"
+    ),
+    ?assertEqual(
+        markdown_unist_point:new(2, 4, 12),
+        markdown_point:to_unist(Point),
+        "should convert parser points to unist points without virtual bytes"
+    ),
+
+    Shifted = markdown_point:shift_to(markdown_point:new(1, 1, 0, 0), <<"a\tbc">>, 4),
+    ?assertEqual(
+        markdown_point:new(1, 7, 4, 0),
+        Shifted,
+        "should advance columns through tabs using tab stops"
+    ),
+    ok.
+
+-spec test_diagnostics_position_contracts(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
+test_diagnostics_position_contracts(_Config) ->
+    Start = markdown_point:new(2, 4, 10, 0),
+    End = markdown_point:new(2, 9, 15, 0),
+    Position = markdown_position:new(Start, End),
+    ?assertEqual(
+        Position,
+        markdown_position:new(2, 4, 10, 2, 9, 15),
+        "should build the same internal position from points or coordinates"
+    ),
+    ?assertEqual(
+        <<"2:4-2:9 (10-15)">>,
+        format_io(markdown_position:fmt(Position)),
+        "should format internal positions as line/column and byte range"
+    ),
+    ?assertEqual(
+        #markdown_indices{start = 10, 'end' = 15},
+        markdown_position:to_indices(Position),
+        "should expose the byte offsets as indices"
+    ),
+
+    ChildStart = markdown_point:new(2, 5, 11, 0),
+    ChildEnd = markdown_point:new(2, 8, 14, 0),
+    Events = markdown_vec:from_list([
+        markdown_event:paragraph(enter, Start, none),
+        markdown_event:emphasis(enter, ChildStart, none),
+        markdown_event:emphasis(exit, ChildEnd, none),
+        markdown_event:paragraph(exit, End, none)
+    ]),
+    ?assertEqual(
+        markdown_position:new(ChildStart, ChildEnd),
+        markdown_position:from_exit_event(Events, 2),
+        "should find the matching enter event for a nested child exit"
+    ),
+    ?assertEqual(
+        Position,
+        markdown_position:from_exit_event(Events, 3),
+        "should skip nested child events when locating the parent enter event"
+    ),
+    ok.
+
+-spec test_diagnostics_unist_and_place_formatting_contracts(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_diagnostics_unist_and_place_formatting_contracts(_Config) ->
+    Start = markdown_unist_point:new(4, 2, 20),
+    End = markdown_unist_point:new(5, 7, 31),
+    Position = markdown_unist_position:new(Start, End),
+    ?assertEqual(#markdown_unist_point{line = 4, column = 2, offset = 20}, Start),
+    ?assertEqual(Position, markdown_unist_position:new(4, 2, 20, 5, 7, 31)),
+    ?assertEqual(
+        <<"4:2 (20)">>,
+        format_io(markdown_unist_point:fmt(Start)),
+        "should format unist points as line/column and offset"
+    ),
+    ?assertEqual(
+        <<"4:2-5:7 (20-31)">>,
+        format_io(markdown_unist_position:fmt(Position)),
+        "should format unist positions as start/end points"
+    ),
+    ?assertEqual(
+        <<"4:2 (20)">>,
+        format_io(markdown_place:fmt(markdown_place:point(Start))),
+        "should delegate point places to unist point formatting"
+    ),
+    ?assertEqual(
+        <<"4:2-5:7 (20-31)">>,
+        format_io(markdown_place:fmt(markdown_place:position(Position))),
+        "should delegate position places to unist position formatting"
+    ),
+    ok.
 
 -spec test_event_core_names_preserve_fields(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -285,6 +421,11 @@ test_unicode_punctuation_and_whitespace_contracts(_Config) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
+
+%% @private
+-spec format_io({io:format(), [term()]}) -> binary().
+format_io({Format, Data}) ->
+    iolist_to_binary(io_lib:format(Format, Data)).
 
 %% @private
 -spec format_badarg(fun(() -> term())) -> map().
