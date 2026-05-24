@@ -50,7 +50,9 @@
 %% Test Cases
 -export([
     test_earmark_fenced_code_indented_fence_literal/1,
-    test_earmark_fenced_code_indented_fence_mdast/1
+    test_earmark_fenced_code_indented_fence_mdast/1,
+    test_earmark_fenced_code_in_nested_list/1,
+    test_earmark_fenced_code_two_level_list/1
 ]).
 
 %%%=============================================================================
@@ -68,7 +70,9 @@ groups() ->
     [
         {static, [parallel], [
             test_earmark_fenced_code_indented_fence_literal,
-            test_earmark_fenced_code_indented_fence_mdast
+            test_earmark_fenced_code_indented_fence_mdast,
+            test_earmark_fenced_code_in_nested_list,
+            test_earmark_fenced_code_two_level_list
         ]}
     ].
 
@@ -126,5 +130,71 @@ test_earmark_fenced_code_indented_fence_mdast(_Config) ->
             })},
         markdown:to_mdast(<<"```\n    ```\n```\n"/utf8>>, markdown_parse_options:default()),
         "should keep an indented fence-looking line in fenced code mdast"
+    ),
+    ok.
+
+-spec test_earmark_fenced_code_in_nested_list(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_fenced_code_in_nested_list(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/fenced_code_blocks_test.exs
+    Expected = <<
+        "<ul>\n",
+        "<li>a\n",
+        "<ul>\n",
+        "<li>\n",
+        "<pre><code>b\n\n\n</code></pre>\n",
+        "c</li>\n",
+        "</ul>\n",
+        "</li>\n",
+        "<li>d</li>\n",
+        "</ul>\n"
+    >>,
+    ?assertMatch(
+        {ok, Expected},
+        markdown:to_html(<<"- a\n  - ```\n    b\n\n\n    ```\n    c\n- d\n"/utf8>>),
+        "should keep following text in a nested list item after fenced code"
+    ),
+    ok.
+
+-spec test_earmark_fenced_code_two_level_list(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_fenced_code_two_level_list(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/lists/list_and_fenced_code_test.exs
+    Expected = <<
+        "<pre><code class=\"language-elixir\">  before\n</code></pre>\n",
+        "<ul>\n",
+        "<li>\n",
+        "<p>Header 1</p>\n",
+        "<pre><code class=\"language-erlang\">   inner\n</code></pre>\n",
+        "<ul>\n",
+        "<li>\n",
+        "<p>Inner List</p>\n",
+        "<pre><code>  innerer\n</code></pre>\n",
+        "</li>\n",
+        "</ul>\n",
+        "</li>\n",
+        "</ul>\n"
+    >>,
+    Markdown = <<
+        "```elixir\n",
+        "  before\n",
+        "```\n",
+        "- Header 1\n",
+        "  ```erlang\n",
+        "     inner\n",
+        "  ```\n",
+        "\n",
+        "  - Inner List\n",
+        "\n",
+        "    ```\n",
+        "      innerer\n",
+        "    ```\n"
+    >>,
+    ?assertMatch(
+        {ok, Expected},
+        markdown:to_html(Markdown),
+        "should parse nested fenced code inside a two-level list"
     ),
     ok.
