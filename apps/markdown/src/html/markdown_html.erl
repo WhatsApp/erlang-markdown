@@ -2474,13 +2474,23 @@ on_exit_media__maybe_open_tag(
         case OptionDestination of
             {some, Destination} ->
                 AllowDangerous = AllowDangerousProtocol orelse (AllowAnyImgSrc andalso Media#markdown_html_media.image),
+                MediaKind =
+                    case Media#markdown_html_media.image of
+                        true -> image;
+                        false -> link
+                    end,
+                RewrittenDestination = markdown_extension_html:rewrite_destination(
+                    CompileContext1,
+                    MediaKind,
+                    Destination
+                ),
                 Url =
                     case AllowDangerous of
                         true ->
-                            markdown_util_sanitize_uri:sanitize(Destination);
+                            markdown_util_sanitize_uri:sanitize(RewrittenDestination);
                         false ->
                             markdown_util_sanitize_uri:sanitize_with_protocols(
-                                Destination,
+                                RewrittenDestination,
                                 case Media#markdown_html_media.image of
                                     true -> ?SAFE_PROTOCOL_SRC;
                                     false -> ?SAFE_PROTOCOL_HREF

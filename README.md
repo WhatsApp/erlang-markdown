@@ -115,7 +115,10 @@ Optional callbacks add hook surfaces:
   `markdown_extension_parser:text/4`.
 - `html_hooks/1` returns HTML hooks built with
   `markdown_extension_html:enter/3` and
-  `markdown_extension_html:exit/3`.
+  `markdown_extension_html:exit/3`. It can also return link or image
+  destination rewrite hooks built with
+  `markdown_extension_html:link_destination/1` and
+  `markdown_extension_html:image_destination/1`.
 - `mdast_hooks/1` returns Mdast hooks built with
   `markdown_extension_mdast:enter/3` and
   `markdown_extension_mdast:exit/3`.
@@ -192,13 +195,15 @@ Paired delimiter extensions can use `starts_with/2`, `peek/2`, `previous/1`,
 `remaining/1`, `enter/1`, `exit/1`, `is_open/1`, and `consume_bytes/2`.
 HTML hooks can append escaped text with `append_text/2` or trusted output with
 `append_safe_html/2`, and can read the consumed source for an exit event with
-`source/1`. Mdast hooks can attach extension-owned payloads with
-`put_annotation/2`.
+`source/1`. Link and image destination rewrite hooks can inspect the current
+destination with `destination/1` and replace it with `replace_destination/2`;
+the result is still sanitized by the HTML renderer. Mdast hooks can attach
+extension-owned payloads with `put_annotation/2`.
 
 ### Current Limits
 
 - Parser hooks support flow and text content only.
-- HTML and Mdast hooks handle extension-owned events only.
+- HTML and Mdast event hooks handle extension-owned events only.
 - Extension event names have the form `{extension, Module, Name}`.
 - Mdast extension data belongs in module-keyed wrapper annotations.
 - Resolver dispatch remains core-only.

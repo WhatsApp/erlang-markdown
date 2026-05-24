@@ -42,9 +42,14 @@ HTML hook helpers for markdown extensions.
     append_safe_html/2,
     append_text/2,
     attributes/1,
+    destination/1,
     enter/3,
     exit/3,
     handle/2,
+    image_destination/1,
+    link_destination/1,
+    replace_destination/2,
+    rewrite_destination/3,
     source/1
 ]).
 
@@ -56,6 +61,11 @@ HTML hook helpers for markdown extensions.
     run :: run()
 }).
 
+-record(markdown_extension_html_destination_hook, {
+    media :: media(),
+    run :: destination_run()
+}).
+
 -record(markdown_extension_html_context, {
     compile_context :: markdown_html_compile_context:t(),
     module :: module(),
@@ -63,15 +73,29 @@ HTML hook helpers for markdown extensions.
     event :: markdown_event:t()
 }).
 
+-record(markdown_extension_html_destination_context, {
+    compile_context :: markdown_html_compile_context:t(),
+    media :: media(),
+    destination :: binary()
+}).
+
 -opaque context() :: #markdown_extension_html_context{}.
--type hook() :: #markdown_extension_html_hook{}.
+-opaque destination_context() :: #markdown_extension_html_destination_context{}.
+-type destination_result() :: pass | {ok, destination_context()}.
+-type destination_run() :: fun((destination_context()) -> destination_result()).
+-type hook() :: #markdown_extension_html_hook{} | #markdown_extension_html_destination_hook{}.
+-type media() :: link | image.
 -type phase() :: enter | exit.
 -type result() :: pass | {ok, context()}.
 -type run() :: fun((context()) -> result()).
 
 -export_type([
     context/0,
+    destination_context/0,
+    destination_result/0,
+    destination_run/0,
     hook/0,
+    media/0,
     phase/0,
     result/0,
     run/0
@@ -115,6 +139,13 @@ attributes(#markdown_extension_html_context{
             <<>>
     end.
 
+-doc """
+Return the destination currently being rewritten.
+""".
+-spec destination(Context) -> Destination when Context :: destination_context(), Destination :: binary().
+destination(#markdown_extension_html_destination_context{destination = Destination}) ->
+    Destination.
+
 -spec enter(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 enter(Module, Name, Run) ->
@@ -124,6 +155,30 @@ enter(Module, Name, Run) ->
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 exit(Module, Name, Run) ->
     new(exit, Module, Name, Run).
+
+-doc """
+Build a hook that can rewrite image destinations before URI sanitization.
+""".
+-spec image_destination(Run) -> Hook when Run :: destination_run(), Hook :: hook().
+image_destination(Run) ->
+    new_destination(image, Run).
+
+-doc """
+Build a hook that can rewrite link destinations before URI sanitization.
+""".
+-spec link_destination(Run) -> Hook when Run :: destination_run(), Hook :: hook().
+link_destination(Run) ->
+    new_destination(link, Run).
+
+-doc """
+Replace the destination currently being rewritten.
+""".
+-spec replace_destination(Context, Destination) -> Result when
+    Context :: destination_context(), Destination :: binary(), Result :: {ok, destination_context()}.
+replace_destination(Context1 = #markdown_extension_html_destination_context{}, Destination) when
+    is_binary(Destination)
+->
+    {ok, Context1#markdown_extension_html_destination_context{destination = Destination}}.
 
 -spec handle(Phase, CompileContext) -> CompileContext when
     Phase :: phase(), CompileContext :: markdown_html_compile_context:t().
@@ -145,6 +200,29 @@ handle(Phase, CompileContext1 = #markdown_html_compile_context{events = Events, 
         #markdown_event{} ->
             CompileContext1
     end.
+
+-doc """
+Apply HTML destination rewrite hooks for a link or image.
+""".
+-spec rewrite_destination(CompileContext, Media, Destination) -> Destination when
+    CompileContext :: markdown_html_compile_context:t(),
+    Media :: media(),
+    Destination :: binary().
+rewrite_destination(
+    CompileContext = #markdown_html_compile_context{
+        options = #markdown_compile_options{extensions = Extensions}
+    },
+    Media,
+    Destination
+) when (Media =:= link orelse Media =:= image) andalso is_binary(Destination) ->
+    Hooks = markdown_extension_registry:html_hooks(Extensions),
+    Context1 = #markdown_extension_html_destination_context{
+        compile_context = CompileContext,
+        media = Media,
+        destination = Destination
+    },
+    Context2 = run_destination_hooks(Media, Hooks, Context1),
+    Context2#markdown_extension_html_destination_context.destination.
 
 -doc """
 Return the original source bytes consumed by the current extension exit event.
@@ -174,6 +252,35 @@ new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso
         name = Name,
         run = Run
     }.
+
+%% @private
+-spec new_destination(Media, Run) -> Hook when Media :: media(), Run :: destination_run(), Hook :: hook().
+new_destination(Media, Run) when (Media =:= link orelse Media =:= image) andalso is_function(Run, 1) ->
+    #markdown_extension_html_destination_hook{
+        media = Media,
+        run = Run
+    }.
+
+%% @private
+-spec run_destination_hooks(Media, Hooks, Context) -> Context when
+    Media :: media(),
+    Hooks :: [hook()],
+    Context :: destination_context().
+run_destination_hooks(_Media, [], Context) ->
+    Context;
+run_destination_hooks(
+    Media,
+    [#markdown_extension_html_destination_hook{media = Media, run = Run} | Rest],
+    Context1
+) ->
+    case Run(Context1) of
+        pass ->
+            run_destination_hooks(Media, Rest, Context1);
+        {ok, Context2 = #markdown_extension_html_destination_context{}} ->
+            run_destination_hooks(Media, Rest, Context2)
+    end;
+run_destination_hooks(Media, [_Hook | Rest], Context) ->
+    run_destination_hooks(Media, Rest, Context).
 
 %% @private
 -spec run_hooks(Phase, Module, Name, Hooks, Context) -> Context when

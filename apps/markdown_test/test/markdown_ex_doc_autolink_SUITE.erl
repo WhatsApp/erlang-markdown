@@ -49,8 +49,14 @@
 -export([
     test_ex_doc_autolink_module/1,
     test_ex_doc_autolink_function/1,
+    test_ex_doc_autolink_erlang_function/1,
+    test_ex_doc_autolink_operator/1,
     test_ex_doc_autolink_callback/1,
     test_ex_doc_autolink_type/1,
+    test_ex_doc_autolink_custom_link_module_destination/1,
+    test_ex_doc_autolink_custom_link_function_destination/1,
+    test_ex_doc_autolink_custom_link_erlang_destination/1,
+    test_ex_doc_autolink_custom_link_operator_destination/1,
     test_ex_doc_autolink_unknown_falls_back_to_code/1
 ]).
 
@@ -73,8 +79,14 @@ groups() ->
         {static, [parallel], [
             test_ex_doc_autolink_module,
             test_ex_doc_autolink_function,
+            test_ex_doc_autolink_erlang_function,
+            test_ex_doc_autolink_operator,
             test_ex_doc_autolink_callback,
             test_ex_doc_autolink_type,
+            test_ex_doc_autolink_custom_link_module_destination,
+            test_ex_doc_autolink_custom_link_function_destination,
+            test_ex_doc_autolink_custom_link_erlang_destination,
+            test_ex_doc_autolink_custom_link_operator_destination,
             test_ex_doc_autolink_unknown_falls_back_to_code
         ]}
     ].
@@ -129,6 +141,34 @@ test_ex_doc_autolink_function(_Config) ->
         "should autolink ex_doc function references in inline code"
     ).
 
+-spec test_ex_doc_autolink_erlang_function(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_erlang_function(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://www.erlang.org/doc/apps/stdlib/lists.html#all/2\">",
+            "<code class=\"inline\">:lists.all/2</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`:lists.all/2`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc Erlang function references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_operator(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_operator(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/elixir/Kernel.html#//2\">",
+            "<code class=\"inline\">//2</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`//2`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc operator references in inline code"
+    ).
+
 -spec test_ex_doc_autolink_callback(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_ex_doc_autolink_callback(_Config) ->
@@ -155,6 +195,53 @@ test_ex_doc_autolink_type(_Config) ->
         >>},
         markdown:to_html_with_options(<<"`t:Calendar.date/0`">>, ?ex_doc_autolink_options),
         "should autolink ex_doc type references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_custom_link_module_destination(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_custom_link_module_destination(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<"<p><a href=\"https://hexdocs.pm/elixir/String.html\">custom text</a></p>">>},
+        markdown:to_html_with_options(<<"[custom text](`String`)">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc module references in custom link destinations"
+    ).
+
+-spec test_ex_doc_autolink_custom_link_function_destination(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_custom_link_function_destination(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<"<p><a href=\"https://hexdocs.pm/elixir/String.html#at/2\">custom text</a></p>">>},
+        markdown:to_html_with_options(<<"[custom text](`String.at/2`)">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc function references in custom link destinations"
+    ).
+
+-spec test_ex_doc_autolink_custom_link_erlang_destination(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_custom_link_erlang_destination(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://www.erlang.org/doc/apps/stdlib/lists.html#all/2\">",
+            "custom text</a></p>"
+        >>},
+        markdown:to_html_with_options(<<"[custom text](`:lists.all/2`)">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc Erlang references in custom link destinations"
+    ).
+
+-spec test_ex_doc_autolink_custom_link_operator_destination(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_custom_link_operator_destination(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<"<p><a href=\"https://hexdocs.pm/elixir/Kernel.html#//2\">division</a></p>">>},
+        markdown:to_html_with_options(<<"[division](`//2`)">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc operator references in custom link destinations"
     ).
 
 -spec test_ex_doc_autolink_unknown_falls_back_to_code(Config) -> markdown_test:testcase() when

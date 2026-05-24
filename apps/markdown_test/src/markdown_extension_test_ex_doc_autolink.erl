@@ -50,7 +50,8 @@ constructs(_State) ->
     Hooks :: markdown_extension:html_hooks().
 html_hooks(_State) ->
     [
-        markdown_extension_html:exit(?MODULE, code_autolink, fun html_code_autolink/1)
+        markdown_extension_html:exit(?MODULE, code_autolink, fun html_code_autolink/1),
+        markdown_extension_html:link_destination(fun html_link_destination/1)
     ].
 
 -spec id() -> Id when Id :: module().
@@ -100,12 +101,52 @@ html_code_autolink(Context1) ->
     Link :: link().
 autolink(<<"String">>) ->
     {<<"https://hexdocs.pm/elixir/String.html">>, <<"String">>};
+autolink(<<"String.at/2">>) ->
+    {<<"https://hexdocs.pm/elixir/String.html#at/2">>, <<"String.at/2">>};
 autolink(<<"String.upcase/2">>) ->
     {<<"https://hexdocs.pm/elixir/String.html#upcase/2">>, <<"String.upcase/2">>};
+autolink(<<":lists.all/2">>) ->
+    {<<"https://www.erlang.org/doc/apps/stdlib/lists.html#all/2">>, <<":lists.all/2">>};
+autolink(<<"//2">>) ->
+    {<<"https://hexdocs.pm/elixir/Kernel.html#//2">>, <<"//2">>};
 autolink(<<"c:GenServer.handle_call/3">>) ->
     {<<"https://hexdocs.pm/elixir/GenServer.html#c:handle_call/3">>, <<"GenServer.handle_call/3">>};
 autolink(<<"t:Calendar.date/0">>) ->
     {<<"https://hexdocs.pm/elixir/Calendar.html#t:date/0">>, <<"Calendar.date/0">>}.
+
+%% @private
+-spec code_link_destination_content(Destination) -> OptionContent when
+    Destination :: binary(),
+    OptionContent :: markdown_types:option(unicode:unicode_binary()).
+code_link_destination_content(Destination) when byte_size(Destination) >= 2 ->
+    LastIndex = byte_size(Destination) - 1,
+    case {binary:first(Destination), binary:at(Destination, LastIndex)} of
+        {$`, $`} ->
+            Size = byte_size(Destination) - 2,
+            <<"`", Content:Size/bytes, "`">> = Destination,
+            {some, Content};
+        _ ->
+            none
+    end;
+code_link_destination_content(_Destination) ->
+    none.
+
+%% @private
+-spec html_link_destination(Context) -> Result when
+    Context :: markdown_extension_html:destination_context(),
+    Result :: markdown_extension_html:destination_result().
+html_link_destination(Context1) ->
+    case code_link_destination_content(markdown_extension_html:destination(Context1)) of
+        {some, Content} ->
+            case maybe_link(Content) of
+                {some, {Href, _Label}} ->
+                    markdown_extension_html:replace_destination(Context1, Href);
+                none ->
+                    pass
+            end;
+        none ->
+            pass
+    end.
 
 %% @private
 -spec parse_code_autolink(Context) -> Result when
@@ -148,8 +189,14 @@ parse_code_autolink_rest(Context1, Rest) ->
     OptionLink :: markdown_types:option(link()).
 maybe_link(<<"String">>) ->
     {some, autolink(<<"String">>)};
+maybe_link(<<"String.at/2">>) ->
+    {some, autolink(<<"String.at/2">>)};
 maybe_link(<<"String.upcase/2">>) ->
     {some, autolink(<<"String.upcase/2">>)};
+maybe_link(<<":lists.all/2">>) ->
+    {some, autolink(<<":lists.all/2">>)};
+maybe_link(<<"//2">>) ->
+    {some, autolink(<<"//2">>)};
 maybe_link(<<"c:GenServer.handle_call/3">>) ->
     {some, autolink(<<"c:GenServer.handle_call/3">>)};
 maybe_link(<<"t:Calendar.date/0">>) ->
