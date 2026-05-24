@@ -308,10 +308,9 @@ HTML.
 
 ## Examples
 
-```
-use markdown::to_html;
-
-assert_eq!(to_html("# Hello, world!"), "<h1>Hello, world!</h1>");
+```erlang
+{ok, <<"<h1>Hello, world!</h1>">>} =
+    markdown:to_html(<<"# Hello, world!">>).
 ```
 """.
 -spec to_html(MarkdownInput) -> Result when
@@ -328,35 +327,33 @@ Turn markdown into HTML, with configuration.
 ## Errors
 
 `to_html_with_options()` never errors with normal markdown because markdown
-does not have syntax errors, so feel free to `unwrap()`.
-However, MDX does have syntax errors.
+does not have syntax errors.
+However, MDX does have syntax errors and can return `{error, Message}`.
 When MDX is turned on, there are several errors that can occur with how
 expressions, ESM, and JSX are written.
 
 ## Examples
 
-```
-use markdown::{to_html_with_options, CompileOptions, Options};
-# fn main() -> Result<(), markdown::message::Message> {
+```erlang
+% Use GFM:
+{ok, <<"<p><del>hi</del>hello!</p>">>} =
+    markdown:to_html_with_options(
+        <<"~hi~hello!">>,
+        markdown_options:gfm()
+    ),
 
-// Use GFM:
-let result = to_html_with_options("~hi~hello!", &Options::gfm())?;
-
-assert_eq!(result, "<p><del>hi</del>hello!</p>");
-
-// Live dangerously / trust the author:
-let result = to_html_with_options("<div>\n\n# Hello, world!\n\n</div>", &Options {
-    compile: CompileOptions {
-      allow_dangerous_html: true,
-      allow_dangerous_protocol: true,
-      ..CompileOptions::default()
-    },
-    ..Options::default()
-})?;
-
-assert_eq!(result, "<div>\n<h1>Hello, world!</h1>\n</div>");
-# Ok(())
-# }
+% Live dangerously / trust the author:
+DangerousOptions = markdown_options:default(#{
+    compile => #{
+        allow_dangerous_html => true,
+        allow_dangerous_protocol => true
+    }
+}),
+{ok, <<"<div>\n<h1>Hello, world!</h1>\n</div>">>} =
+    markdown:to_html_with_options(
+        <<"<div>\n\n# Hello, world!\n\n</div>">>,
+        DangerousOptions
+    ).
 ```
 """.
 -spec to_html_with_options(MarkdownInput, Options) -> Result when
@@ -385,23 +382,23 @@ Turn markdown into a syntax tree.
 ## Errors
 
 `to_mdast()` never errors with normal markdown because markdown does not
-have syntax errors, so feel free to `unwrap()`.
-However, MDX does have syntax errors.
+have syntax errors.
+However, MDX does have syntax errors and can return `{error, Message}`.
 When MDX is turned on, there are several errors that can occur with how
 JSX, expressions, or ESM are written.
 
 ## Examples
 
-```
-use markdown::{to_mdast, ParseOptions};
-# fn main() -> Result<(), markdown::message::Message> {
-
-let tree = to_mdast("# Hey, *you*!", &ParseOptions::default())?;
-
-println!("{:?}", tree);
-// => Root { children: [Heading { children: [Text { value: "Hey, ", position: Some(1:3-1:8 (2-7)) }, Emphasis { children: [Text { value: "you", position: Some(1:9-1:12 (8-11)) }], position: Some(1:8-1:13 (7-12)) }, Text { value: "!", position: Some(1:13-1:14 (12-13)) }], position: Some(1:1-1:14 (0-13)), depth: 1 }], position: Some(1:1-1:14 (0-13)) }
-# Ok(())
-# }
+```erlang
+{ok, Root} =
+    markdown:to_mdast(
+        <<"# Hey, *you*!">>,
+        markdown_parse_options:default()
+    ),
+{some, RootChildren} = markdown_mdast_node:children(Root),
+[Heading] = markdown_vec:to_list(RootChildren),
+{some, HeadingChildren} = markdown_mdast_node:children(Heading),
+3 = length(markdown_vec:to_list(HeadingChildren)).
 ```
 """.
 -spec to_mdast(MarkdownInput, ParseOptions) -> Result when

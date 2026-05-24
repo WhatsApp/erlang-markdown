@@ -64,22 +64,23 @@ change, and then lowercase to `ß`, which would not match `ss`.
 
 ## Examples
 
-```rust ignore
-markdown::util::normalize_identifier::normalize_identifier;
-
-assert_eq!(normalize_identifier(" a "), "a");
-assert_eq!(normalize_identifier("a\t\r\nb"), "a b");
-assert_eq!(normalize_identifier("ПРИВЕТ"), "привет");
-assert_eq!(normalize_identifier("Привет"), "привет");
-assert_eq!(normalize_identifier("привет"), "привет");
+```erlang
+<<"A">> =
+    markdown_util_normalize_identifier:normalize_identifier(<<" a ">>),
+<<"ПРИВЕТ"/utf8>> =
+    markdown_util_normalize_identifier:normalize_identifier(<<"ПРИВЕТ"/utf8>>),
+<<"ПРИВЕТ"/utf8>> =
+    markdown_util_normalize_identifier:normalize_identifier(<<"Привет"/utf8>>),
+<<"ПРИВЕТ"/utf8>> =
+    markdown_util_normalize_identifier:normalize_identifier(<<"привет"/utf8>>).
 ```
 
 ## References
 
 *   [`micromark-util-normalize-identifier` in `micromark`](https://github.com/micromark/micromark/tree/main/packages/micromark-util-normalize-identifier)
 
-[definition]: crate::construct::definition
-[label_end]: crate::construct::label_end
+[definition]: markdown_construct_definition
+[label_end]: markdown_construct_label_end
 """.
 -spec normalize_identifier(Value) -> Result when Value :: binary(), Result :: unicode:unicode_binary().
 normalize_identifier(Value) when is_binary(Value) ->

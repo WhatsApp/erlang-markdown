@@ -72,11 +72,11 @@ Further unsafe characters are encoded as character references (see
 
 ## Examples
 
-```rust ignore
-use markdown::util::sanitize_uri::sanitize;
-
-assert_eq!(sanitize("javascript:alert(1)"), "javascript:alert(1)");
-assert_eq!(sanitize("https://a👍b.c/%20/%"), "https://a%F0%9F%91%8Db.c/%20/%25");
+```erlang
+<<"javascript:alert(1)">> =
+    markdown_util_sanitize_uri:sanitize(<<"javascript:alert(1)">>),
+<<"https://a%F0%9F%91%8Db.c/%20/%25">> =
+    markdown_util_sanitize_uri:sanitize(<<"https://a👍b.c/%20/%"/utf8>>).
 ```
 
 ## References
@@ -91,22 +91,34 @@ sanitize(Value) when is_binary(Value) ->
 Make a value safe for injection as a URL, and check protocols.
 
 This first uses [`sanitize`][].
-Then, a vec of (lowercase) allowed protocols can be given, in which case
+Then, a list of lowercase allowed protocols can be given, in which case
 the URL is ignored or kept.
 
-For example, `&["http", "https", "irc", "ircs", "mailto", "xmpp"]`
-can be used for `a[href]`, or `&["http", "https"]` for `img[src]`.
+For example, `[<<"http">>, <<"https">>, <<"irc">>, <<"ircs">>,
+<<"mailto">>, <<"xmpp">>]` can be used for `a[href]`, or
+`[<<"http">>, <<"https">>]` for `img[src]`.
 If the URL includes an unknown protocol (one not matched by `protocol`, such
 as a dangerous example, `javascript:`), the value is ignored.
 
 ## Examples
 
-```rust ignore
-use markdown::util::sanitize_uri::sanitize_with_protocols;
-
-assert_eq!(sanitize_with_protocols("javascript:alert(1)", &["http", "https"]), "");
-assert_eq!(sanitize_with_protocols("https://example.com", &["http", "https"]), "https://example.com");
-assert_eq!(sanitize_with_protocols("https://a👍b.c/%20/%", &["http", "https"]), "https://a%F0%9F%91%8Db.c/%20/%25");
+```erlang
+Protocols = [<<"http">>, <<"https">>],
+<<>> =
+    markdown_util_sanitize_uri:sanitize_with_protocols(
+        <<"javascript:alert(1)">>,
+        Protocols
+    ),
+<<"https://example.com">> =
+    markdown_util_sanitize_uri:sanitize_with_protocols(
+        <<"https://example.com">>,
+        Protocols
+    ),
+<<"https://a%F0%9F%91%8Db.c/%20/%25">> =
+    markdown_util_sanitize_uri:sanitize_with_protocols(
+        <<"https://a👍b.c/%20/%"/utf8>>,
+        Protocols
+    ).
 ```
 
 ## References
@@ -166,19 +178,18 @@ sequences.
 
 ## Examples
 
-```rust ignore
-use markdown::util::sanitize_uri::normalize;
-
-assert_eq!(sanitize_uri("https://example.com"), "https://example.com");
-assert_eq!(sanitize_uri("https://a👍b.c/%20/%"), "https://a%F0%9F%91%8Db.c/%20/%25");
+```erlang
+<<"https://example.com">> = normalize(<<"https://example.com">>),
+<<"https://a%F0%9F%91%8Db.c/%20/%25">> =
+    normalize(<<"https://a👍b.c/%20/%"/utf8>>).
 ```
 
 ## References
 
 * [`micromark-util-sanitize-uri` in `micromark`](https://github.com/micromark/micromark/tree/main/packages/micromark-util-sanitize-uri)
 
-[definition]: crate::construct::definition
-[label_end]: crate::construct::label_end
+[definition]: markdown_construct_definition
+[label_end]: markdown_construct_label_end
 """.
 -spec normalize(Value) -> NormalizedValue when Value :: unicode:unicode_binary(), NormalizedValue :: binary().
 normalize(Value) when is_binary(Value) ->

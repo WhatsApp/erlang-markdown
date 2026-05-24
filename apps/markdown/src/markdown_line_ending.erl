@@ -26,17 +26,14 @@
 Type of line endings in markdown.
 
 Particularly when working with Windows, you might want to use
-`LineEnding::CarriageReturnLineFeed`.
+`carriage_return_line_feed/0`.
 
 ## Examples
 
-```
-use markdown::LineEnding;
-# fn main() {
-
-// Use a CR + LF combination:
-let crlf = LineEnding::CarriageReturnLineFeed;
-# }
+```erlang
+% Use a CR + LF combination:
+Crlf = markdown_line_ending:carriage_return_line_feed(),
+<<"\r\n">> = markdown_line_ending:as_binary(Crlf).
 ```
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

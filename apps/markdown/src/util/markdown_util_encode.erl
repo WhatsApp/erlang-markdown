@@ -55,10 +55,9 @@ from the input/output test cases.
 
 ## Examples
 
-```rust ignore
-use markdown::util::encode;
-
-assert_eq!(encode("I <3 🦀"), "I &lt;3 🦀");
+```erlang
+<<"I &lt;3 Erlang">> =
+    markdown_util_encode:encode(<<"I <3 Erlang">>, true).
 ```
 
 ## References
