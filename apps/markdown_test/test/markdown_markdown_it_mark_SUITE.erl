@@ -50,7 +50,13 @@
     test_markdown_it_mark_default_literal/1,
     test_markdown_it_mark_simple/1,
     test_markdown_it_mark_requires_tight_delimiters/1,
-    test_markdown_it_mark_inside_link_text/1
+    test_markdown_it_mark_inside_link_text/1,
+    test_markdown_it_mark_nested/1,
+    test_markdown_it_mark_nested_with_emphasis/1,
+    test_markdown_it_mark_priority/1,
+    test_markdown_it_mark_delimiter_runs/1,
+    test_markdown_it_mark_newline_whitespace/1,
+    test_markdown_it_mark_regression_742/1
 ]).
 
 %% Macros
@@ -73,7 +79,13 @@ groups() ->
             test_markdown_it_mark_default_literal,
             test_markdown_it_mark_simple,
             test_markdown_it_mark_requires_tight_delimiters,
-            test_markdown_it_mark_inside_link_text
+            test_markdown_it_mark_inside_link_text,
+            test_markdown_it_mark_nested,
+            test_markdown_it_mark_nested_with_emphasis,
+            test_markdown_it_mark_priority,
+            test_markdown_it_mark_delimiter_runs,
+            test_markdown_it_mark_newline_whitespace,
+            test_markdown_it_mark_regression_742
         ]}
     ].
 
@@ -141,4 +153,134 @@ test_markdown_it_mark_inside_link_text(_Config) ->
         {ok, <<"<p><a href=\"\"><mark>foo</mark></a></p>">>},
         markdown:to_html_with_options(<<"[==foo==]()">>, ?mark_options),
         "should parse markdown-it mark delimiters inside link text"
+    ).
+
+-spec test_markdown_it_mark_nested(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_nested(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    ?assertEqual(
+        {ok, <<"<p><mark>foo <mark>bar</mark> baz</mark></p>">>},
+        markdown:to_html_with_options(<<"==foo ==bar== baz==">>, ?mark_options),
+        "should parse nested markdown-it mark delimiters"
+    ).
+
+-spec test_markdown_it_mark_nested_with_emphasis(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_nested_with_emphasis(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    ?assertEqual(
+        {ok, <<"<p><mark>f <strong>o <mark>o b</mark> a</strong> r</mark></p>">>},
+        markdown:to_html_with_options(<<"==f **o ==o b== a** r==">>, ?mark_options),
+        "should parse nested markdown-it marks with emphasis"
+    ).
+
+-spec test_markdown_it_mark_priority(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_priority(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    EmphasisMarkdown = <<"**==test**==\n\n==**test==**">>,
+    EmphasisHtml =
+        <<
+            "<p><strong>==test</strong>==</p>\n"
+            "<p><mark>**test</mark>**</p>"
+        >>,
+    ?assertEqual(
+        {ok, EmphasisHtml},
+        markdown:to_html_with_options(EmphasisMarkdown, ?mark_options),
+        "should give markdown-it mark delimiters emphasis priority"
+    ),
+    LinkMarkdown = <<"[==link]()==\n\n==[link==]()">>,
+    LinkHtml =
+        <<
+            "<p><a href=\"\">==link</a>==</p>\n"
+            "<p>==<a href=\"\">link==</a></p>"
+        >>,
+    ?assertEqual(
+        {ok, LinkHtml},
+        markdown:to_html_with_options(LinkMarkdown, ?mark_options),
+        "should give markdown-it mark delimiters link priority"
+    ),
+    CodeMarkdown = <<"==`code==`\n\n`==code`==">>,
+    CodeHtml =
+        <<
+            "<p>==<code>code==</code></p>\n"
+            "<p><code>==code</code>==</p>"
+        >>,
+    ?assertEqual(
+        {ok, CodeHtml},
+        markdown:to_html_with_options(CodeMarkdown, ?mark_options),
+        "should give markdown-it mark delimiters code span priority"
+    ).
+
+-spec test_markdown_it_mark_delimiter_runs(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_delimiter_runs(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    ?assertEqual(
+        {ok, <<"<p>x <mark><mark>foo</mark> bar</mark></p>">>},
+        markdown:to_html_with_options(<<"x ====foo== bar==">>, ?mark_options),
+        "should split even markdown-it mark runs into nested delimiters"
+    ),
+    ?assertEqual(
+        {ok, <<"<p>x <mark>foo <mark>bar</mark></mark></p>">>},
+        markdown:to_html_with_options(<<"x ==foo ==bar====">>, ?mark_options),
+        "should close nested markdown-it mark runs from one delimiter run"
+    ),
+    ?assertEqual(
+        {ok, <<"<p>x <mark><mark>foo</mark></mark></p>">>},
+        markdown:to_html_with_options(<<"x ====foo====">>, ?mark_options),
+        "should pair balanced even markdown-it mark delimiter runs"
+    ),
+    ?assertEqual(
+        {ok, <<"<p>x =<mark>foo</mark>=</p>">>},
+        markdown:to_html_with_options(<<"x ===foo===">>, ?mark_options),
+        "should keep odd markdown-it mark delimiter bytes literal"
+    ).
+
+-spec test_markdown_it_mark_newline_whitespace(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_newline_whitespace(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    Markdown =
+        <<
+            "==test\n"
+            "== a\n"
+            "\n"
+            "==\n"
+            "test==\n"
+            "\n"
+            "==\n"
+            "test\n"
+            "=="
+        >>,
+    Html =
+        <<
+            "<p>==test\n"
+            "== a</p>\n"
+            "<p>==\n"
+            "test==</p>\n"
+            "<h1>==\n"
+            "test</h1>"
+        >>,
+    ?assertEqual(
+        {ok, Html},
+        markdown:to_html_with_options(Markdown, ?mark_options),
+        "should treat newlines as whitespace for markdown-it mark delimiters"
+    ).
+
+-spec test_markdown_it_mark_regression_742(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_regression_742(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    ?assertEqual(
+        {ok, <<"<p>-<mark><mark>;</mark></mark>==</p>">>},
+        markdown:to_html_with_options(<<"-====;======">>, ?mark_options),
+        "should preserve markdown-it regression 742 delimiter pairing"
     ).

@@ -85,13 +85,52 @@ can_close(Context) ->
     end.
 
 %% @private
--spec can_open(Context) -> boolean() when Context :: markdown_extension_parser:context().
-can_open(Context) ->
-    case markdown_extension_parser:peek(Context, byte_size(?mark)) of
+-spec can_open(Context, RunLength) -> boolean() when
+    Context :: markdown_extension_parser:context(),
+    RunLength :: pos_integer().
+can_open(Context, RunLength) ->
+    case markdown_extension_parser:peek(Context, RunLength) of
         {some, Byte} ->
             not is_mark_whitespace(Byte);
         none ->
             false
+    end.
+
+%% @private
+-spec consume_mark_closes(Context, PairCount) -> Result when
+    Context :: markdown_extension_parser:context(),
+    PairCount :: non_neg_integer(),
+    Result :: markdown_extension_parser:result().
+consume_mark_closes(Context, 0) ->
+    {ok, Context};
+consume_mark_closes(Context1, PairCount) ->
+    case markdown_extension_parser:is_open(Context1) of
+        true ->
+            case markdown_extension_parser:consume_bytes(Context1, ?mark) of
+                {ok, Context2} ->
+                    {ok, Context3} = markdown_extension_parser:exit(Context2),
+                    consume_mark_closes(Context3, PairCount - 1);
+                none ->
+                    none
+            end;
+        false ->
+            {ok, Context1}
+    end.
+
+%% @private
+-spec consume_mark_opens(Context, PairCount) -> Result when
+    Context :: markdown_extension_parser:context(),
+    PairCount :: non_neg_integer(),
+    Result :: markdown_extension_parser:result().
+consume_mark_opens(Context, 0) ->
+    {ok, Context};
+consume_mark_opens(Context1, PairCount) ->
+    {ok, Context2} = markdown_extension_parser:enter(Context1),
+    case markdown_extension_parser:consume_bytes(Context2, ?mark) of
+        {ok, Context3} ->
+            consume_mark_opens(Context3, PairCount - 1);
+        none ->
+            none
     end.
 
 %% @private
@@ -101,23 +140,67 @@ has_closer(Rest) ->
         {0, _Length} when byte_size(Rest) > 1 ->
             has_closer(binary:part(Rest, 1, byte_size(Rest) - 1));
         {Pos, _Length} when Pos > 0 ->
-            case is_mark_whitespace(binary:at(Rest, Pos - 1)) of
-                false ->
-                    true;
+            Before = binary:part(Rest, 0, Pos),
+            case has_mark_boundary(Before) of
                 true ->
-                    Skip = Pos + 1,
-                    has_closer(binary:part(Rest, Skip, byte_size(Rest) - Skip))
+                    false;
+                false ->
+                    has_closer_at(Rest, Pos)
             end;
         nomatch ->
             false
     end.
 
 %% @private
--spec has_closer_after_open(Context) -> boolean() when
-    Context :: markdown_extension_parser:context().
-has_closer_after_open(Context) ->
+-spec has_mark_boundary(Bytes) -> boolean() when Bytes :: binary().
+has_mark_boundary(Bytes) ->
+    has_mark_line_ending(Bytes) orelse
+        binary:match(Bytes, <<"`">>) =/= nomatch orelse
+        binary:match(Bytes, <<"[">>) =/= nomatch orelse
+        binary:match(Bytes, <<"]">>) =/= nomatch orelse
+        mark_ends_with(Bytes, <<"**">>).
+
+%% @private
+-spec mark_ends_with(Bytes, Suffix) -> boolean() when
+    Bytes :: binary(),
+    Suffix :: binary().
+mark_ends_with(Bytes, Suffix) when byte_size(Bytes) >= byte_size(Suffix) ->
+    Size = byte_size(Suffix),
+    binary:part(Bytes, byte_size(Bytes) - Size, Size) =:= Suffix;
+mark_ends_with(_Bytes, _Suffix) ->
+    false.
+
+%% @private
+-spec has_closer_at(Rest, Pos) -> boolean() when
+    Rest :: binary(),
+    Pos :: pos_integer().
+has_closer_at(Rest, Pos) ->
+    case is_mark_whitespace(binary:at(Rest, Pos - 1)) of
+        false ->
+            true;
+        true ->
+            Skip = Pos + 1,
+            has_closer(binary:part(Rest, Skip, byte_size(Rest) - Skip))
+    end.
+
+%% @private
+-spec has_mark_line_ending(Bytes) -> boolean() when Bytes :: binary().
+has_mark_line_ending(<<$\n, _Rest/bytes>>) ->
+    true;
+has_mark_line_ending(<<$\r, _Rest/bytes>>) ->
+    true;
+has_mark_line_ending(<<_Byte, Rest/bytes>>) ->
+    has_mark_line_ending(Rest);
+has_mark_line_ending(<<>>) ->
+    false.
+
+%% @private
+-spec has_closer_after_open(Context, RunLength) -> boolean() when
+    Context :: markdown_extension_parser:context(),
+    RunLength :: pos_integer().
+has_closer_after_open(Context, RunLength) ->
     case markdown_extension_parser:remaining(Context) of
-        <<_:2/binary, Rest/bytes>> ->
+        <<_:RunLength/binary, Rest/bytes>> ->
             has_closer(Rest);
         _ ->
             false
@@ -151,6 +234,23 @@ is_mark_whitespace(_Byte) ->
     false.
 
 %% @private
+-spec mark_run_length(Context) -> RunLength when
+    Context :: markdown_extension_parser:context(),
+    RunLength :: non_neg_integer().
+mark_run_length(Context) ->
+    mark_run_length(markdown_extension_parser:remaining(Context), 0).
+
+%% @private
+-spec mark_run_length(Remaining, Count) -> RunLength when
+    Remaining :: binary(),
+    Count :: non_neg_integer(),
+    RunLength :: non_neg_integer().
+mark_run_length(<<$=, Rest/bytes>>, Count) ->
+    mark_run_length(Rest, Count + 1);
+mark_run_length(_Remaining, Count) ->
+    Count.
+
+%% @private
 -spec parse_mark(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -167,35 +267,31 @@ parse_mark(Context) ->
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
 parse_mark_sequence(Context) ->
-    case markdown_extension_parser:is_open(Context) of
-        true ->
-            parse_mark_close(Context);
-        false ->
-            parse_mark_open(Context)
+    RunLength = mark_run_length(Context),
+    PairCount = RunLength div byte_size(?mark),
+    case PairCount of
+        0 ->
+            none;
+        _ ->
+            parse_mark_run(Context, RunLength, PairCount)
     end.
 
 %% @private
--spec parse_mark_close(Context) -> Result when
+-spec parse_mark_run(Context, RunLength, PairCount) -> Result when
     Context :: markdown_extension_parser:context(),
+    RunLength :: pos_integer(),
+    PairCount :: pos_integer(),
     Result :: markdown_extension_parser:result().
-parse_mark_close(Context1) ->
-    case can_close(Context1) of
-        true ->
-            {ok, Context2} = markdown_extension_parser:consume_bytes(Context1, ?mark),
-            markdown_extension_parser:exit(Context2);
-        false ->
-            none
-    end.
-
-%% @private
--spec parse_mark_open(Context) -> Result when
-    Context :: markdown_extension_parser:context(),
-    Result :: markdown_extension_parser:result().
-parse_mark_open(Context1) ->
-    case can_open(Context1) andalso has_closer_after_open(Context1) of
-        true ->
-            {ok, Context2} = markdown_extension_parser:enter(Context1),
-            markdown_extension_parser:consume_bytes(Context2, ?mark);
-        false ->
+parse_mark_run(Context, RunLength, PairCount) ->
+    CanClose = markdown_extension_parser:is_open(Context) andalso can_close(Context),
+    CanOpen = can_open(Context, RunLength) andalso has_closer_after_open(Context, RunLength),
+    case {CanClose, CanOpen, RunLength rem byte_size(?mark)} of
+        {true, _CanOpen, _Remainder} ->
+            consume_mark_closes(Context, PairCount);
+        {false, true, 0} ->
+            consume_mark_opens(Context, PairCount);
+        {false, true, _Remainder} ->
+            none;
+        {false, false, _Remainder} ->
             none
     end.
