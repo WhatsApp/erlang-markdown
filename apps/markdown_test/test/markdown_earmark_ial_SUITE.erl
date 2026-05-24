@@ -81,6 +81,9 @@
     test_earmark_span_ial_spaced_link_attribute/1,
     test_earmark_span_ial_spaced_link_disabled/1,
     test_earmark_span_ial_spaced_link_mdast_attributes/1,
+    test_earmark_table_span_ial_link_attribute/1,
+    test_earmark_table_span_ial_link_disabled/1,
+    test_earmark_table_span_ial_link_mdast_attributes/1,
     test_earmark_ial_thematic_break_classes/1,
     test_earmark_ial_thematic_break_mdast_attributes/1,
     test_kramdown_ial_fenced_code_classes/1,
@@ -102,6 +105,19 @@
 ).
 -define(ial_span_parse,
     markdown_parse_options:default(#{constructs => #{attribute_list_flow => true, attribute_list_text => true}})
+).
+-define(ial_gfm,
+    markdown_options:gfm(#{
+        parse => #{constructs => #{attribute_list_flow => true}}
+    })
+).
+-define(ial_gfm_span,
+    markdown_options:gfm(#{
+        parse => #{constructs => #{attribute_list_flow => true, attribute_list_text => true}}
+    })
+).
+-define(ial_gfm_span_parse,
+    markdown_parse_options:gfm(#{constructs => #{attribute_list_flow => true, attribute_list_text => true}})
 ).
 
 %%%=============================================================================
@@ -150,6 +166,9 @@ groups() ->
             test_earmark_span_ial_spaced_link_attribute,
             test_earmark_span_ial_spaced_link_disabled,
             test_earmark_span_ial_spaced_link_mdast_attributes,
+            test_earmark_table_span_ial_link_attribute,
+            test_earmark_table_span_ial_link_disabled,
+            test_earmark_table_span_ial_link_mdast_attributes,
             test_earmark_ial_thematic_break_classes,
             test_earmark_ial_thematic_break_mdast_attributes,
             test_kramdown_ial_fenced_code_classes,
@@ -707,6 +726,167 @@ test_earmark_span_ial_spaced_link_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"[link](url) {:lang=fr}\n"/utf8>>, ?ial_span_parse),
         "should apply a spaced span IAL attribute to link mdast"
+    ).
+
+-spec test_earmark_table_span_ial_link_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_table_span_ial_link_attribute(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/table_test.exs
+    %% This project follows GFM table syntax, so the source sample is shaped with a delimiter row.
+    ?assertMatch(
+        {ok, <<
+            "<table>\n"
+            "<thead>\n"
+            "<tr>\n"
+            "<th>a</th>\n"
+            "<th>b</th>\n"
+            "<th>c</th>\n"
+            "</tr>\n"
+            "</thead>\n"
+            "<tbody>\n"
+            "<tr>\n"
+            "<td>d</td>\n"
+            "<td>e</td>\n"
+            "<td><a href=\"url\" target=\"blank\">link</a></td>\n"
+            "</tr>\n"
+            "</tbody>\n"
+            "</table>\n"/utf8
+        >>},
+        markdown:to_html_with_options(
+            <<"|a|b|c|\n|-|-|-|\n|d|e|[link](url){:target=blank}|\n"/utf8>>, ?ial_gfm_span
+        ),
+        "should apply a span IAL attribute to a link inside a GFM table cell"
+    ).
+
+-spec test_earmark_table_span_ial_link_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_table_span_ial_link_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/table_test.exs
+    %% This project follows GFM table syntax, so the source sample is shaped with a delimiter row.
+    ?assertMatch(
+        {ok, <<
+            "<table>\n"
+            "<thead>\n"
+            "<tr>\n"
+            "<th>a</th>\n"
+            "<th>b</th>\n"
+            "<th>c</th>\n"
+            "</tr>\n"
+            "</thead>\n"
+            "<tbody>\n"
+            "<tr>\n"
+            "<td>d</td>\n"
+            "<td>e</td>\n"
+            "<td><a href=\"url\">link</a>{:target=blank}</td>\n"
+            "</tr>\n"
+            "</tbody>\n"
+            "</table>\n"/utf8
+        >>},
+        markdown:to_html_with_options(<<"|a|b|c|\n|-|-|-|\n|d|e|[link](url){:target=blank}|\n"/utf8>>, ?ial_gfm),
+        "should leave table-cell span IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_table_span_ial_link_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_table_span_ial_link_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/table_test.exs
+    %% This project follows GFM table syntax, so the source sample is shaped with a delimiter row.
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:table(#markdown_mdast_table{
+                        align = ?'vec!'([
+                            markdown_align_kind:none(),
+                            markdown_align_kind:none(),
+                            markdown_align_kind:none()
+                        ]),
+                        children = ?'vec!'([
+                            markdown_mdast_node:table_row(#markdown_mdast_table_row{
+                                children = ?'vec!'([
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:text(#markdown_mdast_text{
+                                                value = <<"a">>,
+                                                position = {some, markdown_unist_position:new(1, 2, 1, 1, 3, 2)}
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 3, 2)}
+                                    }),
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:text(#markdown_mdast_text{
+                                                value = <<"b">>,
+                                                position = {some, markdown_unist_position:new(1, 4, 3, 1, 5, 4)}
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(1, 3, 2, 1, 5, 4)}
+                                    }),
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:text(#markdown_mdast_text{
+                                                value = <<"c">>,
+                                                position = {some, markdown_unist_position:new(1, 6, 5, 1, 7, 6)}
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(1, 5, 4, 1, 8, 7)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 8, 7)}
+                            }),
+                            markdown_mdast_node:table_row(#markdown_mdast_table_row{
+                                children = ?'vec!'([
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:text(#markdown_mdast_text{
+                                                value = <<"d">>,
+                                                position = {some, markdown_unist_position:new(3, 2, 17, 3, 3, 18)}
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(3, 1, 16, 3, 3, 18)}
+                                    }),
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:text(#markdown_mdast_text{
+                                                value = <<"e">>,
+                                                position = {some, markdown_unist_position:new(3, 4, 19, 3, 5, 20)}
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(3, 3, 18, 3, 5, 20)}
+                                    }),
+                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                        children = ?'vec!'([
+                                            markdown_mdast_node:link(#markdown_mdast_link{
+                                                children = ?'vec!'([
+                                                    markdown_mdast_node:text(#markdown_mdast_text{
+                                                        value = <<"link">>,
+                                                        position =
+                                                            {some, markdown_unist_position:new(3, 7, 22, 3, 11, 26)}
+                                                    })
+                                                ]),
+                                                position = {some, markdown_unist_position:new(3, 6, 21, 3, 17, 32)},
+                                                url = <<"url">>,
+                                                title = none,
+                                                attributes = ?'vec!'([
+                                                    markdown_mdast_attribute:new(<<"target">>, <<"blank">>)
+                                                ])
+                                            })
+                                        ]),
+                                        position = {some, markdown_unist_position:new(3, 5, 20, 3, 33, 48)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(3, 1, 16, 3, 33, 48)}
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 3, 33, 48)}
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 4, 1, 49)}
+            })},
+        markdown:to_mdast(
+            <<"|a|b|c|\n|-|-|-|\n|d|e|[link](url){:target=blank}|\n"/utf8>>, ?ial_gfm_span_parse
+        ),
+        "should apply a span IAL attribute to table-cell link mdast"
     ).
 
 -spec test_earmark_ial_thematic_break_classes(Config) -> markdown_test:testcase() when
