@@ -1,0 +1,72 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_ial).
+-moduledoc """
+Inline attribute list annotations for Mdast nodes.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("markdown/include/markdown_mdast.hrl").
+-include_lib("markdown/include/markdown_vec.hrl").
+
+%% API
+-export([
+    attributes/1,
+    attributes_set/2
+]).
+
+%% Types
+-type attributes() :: markdown_vec:t(markdown_mdast_attribute:t()).
+
+-export_type([
+    attributes/0
+]).
+
+%%%=============================================================================
+%%% API functions
+%%%=============================================================================
+
+-doc """
+Get inline attribute list attributes attached to an Mdast node.
+""".
+-spec attributes(Node) -> Attributes when Node :: markdown_mdast_node:t(), Attributes :: attributes().
+attributes(Node = #markdown_mdast_node{}) ->
+    case markdown_mdast_node:annotation_get(Node, ?MODULE) of
+        {some, Attributes = #markdown_vec{}} ->
+            Attributes;
+        none ->
+            markdown_vec:new()
+    end.
+
+-doc """
+Attach inline attribute list attributes to an Mdast node.
+""".
+-spec attributes_set(Node, Attributes) -> Node when
+    Node :: markdown_mdast_node:t(), Attributes :: attributes().
+attributes_set(Node = #markdown_mdast_node{}, Attributes = #markdown_vec{}) ->
+    markdown_mdast_node:annotation_put(Node, ?MODULE, Attributes).

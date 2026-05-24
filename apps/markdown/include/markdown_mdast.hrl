@@ -632,7 +632,8 @@
 
 %% Nodes.
 -record(markdown_mdast_node, {
-    inner :: markdown_mdast_node:inner()
+    inner :: markdown_mdast_node:inner(),
+    annotations = #{} :: markdown_mdast_node:annotations()
 }).
 
 %% Paragraph.

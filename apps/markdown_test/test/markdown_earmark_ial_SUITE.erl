@@ -58,6 +58,7 @@
     test_earmark_ial_list_item_unsupported/1,
     test_earmark_ial_paragraph_classes/1,
     test_earmark_ial_paragraph_mdast_attributes/1,
+    test_ial_mdast_wrapper_annotations/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
     test_earmark_span_ial_blockquote_heading_class/1,
@@ -156,6 +157,7 @@ groups() ->
             test_earmark_ial_list_item_unsupported,
             test_earmark_ial_paragraph_classes,
             test_earmark_ial_paragraph_mdast_attributes,
+            test_ial_mdast_wrapper_annotations,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
             test_earmark_span_ial_blockquote_heading_class,
@@ -371,6 +373,22 @@ test_earmark_ial_paragraph_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"text with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to paragraph mdast"
+    ).
+
+-spec test_ial_mdast_wrapper_annotations(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ial_mdast_wrapper_annotations(_Config) ->
+    {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} =
+        markdown:to_mdast(<<"text with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial_parse),
+    Paragraph = markdown_vec:get(Children, 0),
+    Attributes = ?'vec!'([
+        markdown_mdast_attribute:new(<<"class">>, <<"class1 class2">>)
+    ]),
+    ?assertEqual(Attributes, markdown_ial:attributes(Paragraph), "should expose IAL data through wrapper helper"),
+    ?assertEqual(
+        {some, Attributes},
+        markdown_mdast_node:annotation_get(Paragraph, markdown_ial),
+        "should store IAL data under the markdown_ial annotation key"
     ).
 
 -spec test_earmark_ial_setext_heading_classes(Config) -> markdown_test:testcase() when
