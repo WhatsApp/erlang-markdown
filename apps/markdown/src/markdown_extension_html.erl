@@ -41,6 +41,7 @@ HTML hook helpers for markdown extensions.
 -export([
     append_safe_html/2,
     append_text/2,
+    attributes/1,
     enter/3,
     exit/3,
     handle/2
@@ -92,6 +93,26 @@ append_safe_html(Context1 = #markdown_extension_html_context{compile_context = C
 append_text(Context, Text) when is_binary(Text) ->
     Html = markdown_util_encode:encode(Text, true),
     append_safe_html(Context, Html).
+
+-doc """
+Return rendered HTML attributes from a following text IAL attached to the
+current extension event.
+""".
+-spec attributes(Context) -> Attributes when Context :: context(), Attributes :: binary().
+attributes(#markdown_extension_html_context{
+    compile_context = #markdown_html_compile_context{
+        bytes = Bytes,
+        encode_html = EncodeHtml,
+        events = Events,
+        index = Index
+    }
+}) ->
+    case markdown_attribute_list:collect_text_after_extension(Events, Bytes, Index) of
+        {some, AttributeData} ->
+            markdown_attribute_list:render(AttributeData, EncodeHtml);
+        none ->
+            <<>>
+    end.
 
 -spec enter(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().

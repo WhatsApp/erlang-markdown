@@ -211,7 +211,8 @@ has_closer_after_open(Context, RunLength) ->
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_enter(Context) ->
-    markdown_extension_html:append_safe_html(Context, <<"<mark>">>).
+    Attributes = markdown_extension_html:attributes(Context),
+    markdown_extension_html:append_safe_html(Context, <<"<mark", Attributes/bytes, ">">>).
 
 %% @private
 -spec html_exit(Context) -> Result when

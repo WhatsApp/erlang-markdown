@@ -452,7 +452,8 @@ maybe_attribute_list_text(
     case
         attribute_list_text_follows_code(Events, Bytes) orelse
             attribute_list_text_follows_link(Events, Bytes, Labels) orelse
-            attribute_list_text_follows_image(Events, Bytes, Labels)
+            attribute_list_text_follows_image(Events, Bytes, Labels) orelse
+            attribute_list_text_follows_extension(Events, Bytes)
     of
         true ->
             TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
@@ -524,6 +525,16 @@ attribute_list_text_follows_image(_Events, _Bytes, _Labels) ->
     false.
 
 %% @private
+-spec attribute_list_text_follows_extension(Events, Bytes) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary().
+attribute_list_text_follows_extension(Events = #markdown_vec{size = Size}, Bytes) when Size > 0, is_binary(Bytes) ->
+    attribute_list_text_follows_extension_at(Events, Bytes, Size - 1);
+attribute_list_text_follows_extension(_Events, _Bytes) ->
+    false.
+
+%% @private
 -spec attribute_list_text_follows_image_at(Events, Bytes, Labels, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -582,6 +593,27 @@ attribute_list_text_follows_spaced_image_at(Events = #markdown_vec{}, Bytes, Lab
             case attribute_list_space_data(Events, Bytes, Index) of
                 true ->
                     attribute_list_text_follows_spaced_image_at(Events, Bytes, Labels, Index - 2);
+                false ->
+                    false
+            end;
+        _ ->
+            false
+    end.
+
+%% @private
+-spec attribute_list_text_follows_extension_at(Events, Bytes, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_extension_at(Events = #markdown_vec{}, Bytes, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = {extension, _Module, _Name}}} ->
+            true;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case attribute_list_space_data(Events, Bytes, Index) of
+                true ->
+                    attribute_list_text_follows_extension_at(Events, Bytes, Index - 2);
                 false ->
                     false
             end;

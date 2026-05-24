@@ -1306,7 +1306,8 @@ on_exit_attribute_flow_list(
         attribute_list_text_follows(Events, Bytes, Index, link) orelse
             attribute_list_text_follows(Events, Bytes, Index, image) orelse
             attribute_list_text_follows(Events, Bytes, Index, code_text) orelse
-            attribute_list_text_follows(Events, Bytes, Index, heading_atx_text)
+            attribute_list_text_follows(Events, Bytes, Index, heading_atx_text) orelse
+            attribute_list_text_follows_extension(Events, Bytes, Index)
     of
         true ->
             CompileContext1;
@@ -1339,6 +1340,22 @@ attribute_list_text_follows(_Events, _Bytes, _Index, _Name) ->
     false.
 
 %% @private
+-spec attribute_list_text_follows_extension(Events, Bytes, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_extension(Events = #markdown_vec{}, Bytes, Index) when Index > 0, is_binary(Bytes) ->
+    case attribute_list_enter_index(Events, Index) of
+        {some, EnterIndex} when EnterIndex > 0 ->
+            attribute_list_text_follows_extension_at(Events, Bytes, EnterIndex - 1);
+        _ ->
+            false
+    end;
+attribute_list_text_follows_extension(_Events, _Bytes, _Index) ->
+    false.
+
+%% @private
 -spec attribute_list_enter_index(Events, Index) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1353,6 +1370,27 @@ attribute_list_enter_index(Events = #markdown_vec{}, Index) when Index >= 0 ->
     end;
 attribute_list_enter_index(_Events, _Index) ->
     none.
+
+%% @private
+-spec attribute_list_text_follows_extension_at(Events, Bytes, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_extension_at(Events = #markdown_vec{}, Bytes, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = {extension, _Module, _Name}}} ->
+            true;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case markdown_attribute_list:is_text_attribute_space_after_extension(Events, Bytes, Index) of
+                true ->
+                    true;
+                false ->
+                    false
+            end;
+        _ ->
+            false
+    end.
 
 %% @private
 -doc """
@@ -1464,7 +1502,8 @@ on_exit_data(
     case
         markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
             markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image) orelse
-            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text)
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text) orelse
+            markdown_attribute_list:is_text_attribute_space_after_extension(Events, Bytes, Index)
     of
         true ->
             CompileContext1;

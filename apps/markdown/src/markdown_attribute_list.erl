@@ -39,6 +39,8 @@ Utilities for kramdown-style inline attribute lists.
 -export([
     collect_after/4,
     collect_text_after/4,
+    collect_text_after_extension/3,
+    is_text_attribute_space_after_extension/3,
     is_text_attribute_space/4,
     parse/1,
     render/2
@@ -107,6 +109,35 @@ collect_text_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(
     end.
 
 -doc """
+Collect raw span attribute-list data directly after an extension event.
+""".
+-spec collect_text_after_extension(Events, Bytes, Index) -> OptionAttributeData when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index(),
+    OptionAttributeData :: markdown_option:t(binary()).
+collect_text_after_extension(Events = #markdown_vec{}, Bytes, Index) when is_binary(Bytes) ->
+    AfterSpan1 =
+        case markdown_vec:get_option(Events, Index) of
+            {some, #markdown_event{kind = 'exit', name = {extension, _Module, _Name}}} ->
+                Index + 1;
+            {some, #markdown_event{name = ExtensionName = {extension, _Module, _Name}}} ->
+                markdown_util_skip:opt(Events, Index, [ExtensionName]);
+            _ ->
+                Index
+        end,
+    AfterSpan = skip_text_attribute_space_after_extension(Events, Bytes, AfterSpan1),
+    case markdown_vec:get_option(Events, AfterSpan) of
+        {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
+            AttributeEnd = markdown_util_skip:opt(Events, AfterSpan, [attribute_flow_list]),
+            AttributeData = collect_data(Events, Bytes, AfterSpan + 1, AttributeEnd, <<>>),
+            {some, AttributeData};
+        _ ->
+            none
+    end.
+
+-doc """
 Return true for the spacing token between a span and its text attribute list.
 """.
 -spec is_text_attribute_space(Events, Bytes, Index, Name) -> boolean() when
@@ -121,6 +152,31 @@ is_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) when is_bi
             case {markdown_vec:get_option(Events, EnterIndex - 1), markdown_vec:get_option(Events, ExitIndex + 1)} of
                 {
                     {some, #markdown_event{kind = 'exit', name = Name}},
+                    {some, #markdown_event{kind = 'enter', name = attribute_flow_list}}
+                } ->
+                    event_data_is_space_or_tab(Events, Bytes, ExitIndex);
+                _ ->
+                    false
+            end;
+        _ ->
+            false
+    end.
+
+-doc """
+Return true for the spacing token between an extension span and its text
+attribute list.
+""".
+-spec is_text_attribute_space_after_extension(Events, Bytes, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+is_text_attribute_space_after_extension(Events = #markdown_vec{}, Bytes, Index) when is_binary(Bytes) ->
+    case text_attribute_space_indices(Events, Index) of
+        {some, {EnterIndex, ExitIndex}} when EnterIndex > 0 ->
+            case {markdown_vec:get_option(Events, EnterIndex - 1), markdown_vec:get_option(Events, ExitIndex + 1)} of
+                {
+                    {some, #markdown_event{kind = 'exit', name = {extension, _Module, _Name}}},
                     {some, #markdown_event{kind = 'enter', name = attribute_flow_list}}
                 } ->
                     event_data_is_space_or_tab(Events, Bytes, ExitIndex);
@@ -184,6 +240,20 @@ collect_data(_Events, _Bytes, _Index, _End, Acc) ->
     Name :: markdown_event:name().
 skip_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) ->
     case is_text_attribute_space(Events, Bytes, Index, Name) of
+        true ->
+            Index + 2;
+        false ->
+            Index
+    end.
+
+%% @private
+-spec skip_text_attribute_space_after_extension(Events, Bytes, Index) -> Index when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+skip_text_attribute_space_after_extension(Events = #markdown_vec{}, Bytes, Index) ->
+    case is_text_attribute_space_after_extension(Events, Bytes, Index) of
         true ->
             Index + 2;
         false ->

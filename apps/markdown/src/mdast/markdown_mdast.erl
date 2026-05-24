@@ -630,7 +630,8 @@ on_enter_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, e
     case
         markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
             markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image) orelse
-            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text)
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text) orelse
+            markdown_attribute_list:is_text_attribute_space_after_extension(Events, Bytes, Index)
     of
         true ->
             {ok, CompileContext1};
@@ -1861,7 +1862,8 @@ on_exit_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, ev
     case
         markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
             markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image) orelse
-            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text)
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text) orelse
+            markdown_attribute_list:is_text_attribute_space_after_extension(Events, Bytes, Index)
     of
         true ->
             {ok, CompileContext1};

@@ -56,11 +56,13 @@
     test_markdown_it_mark_priority/1,
     test_markdown_it_mark_delimiter_runs/1,
     test_markdown_it_mark_newline_whitespace/1,
-    test_markdown_it_mark_regression_742/1
+    test_markdown_it_mark_regression_742/1,
+    test_markdown_it_mark_ial_composition/1
 ]).
 
 %% Macros
 -define(mark_options, markdown_options:default(#{extensions => [markdown_extension_test_mark]})).
+-define(mark_ial_options, markdown_options:default(#{extensions => [markdown_ial, markdown_extension_test_mark]})).
 
 %%%=============================================================================
 %%% ct_suite callbacks
@@ -85,7 +87,8 @@ groups() ->
             test_markdown_it_mark_priority,
             test_markdown_it_mark_delimiter_runs,
             test_markdown_it_mark_newline_whitespace,
-            test_markdown_it_mark_regression_742
+            test_markdown_it_mark_regression_742,
+            test_markdown_it_mark_ial_composition
         ]}
     ].
 
@@ -283,4 +286,21 @@ test_markdown_it_mark_regression_742(_Config) ->
         {ok, <<"<p>-<mark><mark>;</mark></mark>==</p>">>},
         markdown:to_html_with_options(<<"-====;======">>, ?mark_options),
         "should preserve markdown-it regression 742 delimiter pairing"
+    ).
+
+-spec test_markdown_it_mark_ial_composition(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_mark_ial_composition(_Config) ->
+    %% Sources:
+    %% https://github.com/markdown-it/markdown-it-mark/blob/master/test/fixtures/mark.txt
+    %% https://kramdown.gettalong.org/syntax.html#inline-attribute-lists
+    ?assertEqual(
+        {ok, <<"<p><mark class=\"warn\" id=\"id\">marked</mark></p>\n">>},
+        markdown:to_html_with_options(<<"==marked=={: .warn #id}\n">>, ?mark_ial_options),
+        "should compose markdown-it mark extension events with tight IAL attributes"
+    ),
+    ?assertEqual(
+        {ok, <<"<p><mark class=\"warn\" id=\"id\">marked</mark></p>\n">>},
+        markdown:to_html_with_options(<<"==marked== {: .warn #id}\n">>, ?mark_ial_options),
+        "should compose markdown-it mark extension events with spaced IAL attributes"
     ).
