@@ -237,6 +237,31 @@ block_attribute_list_after_at(
 
 %% @private
 -doc """
+Generate HTML attributes from a following span attribute list.
+""".
+-spec text_attribute_list_after(CompileContext, Name) -> Attributes when
+    CompileContext :: markdown_html_compile_context:t(), Name :: markdown_event:name(), Attributes :: binary().
+text_attribute_list_after(CompileContext = #markdown_html_compile_context{index = Index}, Name) ->
+    text_attribute_list_after_at(CompileContext, Index, Name).
+
+%% @private
+-spec text_attribute_list_after_at(CompileContext, Index, Name) -> Attributes when
+    CompileContext :: markdown_html_compile_context:t(),
+    Index :: markdown_vec:index(),
+    Name :: markdown_event:name(),
+    Attributes :: binary().
+text_attribute_list_after_at(
+    #markdown_html_compile_context{bytes = Bytes, encode_html = EncodeHtml, events = Events}, Index, Name
+) ->
+    case markdown_attribute_list:collect_text_after(Events, Bytes, Index, Name) of
+        {some, AttributeData} ->
+            markdown_attribute_list:render(AttributeData, EncodeHtml);
+        none ->
+            <<>>
+    end.
+
+%% @private
+-doc """
 Generate a footnote section.
 """.
 -spec generate_footnote_section(CompileContext) -> CompileContext when
@@ -1224,9 +1249,53 @@ Handle [`Exit`][Kind::Exit]:[`AttributeFlowList`][Name::AttributeFlowList].
 """.
 -spec on_exit_attribute_flow_list(CompileContext) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t().
-on_exit_attribute_flow_list(CompileContext1 = #markdown_html_compile_context{}) ->
-    CompileContext2 = CompileContext1#markdown_html_compile_context{slurp_one_line_ending = true},
-    CompileContext2.
+on_exit_attribute_flow_list(
+    CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}
+) ->
+    case attribute_list_text_follows(Events, Index, link) of
+        true ->
+            CompileContext1;
+        false ->
+            CompileContext2 = CompileContext1#markdown_html_compile_context{slurp_one_line_ending = true},
+            CompileContext2
+    end.
+
+%% @private
+-spec attribute_list_text_follows(Events, Index, Name) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    Name :: markdown_event:name().
+attribute_list_text_follows(Events = #markdown_vec{}, Index, Name) when Index > 0 ->
+    case attribute_list_enter_index(Events, Index) of
+        {some, EnterIndex} when EnterIndex > 0 ->
+            case markdown_vec:get(Events, EnterIndex - 1) of
+                #markdown_event{kind = 'exit', name = Name} ->
+                    true;
+                _ ->
+                    false
+            end;
+        _ ->
+            false
+    end;
+attribute_list_text_follows(_Events, _Index, _Name) ->
+    false.
+
+%% @private
+-spec attribute_list_enter_index(Events, Index) -> OptionIndex when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    OptionIndex :: markdown_option:t(markdown_vec:index()).
+attribute_list_enter_index(Events = #markdown_vec{}, Index) when Index >= 0 ->
+    case markdown_vec:get(Events, Index) of
+        #markdown_event{kind = 'enter', name = attribute_flow_list} ->
+            {some, Index};
+        _ ->
+            attribute_list_enter_index(Events, Index - 1)
+    end;
+attribute_list_enter_index(_Events, _Index) ->
+    none.
 
 %% @private
 -doc """
@@ -2243,11 +2312,19 @@ on_exit_media__maybe_close_tag(
         end,
     CompileContext4 =
         case Media#markdown_html_media.image of
-            true -> markdown_html_compile_context:push(CompileContext3, <<" /">>);
-            false -> CompileContext3
+            true ->
+                CompileContext3;
+            false ->
+                Attributes = text_attribute_list_after(CompileContext3, link),
+                markdown_html_compile_context:push(CompileContext3, Attributes)
         end,
-    CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<">">>),
-    CompileContext5;
+    CompileContext5 =
+        case Media#markdown_html_media.image of
+            true -> markdown_html_compile_context:push(CompileContext4, <<" /">>);
+            false -> CompileContext4
+        end,
+    CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">">>),
+    CompileContext6;
 on_exit_media__maybe_close_tag(
     CompileContext1 = #markdown_html_compile_context{}, true, _Media, _OptionDestinationIndex
 ) ->

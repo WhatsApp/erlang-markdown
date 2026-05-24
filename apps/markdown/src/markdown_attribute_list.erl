@@ -38,6 +38,7 @@ Utilities for kramdown-style inline attribute lists.
 %% API
 -export([
     collect_after/4,
+    collect_text_after/4,
     parse/1,
     render/2
 ]).
@@ -70,6 +71,34 @@ collect_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes
         {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
             AttributeEnd = markdown_util_skip:opt(Events, AfterLineEnding, [attribute_flow_list]),
             AttributeData = collect_data(Events, Bytes, AfterLineEnding + 1, AttributeEnd, <<>>),
+            {some, AttributeData};
+        _ ->
+            none
+    end.
+
+-doc """
+Collect raw span attribute-list data directly after an event at `Index`, if
+present.
+""".
+-spec collect_text_after(Events, Bytes, Index, Name) -> OptionAttributeData when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index(),
+    Name :: markdown_event:name(),
+    OptionAttributeData :: markdown_option:t(binary()).
+collect_text_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes) ->
+    AfterSpan =
+        case markdown_vec:get_option(Events, Index) of
+            {some, #markdown_event{kind = 'exit', name = Name}} ->
+                Index + 1;
+            _ ->
+                markdown_util_skip:opt(Events, Index, [Name])
+        end,
+    case markdown_vec:get_option(Events, AfterSpan) of
+        {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
+            AttributeEnd = markdown_util_skip:opt(Events, AfterSpan, [attribute_flow_list]),
+            AttributeData = collect_data(Events, Bytes, AfterSpan + 1, AttributeEnd, <<>>),
             {some, AttributeData};
         _ ->
             none

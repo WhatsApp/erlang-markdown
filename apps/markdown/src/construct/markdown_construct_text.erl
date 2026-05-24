@@ -57,6 +57,7 @@ The constructs found in text are:
 
 -include_lib("markdown/include/markdown_const.hrl").
 -include_lib("markdown/include/markdown_parser.hrl").
+-include_lib("markdown/include/markdown_vec.hrl").
 
 %% API
 -export([
@@ -252,13 +253,24 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current
     State = markdown_state:retry(label_end_start),
     {Tokenizer2, State};
 before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= ${ ->
-    Tokenizer2 = markdown_tokenizer:attempt(
-        Tokenizer1,
-        markdown_state:next(text_before),
-        markdown_state:next(text_before_data)
-    ),
-    State = markdown_state:retry(mdx_expression_text_start),
-    {Tokenizer2, State};
+    case maybe_attribute_list_text(Tokenizer1) of
+        {some, Tokenizer2} ->
+            Tokenizer3 = markdown_tokenizer:attempt(
+                Tokenizer2,
+                markdown_state:next(text_before),
+                markdown_state:next(text_before_data)
+            ),
+            State = markdown_state:retry(attribute_list_start),
+            {Tokenizer3, State};
+        none ->
+            Tokenizer2 = markdown_tokenizer:attempt(
+                Tokenizer1,
+                markdown_state:next(text_before),
+                markdown_state:next(text_before_data)
+            ),
+            State = markdown_state:retry(mdx_expression_text_start),
+            {Tokenizer2, State}
+    end;
 before(Tokenizer = #markdown_tokenizer{}) ->
     State = markdown_state:retry(text_before_data),
     {Tokenizer, State}.
@@ -408,3 +420,54 @@ resolve(
     %     markdown:counter_get(), markdown_debug:rust_debug_string(Tokenizer4)
     % ]),
     {Tokenizer4, {ok, none}}.
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+%% @private
+-spec maybe_attribute_list_text(Tokenizer) -> OptionTokenizer when
+    Tokenizer :: markdown_tokenizer:t(),
+    OptionTokenizer :: markdown_option:t(markdown_tokenizer:t()).
+maybe_attribute_list_text(
+    Tokenizer1 = #markdown_tokenizer{
+        events = Events,
+        parse_state = #markdown_parse_state{
+            options = #markdown_parse_options{
+                constructs = #markdown_construct_options{attribute_list_text = true}
+            }
+        },
+        tokenize_state = TokenizeState1 = #markdown_tokenize_state{labels = Labels}
+    }
+) ->
+    case attribute_list_text_follows_link(Events, Labels) of
+        true ->
+            TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
+            Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
+            {some, Tokenizer2};
+        false ->
+            none
+    end;
+maybe_attribute_list_text(_Tokenizer) ->
+    none.
+
+%% @private
+-spec attribute_list_text_follows_link(Events, Labels) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t().
+attribute_list_text_follows_link(Events = #markdown_vec{}, Labels = #markdown_vec{}) ->
+    case markdown_vec:last_option(Events) of
+        {some, #markdown_event{kind = 'exit', name = link}} ->
+            true;
+        {some, #markdown_event{kind = 'exit', name = resource}} ->
+            case markdown_vec:last_option(Labels) of
+                {some, #markdown_label{kind = link}} ->
+                    true;
+                _ ->
+                    false
+            end;
+        _ ->
+            false
+    end.

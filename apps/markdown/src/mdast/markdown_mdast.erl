@@ -196,6 +196,21 @@ block_attributes_after(
     end.
 
 %% @private
+-spec text_attributes_after(CompileContext, Name) -> Attributes when
+    CompileContext :: markdown_mdast_compile_context:t(),
+    Name :: markdown_event:name(),
+    Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
+text_attributes_after(
+    #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}, Name
+) ->
+    case markdown_attribute_list:collect_text_after(Events, Bytes, Index, Name) of
+        {some, AttributeData} ->
+            attributes_from_list(markdown_attribute_list:parse(AttributeData));
+        none ->
+            markdown_vec:new()
+    end.
+
+%% @private
 -spec attributes_from_list(Attributes) -> AttributeVec when
     Attributes :: [markdown_attribute_list:attribute()],
     AttributeVec :: markdown_vec:t(markdown_mdast_attribute:t()).
@@ -820,6 +835,7 @@ Handle [`Enter`][Kind::Enter]:[`Link`][Name::Link].
 -spec on_enter_link(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_link(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = text_attributes_after(CompileContext1, link),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
@@ -827,7 +843,8 @@ on_enter_link(CompileContext1 = #markdown_mdast_compile_context{}) ->
                 url = <<>>,
                 title = none,
                 children = markdown_vec:new(),
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     MediaReferenceStack2 = CompileContext2#markdown_mdast_compile_context.media_reference_stack,

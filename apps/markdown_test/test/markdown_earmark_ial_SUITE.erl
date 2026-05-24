@@ -60,6 +60,9 @@
     test_earmark_ial_paragraph_mdast_attributes/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
+    test_earmark_span_ial_link_class/1,
+    test_earmark_span_ial_link_disabled/1,
+    test_earmark_span_ial_link_mdast_attributes/1,
     test_earmark_ial_thematic_break_classes/1,
     test_earmark_ial_thematic_break_mdast_attributes/1,
     test_kramdown_ial_fenced_code_classes/1,
@@ -74,6 +77,14 @@
 %% Macros
 -define(ial, markdown_options:default(#{parse => #{constructs => #{attribute_list_flow => true}}})).
 -define(ial_parse, markdown_parse_options:default(#{constructs => #{attribute_list_flow => true}})).
+-define(ial_span,
+    markdown_options:default(#{
+        parse => #{constructs => #{attribute_list_flow => true, attribute_list_text => true}}
+    })
+).
+-define(ial_span_parse,
+    markdown_parse_options:default(#{constructs => #{attribute_list_flow => true, attribute_list_text => true}})
+).
 
 %%%=============================================================================
 %%% ct_suite callbacks
@@ -100,6 +111,9 @@ groups() ->
             test_earmark_ial_paragraph_mdast_attributes,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
+            test_earmark_span_ial_link_class,
+            test_earmark_span_ial_link_disabled,
+            test_earmark_span_ial_link_mdast_attributes,
             test_earmark_ial_thematic_break_classes,
             test_earmark_ial_thematic_break_mdast_attributes,
             test_kramdown_ial_fenced_code_classes,
@@ -315,6 +329,61 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to setext heading mdast"
+    ).
+
+-spec test_earmark_span_ial_link_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_link_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><a href=\"url\" class=\"classy\">link</a></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[link](url){: .classy}\n"/utf8>>, ?ial_span),
+        "should apply a direct span IAL class to a link"
+    ).
+
+-spec test_earmark_span_ial_link_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_link_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><a href=\"url\">link</a>{: .classy}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[link](url){: .classy}\n"/utf8>>, ?ial),
+        "should leave span IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_link_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_link_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:link(#markdown_mdast_link{
+                                children = ?'vec!'([
+                                    markdown_mdast_node:text(#markdown_mdast_text{
+                                        value = <<"link">>,
+                                        position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                url = <<"url">>,
+                                title = none,
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
+            })},
+        markdown:to_mdast(<<"[link](url){: .classy}\n"/utf8>>, ?ial_span_parse),
+        "should apply a direct span IAL class to link mdast"
     ).
 
 -spec test_earmark_ial_thematic_break_classes(Config) -> markdown_test:testcase() when
