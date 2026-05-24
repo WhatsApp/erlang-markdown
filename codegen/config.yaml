@@ -70,13 +70,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`AutolinkEmail`][Name::AutolinkEmail],
-            [`AutolinkMarker`][Name::AutolinkMarker],
-            [`AutolinkProtocol`][Name::AutolinkProtocol]
+            `AutolinkEmail`,
+            `AutolinkMarker`,
+            `AutolinkProtocol`
         *   **Construct**:
-            [`autolink`][crate::construct::autolink]
+            `autolink` construct
 
         ## Example
 
@@ -91,11 +91,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Autolink`][Name::Autolink]
+            `Autolink`
         *   **Content model**:
             void
         *   **Construct**:
-            [`autolink`][crate::construct::autolink]
+            `autolink` construct
 
         ## Example
 
@@ -110,11 +110,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Autolink`][Name::Autolink]
+            `Autolink`
         *   **Content model**:
             void
         *   **Construct**:
-            [`autolink`][crate::construct::autolink]
+            `autolink` construct
 
         ## Example
 
@@ -129,11 +129,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Autolink`][Name::Autolink]
+            `Autolink`
         *   **Content model**:
             void
         *   **Construct**:
-            [`autolink`][crate::construct::autolink]
+            `autolink` construct
 
         ## Example
 
@@ -148,11 +148,11 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
             void
         *   **Construct**:
-            [`blank_line`][crate::construct::blank_line]
+            `blank_line` construct
 
         ## Example
 
@@ -167,12 +167,12 @@ event:
         ## Info
 
         *   **Context**:
-            [document content][crate::construct::document]
+            document content
         *   **Content model**:
-            [`BlockQuotePrefix`][Name::BlockQuotePrefix],
-            [flow content][crate::construct::flow]
+            `BlockQuotePrefix`,
+            flow content
         *   **Construct**:
-            [`block_quote`][crate::construct::block_quote]
+            `block_quote` construct
 
         ## Example
 
@@ -189,11 +189,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`BlockQuotePrefix`][Name::BlockQuotePrefix]
+            `BlockQuotePrefix`
         *   **Content model**:
             void
         *   **Construct**:
-            [`block_quote`][crate::construct::block_quote]
+            `block_quote` construct
 
         ## Example
 
@@ -209,12 +209,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`BlockQuote`][Name::BlockQuote]
+            `BlockQuote`
         *   **Content model**:
-            [`BlockQuoteMarker`][Name::BlockQuoteMarker],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `BlockQuoteMarker`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`block_quote`][crate::construct::block_quote]
+            `block_quote` construct
 
         ## Example
 
@@ -234,7 +234,7 @@ event:
         *   **Content model**:
             void
         *   **Construct**:
-            [`document`][crate::construct::document]
+            `document` construct
     - key: character_escape
       doc: |
         Whole character escape.
@@ -242,13 +242,13 @@ event:
         ## Info
 
         *   **Context**:
-            [string content][crate::construct::string] or
-            [text content][crate::construct::text]
+            string content or
+            text content
         *   **Content model**:
-            [`CharacterEscapeMarker`][Name::CharacterEscapeMarker],
-            [`CharacterEscapeValue`][Name::CharacterEscapeValue]
+            `CharacterEscapeMarker`,
+            `CharacterEscapeValue`
         *   **Construct**:
-            [`character_escape`][crate::construct::character_escape]
+            `character_escape` construct
 
         ## Example
 
@@ -263,11 +263,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterEscape`][Name::CharacterEscape]
+            `CharacterEscape`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_escape`][crate::construct::character_escape]
+            `character_escape` construct
 
         ## Example
 
@@ -282,11 +282,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterEscape`][Name::CharacterEscape]
+            `CharacterEscape`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_escape`][crate::construct::character_escape]
+            `character_escape` construct
 
         ## Example
 
@@ -301,16 +301,16 @@ event:
         ## Info
 
         *   **Context**:
-            [string content][crate::construct::string] or
-            [text content][crate::construct::text]
+            string content or
+            text content
         *   **Content model**:
-            [`CharacterReferenceMarker`][Name::CharacterReferenceMarker],
-            [`CharacterReferenceMarkerHexadecimal`][Name::CharacterReferenceMarkerHexadecimal],
-            [`CharacterReferenceMarkerNumeric`][Name::CharacterReferenceMarkerNumeric],
-            [`CharacterReferenceMarkerSemi`][Name::CharacterReferenceMarkerSemi],
-            [`CharacterReferenceValue`][Name::CharacterReferenceValue]
+            `CharacterReferenceMarker`,
+            `CharacterReferenceMarkerHexadecimal`,
+            `CharacterReferenceMarkerNumeric`,
+            `CharacterReferenceMarkerSemi`,
+            `CharacterReferenceValue`
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -325,11 +325,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterReference`][Name::CharacterReference]
+            `CharacterReference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -344,11 +344,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterReference`][Name::CharacterReference]
+            `CharacterReference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -363,11 +363,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterReference`][Name::CharacterReference]
+            `CharacterReference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -382,11 +382,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterReference`][Name::CharacterReference]
+            `CharacterReference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -401,11 +401,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CharacterReference`][Name::CharacterReference]
+            `CharacterReference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`character_reference`][crate::construct::character_reference]
+            `character_reference` construct
 
         ## Example
 
@@ -420,14 +420,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`CodeFencedFence`][Name::CodeFencedFence],
-            [`CodeFlowChunk`][Name::CodeFlowChunk],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `CodeFencedFence`,
+            `CodeFlowChunk`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -446,14 +446,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeFenced`][Name::CodeFenced]
+            `CodeFenced`
         *   **Content model**:
-            [`CodeFencedFenceInfo`][Name::CodeFencedFenceInfo],
-            [`CodeFencedFenceMeta`][Name::CodeFencedFenceMeta],
-            [`CodeFencedFenceSequence`][Name::CodeFencedFenceSequence],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `CodeFencedFenceInfo`,
+            `CodeFencedFenceMeta`,
+            `CodeFencedFenceSequence`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -471,11 +471,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeFencedFence`][Name::CodeFencedFence]
+            `CodeFencedFence`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -492,11 +492,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeFencedFence`][Name::CodeFencedFence]
+            `CodeFencedFence`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -513,11 +513,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeFencedFenceSequence`][Name::CodeFencedFenceSequence]
+            `CodeFencedFenceSequence`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -535,13 +535,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeFenced`][Name::CodeFenced],
-            [`CodeIndented`][Name::CodeIndented]
+            `CodeFenced`,
+            `CodeIndented`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow],
-            [`code_indented`][crate::construct::code_indented]
+            `raw_flow` construct,
+            `code_indented` construct
 
         ## Example
 
@@ -563,13 +563,13 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`CodeFlowChunk`][Name::CodeFlowChunk],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `CodeFlowChunk`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -584,13 +584,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`CodeTextData`][Name::CodeTextData],
-            [`CodeTextSequence`][Name::CodeTextSequence],
-            [`LineEnding`][Name::LineEnding]
+            `CodeTextData`,
+            `CodeTextSequence`,
+            `LineEnding`
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -605,11 +605,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeText`][Name::CodeText]
+            `CodeText`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -624,11 +624,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`CodeText`][Name::CodeText]
+            `CodeText`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -643,11 +643,11 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [content][crate::construct::content]
+            content
         *   **Construct**:
-            [`content`][crate::construct::content]
+            `content` construct
 
         ## Example
 
@@ -664,12 +664,12 @@ event:
         ## Info
 
         *   **Context**:
-            [string content][crate::construct::string],
-            [text content][crate::construct::text]
+            string content,
+            text content
         *   **Content model**:
             void
         *   **Construct**:
-            [`data`][crate::construct::partial_data]
+            `data` construct
 
         ## Example
 
@@ -684,16 +684,16 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`DefinitionMarker`][Name::DefinitionMarker],
-            [`DefinitionLabel`][Name::DefinitionLabel],
-            [`DefinitionDestination`][Name::DefinitionDestination],
-            [`DefinitionTitle`][Name::DefinitionTitle],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `DefinitionMarker`,
+            `DefinitionLabel`,
+            `DefinitionDestination`,
+            `DefinitionTitle`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`definition`][crate::construct::definition]
+            `definition` construct
 
         ## Example
 
@@ -708,12 +708,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Definition`][Name::Definition]
+            `Definition`
         *   **Content model**:
-            [`DefinitionDestinationLiteral`][Name::DefinitionDestinationLiteral],
-            [`DefinitionDestinationRaw`][Name::DefinitionDestinationRaw]
+            `DefinitionDestinationLiteral`,
+            `DefinitionDestinationRaw`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -730,12 +730,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionDestination`][Name::DefinitionDestination]
+            `DefinitionDestination`
         *   **Content model**:
-            [`DefinitionDestinationLiteralMarker`][Name::DefinitionDestinationLiteralMarker],
-            [`DefinitionDestinationString`][Name::DefinitionDestinationString]
+            `DefinitionDestinationLiteralMarker`,
+            `DefinitionDestinationString`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -750,11 +750,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionDestinationLiteral`][Name::DefinitionDestinationLiteral]
+            `DefinitionDestinationLiteral`
         *   **Content model**:
             void
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -769,11 +769,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionDestination`][Name::DefinitionDestination]
+            `DefinitionDestination`
         *   **Content model**:
-            [`DefinitionDestinationString`][Name::DefinitionDestinationString]
+            `DefinitionDestinationString`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -788,12 +788,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionDestinationLiteral`][Name::DefinitionDestinationLiteral],
-            [`DefinitionDestinationRaw`][Name::DefinitionDestinationRaw]
+            `DefinitionDestinationLiteral`,
+            `DefinitionDestinationRaw`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -810,14 +810,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`Definition`][Name::Definition]
+            `Definition`
         *   **Content model**:
-            [`DefinitionLabelMarker`][Name::DefinitionLabelMarker],
-            [`DefinitionLabelString`][Name::DefinitionLabelString],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `DefinitionLabelMarker`,
+            `DefinitionLabelString`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -832,11 +832,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionLabel`][Name::DefinitionLabel]
+            `DefinitionLabel`
         *   **Content model**:
             void
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -851,11 +851,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionLabel`][Name::DefinitionLabel]
+            `DefinitionLabel`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -870,12 +870,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Definition`][Name::Definition],
-            [`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition]
+            `Definition`,
+            `GfmFootnoteDefinition`
         *   **Content model**:
             void
         *   **Construct**:
-            [`definition`][crate::construct::definition]
+            `definition` construct
 
         ## Example
 
@@ -890,14 +890,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`Definition`][Name::Definition]
+            `Definition`
         *   **Content model**:
-            [`DefinitionTitleMarker`][Name::DefinitionTitleMarker],
-            [`DefinitionTitleString`][Name::DefinitionTitleString],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `DefinitionTitleMarker`,
+            `DefinitionTitleString`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -912,11 +912,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionTitle`][Name::DefinitionTitle]
+            `DefinitionTitle`
         *   **Content model**:
             void
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -931,11 +931,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`DefinitionTitle`][Name::DefinitionTitle]
+            `DefinitionTitle`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -950,12 +950,12 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`EmphasisSequence`][Name::EmphasisSequence],
-            [`EmphasisText`][Name::EmphasisText]
+            `EmphasisSequence`,
+            `EmphasisText`
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -970,11 +970,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Emphasis`][Name::Emphasis]
+            `Emphasis`
         *   **Content model**:
             void
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -989,11 +989,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Emphasis`][Name::Emphasis]
+            `Emphasis`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -1008,13 +1008,13 @@ event:
         ## Info
 
         *   **Context**:
-            [document content][crate::construct::document]
+            document content
         *   **Content model**:
-            [`FrontmatterFence`][Name::FrontmatterFence],
-            [`FrontmatterChunk`][Name::FrontmatterChunk],
-            [`LineEnding`][Name::LineEnding]
+            `FrontmatterFence`,
+            `FrontmatterChunk`,
+            `LineEnding`
         *   **Construct**:
-            [`frontmatter`][crate::construct::frontmatter]
+            `frontmatter` construct
 
         ## Example
 
@@ -1033,11 +1033,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Frontmatter`][Name::Frontmatter]
+            `Frontmatter`
         *   **Content model**:
             void
         *   **Construct**:
-            [`frontmatter`][crate::construct::frontmatter]
+            `frontmatter` construct
 
         ## Example
 
@@ -1054,12 +1054,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Frontmatter`][Name::Frontmatter]
+            `Frontmatter`
         *   **Content model**:
-            [`FrontmatterSequence`][Name::FrontmatterSequence],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `FrontmatterSequence`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`frontmatter`][crate::construct::frontmatter]
+            `frontmatter` construct
 
         ## Example
 
@@ -1077,11 +1077,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`FrontmatterFence`][Name::FrontmatterFence]
+            `FrontmatterFence`
         *   **Content model**:
             void
         *   **Construct**:
-            [`frontmatter`][crate::construct::frontmatter]
+            `frontmatter` construct
 
         ## Example
 
@@ -1099,11 +1099,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void.
         *   **Construct**:
-            [`gfm_autolink_literal`][crate::construct::gfm_autolink_literal]
+            `gfm_autolink_literal` construct
 
         ## Example
 
@@ -1118,11 +1118,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void.
         *   **Construct**:
-            [`gfm_autolink_literal`][crate::construct::gfm_autolink_literal]
+            `gfm_autolink_literal` construct
 
         ## Example
 
@@ -1137,11 +1137,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void.
         *   **Construct**:
-            [`gfm_autolink_literal`][crate::construct::gfm_autolink_literal]
+            `gfm_autolink_literal` construct
 
         ## Example
 
@@ -1156,11 +1156,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void.
         *   **Construct**:
-            [`gfm_autolink_literal`][crate::construct::gfm_autolink_literal]
+            `gfm_autolink_literal` construct
 
         ## Example
 
@@ -1175,11 +1175,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void.
         *   **Construct**:
-            [`gfm_autolink_literal`][crate::construct::gfm_autolink_literal]
+            `gfm_autolink_literal` construct
 
         ## Example
 
@@ -1194,11 +1194,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -1213,12 +1213,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Content model**:
-            [`GfmFootnoteCallMarker`][Name::GfmFootnoteCallMarker],
-            [`LabelMarker`][Name::LabelMarker]
+            `GfmFootnoteCallMarker`,
+            `LabelMarker`
         *   **Construct**:
-            [`gfm_label_start_footnote`][crate::construct::gfm_label_start_footnote]
+            `gfm_label_start_footnote` construct
 
         ## Example
 
@@ -1233,11 +1233,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteCallLabel`][Name::GfmFootnoteCallLabel]
+            `GfmFootnoteCallLabel`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_label_start_footnote`][crate::construct::gfm_label_start_footnote]
+            `gfm_label_start_footnote` construct
 
         ## Example
 
@@ -1252,12 +1252,12 @@ event:
         ## Info
 
         *   **Context**:
-            [document content][crate::construct::document]
+            document content
         *   **Content model**:
-            [`GfmFootnoteDefinitionPrefix`][Name::GfmFootnoteDefinitionPrefix],
-            [document content][crate::construct::flow]
+            `GfmFootnoteDefinitionPrefix`,
+            document content
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1272,13 +1272,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition]
+            `GfmFootnoteDefinition`
         *   **Content model**:
-            [`DefinitionMarker`][Name::DefinitionMarker],
-            [`GfmFootnoteDefinitionLabel`][Name::GfmFootnoteDefinitionLabel],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `DefinitionMarker`,
+            `GfmFootnoteDefinitionLabel`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1293,13 +1293,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteDefinitionPrefix`][Name::GfmFootnoteDefinitionPrefix]
+            `GfmFootnoteDefinitionPrefix`
         *   **Content model**:
-            [`GfmFootnoteDefinitionLabelMarker`][Name::GfmFootnoteDefinitionLabelMarker],
-            [`GfmFootnoteDefinitionLabelString`][Name::GfmFootnoteDefinitionLabelString],
-            [`GfmFootnoteDefinitionMarker`][Name::GfmFootnoteDefinitionMarker]
+            `GfmFootnoteDefinitionLabelMarker`,
+            `GfmFootnoteDefinitionLabelString`,
+            `GfmFootnoteDefinitionMarker`
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1314,11 +1314,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteDefinitionLabel`][Name::GfmFootnoteDefinitionLabel]
+            `GfmFootnoteDefinitionLabel`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1332,11 +1332,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteDefinitionLabel`][Name::GfmFootnoteDefinitionLabel]
+            `GfmFootnoteDefinitionLabel`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1350,11 +1350,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmFootnoteDefinitionLabel`][Name::GfmFootnoteDefinitionLabel]
+            `GfmFootnoteDefinitionLabel`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_footnote_definition`][crate::construct::gfm_footnote_definition]
+            `gfm_footnote_definition` construct
 
         ## Example
 
@@ -1368,12 +1368,12 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`GfmStrikethroughSequence`][Name::GfmStrikethroughSequence],
-            [`GfmStrikethroughText`][Name::GfmStrikethroughText]
+            `GfmStrikethroughSequence`,
+            `GfmStrikethroughText`
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -1388,11 +1388,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmStrikethrough`][Name::GfmStrikethrough]
+            `GfmStrikethrough`
         *   **Content model**:
             void
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -1407,11 +1407,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmStrikethrough`][Name::GfmStrikethrough]
+            `GfmStrikethrough`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -1426,13 +1426,13 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`GfmTableBody`][Name::GfmTableBody],
-            [`GfmTableHead`][Name::GfmTableHead],
-            [`LineEnding`][Name::LineEnding]
+            `GfmTableBody`,
+            `GfmTableHead`,
+            `LineEnding`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1451,12 +1451,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTable`][Name::GfmTable]
+            `GfmTable`
         *   **Content model**:
-            [`GfmTableRow`][Name::GfmTableRow],
-            [`LineEnding`][Name::LineEnding]
+            `GfmTableRow`,
+            `LineEnding`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1473,13 +1473,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableRow`][Name::GfmTableRow]
+            `GfmTableRow`
         *   **Content model**:
-            [`GfmTableCellDivider`][Name::GfmTableCellDivider],
-            [`GfmTableCellText`][Name::GfmTableCellText],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `GfmTableCellDivider`,
+            `GfmTableCellText`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1497,11 +1497,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableCell`][Name::GfmTableCell]
+            `GfmTableCell`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1519,11 +1519,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableCell`][Name::GfmTableCell]
+            `GfmTableCell`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1542,11 +1542,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableHead`][Name::GfmTableHead]
+            `GfmTableHead`
         *   **Content model**:
-            [`GfmTableDelimiterCell`][Name::GfmTableDelimiterCell]
+            `GfmTableDelimiterCell`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1563,11 +1563,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableDelimiterCellValue`][Name::GfmTableDelimiterCellValue]
+            `GfmTableDelimiterCellValue`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1584,13 +1584,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableDelimiterRow`][Name::GfmTableDelimiterRow]
+            `GfmTableDelimiterRow`
         *   **Content model**:
-            [`GfmTableCellDivider`][Name::GfmTableCellDivider],
-            [`GfmTableDelimiterCellValue`][Name::GfmTableDelimiterCellValue],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `GfmTableCellDivider`,
+            `GfmTableDelimiterCellValue`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1607,12 +1607,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableDelimiterCell`][Name::GfmTableDelimiterCell]
+            `GfmTableDelimiterCell`
         *   **Content model**:
-            [`GfmTableDelimiterMarker`][Name::GfmTableDelimiterMarker],
-            [`GfmTableDelimiterFiller`][Name::GfmTableDelimiterFiller]
+            `GfmTableDelimiterMarker`,
+            `GfmTableDelimiterFiller`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1629,11 +1629,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableDelimiterCellValue`][Name::GfmTableDelimiterCellValue]
+            `GfmTableDelimiterCellValue`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1650,13 +1650,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTable`][Name::GfmTable]
+            `GfmTable`
         *   **Content model**:
-            [`GfmTableRow`][Name::GfmTableRow],
-            [`GfmTableDelimiterRow`][Name::GfmTableDelimiterRow],
-            [`LineEnding`][Name::LineEnding]
+            `GfmTableRow`,
+            `GfmTableDelimiterRow`,
+            `LineEnding`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1674,12 +1674,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTableBody`][Name::GfmTableBody],
-            [`GfmTableHead`][Name::GfmTableHead]
+            `GfmTableBody`,
+            `GfmTableHead`
         *   **Content model**:
-            [`GfmTableCell`][Name::GfmTableCell]
+            `GfmTableCell`
         *   **Construct**:
-            [`gfm_table`][crate::construct::gfm_table]
+            `gfm_table` construct
 
         ## Example
 
@@ -1697,13 +1697,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`GfmTaskListItemMarker`][Name::GfmTaskListItemMarker],
-            [`GfmTaskListItemValueChecked`][Name::GfmTaskListItemValueChecked],
-            [`GfmTaskListItemValueUnchecked`][Name::GfmTaskListItemValueUnchecked]
+            `GfmTaskListItemMarker`,
+            `GfmTaskListItemValueChecked`,
+            `GfmTaskListItemValueUnchecked`
         *   **Construct**:
-            [`gfm_task_list_item_check`][crate::construct::gfm_task_list_item_check]
+            `gfm_task_list_item_check` construct
 
         ## Example
 
@@ -1718,11 +1718,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck]
+            `GfmTaskListItemCheck`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_task_list_item_check`][crate::construct::gfm_task_list_item_check]
+            `gfm_task_list_item_check` construct
 
         ## Example
 
@@ -1737,11 +1737,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck]
+            `GfmTaskListItemCheck`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_task_list_item_check`][crate::construct::gfm_task_list_item_check]
+            `gfm_task_list_item_check` construct
 
         ## Example
 
@@ -1756,11 +1756,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck]
+            `GfmTaskListItemCheck`
         *   **Content model**:
             void
         *   **Construct**:
-            [`gfm_task_list_item_check`][crate::construct::gfm_task_list_item_check]
+            `gfm_task_list_item_check` construct
 
         ## Example
 
@@ -1775,11 +1775,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void
         *   **Construct**:
-            [`hard_break_escape`][crate::construct::hard_break_escape]
+            `hard_break_escape` construct
 
         ## Example
 
@@ -1795,11 +1795,11 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
             void
         *   **Construct**:
-            [`whitespace`][crate::construct::partial_whitespace]
+            `whitespace` construct
 
         ## Example
 
@@ -1815,13 +1815,13 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`HeadingAtxSequence`][Name::HeadingAtxSequence],
-            [`HeadingAtxText`][Name::HeadingAtxText],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `HeadingAtxSequence`,
+            `HeadingAtxText`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`heading_atx`][crate::construct::heading_atx]
+            `heading_atx` construct
 
         ## Example
 
@@ -1836,11 +1836,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HeadingAtx`][Name::HeadingAtx]
+            `HeadingAtx`
         *   **Content model**:
             void
         *   **Construct**:
-            [`heading_atx`][crate::construct::heading_atx]
+            `heading_atx` construct
 
         ## Example
 
@@ -1855,11 +1855,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HeadingAtx`][Name::HeadingAtx]
+            `HeadingAtx`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`heading_atx`][crate::construct::heading_atx]
+            `heading_atx` construct
 
         ## Example
 
@@ -1874,14 +1874,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`HeadingSetextText`][Name::HeadingSetextText],
-            [`HeadingSetextUnderline`][Name::HeadingSetextUnderline],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `HeadingSetextText`,
+            `HeadingSetextUnderline`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`heading_setext`][crate::construct::heading_setext]
+            `heading_setext` construct
 
         ## Example
 
@@ -1898,11 +1898,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HeadingSetext`][Name::HeadingSetext]
+            `HeadingSetext`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`heading_setext`][crate::construct::heading_setext]
+            `heading_setext` construct
 
         ## Example
 
@@ -1918,12 +1918,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`HeadingSetext`][Name::HeadingSetext]
+            `HeadingSetext`
         *   **Content model**:
-            [`HeadingSetextUnderlineSequence`][Name::HeadingSetextUnderlineSequence],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `HeadingSetextUnderlineSequence`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`heading_setext`][crate::construct::heading_setext]
+            `heading_setext` construct
 
         ## Example
 
@@ -1939,11 +1939,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HeadingSetext`][Name::HeadingSetext]
+            `HeadingSetext`
         *   **Content model**:
             void
         *   **Construct**:
-            [`heading_setext`][crate::construct::heading_setext]
+            `heading_setext` construct
 
         ## Example
 
@@ -1959,13 +1959,13 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`HtmlFlowData`][Name::HtmlFlowData],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `HtmlFlowData`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`html_flow`][crate::construct::html_flow]
+            `html_flow` construct
 
         ## Example
 
@@ -1980,11 +1980,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HtmlFlow`][Name::HtmlFlow]
+            `HtmlFlow`
         *   **Content model**:
             void
         *   **Construct**:
-            [`html_flow`][crate::construct::html_flow]
+            `html_flow` construct
 
         ## Example
 
@@ -1999,13 +1999,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`HtmlTextData`][Name::HtmlTextData],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `HtmlTextData`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`html_text`][crate::construct::html_text]
+            `html_text` construct
 
         ## Example
 
@@ -2020,11 +2020,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`HtmlText`][Name::HtmlText]
+            `HtmlText`
         *   **Content model**:
             void
         *   **Construct**:
-            [`html_text`][crate::construct::html_text]
+            `html_text` construct
 
         ## Example
 
@@ -2039,13 +2039,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`Label`][Name::Label],
-            [`Resource`][Name::Resource],
-            [`Reference`][Name::Reference]
+            `Label`,
+            `Resource`,
+            `Reference`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -2064,15 +2064,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`Image`][Name::Image],
-            [`Link`][Name::Link]
+            `Image`,
+            `Link`
         *   **Content model**:
-            [`LabelImage`][Name::LabelImage],
-            [`LabelLink`][Name::LabelLink],
-            [`LabelEnd`][Name::LabelEnd],
-            [`LabelText`][Name::LabelText]
+            `LabelImage`,
+            `LabelLink`,
+            `LabelEnd`,
+            `LabelText`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -2091,11 +2091,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Content model**:
-            [`LabelMarker`][Name::LabelMarker]
+            `LabelMarker`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -2112,12 +2112,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Content model**:
-            [`LabelImageMarker`][Name::LabelImageMarker],
-            [`LabelMarker`][Name::LabelMarker]
+            `LabelImageMarker`,
+            `LabelMarker`
         *   **Construct**:
-            [`label_start_image`][crate::construct::label_start_image]
+            `label_start_image` construct
 
         ## Example
 
@@ -2132,11 +2132,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`LabelImage`][Name::LabelImage]
+            `LabelImage`
         *   **Content model**:
             void
         *   **Construct**:
-            [`label_start_image`][crate::construct::label_start_image]
+            `label_start_image` construct
 
         ## Example
 
@@ -2151,11 +2151,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Content model**:
-            [`LabelMarker`][Name::LabelMarker]
+            `LabelMarker`
         *   **Construct**:
-            [`label_start_link`][crate::construct::label_start_link]
+            `label_start_link` construct
 
         ## Example
 
@@ -2170,15 +2170,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`LabelImage`][Name::LabelImage],
-            [`LabelLink`][Name::LabelLink],
-            [`LabelEnd`][Name::LabelEnd]
+            `LabelImage`,
+            `LabelLink`,
+            `LabelEnd`
         *   **Content model**:
             void
         *   **Construct**:
-            [`label_start_image`][crate::construct::label_start_image],
-            [`label_start_link`][crate::construct::label_start_link],
-            [`label_end`][crate::construct::label_end]
+            `label_start_image` construct,
+            `label_start_link` construct,
+            `label_end` construct
 
         ## Example
 
@@ -2195,11 +2195,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Label`][Name::Label]
+            `Label`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -2238,13 +2238,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`Label`][Name::Label],
-            [`Resource`][Name::Resource],
-            [`Reference`][Name::Reference]
+            `Label`,
+            `Resource`,
+            `Reference`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -2263,13 +2263,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`ListOrdered`][Name::ListOrdered],
-            [`ListUnordered`][Name::ListUnordered]
+            `ListOrdered`,
+            `ListUnordered`
         *   **Content model**:
-            [`ListItemPrefix`][Name::ListItemPrefix],
-            [flow content][crate::construct::flow]
+            `ListItemPrefix`,
+            flow content
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2286,11 +2286,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ListItemPrefix`][Name::ListItemPrefix]
+            `ListItemPrefix`
         *   **Content model**:
             void
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2307,13 +2307,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`ListItem`][Name::ListItem]
+            `ListItem`
         *   **Content model**:
-            [`ListItemMarker`][Name::ListItemMarker],
-            [`ListItemValue`][Name::ListItemValue],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `ListItemMarker`,
+            `ListItemValue`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2330,11 +2330,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ListItemPrefix`][Name::ListItemPrefix]
+            `ListItemPrefix`
         *   **Content model**:
             void
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2349,15 +2349,15 @@ event:
         ## Info
 
         *   **Context**:
-            [document content][crate::construct::document]
+            document content
         *   **Content model**:
-            [`BlankLineEnding`][Name::BlankLineEnding],
-            [`BlockQuotePrefix`][Name::BlockQuotePrefix],
-            [`ListItem`][Name::ListItem],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `BlankLineEnding`,
+            `BlockQuotePrefix`,
+            `ListItem`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2374,15 +2374,15 @@ event:
         ## Info
 
         *   **Context**:
-            [document content][crate::construct::document]
+            document content
         *   **Content model**:
-            [`BlankLineEnding`][Name::BlankLineEnding],
-            [`BlockQuotePrefix`][Name::BlockQuotePrefix],
-            [`ListItem`][Name::ListItem],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `BlankLineEnding`,
+            `BlockQuotePrefix`,
+            `ListItem`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`list item`][crate::construct::list_item]
+            `list item` construct
 
         ## Example
 
@@ -2399,14 +2399,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`MathFlowFence`][Name::MathFlowFence],
-            [`MathFlowChunk`][Name::MathFlowChunk],
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `MathFlowFence`,
+            `MathFlowChunk`,
+            `LineEnding`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -2425,13 +2425,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathFlow`][Name::MathFlow]
+            `MathFlow`
         *   **Content model**:
-            [`MathFlowFenceMeta`][Name::MathFlowFenceMeta],
-            [`MathFlowFenceSequence`][Name::MathFlowFenceSequence],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `MathFlowFenceMeta`,
+            `MathFlowFenceSequence`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -2449,11 +2449,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathFlowFence`][Name::MathFlowFence]
+            `MathFlowFence`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -2470,11 +2470,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathFlowFenceSequence`][Name::MathFlowFenceSequence]
+            `MathFlowFenceSequence`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -2492,11 +2492,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathFlow`][Name::MathFlow]
+            `MathFlow`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_flow`][crate::construct::raw_flow]
+            `raw_flow` construct
 
         ## Example
 
@@ -2513,13 +2513,13 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`MathTextData`][Name::MathTextData],
-            [`MathTextSequence`][Name::MathTextSequence],
-            [`LineEnding`][Name::LineEnding]
+            `MathTextData`,
+            `MathTextSequence`,
+            `LineEnding`
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -2534,11 +2534,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathText`][Name::MathText]
+            `MathText`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -2553,11 +2553,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MathText`][Name::MathText]
+            `MathText`
         *   **Content model**:
             void
         *   **Construct**:
-            [`raw_text`][crate::construct::raw_text]
+            `raw_text` construct
 
         ## Example
 
@@ -2572,14 +2572,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
             void
-            [`MdxEsmData`][Name::MdxEsmData],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`LineEnding`][Name::LineEnding]
+            `MdxEsmData`,
+            `SpaceOrTab`,
+            `LineEnding`
         *   **Construct**:
-            [`mdx_esm`][crate::construct::mdx_esm]
+            `mdx_esm` construct
 
         ## Example
 
@@ -2594,11 +2594,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxEsm`][Name::MdxEsm]
+            `MdxEsm`
         *   **Content model**:
             void
         *   **Construct**:
-            [`mdx_esm`][crate::construct::mdx_esm]
+            `mdx_esm` construct
 
         ## Example
 
@@ -2613,14 +2613,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxFlowExpression`][Name::MdxFlowExpression],
-            [`MdxTextExpression`][Name::MdxTextExpression],
-            [`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression],
-            [`MdxJsxTagAttributeValueExpression`][Name::MdxJsxTagAttributeValueExpression]
+            `MdxFlowExpression`,
+            `MdxTextExpression`,
+            `MdxJsxTagAttributeExpression`,
+            `MdxJsxTagAttributeValueExpression`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_expression`][crate::construct::partial_mdx_expression]
+            `partial_mdx_expression` construct
 
         ## Example
 
@@ -2635,14 +2635,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxFlowExpression`][Name::MdxFlowExpression],
-            [`MdxTextExpression`][Name::MdxTextExpression],
-            [`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression],
-            [`MdxJsxTagAttributeValueExpression`][Name::MdxJsxTagAttributeValueExpression]
+            `MdxFlowExpression`,
+            `MdxTextExpression`,
+            `MdxJsxTagAttributeExpression`,
+            `MdxJsxTagAttributeValueExpression`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_expression`][crate::construct::partial_mdx_expression]
+            `partial_mdx_expression` construct
 
         ## Example
 
@@ -2657,14 +2657,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`MdxExpressionMarker`][Name::MdxExpressionMarker],
-            [`MdxExpressionData`][Name::MdxExpressionData]
+            `LineEnding`,
+            `SpaceOrTab`,
+            `MdxExpressionMarker`,
+            `MdxExpressionData`
         *   **Construct**:
-            [`mdx_expression_flow`][crate::construct::mdx_expression_flow]
+            `mdx_expression_flow` construct
 
         ## Example
 
@@ -2679,14 +2679,14 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`MdxExpressionMarker`][Name::MdxExpressionMarker],
-            [`MdxExpressionData`][Name::MdxExpressionData]
+            `LineEnding`,
+            `SpaceOrTab`,
+            `MdxExpressionMarker`,
+            `MdxExpressionData`
         *   **Construct**:
-            [`mdx_expression_text`][crate::construct::mdx_expression_text]
+            `mdx_expression_text` construct
 
         ## Example
 
@@ -2701,18 +2701,18 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagMarker`][Name::MdxJsxTagMarker],
-            [`MdxJsxTagClosingMarker`][Name::MdxJsxTagClosingMarker],
-            [`MdxJsxTagName`][Name::MdxJsxTagName],
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute],
-            [`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression],
-            [`MdxJsxTagSelfClosingMarker`][Name::MdxJsxTagSelfClosingMarker]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagMarker`,
+            `MdxJsxTagClosingMarker`,
+            `MdxJsxTagName`,
+            `MdxJsxTagAttribute`,
+            `MdxJsxTagAttributeExpression`,
+            `MdxJsxTagSelfClosingMarker`
         *   **Construct**:
-            [`mdx_jsx_flow`][crate::construct::mdx_jsx_flow]
+            `mdx_jsx_flow` construct
 
         ## Example
 
@@ -2727,18 +2727,18 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagMarker`][Name::MdxJsxTagMarker],
-            [`MdxJsxTagClosingMarker`][Name::MdxJsxTagClosingMarker],
-            [`MdxJsxTagName`][Name::MdxJsxTagName],
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute],
-            [`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression],
-            [`MdxJsxTagSelfClosingMarker`][Name::MdxJsxTagSelfClosingMarker]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagMarker`,
+            `MdxJsxTagClosingMarker`,
+            `MdxJsxTagName`,
+            `MdxJsxTagAttribute`,
+            `MdxJsxTagAttributeExpression`,
+            `MdxJsxTagSelfClosingMarker`
         *   **Construct**:
-            [`mdx_jsx_text`][crate::construct::mdx_jsx_text]
+            `mdx_jsx_text` construct
 
         ## Example
 
@@ -2753,15 +2753,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag],
-            [`MdxJsxTagName`][Name::MdxJsxTagName],
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute],
-            [`MdxJsxTagAttributeName`][Name::MdxJsxTagAttributeName]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`,
+            `MdxJsxTagName`,
+            `MdxJsxTagAttribute`,
+            `MdxJsxTagAttributeName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2776,12 +2776,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2796,12 +2796,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2816,18 +2816,18 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagNamePrimary`][Name::MdxJsxTagNamePrimary],
-            [`MdxJsxTagNameMember`][Name::MdxJsxTagNameMember],
-            [`MdxJsxTagNameMemberMarker`][Name::MdxJsxTagNameMemberMarker],
-            [`MdxJsxTagNamePrefixMarker`][Name::MdxJsxTagNamePrefixMarker],
-            [`MdxJsxTagNameLocal`][Name::MdxJsxTagNameLocal]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagNamePrimary`,
+            `MdxJsxTagNameMember`,
+            `MdxJsxTagNameMemberMarker`,
+            `MdxJsxTagNamePrefixMarker`,
+            `MdxJsxTagNameLocal`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2846,11 +2846,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagName`][Name::MdxJsxTagName]
+            `MdxJsxTagName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2869,11 +2869,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagName`][Name::MdxJsxTagName]
+            `MdxJsxTagName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2888,11 +2888,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagName`][Name::MdxJsxTagName]
+            `MdxJsxTagName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2907,11 +2907,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagName`][Name::MdxJsxTagName]
+            `MdxJsxTagName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2926,11 +2926,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagName`][Name::MdxJsxTagName]
+            `MdxJsxTagName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2945,17 +2945,17 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagAttributeName`][Name::MdxJsxTagAttributeName],
-            [`MdxJsxTagAttributeInitializerMarker`][Name::MdxJsxTagAttributeInitializerMarker],
-            [`MdxJsxTagAttributeValueLiteral`][Name::MdxJsxTagAttributeValueLiteral],
-            [`MdxJsxTagAttributeValueExpression`][Name::MdxJsxTagAttributeValueExpression]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagAttributeName`,
+            `MdxJsxTagAttributeInitializerMarker`,
+            `MdxJsxTagAttributeValueLiteral`,
+            `MdxJsxTagAttributeValueExpression`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2974,15 +2974,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`MdxExpressionMarker`][Name::MdxExpressionMarker],
-            [`MdxExpressionData`][Name::MdxExpressionData]
+            `LineEnding`,
+            `SpaceOrTab`,
+            `MdxExpressionMarker`,
+            `MdxExpressionData`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -2997,15 +2997,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute]
+            `MdxJsxTagAttribute`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagAttributePrimaryName`][Name::MdxJsxTagAttributePrimaryName],
-            [`MdxJsxTagAttributeNamePrefixMarker`][Name::MdxJsxTagAttributeNamePrefixMarker],
-            [`MdxJsxTagAttributeNameLocal`][Name::MdxJsxTagAttributeNameLocal]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagAttributePrimaryName`,
+            `MdxJsxTagAttributeNamePrefixMarker`,
+            `MdxJsxTagAttributeNameLocal`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3022,11 +3022,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttributeName`][Name::MdxJsxTagAttributeName]
+            `MdxJsxTagAttributeName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3043,11 +3043,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttributeName`][Name::MdxJsxTagAttributeName]
+            `MdxJsxTagAttributeName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3062,11 +3062,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttributeName`][Name::MdxJsxTagAttributeName]
+            `MdxJsxTagAttributeName`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3081,11 +3081,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute]
+            `MdxJsxTagAttribute`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3100,15 +3100,15 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`MdxExpressionMarker`][Name::MdxExpressionMarker],
-            [`MdxExpressionData`][Name::MdxExpressionData]
+            `LineEnding`,
+            `SpaceOrTab`,
+            `MdxExpressionMarker`,
+            `MdxExpressionData`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3123,14 +3123,14 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute]
+            `MdxJsxTagAttribute`
         *   **Content model**:
-            [`LineEnding`][Name::LineEnding],
-            [`MdxJsxEsWhitespace`][Name::MdxJsxEsWhitespace],
-            [`MdxJsxTagAttributeValueLiteralMarker`][Name::MdxJsxTagAttributeValueLiteralMarker],
-            [`MdxJsxTagAttributeValueLiteralValue`][Name::MdxJsxTagAttributeValueLiteralValue]
+            `LineEnding`,
+            `MdxJsxEsWhitespace`,
+            `MdxJsxTagAttributeValueLiteralMarker`,
+            `MdxJsxTagAttributeValueLiteralValue`
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3145,11 +3145,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttributeValueLiteral`][Name::MdxJsxTagAttributeValueLiteral]
+            `MdxJsxTagAttributeValueLiteral`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3164,11 +3164,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxTagAttributeValueLiteral`][Name::MdxJsxTagAttributeValueLiteral]
+            `MdxJsxTagAttributeValueLiteral`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3183,12 +3183,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`MdxJsxFlowTag`][Name::MdxJsxFlowTag],
-            [`MdxJsxTextTag`][Name::MdxJsxTextTag]
+            `MdxJsxFlowTag`,
+            `MdxJsxTextTag`
         *   **Content model**:
             void
         *   **Construct**:
-            [`partial_mdx_jsx`][crate::construct::partial_mdx_jsx]
+            `partial_mdx_jsx` construct
 
         ## Example
 
@@ -3203,11 +3203,11 @@ event:
         ## Info
 
         *   **Context**:
-            [content][crate::construct::content]
+            content
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`paragraph`][crate::construct::paragraph]
+            `paragraph` construct
 
         ## Example
 
@@ -3224,13 +3224,13 @@ event:
         ## Info
 
         *   **Context**:
-            [`Image`][Name::Image],
-            [`Link`][Name::Link]
+            `Image`,
+            `Link`
         *   **Content model**:
-            [`ReferenceMarker`][Name::ReferenceMarker],
-            [`ReferenceString`][Name::ReferenceString]
+            `ReferenceMarker`,
+            `ReferenceString`
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -3245,11 +3245,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Reference`][Name::Reference]
+            `Reference`
         *   **Content model**:
             void
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -3264,11 +3264,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Reference`][Name::Reference]
+            `Reference`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`label`][crate::construct::partial_label]
+            `label` construct
 
         ## Example
 
@@ -3283,16 +3283,16 @@ event:
         ## Info
 
         *   **Context**:
-            [`Image`][Name::Image],
-            [`Link`][Name::Link]
+            `Image`,
+            `Link`
         *   **Content model**:
-            [`ResourceMarker`][Name::ResourceMarker],
-            [`ResourceDestination`][Name::ResourceDestination],
-            [`ResourceTitle`][Name::ResourceTitle],
-            [`SpaceOrTab`][Name::SpaceOrTab],
-            [`LineEnding`][Name::LineEnding]
+            `ResourceMarker`,
+            `ResourceDestination`,
+            `ResourceTitle`,
+            `SpaceOrTab`,
+            `LineEnding`
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -3309,12 +3309,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Resource`][Name::Resource]
+            `Resource`
         *   **Content model**:
-            [`ResourceDestinationLiteral`][Name::ResourceDestinationLiteral],
-            [`ResourceDestinationRaw`][Name::ResourceDestinationRaw]
+            `ResourceDestinationLiteral`,
+            `ResourceDestinationRaw`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -3329,12 +3329,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceDestination`][Name::ResourceDestination]
+            `ResourceDestination`
         *   **Content model**:
-            [`ResourceDestinationLiteralMarker`][Name::ResourceDestinationLiteralMarker],
-            [`ResourceDestinationString`][Name::ResourceDestinationString]
+            `ResourceDestinationLiteralMarker`,
+            `ResourceDestinationString`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -3349,11 +3349,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceDestinationLiteral`][Name::ResourceDestinationLiteral]
+            `ResourceDestinationLiteral`
         *   **Content model**:
             void
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -3368,11 +3368,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceDestination`][Name::ResourceDestination]
+            `ResourceDestination`
         *   **Content model**:
-            [`ResourceDestinationString`][Name::ResourceDestinationString]
+            `ResourceDestinationString`
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -3387,12 +3387,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceDestinationLiteral`][Name::ResourceDestinationLiteral],
-            [`ResourceDestinationRaw`][Name::ResourceDestinationRaw]
+            `ResourceDestinationLiteral`,
+            `ResourceDestinationRaw`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`destination`][crate::construct::partial_destination]
+            `destination` construct
 
         ## Example
 
@@ -3409,11 +3409,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Resource`][Name::Resource]
+            `Resource`
         *   **Content model**:
             void
         *   **Construct**:
-            [`label_end`][crate::construct::label_end]
+            `label_end` construct
 
         ## Example
 
@@ -3428,12 +3428,12 @@ event:
         ## Info
 
         *   **Context**:
-            [`Resource`][Name::Resource]
+            `Resource`
         *   **Content model**:
-            [`ResourceTitleMarker`][Name::ResourceTitleMarker],
-            [`ResourceTitleString`][Name::ResourceTitleString]
+            `ResourceTitleMarker`,
+            `ResourceTitleString`
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -3448,11 +3448,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceTitle`][Name::ResourceTitle]
+            `ResourceTitle`
         *   **Content model**:
             void
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -3467,11 +3467,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ResourceTitle`][Name::ResourceTitle]
+            `ResourceTitle`
         *   **Content model**:
-            [string content][crate::construct::string]
+            string content
         *   **Construct**:
-            [`title`][crate::construct::partial_title]
+            `title` construct
 
         ## Example
 
@@ -3505,12 +3505,12 @@ event:
         ## Info
 
         *   **Context**:
-            [text content][crate::construct::text]
+            text content
         *   **Content model**:
-            [`StrongSequence`][Name::StrongSequence],
-            [`StrongText`][Name::StrongText]
+            `StrongSequence`,
+            `StrongText`
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -3525,11 +3525,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Strong`][Name::Strong]
+            `Strong`
         *   **Content model**:
             void
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -3544,11 +3544,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`Strong`][Name::Strong]
+            `Strong`
         *   **Content model**:
-            [text content][crate::construct::text]
+            text content
         *   **Construct**:
-            [`attention`][crate::construct::attention]
+            `attention` construct
 
         ## Example
 
@@ -3563,12 +3563,12 @@ event:
         ## Info
 
         *   **Context**:
-            [flow content][crate::construct::flow]
+            flow content
         *   **Content model**:
-            [`ThematicBreakSequence`][Name::ThematicBreakSequence],
-            [`SpaceOrTab`][Name::SpaceOrTab]
+            `ThematicBreakSequence`,
+            `SpaceOrTab`
         *   **Construct**:
-            [`thematic_break`][crate::construct::thematic_break]
+            `thematic_break` construct
 
         ## Example
 
@@ -3583,11 +3583,11 @@ event:
         ## Info
 
         *   **Context**:
-            [`ThematicBreak`][Name::ThematicBreak]
+            `ThematicBreak`
         *   **Content model**:
             void
         *   **Construct**:
-            [`thematic_break`][crate::construct::thematic_break]
+            `thematic_break` construct
 
         ## Example
 
