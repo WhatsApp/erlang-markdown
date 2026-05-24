@@ -135,6 +135,16 @@
 ).
 
 %%%=============================================================================
+%%% Internal functions
+%%%=============================================================================
+
+%% @private
+-spec ial(Node, Attributes) -> Node when
+    Node :: markdown_mdast_node:t(), Attributes :: markdown_ial:attributes().
+ial(Node = #markdown_mdast_node{}, Attributes) ->
+    markdown_ial:attributes_set(Node, Attributes).
+
+%%%=============================================================================
 %%% ct_suite callbacks
 %%%=============================================================================
 
@@ -248,23 +258,25 @@ test_earmark_ial_blockquote_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
-                        children = ?'vec!'([
-                            markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
-                                children = ?'vec!'([
-                                    markdown_mdast_node:text(#markdown_mdast_text{
-                                        value = <<"bq with IAL">>,
-                                        position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
-                            })
-                        ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)},
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
+                            children = ?'vec!'([
+                                markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:text(#markdown_mdast_text{
+                                            value = <<"bq with IAL">>,
+                                            position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(1, 3, 2, 1, 14, 13)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)}
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"class">>, <<"class1 class2">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 33)}
             })},
@@ -312,15 +324,17 @@ test_earmark_ial_indented_code_mdast_attribute(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:code(#markdown_mdast_code{
-                        value = <<"hello">>,
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)},
-                        lang = none,
-                        meta = none,
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:code(#markdown_mdast_code{
+                            value = <<"hello">>,
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)},
+                            lang = none,
+                            meta = none
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"lang">>, <<"de:at">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 27)}
             })},
@@ -356,18 +370,20 @@ test_earmark_ial_paragraph_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
-                        children = ?'vec!'([
-                            markdown_mdast_node:text(#markdown_mdast_text{
-                                value = <<"text with IAL">>,
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)}
-                            })
-                        ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)},
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                            children = ?'vec!'([
+                                markdown_mdast_node:text(#markdown_mdast_text{
+                                    value = <<"text with IAL">>,
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 14, 13)}
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"class">>, <<"class1 class2">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 33)}
             })},
@@ -409,19 +425,21 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:heading(#markdown_mdast_heading{
-                        depth = 1,
-                        children = ?'vec!'([
-                            markdown_mdast_node:text(#markdown_mdast_text{
-                                value = <<"Headline">>,
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 9, 8)}
-                            })
-                        ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 2, 10, 18)},
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:heading(#markdown_mdast_heading{
+                            depth = 1,
+                            children = ?'vec!'([
+                                markdown_mdast_node:text(#markdown_mdast_text{
+                                    value = <<"Headline">>,
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 9, 8)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 2, 10, 18)}
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 4, 1, 35)}
             })},
@@ -459,22 +477,23 @@ test_earmark_span_ial_blockquote_heading_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
                         children = ?'vec!'([
-                            markdown_mdast_node:heading(#markdown_mdast_heading{
-                                depth = 3,
-                                children = ?'vec!'([
-                                    markdown_mdast_node:text(#markdown_mdast_text{
-                                        value = <<"some code">>,
-                                        position = {some, markdown_unist_position:new(1, 7, 6, 1, 16, 15)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 28, 27)},
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:heading(#markdown_mdast_heading{
+                                    depth = 3,
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:text(#markdown_mdast_text{
+                                            value = <<"some code">>,
+                                            position = {some, markdown_unist_position:new(1, 7, 6, 1, 16, 15)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(1, 3, 2, 1, 28, 27)}
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 28, 27)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 28, 27)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 28)}
@@ -522,23 +541,24 @@ test_earmark_span_ial_link_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:link(#markdown_mdast_link{
-                                children = ?'vec!'([
-                                    markdown_mdast_node:text(#markdown_mdast_text{
-                                        value = <<"link">>,
-                                        position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
-                                url = <<"url">>,
-                                title = none,
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:link(#markdown_mdast_link{
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:text(#markdown_mdast_text{
+                                            value = <<"link">>,
+                                            position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                    url = <<"url">>,
+                                    title = none
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
@@ -577,16 +597,17 @@ test_earmark_span_ial_inline_code_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
-                                value = <<"some code">>,
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
+                                    value = <<"some code">>,
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)}
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
@@ -646,16 +667,17 @@ test_earmark_span_ial_spaced_inline_code_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
-                                value = <<"some code">>,
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
+                                    value = <<"some code">>,
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)}
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
@@ -694,18 +716,19 @@ test_earmark_span_ial_image_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:image(#markdown_mdast_image{
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
-                                alt = <<"link">>,
-                                url = <<"url">>,
-                                title = none,
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:image(#markdown_mdast_image{
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
+                                    alt = <<"link">>,
+                                    url = <<"url">>,
+                                    title = none
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"id">>, <<"thatsme">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
@@ -766,19 +789,20 @@ test_earmark_span_ial_image_reference_mdast_attributes(_Config) ->
                     }),
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:image_reference(#markdown_mdast_image_reference{
-                                position = {some, markdown_unist_position:new(3, 1, 21, 3, 7, 27)},
-                                alt = <<"foo">>,
-                                reference_kind = shortcut,
-                                identifier = <<"foo">>,
-                                label = {some, <<"foo">>},
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:image_reference(#markdown_mdast_image_reference{
+                                    position = {some, markdown_unist_position:new(3, 1, 21, 3, 7, 27)},
+                                    alt = <<"foo">>,
+                                    reference_kind = shortcut,
+                                    identifier = <<"foo">>,
+                                    label = {some, <<"foo">>}
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"id">>, <<"thatsme">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(3, 1, 21, 3, 18, 38)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(3, 1, 21, 3, 18, 38)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 4, 1, 39)}
@@ -842,18 +866,19 @@ test_earmark_span_ial_spaced_image_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:image(#markdown_mdast_image{
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
-                                alt = <<"link">>,
-                                url = <<"url">>,
-                                title = none,
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:image(#markdown_mdast_image{
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
+                                    alt = <<"link">>,
+                                    url = <<"url">>,
+                                    title = none
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"lang">>, <<"fr">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
@@ -892,23 +917,24 @@ test_earmark_span_ial_spaced_link_mdast_attributes(_Config) ->
                 children = ?'vec!'([
                     markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
                         children = ?'vec!'([
-                            markdown_mdast_node:link(#markdown_mdast_link{
-                                children = ?'vec!'([
-                                    markdown_mdast_node:text(#markdown_mdast_text{
-                                        value = <<"link">>,
-                                        position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
-                                url = <<"url">>,
-                                title = none,
-                                attributes = ?'vec!'([
+                            ial(
+                                markdown_mdast_node:link(#markdown_mdast_link{
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:text(#markdown_mdast_text{
+                                            value = <<"link">>,
+                                            position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                    url = <<"url">>,
+                                    title = none
+                                }),
+                                ?'vec!'([
                                     markdown_mdast_attribute:new(<<"lang">>, <<"fr">>)
                                 ])
-                            })
+                            )
                         ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
-                        attributes = ?'vec!'([])
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)}
                     })
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
@@ -982,59 +1008,61 @@ test_earmark_table_block_ial_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:table(#markdown_mdast_table{
-                        align = ?'vec!'([markdown_align_kind:none(), markdown_align_kind:none()]),
-                        children = ?'vec!'([
-                            markdown_mdast_node:table_row(#markdown_mdast_table_row{
-                                children = ?'vec!'([
-                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
-                                        children = ?'vec!'([
-                                            markdown_mdast_node:text(#markdown_mdast_text{
-                                                value = <<"a">>,
-                                                position = {some, markdown_unist_position:new(1, 2, 1, 1, 3, 2)}
-                                            })
-                                        ]),
-                                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 3, 2)}
-                                    }),
-                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
-                                        children = ?'vec!'([
-                                            markdown_mdast_node:text(#markdown_mdast_text{
-                                                value = <<"b">>,
-                                                position = {some, markdown_unist_position:new(1, 4, 3, 1, 5, 4)}
-                                            })
-                                        ]),
-                                        position = {some, markdown_unist_position:new(1, 3, 2, 1, 6, 5)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 6, 5)}
-                            }),
-                            markdown_mdast_node:table_row(#markdown_mdast_table_row{
-                                children = ?'vec!'([
-                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
-                                        children = ?'vec!'([
-                                            markdown_mdast_node:text(#markdown_mdast_text{
-                                                value = <<"d">>,
-                                                position = {some, markdown_unist_position:new(3, 2, 13, 3, 3, 14)}
-                                            })
-                                        ]),
-                                        position = {some, markdown_unist_position:new(3, 1, 12, 3, 3, 14)}
-                                    }),
-                                    markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
-                                        children = ?'vec!'([
-                                            markdown_mdast_node:text(#markdown_mdast_text{
-                                                value = <<"e">>,
-                                                position = {some, markdown_unist_position:new(3, 4, 15, 3, 5, 16)}
-                                            })
-                                        ]),
-                                        position = {some, markdown_unist_position:new(3, 3, 14, 3, 6, 17)}
-                                    })
-                                ]),
-                                position = {some, markdown_unist_position:new(3, 1, 12, 3, 6, 17)}
-                            })
-                        ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 3, 6, 17)},
-                        attributes = ?'vec!'([markdown_mdast_attribute:new(<<"id">>, <<"the-table">>)])
-                    })
+                    ial(
+                        markdown_mdast_node:table(#markdown_mdast_table{
+                            align = ?'vec!'([markdown_align_kind:none(), markdown_align_kind:none()]),
+                            children = ?'vec!'([
+                                markdown_mdast_node:table_row(#markdown_mdast_table_row{
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                            children = ?'vec!'([
+                                                markdown_mdast_node:text(#markdown_mdast_text{
+                                                    value = <<"a">>,
+                                                    position = {some, markdown_unist_position:new(1, 2, 1, 1, 3, 2)}
+                                                })
+                                            ]),
+                                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 3, 2)}
+                                        }),
+                                        markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                            children = ?'vec!'([
+                                                markdown_mdast_node:text(#markdown_mdast_text{
+                                                    value = <<"b">>,
+                                                    position = {some, markdown_unist_position:new(1, 4, 3, 1, 5, 4)}
+                                                })
+                                            ]),
+                                            position = {some, markdown_unist_position:new(1, 3, 2, 1, 6, 5)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(1, 1, 0, 1, 6, 5)}
+                                }),
+                                markdown_mdast_node:table_row(#markdown_mdast_table_row{
+                                    children = ?'vec!'([
+                                        markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                            children = ?'vec!'([
+                                                markdown_mdast_node:text(#markdown_mdast_text{
+                                                    value = <<"d">>,
+                                                    position = {some, markdown_unist_position:new(3, 2, 13, 3, 3, 14)}
+                                                })
+                                            ]),
+                                            position = {some, markdown_unist_position:new(3, 1, 12, 3, 3, 14)}
+                                        }),
+                                        markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
+                                            children = ?'vec!'([
+                                                markdown_mdast_node:text(#markdown_mdast_text{
+                                                    value = <<"e">>,
+                                                    position = {some, markdown_unist_position:new(3, 4, 15, 3, 5, 16)}
+                                                })
+                                            ]),
+                                            position = {some, markdown_unist_position:new(3, 3, 14, 3, 6, 17)}
+                                        })
+                                    ]),
+                                    position = {some, markdown_unist_position:new(3, 1, 12, 3, 6, 17)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 3, 6, 17)}
+                        }),
+                        ?'vec!'([markdown_mdast_attribute:new(<<"id">>, <<"the-table">>)])
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 5, 1, 32)}
             })},
@@ -1170,21 +1198,26 @@ test_earmark_table_span_ial_link_mdast_attributes(_Config) ->
                                     }),
                                     markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
                                         children = ?'vec!'([
-                                            markdown_mdast_node:link(#markdown_mdast_link{
-                                                children = ?'vec!'([
-                                                    markdown_mdast_node:text(#markdown_mdast_text{
-                                                        value = <<"link">>,
-                                                        position =
-                                                            {some, markdown_unist_position:new(3, 7, 22, 3, 11, 26)}
-                                                    })
-                                                ]),
-                                                position = {some, markdown_unist_position:new(3, 6, 21, 3, 17, 32)},
-                                                url = <<"url">>,
-                                                title = none,
-                                                attributes = ?'vec!'([
+                                            ial(
+                                                markdown_mdast_node:link(#markdown_mdast_link{
+                                                    children = ?'vec!'([
+                                                        markdown_mdast_node:text(#markdown_mdast_text{
+                                                            value = <<"link">>,
+                                                            position =
+                                                                {some,
+                                                                    markdown_unist_position:new(
+                                                                        3, 7, 22, 3, 11, 26
+                                                                    )}
+                                                        })
+                                                    ]),
+                                                    position = {some, markdown_unist_position:new(3, 6, 21, 3, 17, 32)},
+                                                    url = <<"url">>,
+                                                    title = none
+                                                }),
+                                                ?'vec!'([
                                                     markdown_mdast_attribute:new(<<"target">>, <<"blank">>)
                                                 ])
-                                            })
+                                            )
                                         ]),
                                         position = {some, markdown_unist_position:new(3, 5, 20, 3, 33, 48)}
                                     })
@@ -1223,12 +1256,14 @@ test_earmark_ial_thematic_break_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 4, 3)},
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 4, 3)}
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 20)}
             })},
@@ -1254,15 +1289,17 @@ test_kramdown_ial_fenced_code_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:code(#markdown_mdast_code{
-                        value = <<"hello">>,
-                        position = {some, markdown_unist_position:new(1, 1, 0, 3, 4, 13)},
-                        lang = none,
-                        meta = none,
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:code(#markdown_mdast_code{
+                            value = <<"hello">>,
+                            position = {some, markdown_unist_position:new(1, 1, 0, 3, 4, 13)},
+                            lang = none,
+                            meta = none
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"class">>, <<"alpha beta">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 5, 1, 30)}
             })},
@@ -1298,20 +1335,22 @@ test_kramdown_ial_heading_mdast_attributes(_Config) ->
         {ok,
             markdown_mdast_node:root(#markdown_mdast_root{
                 children = ?'vec!'([
-                    markdown_mdast_node:heading(#markdown_mdast_heading{
-                        depth = 1,
-                        children = ?'vec!'([
-                            markdown_mdast_node:text(#markdown_mdast_text{
-                                value = <<"Heading">>,
-                                position = {some, markdown_unist_position:new(1, 3, 2, 1, 10, 9)}
-                            })
-                        ]),
-                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)},
-                        attributes = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:heading(#markdown_mdast_heading{
+                            depth = 1,
+                            children = ?'vec!'([
+                                markdown_mdast_node:text(#markdown_mdast_text{
+                                    value = <<"Heading">>,
+                                    position = {some, markdown_unist_position:new(1, 3, 2, 1, 10, 9)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 10, 9)}
+                        }),
+                        ?'vec!'([
                             markdown_mdast_attribute:new(<<"id">>, <<"heading-one">>),
                             markdown_mdast_attribute:new(<<"class">>, <<"primary">>)
                         ])
-                    })
+                    )
                 ]),
                 position = {some, markdown_unist_position:new(1, 1, 0, 3, 1, 36)}
             })},

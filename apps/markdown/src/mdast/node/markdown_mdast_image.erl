@@ -61,8 +61,7 @@ new() ->
         position = none,
         alt = <<>>,
         url = <<>>,
-        title = none,
-        attributes = markdown_vec:new()
+        title = none
     }.
 
 %%%-----------------------------------------------------------------------------

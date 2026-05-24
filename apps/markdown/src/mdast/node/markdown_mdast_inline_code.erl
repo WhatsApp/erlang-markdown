@@ -59,8 +59,7 @@ Code (phrasing).
 new() ->
     #markdown_mdast_inline_code{
         value = <<>>,
-        position = none,
-        attributes = markdown_vec:new()
+        position = none
     }.
 
 %%%-----------------------------------------------------------------------------

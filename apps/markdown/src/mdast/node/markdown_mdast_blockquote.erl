@@ -59,8 +59,7 @@ Block quote.
 new() ->
     #markdown_mdast_blockquote{
         children = markdown_vec:new(),
-        position = none,
-        attributes = markdown_vec:new()
+        position = none
     }.
 
 %%%-----------------------------------------------------------------------------

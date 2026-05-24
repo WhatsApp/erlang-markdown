@@ -61,8 +61,7 @@ new() ->
         children = markdown_vec:new(),
         position = none,
         url = <<>>,
-        title = none,
-        attributes = markdown_vec:new()
+        title = none
     }.
 
 %%%-----------------------------------------------------------------------------

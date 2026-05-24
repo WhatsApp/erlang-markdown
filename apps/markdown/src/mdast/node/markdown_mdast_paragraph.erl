@@ -59,8 +59,7 @@ Paragraph.
 new() ->
     #markdown_mdast_paragraph{
         children = markdown_vec:new(),
-        position = none,
-        attributes = markdown_vec:new()
+        position = none
     }.
 
 %%%-----------------------------------------------------------------------------

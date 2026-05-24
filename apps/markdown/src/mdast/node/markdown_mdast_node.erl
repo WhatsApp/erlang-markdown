@@ -192,8 +192,7 @@
 
 -spec blockquote(Inner) -> Node when Inner :: markdown_mdast_blockquote:t(), Node :: t().
 blockquote(Inner = #markdown_mdast_blockquote{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_blockquote.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec break(Inner) -> Node when Inner :: markdown_mdast_break:t(), Node :: t().
 break(Inner = #markdown_mdast_break{}) ->
@@ -201,8 +200,7 @@ break(Inner = #markdown_mdast_break{}) ->
 
 -spec code(Inner) -> Node when Inner :: markdown_mdast_code:t(), Node :: t().
 code(Inner = #markdown_mdast_code{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_code.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec definition(Inner) -> Node when Inner :: markdown_mdast_definition:t(), Node :: t().
 definition(Inner = #markdown_mdast_definition{}) ->
@@ -226,8 +224,7 @@ footnote_reference(Inner = #markdown_mdast_footnote_reference{}) ->
 
 -spec heading(Inner) -> Node when Inner :: markdown_mdast_heading:t(), Node :: t().
 heading(Inner = #markdown_mdast_heading{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_heading.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec html(Inner) -> Node when Inner :: markdown_mdast_html:t(), Node :: t().
 html(Inner = #markdown_mdast_html{}) ->
@@ -235,18 +232,15 @@ html(Inner = #markdown_mdast_html{}) ->
 
 -spec image(Inner) -> Node when Inner :: markdown_mdast_image:t(), Node :: t().
 image(Inner = #markdown_mdast_image{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_image.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec image_reference(Inner) -> Node when Inner :: markdown_mdast_image_reference:t(), Node :: t().
 image_reference(Inner = #markdown_mdast_image_reference{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_image_reference.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec inline_code(Inner) -> Node when Inner :: markdown_mdast_inline_code:t(), Node :: t().
 inline_code(Inner = #markdown_mdast_inline_code{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_inline_code.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec inline_math(Inner) -> Node when Inner :: markdown_mdast_inline_math:t(), Node :: t().
 inline_math(Inner = #markdown_mdast_inline_math{}) ->
@@ -254,8 +248,7 @@ inline_math(Inner = #markdown_mdast_inline_math{}) ->
 
 -spec link(Inner) -> Node when Inner :: markdown_mdast_link:t(), Node :: t().
 link(Inner = #markdown_mdast_link{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_link.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec link_reference(Inner) -> Node when Inner :: markdown_mdast_link_reference:t(), Node :: t().
 link_reference(Inner = #markdown_mdast_link_reference{}) ->
@@ -295,8 +288,7 @@ mdxjs_esm(Inner = #markdown_mdast_mdxjs_esm{}) ->
 
 -spec paragraph(Inner) -> Node when Inner :: markdown_mdast_paragraph:t(), Node :: t().
 paragraph(Inner = #markdown_mdast_paragraph{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_paragraph.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec root(Inner) -> Node when Inner :: markdown_mdast_root:t(), Node :: t().
 root(Inner = #markdown_mdast_root{}) ->
@@ -308,8 +300,7 @@ strong(Inner = #markdown_mdast_strong{}) ->
 
 -spec table(Inner) -> Node when Inner :: markdown_mdast_table:t(), Node :: t().
 table(Inner = #markdown_mdast_table{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_table.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec table_cell(Inner) -> Node when Inner :: markdown_mdast_table_cell:t(), Node :: t().
 table_cell(Inner = #markdown_mdast_table_cell{}) ->
@@ -325,8 +316,7 @@ text(Inner = #markdown_mdast_text{}) ->
 
 -spec thematic_break(Inner) -> Node when Inner :: markdown_mdast_thematic_break:t(), Node :: t().
 thematic_break(Inner = #markdown_mdast_thematic_break{}) ->
-    Node = #markdown_mdast_node{inner = Inner},
-    ial_attributes_set(Node, Inner#markdown_mdast_thematic_break.attributes).
+    #markdown_mdast_node{inner = Inner}.
 
 -spec toml(Inner) -> Node when Inner :: markdown_mdast_toml:t(), Node :: t().
 toml(Inner = #markdown_mdast_toml{}) ->
@@ -783,14 +773,3 @@ children_to_string(Children) ->
 children_to_string(_Index, Node, StringIn) ->
     StringOut = <<StringIn/bytes, (to_string(Node))/bytes>>,
     StringOut.
-
-%% @private
--spec ial_attributes_set(Node, Attributes) -> Node when
-    Node :: t(), Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
-ial_attributes_set(Node = #markdown_mdast_node{}, Attributes = #markdown_vec{}) ->
-    case markdown_vec:is_empty(Attributes) of
-        true ->
-            Node;
-        false ->
-            annotation_put(Node, markdown_ial, Attributes)
-    end.

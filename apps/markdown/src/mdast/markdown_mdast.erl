@@ -273,6 +273,17 @@ attributes_from_list(Attributes) ->
      || {Name, Value} <- Attributes
     ]).
 
+%% @private
+-spec ial_attributes_set(Node, Attributes) -> Node when
+    Node :: markdown_mdast_node:t(), Attributes :: markdown_ial:attributes().
+ial_attributes_set(Node = #markdown_mdast_node{}, Attributes = #markdown_vec{}) ->
+    case markdown_vec:is_empty(Attributes) of
+        true ->
+            Node;
+        false ->
+            markdown_ial:attributes_set(Node, Attributes)
+    end.
+
 %%%-----------------------------------------------------------------------------
 %%% Internal enter functions
 %%%-----------------------------------------------------------------------------
@@ -514,11 +525,13 @@ on_enter_block_quote(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
-                children = markdown_vec:new(),
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
+                    children = markdown_vec:new(),
+                    position = none
+                }),
+                Attributes
+            )
         ),
     {ok, CompileContext2}.
 
@@ -548,13 +561,15 @@ on_enter_code(CompileContext1 = #markdown_mdast_compile_context{}, Name) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:code(#markdown_mdast_code{
-                lang = none,
-                meta = none,
-                value = <<>>,
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:code(#markdown_mdast_code{
+                    lang = none,
+                    meta = none,
+                    value = <<>>,
+                    position = none
+                }),
+                Attributes
+            )
         ),
     {ok, CompileContext2}.
 
@@ -582,11 +597,13 @@ on_enter_code_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
-                value = <<>>,
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
+                    value = <<>>,
+                    position = none
+                }),
+                Attributes
+            )
         ),
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
@@ -772,12 +789,14 @@ on_enter_gfm_table(CompileContext1 = #markdown_mdast_compile_context{events = Ev
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:table(#markdown_mdast_table{
-                align = Align,
-                children = markdown_vec:new(),
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:table(#markdown_mdast_table{
+                    align = Align,
+                    children = markdown_vec:new(),
+                    position = none
+                }),
+                Attributes
+            )
         ),
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{gfm_table_inside = true},
     {ok, CompileContext3}.
@@ -844,13 +863,15 @@ on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{events = Even
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:heading(#markdown_mdast_heading{
-                % Will be set later.
-                depth = 0,
-                children = markdown_vec:new(),
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:heading(#markdown_mdast_heading{
+                    % Will be set later.
+                    depth = 0,
+                    children = markdown_vec:new(),
+                    position = none
+                }),
+                Attributes
+            )
         ),
     {ok, CompileContext2}.
 
@@ -883,13 +904,15 @@ on_enter_image(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:image(#markdown_mdast_image{
-                url = <<>>,
-                title = none,
-                alt = <<>>,
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:image(#markdown_mdast_image{
+                    url = <<>>,
+                    title = none,
+                    alt = <<>>,
+                    position = none
+                }),
+                Attributes
+            )
         ),
     MediaReferenceStack2 = CompileContext2#markdown_mdast_compile_context.media_reference_stack,
     MediaReferenceStack3 = markdown_vec:push(MediaReferenceStack2, markdown_mdast_reference:default()),
@@ -907,13 +930,15 @@ on_enter_link(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:link(#markdown_mdast_link{
-                url = <<>>,
-                title = none,
-                children = markdown_vec:new(),
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:link(#markdown_mdast_link{
+                    url = <<>>,
+                    title = none,
+                    children = markdown_vec:new(),
+                    position = none
+                }),
+                Attributes
+            )
         ),
     MediaReferenceStack2 = CompileContext2#markdown_mdast_compile_context.media_reference_stack,
     MediaReferenceStack3 = markdown_vec:push(MediaReferenceStack2, markdown_mdast_reference:default()),
@@ -1288,11 +1313,13 @@ on_enter_paragraph(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
-                children = markdown_vec:new(),
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                    children = markdown_vec:new(),
+                    position = none
+                }),
+                Attributes
+            )
         ),
     {ok, CompileContext2}.
 
@@ -1359,10 +1386,12 @@ on_enter_thematic_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
-                position = none,
-                attributes = Attributes
-            })
+            ial_attributes_set(
+                markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
+                    position = none
+                }),
+                Attributes
+            )
         ),
     {ok, CompileContext2}.
 
@@ -2540,14 +2569,19 @@ on_exit_media__children_mut_func(Children1, {some, Reference = #markdown_mdast_r
                 LastNode1#markdown_mdast_node{inner = FootnoteReference2};
             Image1 = #markdown_mdast_image{} ->
                 %% Need to swap it with a reference version of the node.
-                markdown_mdast_node:image_reference(#markdown_mdast_image_reference{
+                ImageReference1 = markdown_mdast_node:image_reference(#markdown_mdast_image_reference{
                     reference_kind = Kind,
                     identifier = Reference#markdown_mdast_reference.identifier,
                     label = {some, Reference#markdown_mdast_reference.label},
                     alt = Image1#markdown_mdast_image.alt,
-                    position = Image1#markdown_mdast_image.position,
-                    attributes = Image1#markdown_mdast_image.attributes
-                });
+                    position = Image1#markdown_mdast_image.position
+                }),
+                case markdown_mdast_node:annotation_get(LastNode1, markdown_ial) of
+                    {some, Attributes} ->
+                        markdown_ial:attributes_set(ImageReference1, Attributes);
+                    none ->
+                        ImageReference1
+                end;
             Link1 = #markdown_mdast_link{} ->
                 %% Need to swap it with a reference version of the node.
                 markdown_mdast_node:link_reference(#markdown_mdast_link_reference{

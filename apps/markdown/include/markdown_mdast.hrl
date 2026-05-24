@@ -62,9 +62,7 @@
     %%% Content model.
     children :: markdown_vec:t(markdown_mdast_node:t()),
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    position :: markdown_option:t(markdown_unist_position:t())
 }).
 
 %% Break.
@@ -100,9 +98,7 @@
     %%% The language of computer code being marked up.
     lang :: markdown_option:t(binary()),
     %%% Custom info relating to the node.
-    meta :: markdown_option:t(binary()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    meta :: markdown_option:t(binary())
 }).
 
 %% Context used to compile markdown.
@@ -256,9 +252,7 @@
     position :: markdown_option:t(markdown_unist_position:t()),
     %% Extra.
     %%% Rank (between `1` and `6`, both including).
-    depth :: markdown_types:u8(),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    depth :: markdown_types:u8()
 }).
 
 %% Html (flow or phrasing).
@@ -294,9 +288,7 @@
     url :: binary(),
     %%% Advisory info for the resource, such as something that would be
     %%% appropriate for a tooltip.
-    title :: markdown_option:t(binary()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    title :: markdown_option:t(binary())
 }).
 
 %% Image reference.
@@ -328,9 +320,7 @@
     %%% To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a
     %%% space, trim the optional initial and/or final space, and perform
     %%% case-folding.
-    label :: markdown_option:t(binary()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    label :: markdown_option:t(binary())
 }).
 
 %% Code (phrasing).
@@ -344,9 +334,7 @@
     %%% Content model.
     value :: binary(),
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    position :: markdown_option:t(markdown_unist_position:t())
 }).
 
 %% Math (phrasing).
@@ -411,9 +399,7 @@
     url :: binary(),
     %%% Advisory info for the resource, such as something that would be
     %%% appropriate for a tooltip.
-    title :: markdown_option:t(binary()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    title :: markdown_option:t(binary())
 }).
 
 %% Link reference.
@@ -647,9 +633,7 @@
     %%% Content model.
     children :: markdown_vec:t(markdown_mdast_node:t()),
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    position :: markdown_option:t(markdown_unist_position:t())
 }).
 
 -record(markdown_mdast_root, {
@@ -702,8 +686,6 @@
     children :: markdown_vec:t(markdown_mdast_node:t()),
     %%% Positional info.
     position :: markdown_option:t(markdown_unist_position:t()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t()),
     %% Extra.
     %%% Represents how cells in columns are aligned.
     align :: markdown_vec:t(markdown_mdast_align:kind())
@@ -760,9 +742,7 @@
 -record(markdown_mdast_thematic_break, {
     %% Void.
     %%% Positional info.
-    position :: markdown_option:t(markdown_unist_position:t()),
-    %%% HTML-compatible attributes from an inline attribute list.
-    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
+    position :: markdown_option:t(markdown_unist_position:t())
 }).
 
 %% Frontmatter: toml.
