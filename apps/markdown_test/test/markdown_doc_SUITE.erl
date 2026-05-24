@@ -51,6 +51,8 @@
     test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_default_modules/1,
+    test_self_docs_renders_public_functions/1,
+    test_self_docs_renders_public_types/1,
     test_self_docs_reads_existing_metadata/1,
     test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1
@@ -74,6 +76,8 @@ groups() ->
             test_self_docs_defaults_to_docs_render_options,
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_default_modules,
+            test_self_docs_renders_public_functions,
+            test_self_docs_renders_public_types,
             test_self_docs_reads_existing_metadata,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
@@ -224,6 +228,101 @@ test_self_docs_has_default_modules(_Config) ->
         "default module coverage should stay deterministically sorted"
     ).
 
+-spec test_self_docs_renders_public_functions(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_renders_public_functions(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<h2 id=\"functions\" class=\"section-heading\"><a href=\"#functions\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Functions</span></h2>"
+        >>,
+        "module pages should render a public function section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<h3 id=\"documented-1\" class=\"section-heading\"><a href=\"#documented-1\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\"><code>documented/1</code></span></h3>"
+        >>,
+        "documented exported functions should get stable headings and anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"-spec documented(binary()) -&gt; {ok, binary()}.">>,
+        "documented exported functions should include their source spec"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<p>Documented function docs for <code>Input</code>.</p>">>,
+        "documented exported functions should render their -doc text"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<code>undocumented/0</code>">>,
+        "undocumented exported functions should still appear in the public API"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"private_function">>),
+        "private function docs and specs should stay out of generated public docs"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<code>documented/1</code>">>,
+        <<"<code>undocumented/0</code>">>,
+        "functions should follow deterministic source order"
+    ).
+
+-spec test_self_docs_renders_public_types(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_renders_public_types(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<h2 id=\"types\" class=\"section-heading\"><a href=\"#types\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Types</span></h2>"
+        >>,
+        "module pages should render a public type section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<code>public_type/0</code>">>,
+        "exported types should get public API headings"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"-type public_type() :: #{label := binary()}.">>,
+        "exported types should include their source type declaration"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<p>Public type docs.</p>">>,
+        "exported types should render their -doc text"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"private_type">>),
+        "private type docs and declarations should stay out of generated public docs"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<span class=\"heading-text\">Functions</span>">>,
+        <<"<span class=\"heading-text\">Types</span>">>,
+        "API sections should be deterministic"
+    ).
+
 -spec test_self_docs_reads_existing_metadata(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_self_docs_reads_existing_metadata(Config) ->
@@ -318,6 +417,14 @@ assert_contains(Haystack, Needle, Comment) ->
     ?assertNotEqual(nomatch, binary:match(Haystack, Needle), Comment).
 
 %% @private
+-spec assert_order(Haystack, Earlier, Later, Comment) -> ok when
+    Haystack :: binary(), Earlier :: binary(), Later :: binary(), Comment :: string().
+assert_order(Haystack, Earlier, Later, Comment) ->
+    {EarlierAt, _} = binary:match(Haystack, Earlier),
+    {LaterAt, _} = binary:match(Haystack, Later),
+    ?assert(EarlierAt < LaterAt, Comment).
+
+%% @private
 -spec fixture_project(Config) -> {Root, OutputDir} when
     Config :: ct_suite:ct_config(), Root :: file:filename(), OutputDir :: file:filename().
 fixture_project(Config) ->
@@ -401,8 +508,28 @@ module_fixture(Module) ->
         "`.\n\n",
         "## Module Reference\n",
         "\"\"\".\n",
-        "-export([ok/0]).\n",
-        "ok() -> ok.\n"
+        "-export([documented/1, undocumented/0]).\n",
+        "-export_type([public_type/0]).\n",
+        "-doc \"\"\"\n",
+        "Documented function docs for `Input`.\n",
+        "\"\"\".\n",
+        "-spec documented(binary()) -> {ok, binary()}.\n",
+        "documented(Input) -> {ok, Input}.\n",
+        "-spec undocumented() -> ok.\n",
+        "undocumented() -> ok.\n",
+        "-doc \"\"\"\n",
+        "private_function docs should not render.\n",
+        "\"\"\".\n",
+        "-spec private_function() -> private.\n",
+        "private_function() -> private.\n",
+        "-doc \"\"\"\n",
+        "Public type docs.\n",
+        "\"\"\".\n",
+        "-type public_type() :: #{label := binary()}.\n",
+        "-doc \"\"\"\n",
+        "private_type docs should not render.\n",
+        "\"\"\".\n",
+        "-type private_type() :: atom().\n"
     >>.
 
 %% @private

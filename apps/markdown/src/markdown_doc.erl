@@ -60,6 +60,25 @@ Generate static documentation pages with this markdown renderer.
     output := file:filename_all(),
     title := binary()
 }.
+-type function_id() :: {atom(), arity()}.
+-type type_id() :: {atom(), arity()}.
+-type api_function() :: #{
+    name := atom(),
+    arity := arity(),
+    doc := binary(),
+    specs := [binary()]
+}.
+-type api_type() :: #{
+    name := atom(),
+    arity := arity(),
+    doc := binary(),
+    declaration := binary()
+}.
+-type module_model() :: #{
+    doc := binary(),
+    functions := [api_function()],
+    types := [api_type()]
+}.
 -type rendered_page() :: #{
     kind := page_kind(),
     source := file:filename_all(),
@@ -67,6 +86,7 @@ Generate static documentation pages with this markdown renderer.
     title := binary(),
     body := binary()
 }.
+-type parsed_form() :: dynamic().
 -type result(T) :: {ok, T} | {error, dynamic()}.
 
 -export_type([
@@ -111,7 +131,8 @@ Generate static documentation for this project with explicit options.
 
 The generator reads extras from `apps/markdown/rebar.config` by default and
 renders them through `markdown:to_html_with_options/2`. Pass `modules` to add
-module documentation pages rendered from `-moduledoc` attributes.
+module documentation pages rendered from source `-moduledoc`, `-doc`, `-spec`,
+and type attributes.
 """.
 -spec generate(ProjectRoot, OutputDir, Options) -> result([page()]) when
     ProjectRoot :: file:filename_all(),
@@ -263,10 +284,10 @@ render_module_pages([Module | Rest], SourceDir, OutputDir, RenderOptions) ->
 render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
     case source_file(SourceDir, Module) of
         {ok, Source} ->
-            case module_doc(Source, SourceDir) of
-                {ok, Doc} ->
+            case module_model(Source, SourceDir) of
+                {ok, Model} ->
                     ModuleName = atom_to_binary(Module),
-                    Markdown = <<"# `", ModuleName/bytes, "`\n\n", Doc/bytes, "\n">>,
+                    Markdown = module_markdown(Module, Model),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
                     render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions);
                 Error = {error, _Reason} ->
@@ -414,19 +435,262 @@ subdirs(Dir) ->
     end.
 
 %% @private
--spec module_doc(Source, SourceDir) -> result(binary()) when
+-spec module_model(Source, SourceDir) -> result(module_model()) when
     Source :: file:filename_all(), SourceDir :: file:filename_all().
-module_doc(Source, SourceDir) ->
+module_model(Source, SourceDir) ->
     IncludeDir = filename:join(filename:dirname(path_string(SourceDir)), "include"),
     case epp:parse_file(path_string(Source), [IncludeDir], []) of
         {ok, Forms} ->
-            {ok, join_docs(doc_binaries(Forms))};
+            {ok, #{
+                doc => join_docs(doc_binaries(Forms)),
+                functions => public_functions(Forms),
+                types => public_types(Forms)
+            }};
         {error, Reason} ->
             {error, {module_doc, Source, Reason}}
     end.
 
 %% @private
--spec doc_binaries(Forms) -> [binary()] when Forms :: [dynamic()].
+-spec module_markdown(Module, Model) -> Markdown when
+    Module :: module(), Model :: module_model(), Markdown :: binary().
+module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}) ->
+    ModuleName = atom_to_binary(Module),
+    iolist_to_binary([
+        "# `",
+        ModuleName,
+        "`\n\n",
+        markdown_doc_section(Doc),
+        api_section(<<"Functions">>, [api_function_markdown(Function) || Function <- Functions]),
+        api_section(<<"Types">>, [api_type_markdown(Type) || Type <- Types])
+    ]).
+
+%% @private
+-spec markdown_doc_section(Doc) -> Markdown when Doc :: binary(), Markdown :: iodata().
+markdown_doc_section(<<>>) ->
+    [];
+markdown_doc_section(Doc) ->
+    [Doc, "\n\n"].
+
+%% @private
+-spec api_section(Title, Items) -> Markdown when Title :: binary(), Items :: [iodata()], Markdown :: iodata().
+api_section(_Title, []) ->
+    [];
+api_section(Title, Items) ->
+    ["## ", Title, "\n\n", Items].
+
+%% @private
+-spec api_function_markdown(Function) -> Markdown when Function :: api_function(), Markdown :: iodata().
+api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}) ->
+    ["### `", api_label(Name, Arity), "`\n\n", code_blocks(Specs), markdown_doc_section(Doc)].
+
+%% @private
+-spec api_type_markdown(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
+api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Declaration}) ->
+    ["### `", api_label(Name, Arity), "`\n\n", code_block(Declaration), markdown_doc_section(Doc)].
+
+%% @private
+-spec api_label(Name, Arity) -> Label when Name :: atom(), Arity :: arity(), Label :: binary().
+api_label(Name, Arity) ->
+    <<(atom_to_binary(Name))/bytes, "/", (integer_to_binary(Arity))/bytes>>.
+
+%% @private
+-spec code_blocks(Blocks) -> Markdown when Blocks :: [binary()], Markdown :: [iodata()].
+code_blocks([Block | Blocks]) ->
+    [code_block(Block) | code_blocks(Blocks)];
+code_blocks([]) ->
+    [].
+
+%% @private
+-spec code_block(Block) -> Markdown when Block :: binary(), Markdown :: iodata().
+code_block(Block) ->
+    ["```erlang\n", Block, "\n```\n\n"].
+
+%% @private
+-spec public_functions(Forms) -> Functions when Forms :: [parsed_form()], Functions :: [api_function()].
+public_functions(Forms) ->
+    public_functions(Forms, exported_functions(Forms), function_specs(Forms), [], []).
+
+%% @private
+-spec public_functions(Forms, Exports, Specs, PendingDocs, Acc) -> Functions when
+    Forms :: [parsed_form()],
+    Exports :: #{function_id() => true},
+    Specs :: #{function_id() => [binary()]},
+    PendingDocs :: [binary()],
+    Acc :: [api_function()],
+    Functions :: [api_function()].
+public_functions([{attribute, _Anno, doc, Doc} | Forms], Exports, Specs, PendingDocs, Acc) ->
+    public_functions(Forms, Exports, Specs, add_pending_doc(Doc, PendingDocs), Acc);
+public_functions([{function, _Anno, Name, Arity, _Clauses} | Forms], Exports, Specs, PendingDocs, Acc) ->
+    Id = {Name, Arity},
+    Acc2 =
+        case maps:is_key(Id, Exports) of
+            true ->
+                [
+                    #{
+                        name => Name,
+                        arity => Arity,
+                        doc => pending_doc(PendingDocs),
+                        specs => maps:get(Id, Specs, [])
+                    }
+                    | Acc
+                ];
+            false ->
+                Acc
+        end,
+    public_functions(Forms, Exports, Specs, [], Acc2);
+public_functions([{attribute, _Anno, type, _Type} | Forms], Exports, Specs, _PendingDocs, Acc) ->
+    public_functions(Forms, Exports, Specs, [], Acc);
+public_functions([{attribute, _Anno, opaque, _Type} | Forms], Exports, Specs, _PendingDocs, Acc) ->
+    public_functions(Forms, Exports, Specs, [], Acc);
+public_functions([_Form | Forms], Exports, Specs, PendingDocs, Acc) ->
+    public_functions(Forms, Exports, Specs, PendingDocs, Acc);
+public_functions([], _Exports, _Specs, _PendingDocs, Acc) ->
+    lists:reverse(Acc).
+
+%% @private
+-spec public_types(Forms) -> Types when Forms :: [parsed_form()], Types :: [api_type()].
+public_types(Forms) ->
+    public_types(Forms, exported_types(Forms), [], []).
+
+%% @private
+-spec public_types(Forms, Exports, PendingDocs, Acc) -> Types when
+    Forms :: [parsed_form()],
+    Exports :: #{type_id() => true},
+    PendingDocs :: [binary()],
+    Acc :: [api_type()],
+    Types :: [api_type()].
+public_types([{attribute, _Anno, doc, Doc} | Forms], Exports, PendingDocs, Acc) ->
+    public_types(Forms, Exports, add_pending_doc(Doc, PendingDocs), Acc);
+public_types([Form = {attribute, _Anno, type, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
+    public_types(Forms, Exports, [], maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc));
+public_types([Form = {attribute, _Anno, opaque, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
+    public_types(Forms, Exports, [], maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc));
+public_types([{function, _Anno, _Name, _Arity, _Clauses} | Forms], Exports, _PendingDocs, Acc) ->
+    public_types(Forms, Exports, [], Acc);
+public_types([_Form | Forms], Exports, PendingDocs, Acc) ->
+    public_types(Forms, Exports, PendingDocs, Acc);
+public_types([], _Exports, _PendingDocs, Acc) ->
+    lists:reverse(Acc).
+
+%% @private
+-spec maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc) -> Types when
+    Form :: parsed_form(),
+    Name :: atom(),
+    Args :: [dynamic()],
+    Exports :: #{type_id() => true},
+    PendingDocs :: [binary()],
+    Acc :: [api_type()],
+    Types :: [api_type()].
+maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc) ->
+    Arity = length(Args),
+    Id = {Name, Arity},
+    case maps:is_key(Id, Exports) of
+        true ->
+            [
+                #{
+                    name => Name,
+                    arity => Arity,
+                    doc => pending_doc(PendingDocs),
+                    declaration => pretty_attribute(Form)
+                }
+                | Acc
+            ];
+        false ->
+            Acc
+    end.
+
+%% @private
+-spec exported_functions(Forms) -> Exports when Forms :: [parsed_form()], Exports :: #{function_id() => true}.
+exported_functions(Forms) ->
+    exported_functions(Forms, #{}).
+
+%% @private
+-spec exported_functions(Forms, Acc) -> Exports when
+    Forms :: [parsed_form()], Acc :: #{function_id() => true}, Exports :: #{function_id() => true}.
+exported_functions([{attribute, _Anno, export, Exports} | Forms], Acc) ->
+    exported_functions(Forms, add_exports(Exports, Acc));
+exported_functions([_Form | Forms], Acc) ->
+    exported_functions(Forms, Acc);
+exported_functions([], Acc) ->
+    Acc.
+
+%% @private
+-spec exported_types(Forms) -> Exports when Forms :: [parsed_form()], Exports :: #{type_id() => true}.
+exported_types(Forms) ->
+    exported_types(Forms, #{}).
+
+%% @private
+-spec exported_types(Forms, Acc) -> Exports when
+    Forms :: [parsed_form()], Acc :: #{type_id() => true}, Exports :: #{type_id() => true}.
+exported_types([{attribute, _Anno, export_type, Exports} | Forms], Acc) ->
+    exported_types(Forms, add_exports(Exports, Acc));
+exported_types([_Form | Forms], Acc) ->
+    exported_types(Forms, Acc);
+exported_types([], Acc) ->
+    Acc.
+
+%% @private
+-spec add_exports(Exports, Acc) -> Acc2 when
+    Exports :: [{atom(), arity()}],
+    Acc :: #{function_id() | type_id() => true},
+    Acc2 :: #{function_id() | type_id() => true}.
+add_exports([{Name, Arity} | Exports], Acc) ->
+    add_exports(Exports, maps:put({Name, Arity}, true, Acc));
+add_exports([], Acc) ->
+    Acc.
+
+%% @private
+-spec function_specs(Forms) -> Specs when Forms :: [parsed_form()], Specs :: #{function_id() => [binary()]}.
+function_specs(Forms) ->
+    function_specs(Forms, #{}).
+
+%% @private
+-spec function_specs(Forms, Acc) -> Specs when
+    Forms :: [parsed_form()], Acc :: #{function_id() => [binary()]}, Specs :: #{function_id() => [binary()]}.
+function_specs([Form = {attribute, _Anno, spec, {{Name, Arity}, _Spec}} | Forms], Acc) ->
+    Id = {Name, Arity},
+    Specs = maps:get(Id, Acc, []),
+    function_specs(Forms, maps:put(Id, Specs ++ [pretty_attribute(Form)], Acc));
+function_specs([_Form | Forms], Acc) ->
+    function_specs(Forms, Acc);
+function_specs([], Acc) ->
+    Acc.
+
+%% @private
+-spec add_pending_doc(Doc, PendingDocs) -> PendingDocs2 when
+    Doc :: dynamic(), PendingDocs :: [binary()], PendingDocs2 :: [binary()].
+add_pending_doc(Doc, PendingDocs) ->
+    case doc_binary(Doc) of
+        <<>> ->
+            PendingDocs;
+        DocBin ->
+            [DocBin | PendingDocs]
+    end.
+
+%% @private
+-spec pending_doc(PendingDocs) -> Doc when PendingDocs :: [binary()], Doc :: binary().
+pending_doc(PendingDocs) ->
+    join_docs(lists:reverse(PendingDocs)).
+
+%% @private
+-spec pretty_attribute(Form) -> Source when Form :: parsed_form(), Source :: binary().
+pretty_attribute(Form) ->
+    trim_trailing_newlines(unicode_binary(erl_pp:attribute(Form))).
+
+%% @private
+-spec trim_trailing_newlines(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
+trim_trailing_newlines(<<>>) ->
+    <<>>;
+trim_trailing_newlines(Binary) ->
+    case binary:last(Binary) of
+        $\n ->
+            trim_trailing_newlines(binary:part(Binary, 0, byte_size(Binary) - 1));
+        _Other ->
+            Binary
+    end.
+
+%% @private
+-spec doc_binaries(Forms) -> [binary()] when Forms :: [parsed_form()].
 doc_binaries([{attribute, _Anno, moduledoc, Doc} | Forms]) ->
     case doc_binary(Doc) of
         <<>> ->
