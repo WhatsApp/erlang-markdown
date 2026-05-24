@@ -48,6 +48,7 @@
 %% Test Cases
 -export([
     test_ex_doc_headers_adds_and_extracts_anchored_headers/1,
+    test_ex_doc_headers_adds_fancy_anchors/1,
     test_ex_doc_headers_preserves_existing_ids/1,
     test_ex_doc_headers_leaves_other_levels_unanchored/1
 ]).
@@ -75,6 +76,7 @@ groups() ->
     [
         {static, [parallel], [
             test_ex_doc_headers_adds_and_extracts_anchored_headers,
+            test_ex_doc_headers_adds_fancy_anchors,
             test_ex_doc_headers_preserves_existing_ids,
             test_ex_doc_headers_leaves_other_levels_unanchored
         ]}
@@ -128,15 +130,46 @@ test_ex_doc_headers_adds_and_extracts_anchored_headers(_Config) ->
         "should add stable ids and extract h2/h3 header data"
     ).
 
+-spec test_ex_doc_headers_adds_fancy_anchors(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_headers_adds_fancy_anchors(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/lib/ex_doc/formatter/html/templates.ex
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/formatter/html/templates_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<h2 id=\"foo\" class=\"section-heading\"><a href=\"#foo\" class=\"hover-link\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a><span class=\"text\">Foo</span></h2>\n",
+            "<h3 id=\"bar\" class=\"wrap section-heading\"><a href=\"#bar\" class=\"hover-link\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a><span class=\"text\">Bar</span></h3>\n",
+            "<h2 id=\"code-and-emphasis\" class=\"section-heading\"><a href=\"#code-and-emphasis\" ",
+            "class=\"hover-link\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\"><code>Code</code> and <em>emphasis</em></span></h2>\n"
+        >>},
+        markdown:to_html_with_options(
+            <<"## Foo\n\n### Bar{: .wrap}\n\n## `Code` and *emphasis*\n">>, ?ex_doc_headers_ial_options
+        ),
+        "should add ex_doc-style hover anchors without losing inline heading markup"
+    ).
+
 -spec test_ex_doc_headers_preserves_existing_ids(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_ex_doc_headers_preserves_existing_ids(_Config) ->
     %% Source:
     %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/doc_ast_test.exs
+    %% https://github.com/elixir-lang/ex_doc/blob/main/lib/ex_doc/formatter/html/templates.ex
     ?assertEqual(
-        {ok, <<"<h2 id=\"custom\">Manual</h2>\n<h2 id=\"manual\">Manual</h2>\n">>},
-        markdown:to_html_with_options(<<"## Manual{: #custom}\n\n## Manual\n">>, ?ex_doc_headers_ial_options),
-        "should preserve explicit heading ids and continue generated ids independently"
+        {ok, <<
+            "<h2 id=\"custom\" class=\"topic section-heading\" title=\"Guide\">",
+            "<a href=\"#custom\" class=\"hover-link\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\">Manual</span></h2>\n",
+            "<h2 id=\"manual\" class=\"section-heading\"><a href=\"#manual\" class=\"hover-link\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a><span class=\"text\">Manual</span></h2>\n"
+        >>},
+        markdown:to_html_with_options(
+            <<"## Manual{: #custom .topic title=\"Guide\"}\n\n## Manual\n">>, ?ex_doc_headers_ial_options
+        ),
+        "should preserve explicit heading ids and attributes before generating later ids"
     ).
 
 -spec test_ex_doc_headers_leaves_other_levels_unanchored(Config) -> markdown_test:testcase() when
