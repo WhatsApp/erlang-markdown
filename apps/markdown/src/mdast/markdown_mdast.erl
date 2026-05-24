@@ -541,26 +541,31 @@ on_enter_code_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
 Handle [`Enter`][Kind::Enter]:[`Data`][Name::Data] (and many text things).
 """.
 -spec on_enter_data(CompileContext) -> {ok, CompileContext} when CompileContext :: markdown_mdast_compile_context:t().
-on_enter_data(CompileContext1 = #markdown_mdast_compile_context{}) ->
-    Node = markdown_mdast_compile_context:tail(CompileContext1),
-    %% BEGIN: assertions
-    ?assertMatch({some, _}, markdown_mdast_node:children(Node), "expected parent"),
-    %% END: assertions
-    {some, Children} = markdown_mdast_node:children(Node),
-    CompileContext2 =
-        case markdown_vec:last_option(Children) of
-            {some, #markdown_mdast_node{inner = #markdown_mdast_text{}}} ->
-                markdown_mdast_compile_context:tail_push_again(CompileContext1);
-            _ ->
-                markdown_mdast_compile_context:tail_push(
-                    CompileContext1,
-                    markdown_mdast_node:text(#markdown_mdast_text{
-                        value = <<>>,
-                        position = none
-                    })
-                )
-        end,
-    {ok, CompileContext2}.
+on_enter_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}) ->
+    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+        true ->
+            {ok, CompileContext1};
+        false ->
+            Node = markdown_mdast_compile_context:tail(CompileContext1),
+            %% BEGIN: assertions
+            ?assertMatch({some, _}, markdown_mdast_node:children(Node), "expected parent"),
+            %% END: assertions
+            {some, Children} = markdown_mdast_node:children(Node),
+            CompileContext2 =
+                case markdown_vec:last_option(Children) of
+                    {some, #markdown_mdast_node{inner = #markdown_mdast_text{}}} ->
+                        markdown_mdast_compile_context:tail_push_again(CompileContext1);
+                    _ ->
+                        markdown_mdast_compile_context:tail_push(
+                            CompileContext1,
+                            markdown_mdast_node:text(#markdown_mdast_text{
+                                value = <<>>,
+                                position = none
+                            })
+                        )
+                end,
+            {ok, CompileContext2}
+    end.
 
 %% @private
 -doc """
@@ -1746,11 +1751,17 @@ Handle [`Exit`][Kind::Exit]:[`Data`][Name::Data] (and many text things).
 -spec on_exit_data(CompileContext) -> {ok, CompileContext} | {error, Message} when
     CompileContext :: markdown_mdast_compile_context:t(), Message :: markdown_message:t().
 on_exit_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}) ->
-    Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index)),
-    Value = markdown_slice:as_binary(Slice),
-    NodeMutFunc = fun on_exit_data__node_mut_func/2,
-    {CompileContext2, none} = markdown_mdast_compile_context:tail_mut(CompileContext1, {some, Value}, NodeMutFunc),
-    on_exit(CompileContext2).
+    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+        true ->
+            {ok, CompileContext1};
+        false ->
+            Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index)),
+            Value = markdown_slice:as_binary(Slice),
+            NodeMutFunc = fun on_exit_data__node_mut_func/2,
+            {CompileContext2, none} =
+                markdown_mdast_compile_context:tail_mut(CompileContext1, {some, Value}, NodeMutFunc),
+            on_exit(CompileContext2)
+    end.
 
 %% @private
 -spec on_exit_data__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when

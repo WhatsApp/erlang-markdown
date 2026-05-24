@@ -39,6 +39,7 @@ Utilities for kramdown-style inline attribute lists.
 -export([
     collect_after/4,
     collect_text_after/4,
+    is_text_attribute_space/4,
     parse/1,
     render/2
 ]).
@@ -88,13 +89,14 @@ present.
     Name :: markdown_event:name(),
     OptionAttributeData :: markdown_option:t(binary()).
 collect_text_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes) ->
-    AfterSpan =
+    AfterSpan1 =
         case markdown_vec:get_option(Events, Index) of
             {some, #markdown_event{kind = 'exit', name = Name}} ->
                 Index + 1;
             _ ->
                 markdown_util_skip:opt(Events, Index, [Name])
         end,
+    AfterSpan = skip_text_attribute_space(Events, Bytes, AfterSpan1, Name),
     case markdown_vec:get_option(Events, AfterSpan) of
         {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
             AttributeEnd = markdown_util_skip:opt(Events, AfterSpan, [attribute_flow_list]),
@@ -102,6 +104,31 @@ collect_text_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(
             {some, AttributeData};
         _ ->
             none
+    end.
+
+-doc """
+Return true for the spacing token between a span and its text attribute list.
+""".
+-spec is_text_attribute_space(Events, Bytes, Index, Name) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index(),
+    Name :: markdown_event:name().
+is_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes) ->
+    case text_attribute_space_indices(Events, Index) of
+        {some, {EnterIndex, ExitIndex}} when EnterIndex > 0 ->
+            case {markdown_vec:get_option(Events, EnterIndex - 1), markdown_vec:get_option(Events, ExitIndex + 1)} of
+                {
+                    {some, #markdown_event{kind = 'exit', name = Name}},
+                    {some, #markdown_event{kind = 'enter', name = attribute_flow_list}}
+                } ->
+                    event_data_is_space_or_tab(Events, Bytes, ExitIndex);
+                _ ->
+                    false
+            end;
+        _ ->
+            false
     end.
 
 -doc """
@@ -147,6 +174,70 @@ collect_data(Events, Bytes, Index, End, Acc) when Index < End ->
     collect_data(Events, Bytes, Index + 1, End, Acc2);
 collect_data(_Events, _Bytes, _Index, _End, Acc) ->
     Acc.
+
+%% @private
+-spec skip_text_attribute_space(Events, Bytes, Index, Name) -> Index when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index(),
+    Name :: markdown_event:name().
+skip_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) ->
+    case is_text_attribute_space(Events, Bytes, Index, Name) of
+        true ->
+            Index + 2;
+        false ->
+            Index
+    end.
+
+%% @private
+-spec text_attribute_space_indices(Events, Index) -> OptionIndices when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    OptionIndices :: markdown_option:t({EnterIndex, ExitIndex}),
+    EnterIndex :: markdown_vec:index(),
+    ExitIndex :: markdown_vec:index().
+text_attribute_space_indices(Events = #markdown_vec{}, Index) when Index >= 0 ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'enter', name = data}} ->
+            case markdown_vec:get_option(Events, Index + 1) of
+                {some, #markdown_event{kind = 'exit', name = data}} ->
+                    {some, {Index, Index + 1}};
+                _ ->
+                    none
+            end;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index > 0 ->
+            case markdown_vec:get_option(Events, Index - 1) of
+                {some, #markdown_event{kind = 'enter', name = data}} ->
+                    {some, {Index - 1, Index}};
+                _ ->
+                    none
+            end;
+        _ ->
+            none
+    end;
+text_attribute_space_indices(_Events, _Index) ->
+    none.
+
+%% @private
+-spec event_data_is_space_or_tab(Events, Bytes, ExitIndex) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    ExitIndex :: markdown_vec:index().
+event_data_is_space_or_tab(Events = #markdown_vec{}, Bytes, ExitIndex) when is_binary(Bytes) ->
+    Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, ExitIndex)),
+    data_is_space_or_tab(markdown_slice:as_binary(Slice)).
+
+%% @private
+-spec data_is_space_or_tab(Bytes) -> boolean() when Bytes :: binary().
+data_is_space_or_tab(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t ->
+    data_is_space_or_tab(Rest);
+data_is_space_or_tab(<<>>) ->
+    true;
+data_is_space_or_tab(_Bytes) ->
+    false.
 
 %% @private
 -spec scan_tokens(Bytes) -> Tokens when Bytes :: binary(), Tokens :: [binary()].

@@ -1250,9 +1250,9 @@ Handle [`Exit`][Kind::Exit]:[`AttributeFlowList`][Name::AttributeFlowList].
 -spec on_exit_attribute_flow_list(CompileContext) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t().
 on_exit_attribute_flow_list(
-    CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}
+    CompileContext1 = #markdown_html_compile_context{bytes = Bytes, events = Events, index = Index}
 ) ->
-    case attribute_list_text_follows(Events, Index, link) of
+    case attribute_list_text_follows(Events, Bytes, Index, link) of
         true ->
             CompileContext1;
         false ->
@@ -1261,24 +1261,26 @@ on_exit_attribute_flow_list(
     end.
 
 %% @private
--spec attribute_list_text_follows(Events, Index, Name) -> boolean() when
+-spec attribute_list_text_follows(Events, Bytes, Index, Name) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
+    Bytes :: binary(),
     Index :: markdown_vec:index(),
     Name :: markdown_event:name().
-attribute_list_text_follows(Events = #markdown_vec{}, Index, Name) when Index > 0 ->
+attribute_list_text_follows(Events = #markdown_vec{}, Bytes, Index, Name) when Index > 0, is_binary(Bytes) ->
     case attribute_list_enter_index(Events, Index) of
         {some, EnterIndex} when EnterIndex > 0 ->
-            case markdown_vec:get(Events, EnterIndex - 1) of
+            PrevIndex = EnterIndex - 1,
+            case markdown_vec:get(Events, PrevIndex) of
                 #markdown_event{kind = 'exit', name = Name} ->
                     true;
                 _ ->
-                    false
+                    markdown_attribute_list:is_text_attribute_space(Events, Bytes, PrevIndex, Name)
             end;
         _ ->
             false
     end;
-attribute_list_text_follows(_Events, _Index, _Name) ->
+attribute_list_text_follows(_Events, _Bytes, _Index, _Name) ->
     false.
 
 %% @private
@@ -1404,11 +1406,16 @@ on_exit_data(
         bytes = Bytes, encode_html = EncodeHtml, events = Events, index = Index
     }
 ) ->
-    Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index)),
-    SliceBytes = markdown_slice:as_binary(Slice),
-    Value = markdown_util_encode:encode(SliceBytes, EncodeHtml),
-    CompileContext2 = markdown_html_compile_context:push(CompileContext1, Value),
-    CompileContext2.
+    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+        true ->
+            CompileContext1;
+        false ->
+            Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index)),
+            SliceBytes = markdown_slice:as_binary(Slice),
+            Value = markdown_util_encode:encode(SliceBytes, EncodeHtml),
+            CompileContext2 = markdown_html_compile_context:push(CompileContext1, Value),
+            CompileContext2
+    end.
 
 %% @private
 -doc """

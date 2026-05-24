@@ -433,6 +433,7 @@ maybe_attribute_list_text(
     Tokenizer1 = #markdown_tokenizer{
         events = Events,
         parse_state = #markdown_parse_state{
+            bytes = Bytes,
             options = #markdown_parse_options{
                 constructs = #markdown_construct_options{attribute_list_text = true}
             }
@@ -440,7 +441,7 @@ maybe_attribute_list_text(
         tokenize_state = TokenizeState1 = #markdown_tokenize_state{labels = Labels}
     }
 ) ->
-    case attribute_list_text_follows_link(Events, Labels) of
+    case attribute_list_text_follows_link(Events, Bytes, Labels) of
         true ->
             TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
             Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
@@ -452,13 +453,29 @@ maybe_attribute_list_text(_Tokenizer) ->
     none.
 
 %% @private
--spec attribute_list_text_follows_link(Events, Labels) -> boolean() when
+-spec attribute_list_text_follows_link(Events, Bytes, Labels) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
+    Bytes :: binary(),
     Labels :: markdown_vec:t(Label),
     Label :: markdown_label:t().
-attribute_list_text_follows_link(Events = #markdown_vec{}, Labels = #markdown_vec{}) ->
-    case markdown_vec:last_option(Events) of
+attribute_list_text_follows_link(Events = #markdown_vec{size = Size}, Bytes, Labels = #markdown_vec{}) when
+    Size > 0, is_binary(Bytes)
+->
+    attribute_list_text_follows_link_at(Events, Bytes, Labels, Size - 1);
+attribute_list_text_follows_link(_Events, _Bytes, _Labels) ->
+    false.
+
+%% @private
+-spec attribute_list_text_follows_link_at(Events, Bytes, Labels, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_link_at(Events = #markdown_vec{}, Bytes, Labels = #markdown_vec{}, Index) ->
+    case markdown_vec:get_option(Events, Index) of
         {some, #markdown_event{kind = 'exit', name = link}} ->
             true;
         {some, #markdown_event{kind = 'exit', name = resource}} ->
@@ -468,6 +485,37 @@ attribute_list_text_follows_link(Events = #markdown_vec{}, Labels = #markdown_ve
                 _ ->
                     false
             end;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case attribute_list_space_data(Events, Bytes, Index) of
+                true ->
+                    attribute_list_text_follows_link_at(Events, Bytes, Labels, Index - 2);
+                false ->
+                    false
+            end;
         _ ->
             false
     end.
+
+%% @private
+-spec attribute_list_space_data(Events, Bytes, ExitIndex) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    ExitIndex :: markdown_vec:index().
+attribute_list_space_data(Events = #markdown_vec{}, Bytes, ExitIndex) when is_binary(Bytes) ->
+    case markdown_vec:get_option(Events, ExitIndex - 1) of
+        {some, #markdown_event{kind = 'enter', name = data}} ->
+            Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, ExitIndex)),
+            attribute_list_space_data(markdown_slice:as_binary(Slice));
+        _ ->
+            false
+    end.
+
+%% @private
+-spec attribute_list_space_data(Bytes) -> boolean() when Bytes :: binary().
+attribute_list_space_data(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t ->
+    attribute_list_space_data(Rest);
+attribute_list_space_data(<<>>) ->
+    true;
+attribute_list_space_data(_Bytes) ->
+    false.

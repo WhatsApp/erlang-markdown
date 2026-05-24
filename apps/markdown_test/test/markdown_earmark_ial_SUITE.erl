@@ -63,6 +63,9 @@
     test_earmark_span_ial_link_class/1,
     test_earmark_span_ial_link_disabled/1,
     test_earmark_span_ial_link_mdast_attributes/1,
+    test_earmark_span_ial_spaced_link_attribute/1,
+    test_earmark_span_ial_spaced_link_disabled/1,
+    test_earmark_span_ial_spaced_link_mdast_attributes/1,
     test_earmark_ial_thematic_break_classes/1,
     test_earmark_ial_thematic_break_mdast_attributes/1,
     test_kramdown_ial_fenced_code_classes/1,
@@ -114,6 +117,9 @@ groups() ->
             test_earmark_span_ial_link_class,
             test_earmark_span_ial_link_disabled,
             test_earmark_span_ial_link_mdast_attributes,
+            test_earmark_span_ial_spaced_link_attribute,
+            test_earmark_span_ial_spaced_link_disabled,
+            test_earmark_span_ial_spaced_link_mdast_attributes,
             test_earmark_ial_thematic_break_classes,
             test_earmark_ial_thematic_break_mdast_attributes,
             test_kramdown_ial_fenced_code_classes,
@@ -384,6 +390,61 @@ test_earmark_span_ial_link_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"[link](url){: .classy}\n"/utf8>>, ?ial_span_parse),
         "should apply a direct span IAL class to link mdast"
+    ).
+
+-spec test_earmark_span_ial_spaced_link_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_link_attribute(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><a href=\"url\" lang=\"fr\">link</a></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[link](url) {:lang=fr}\n"/utf8>>, ?ial_span),
+        "should apply a spaced span IAL attribute to a link"
+    ).
+
+-spec test_earmark_span_ial_spaced_link_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_link_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><a href=\"url\">link</a> {:lang=fr}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[link](url) {:lang=fr}\n"/utf8>>, ?ial),
+        "should leave spaced span IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_spaced_link_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_link_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:link(#markdown_mdast_link{
+                                children = ?'vec!'([
+                                    markdown_mdast_node:text(#markdown_mdast_text{
+                                        value = <<"link">>,
+                                        position = {some, markdown_unist_position:new(1, 2, 1, 1, 6, 5)}
+                                    })
+                                ]),
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                url = <<"url">>,
+                                title = none,
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"lang">>, <<"fr">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
+            })},
+        markdown:to_mdast(<<"[link](url) {:lang=fr}\n"/utf8>>, ?ial_span_parse),
+        "should apply a spaced span IAL attribute to link mdast"
     ).
 
 -spec test_earmark_ial_thematic_break_classes(Config) -> markdown_test:testcase() when
