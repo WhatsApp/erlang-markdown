@@ -171,13 +171,19 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, $!}}) ->
     {Tokenizer2, State};
 %% raw (text) (code (text), math (text))
 before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current =:= $$ orelse Current =:= $` ->
-    Tokenizer2 = markdown_tokenizer:attempt(
-        Tokenizer1,
-        markdown_state:next(text_before),
-        markdown_state:next(text_before_data)
-    ),
-    State = markdown_state:retry(raw_text_start),
-    {Tokenizer2, State};
+    case markdown_extension_parser:start(text, Tokenizer1) of
+        {ok, Tokenizer2} ->
+            State = markdown_state:next(text_before),
+            {Tokenizer2, State};
+        none ->
+            Tokenizer2 = markdown_tokenizer:attempt(
+                Tokenizer1,
+                markdown_state:next(text_before),
+                markdown_state:next(text_before_data)
+            ),
+            State = markdown_state:retry(raw_text_start),
+            {Tokenizer2, State}
+    end;
 before(Tokenizer1 = #markdown_tokenizer{current = {some, $&}}) ->
     Tokenizer2 = markdown_tokenizer:attempt(
         Tokenizer1,

@@ -1,0 +1,169 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_ex_doc_autolink_SUITE).
+-moduledoc """
+
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("stdlib/include/assert.hrl").
+
+-behaviour(ct_suite).
+
+%% ct_suite callbacks
+-export([
+    all/0,
+    groups/0,
+    init_per_suite/1,
+    end_per_suite/1,
+    init_per_group/2,
+    end_per_group/2
+]).
+
+%% Test Cases
+-export([
+    test_ex_doc_autolink_module/1,
+    test_ex_doc_autolink_function/1,
+    test_ex_doc_autolink_callback/1,
+    test_ex_doc_autolink_type/1,
+    test_ex_doc_autolink_unknown_falls_back_to_code/1
+]).
+
+%% Macros
+-define(ex_doc_autolink_options, markdown_options:default(#{extensions => [markdown_extension_test_ex_doc_autolink]})).
+
+%%%=============================================================================
+%%% ct_suite callbacks
+%%%=============================================================================
+
+-spec all() -> markdown_test:all().
+all() ->
+    [
+        {group, static}
+    ].
+
+-spec groups() -> markdown_test:groups().
+groups() ->
+    [
+        {static, [parallel], [
+            test_ex_doc_autolink_module,
+            test_ex_doc_autolink_function,
+            test_ex_doc_autolink_callback,
+            test_ex_doc_autolink_type,
+            test_ex_doc_autolink_unknown_falls_back_to_code
+        ]}
+    ].
+
+-spec init_per_suite(Config :: ct_suite:ct_config()) -> markdown_test:init_per_suite().
+init_per_suite(Config) ->
+    Config.
+
+-spec end_per_suite(Config :: ct_suite:ct_config()) -> markdown_test:end_per_suite().
+end_per_suite(_Config) ->
+    ok.
+
+-spec init_per_group(GroupName :: ct_suite:ct_groupname(), Config :: ct_suite:ct_config()) ->
+    markdown_test:init_per_group().
+init_per_group(_Group, Config) ->
+    Config.
+
+-spec end_per_group(GroupName :: ct_suite:ct_groupname(), Config :: ct_suite:ct_config()) ->
+    markdown_test:end_per_group().
+end_per_group(_Group, _Config) ->
+    ok.
+
+%%%=============================================================================
+%%% Test Cases
+%%%=============================================================================
+
+-spec test_ex_doc_autolink_module(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_module(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/elixir/String.html\"><code class=\"inline\">",
+            "String</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`String`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc module references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_function(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_function(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/elixir/String.html#upcase/2\">",
+            "<code class=\"inline\">String.upcase/2</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`String.upcase/2`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc function references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_callback(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_callback(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/elixir/GenServer.html#c:handle_call/3\">",
+            "<code class=\"inline\">GenServer.handle_call/3</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`c:GenServer.handle_call/3`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc callback references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_type(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_type(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/elixir/Calendar.html#t:date/0\">",
+            "<code class=\"inline\">Calendar.date/0</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`t:Calendar.date/0`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc type references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_unknown_falls_back_to_code(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_unknown_falls_back_to_code(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<"<p><code>Unknown</code></p>">>},
+        markdown:to_html_with_options(<<"`Unknown`">>, ?ex_doc_autolink_options),
+        "should leave unknown ex_doc references as normal inline code"
+    ).
