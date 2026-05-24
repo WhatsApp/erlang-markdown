@@ -145,7 +145,7 @@ is_id_start_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
                 0
         end,
     Offset = Chunk * ?CHUNK div 2 + Char div 8 rem ?CHUNK,
-    element(Offset + 1, ?LEAF) bsr (Char band 7) band 1 =/= 0;
+    ((element(Offset + 1, ?LEAF) bsr (Char band 7)) band 1) =/= 0;
 is_id_start_unicode(_) -> false.
 
 -spec is_id_continue(char()) -> boolean().
@@ -173,7 +173,7 @@ is_id_continue_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
                 0
         end,
     Offset = Chunk * ?CHUNK div 2 + Char div 8 rem ?CHUNK,
-    element(Offset + 1, ?LEAF) bsr (Char band 7) band 1 =/= 0;
+    ((element(Offset + 1, ?LEAF) bsr (Char band 7)) band 1) =/= 0;
 is_id_continue_unicode(_) -> false.
 
 -spec is_punctuation(char()) -> boolean().
@@ -186,8 +186,8 @@ is_punctuation(_) -> false.
 -spec is_whitespace(char()) -> boolean().
 is_whitespace($\s) ->
     true;
-is_whitespace(C) when C >= 16#09 andalso C =< 16#0D -> true;
-is_whitespace(C) when C > 16#7F ->
+is_whitespace(C) when is_integer(C) andalso C >= 16#09 andalso C =< 16#0D -> true;
+is_whitespace(C) when is_integer(C) andalso C > 16#7F ->
     case C bsr 8 of
         0 -> (element((C band 16#FF) + 1, ?WHITESPACE_LUT) band 1) =/= 0;
         22 -> C =:= 16#1680;
