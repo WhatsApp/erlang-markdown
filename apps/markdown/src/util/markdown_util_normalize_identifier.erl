@@ -118,7 +118,7 @@ normalize_identifier(Index1, Start1, Bytes, InWhitespace1, Normalized1) when
         _ when InWhitespace1 =:= true ->
             %% First non-whitespace we see after whitespace.
             Normalized2 =
-                case Start1 =/= 0 of
+                case Normalized1 =/= <<>> of
                     true ->
                         <<Normalized1/bytes, $\s:8>>;
                     false ->
