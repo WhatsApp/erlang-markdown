@@ -45,19 +45,29 @@ HTML hook helpers for markdown extensions.
     code/1,
     code_block/1,
     default_code_block_html/1,
+    default_heading_html/1,
     destination/1,
     enter/3,
     exit/3,
     handle/2,
+    heading/1,
+    heading_attributes/1,
+    heading_content/1,
+    heading_rank/1,
+    heading_text/1,
     image_destination/1,
     kind/1,
     language/1,
     link_destination/1,
     pre_attributes/1,
+    get_state/3,
+    put_state/3,
     replace_code_block/2,
     replace_destination/2,
+    replace_heading/2,
     rewrite_code_block/6,
     rewrite_destination/3,
+    rewrite_heading/6,
     source/1
 ]).
 
@@ -76,6 +86,10 @@ HTML hook helpers for markdown extensions.
 
 -record(markdown_extension_html_code_hook, {
     run :: code_run()
+}).
+
+-record(markdown_extension_html_heading_hook, {
+    run :: heading_run()
 }).
 
 -record(markdown_extension_html_context, {
@@ -101,18 +115,32 @@ HTML hook helpers for markdown extensions.
     html :: binary()
 }).
 
+-record(markdown_extension_html_heading_context, {
+    compile_context :: markdown_html_compile_context:t(),
+    rank :: markdown_types:usize(),
+    text :: unicode:unicode_binary(),
+    content :: binary(),
+    attributes :: binary(),
+    default_html :: binary(),
+    html :: binary()
+}).
+
 -opaque code_context() :: #markdown_extension_html_code_context{}.
 -opaque context() :: #markdown_extension_html_context{}.
 -opaque destination_context() :: #markdown_extension_html_destination_context{}.
+-opaque heading_context() :: #markdown_extension_html_heading_context{}.
 -type code_kind() :: code_fenced | code_indented.
 -type code_result() :: pass | {ok, code_context()}.
 -type code_run() :: fun((code_context()) -> code_result()).
 -type destination_result() :: pass | {ok, destination_context()}.
 -type destination_run() :: fun((destination_context()) -> destination_result()).
+-type heading_result() :: pass | {ok, heading_context()}.
+-type heading_run() :: fun((heading_context()) -> heading_result()).
 -type hook() ::
     #markdown_extension_html_hook{}
     | #markdown_extension_html_destination_hook{}
-    | #markdown_extension_html_code_hook{}.
+    | #markdown_extension_html_code_hook{}
+    | #markdown_extension_html_heading_hook{}.
 -type media() :: link | image.
 -type phase() :: enter | exit.
 -type result() :: pass | {ok, context()}.
@@ -127,6 +155,9 @@ HTML hook helpers for markdown extensions.
     destination_context/0,
     destination_result/0,
     destination_run/0,
+    heading_context/0,
+    heading_result/0,
+    heading_run/0,
     hook/0,
     media/0,
     phase/0,
@@ -191,6 +222,13 @@ Return the default HTML for the code block currently being rewritten.
 """.
 -spec default_code_block_html(Context) -> Html when Context :: code_context(), Html :: binary().
 default_code_block_html(#markdown_extension_html_code_context{default_html = Html}) ->
+    Html.
+
+-doc """
+Return the default HTML for the heading currently being rewritten.
+""".
+-spec default_heading_html(Context) -> Html when Context :: heading_context(), Html :: binary().
+default_heading_html(#markdown_extension_html_heading_context{default_html = Html}) ->
     Html.
 
 -doc """
@@ -287,6 +325,67 @@ handle(Phase, CompileContext1 = #markdown_html_compile_context{events = Events, 
     end.
 
 -doc """
+Build a hook that can rewrite rendered headings.
+""".
+-spec heading(Run) -> Hook when Run :: heading_run(), Hook :: hook().
+heading(Run) ->
+    new_heading(Run).
+
+-doc """
+Return rendered HTML attributes for the current heading.
+""".
+-spec heading_attributes(Context) -> Attributes when Context :: heading_context(), Attributes :: binary().
+heading_attributes(#markdown_extension_html_heading_context{attributes = Attributes}) ->
+    Attributes.
+
+-doc """
+Return the rendered inner HTML for the current heading.
+""".
+-spec heading_content(Context) -> Html when Context :: heading_context(), Html :: binary().
+heading_content(#markdown_extension_html_heading_context{content = Html}) ->
+    Html.
+
+-doc """
+Return the rank of the current heading.
+""".
+-spec heading_rank(Context) -> Rank when Context :: heading_context(), Rank :: markdown_types:usize().
+heading_rank(#markdown_extension_html_heading_context{rank = Rank}) ->
+    Rank.
+
+-doc """
+Return flattened visible text for the current heading.
+""".
+-spec heading_text(Context) -> Text when Context :: heading_context(), Text :: unicode:unicode_binary().
+heading_text(#markdown_extension_html_heading_context{text = Text}) ->
+    Text.
+
+-doc """
+Return per-document HTML hook state for `Key`.
+""".
+-spec get_state(Context, Key, Default) -> Value when
+    Context :: heading_context(),
+    Key :: dynamic(),
+    Default :: dynamic(),
+    Value :: dynamic().
+get_state(#markdown_extension_html_heading_context{compile_context = CompileContext}, Key, Default) ->
+    #markdown_html_compile_context{extension_state = State} = CompileContext,
+    maps:get(Key, State, Default).
+
+-doc """
+Set per-document HTML hook state for `Key`.
+""".
+-spec put_state(Context, Key, Value) -> Result when
+    Context :: heading_context(),
+    Key :: dynamic(),
+    Value :: dynamic(),
+    Result :: {ok, heading_context()}.
+put_state(Context1 = #markdown_extension_html_heading_context{compile_context = CompileContext1}, Key, Value) ->
+    State1 = CompileContext1#markdown_html_compile_context.extension_state,
+    State2 = maps:put(Key, Value, State1),
+    CompileContext2 = CompileContext1#markdown_html_compile_context{extension_state = State2},
+    {ok, Context1#markdown_extension_html_heading_context{compile_context = CompileContext2}}.
+
+-doc """
 Apply HTML code-block rewrite hooks.
 """.
 -spec rewrite_code_block(CompileContext, Kind, Code, Language, PreAttributes, DefaultHtml) -> Html when
@@ -347,6 +446,54 @@ rewrite_destination(
     Context2#markdown_extension_html_destination_context.destination.
 
 -doc """
+Replace the rendered HTML for the heading currently being rewritten.
+""".
+-spec replace_heading(Context, Html) -> Result when
+    Context :: heading_context(), Html :: binary(), Result :: {ok, heading_context()}.
+replace_heading(Context1 = #markdown_extension_html_heading_context{}, Html) when is_binary(Html) ->
+    {ok, Context1#markdown_extension_html_heading_context{html = Html}}.
+
+-doc """
+Apply HTML heading rewrite hooks.
+""".
+-spec rewrite_heading(CompileContext, Rank, Text, Content, Attributes, DefaultHtml) -> {CompileContext, Html} when
+    CompileContext :: markdown_html_compile_context:t(),
+    Rank :: markdown_types:usize(),
+    Text :: unicode:unicode_binary(),
+    Content :: binary(),
+    Attributes :: binary(),
+    DefaultHtml :: binary(),
+    Html :: binary().
+rewrite_heading(
+    CompileContext = #markdown_html_compile_context{
+        options = #markdown_compile_options{extensions = Extensions}
+    },
+    Rank,
+    Text,
+    Content,
+    Attributes,
+    DefaultHtml
+) when
+    is_integer(Rank) andalso Rank >= 1 andalso Rank =< 6 andalso is_binary(Text) andalso is_binary(Content) andalso
+        is_binary(Attributes) andalso is_binary(DefaultHtml)
+->
+    Hooks = markdown_extension_registry:html_hooks(Extensions),
+    Context1 = #markdown_extension_html_heading_context{
+        compile_context = CompileContext,
+        rank = Rank,
+        text = Text,
+        content = Content,
+        attributes = Attributes,
+        default_html = DefaultHtml,
+        html = DefaultHtml
+    },
+    Context2 = run_heading_hooks(Hooks, Context1),
+    {
+        Context2#markdown_extension_html_heading_context.compile_context,
+        Context2#markdown_extension_html_heading_context.html
+    }.
+
+-doc """
 Return the original source bytes consumed by the current extension exit event.
 """.
 -spec source(Context) -> Source when Context :: context(), Source :: binary().
@@ -379,6 +526,13 @@ new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso
 -spec new_code(Run) -> Hook when Run :: code_run(), Hook :: hook().
 new_code(Run) when is_function(Run, 1) ->
     #markdown_extension_html_code_hook{
+        run = Run
+    }.
+
+%% @private
+-spec new_heading(Run) -> Hook when Run :: heading_run(), Hook :: hook().
+new_heading(Run) when is_function(Run, 1) ->
+    #markdown_extension_html_heading_hook{
         run = Run
     }.
 
@@ -426,6 +580,22 @@ run_destination_hooks(
     end;
 run_destination_hooks(Media, [_Hook | Rest], Context) ->
     run_destination_hooks(Media, Rest, Context).
+
+%% @private
+-spec run_heading_hooks(Hooks, Context) -> Context when
+    Hooks :: [hook()],
+    Context :: heading_context().
+run_heading_hooks([], Context) ->
+    Context;
+run_heading_hooks([#markdown_extension_html_heading_hook{run = Run} | Rest], Context1) ->
+    case Run(Context1) of
+        pass ->
+            run_heading_hooks(Rest, Context1);
+        {ok, Context2 = #markdown_extension_html_heading_context{}} ->
+            run_heading_hooks(Rest, Context2)
+    end;
+run_heading_hooks([_Hook | Rest], Context) ->
+    run_heading_hooks(Rest, Context).
 
 %% @private
 -spec run_hooks(Phase, Module, Name, Hooks, Context) -> Context when

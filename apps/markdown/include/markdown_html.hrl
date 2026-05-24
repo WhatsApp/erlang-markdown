@@ -43,6 +43,10 @@
     %% compile markdown.
     %%% Rank of heading (atx).
     heading_atx_rank = none :: markdown_option:t(markdown_types:usize()),
+    %%% Buffer of heading (atx) text.
+    heading_atx_buffer = none :: markdown_option:t(binary()),
+    %%% Rendered HTML attributes for heading (atx).
+    heading_atx_attributes = <<>> :: binary(),
     %%% Buffer of heading (setext) text.
     heading_setext_buffer = none :: markdown_option:t(binary()),
     %%% Whether raw (flow) (code (fenced), math (flow)) or code (indented) contains data.
@@ -91,6 +95,8 @@
     %% Configuration
     %%% Line ending to use.
     line_ending_default :: markdown_line_ending:t(),
+    %%% Per-document state available to HTML hooks.
+    extension_state = #{} :: #{dynamic() => dynamic()},
     %% Intermediate results.
     %%% Stack of buffers.
     buffers = markdown_vec:from_list([<<>>]) :: markdown_vec:t(binary()),

@@ -105,6 +105,8 @@ new(Events = #markdown_vec{}, Bytes, CompileOptions = #markdown_compile_options{
         events = Events,
         bytes = Bytes,
         heading_atx_rank = none,
+        heading_atx_buffer = none,
+        heading_atx_attributes = <<>>,
         heading_setext_buffer = none,
         raw_flow_seen_data = none,
         raw_flow_kind = none,
@@ -128,6 +130,7 @@ new(Events = #markdown_vec{}, Bytes, CompileOptions = #markdown_compile_options{
         image_alt_inside = false,
         encode_html = true,
         line_ending_default = LineEnding,
+        extension_state = #{},
         buffers = markdown_vec:from_list([<<>>]),
         index = 0,
         options = CompileOptions

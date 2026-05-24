@@ -303,6 +303,45 @@ heading_atx_text_index(_Events, _Index, _End) ->
     none.
 
 %% @private
+-spec render_heading(CompileContext, Rank, Content, Attributes) -> CompileContext when
+    CompileContext :: markdown_html_compile_context:t(),
+    Rank :: markdown_types:usize(),
+    Content :: binary(),
+    Attributes :: binary().
+render_heading(CompileContext1 = #markdown_html_compile_context{}, Rank, Content, Attributes) ->
+    RankBinary = erlang:integer_to_binary(Rank),
+    DefaultHtml = <<"<h", RankBinary/bytes, Attributes/bytes, ">", Content/bytes, "</h", RankBinary/bytes, ">">>,
+    Text = heading_plain_text(Content),
+    CompileContext2 = markdown_html_compile_context:line_ending_if_needed(CompileContext1),
+    {CompileContext3, Html} = markdown_extension_html:rewrite_heading(
+        CompileContext2, Rank, Text, Content, Attributes, DefaultHtml
+    ),
+    markdown_html_compile_context:push(CompileContext3, Html).
+
+%% @private
+-spec heading_plain_text(Html) -> Text when Html :: binary(), Text :: unicode:unicode_binary().
+heading_plain_text(Html) ->
+    markdown_util_character_reference:parse(heading_plain_text(Html, <<>>)).
+
+%% @private
+-spec heading_plain_text(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
+heading_plain_text(<<"<", Rest/bytes>>, Acc) ->
+    heading_plain_text_skip_tag(Rest, Acc);
+heading_plain_text(<<Byte, Rest/bytes>>, Acc) ->
+    heading_plain_text(Rest, <<Acc/bytes, Byte>>);
+heading_plain_text(<<>>, Acc) ->
+    Acc.
+
+%% @private
+-spec heading_plain_text_skip_tag(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
+heading_plain_text_skip_tag(<<">", Rest/bytes>>, Acc) ->
+    heading_plain_text(Rest, Acc);
+heading_plain_text_skip_tag(<<_Byte, Rest/bytes>>, Acc) ->
+    heading_plain_text_skip_tag(Rest, Acc);
+heading_plain_text_skip_tag(<<>>, Acc) ->
+    Acc.
+
+%% @private
 -doc """
 Generate a footnote section.
 """.
@@ -2042,12 +2081,26 @@ on_exit_gfm_task_list_item_value_checked(CompileContext1 = #markdown_html_compil
 Handle [`Exit`][Kind::Exit]:[`HeadingAtx`][Name::HeadingAtx].
 """.
 -spec on_exit_heading_atx(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
-on_exit_heading_atx(CompileContext1 = #markdown_html_compile_context{heading_atx_rank = {some, Rank}}) ->
-    CompileContext2 = CompileContext1#markdown_html_compile_context{heading_atx_rank = none},
-    CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"</h">>),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, erlang:integer_to_binary(Rank)),
-    CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<">">>),
-    CompileContext5.
+on_exit_heading_atx(
+    CompileContext1 = #markdown_html_compile_context{
+        heading_atx_rank = {some, Rank},
+        heading_atx_buffer = OptionContent,
+        heading_atx_attributes = Attributes
+    }
+) ->
+    Content =
+        case OptionContent of
+            {some, Value} ->
+                Value;
+            none ->
+                <<>>
+        end,
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        heading_atx_rank = none,
+        heading_atx_buffer = none,
+        heading_atx_attributes = <<>>
+    },
+    render_heading(CompileContext2, Rank, Content, Attributes).
 
 %% @private
 -doc """
@@ -2062,17 +2115,15 @@ on_exit_heading_atx_sequence(
 ) ->
     %% First fence we see.
     Rank = markdown_slice:size(markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, Index))),
-    CompileContext2 = markdown_html_compile_context:line_ending_if_needed(CompileContext1),
-    CompileContext3 = CompileContext2#markdown_html_compile_context{heading_atx_rank = {some, Rank}},
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<h">>),
-    CompileContext5 = markdown_html_compile_context:push(CompileContext4, erlang:integer_to_binary(Rank)),
     HeadingIndex = markdown_util_skip:to_back(Events, Index, [heading_atx]),
-    TextAttributes = heading_atx_text_attribute_list_after_at(CompileContext5, HeadingIndex),
-    BlockAttributes = block_attribute_list_after_at(CompileContext5, HeadingIndex, heading_atx),
+    TextAttributes = heading_atx_text_attribute_list_after_at(CompileContext1, HeadingIndex),
+    BlockAttributes = block_attribute_list_after_at(CompileContext1, HeadingIndex, heading_atx),
     Attributes = <<TextAttributes/bytes, BlockAttributes/bytes>>,
-    CompileContext6 = markdown_html_compile_context:push(CompileContext5, Attributes),
-    CompileContext7 = markdown_html_compile_context:push(CompileContext6, <<">">>),
-    CompileContext7;
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        heading_atx_rank = {some, Rank},
+        heading_atx_attributes = Attributes
+    },
+    CompileContext2;
 on_exit_heading_atx_sequence(CompileContext1 = #markdown_html_compile_context{heading_atx_rank = {some, _}}) ->
     CompileContext1.
 
@@ -2084,7 +2135,7 @@ Handle [`Exit`][Kind::Exit]:[`HeadingAtxText`][Name::HeadingAtxText].
     CompileContext :: markdown_html_compile_context:t().
 on_exit_heading_atx_text(CompileContext1 = #markdown_html_compile_context{}) ->
     {CompileContext2, Value} = markdown_html_compile_context:resume(CompileContext1),
-    CompileContext3 = markdown_html_compile_context:push(CompileContext2, Value),
+    CompileContext3 = CompileContext2#markdown_html_compile_context{heading_atx_buffer = {some, Value}},
     CompileContext3.
 
 %% @private
@@ -2117,16 +2168,12 @@ on_exit_heading_setext_underline_sequence(
     Head = binary:at(Bytes, Position#markdown_position.start#markdown_point.offset),
     Rank =
         case Head =:= $- of
-            true -> <<"2">>;
-            false -> <<"1">>
+            true -> 2;
+            false -> 1
         end,
-    CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
     HeadingIndex = markdown_util_skip:to_back(Events, Index, [heading_setext]),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<h", Rank/bytes>>),
-    Attributes = block_attribute_list_after_at(CompileContext4, HeadingIndex, heading_setext),
-    CompileContext5 = markdown_html_compile_context:push(CompileContext4, Attributes),
-    CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">", Text/bytes, "</h", Rank/bytes, ">">>),
-    CompileContext6.
+    Attributes = block_attribute_list_after_at(CompileContext2, HeadingIndex, heading_setext),
+    render_heading(CompileContext2, Rank, Text, Attributes).
 
 %% @private
 -doc """

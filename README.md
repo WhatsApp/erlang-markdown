@@ -119,7 +119,8 @@ Optional callbacks add hook surfaces:
   destination rewrite hooks built with
   `markdown_extension_html:link_destination/1` and
   `markdown_extension_html:image_destination/1`, or code-block rewrite hooks
-  built with `markdown_extension_html:code_block/1`.
+  built with `markdown_extension_html:code_block/1`, or heading rewrite hooks
+  built with `markdown_extension_html:heading/1`.
 - `mdast_hooks/1` returns Mdast hooks built with
   `markdown_extension_mdast:enter/3` and
   `markdown_extension_mdast:exit/3`.
@@ -201,8 +202,11 @@ destination with `destination/1` and replace it with `replace_destination/2`;
 the result is still sanitized by the HTML renderer. Code-block rewrite hooks
 can inspect `kind/1`, `code/1`, `language/1`, `pre_attributes/1`, and
 `default_code_block_html/1`, then replace the rendered block with
-`replace_code_block/2`. Mdast hooks can attach extension-owned payloads with
-`put_annotation/2`.
+`replace_code_block/2`. Heading rewrite hooks can inspect `heading_rank/1`,
+`heading_text/1`, `heading_content/1`, `heading_attributes/1`, and
+`default_heading_html/1`, keep per-document state with `get_state/3` and
+`put_state/3`, then replace the rendered heading with `replace_heading/2`.
+Mdast hooks can attach extension-owned payloads with `put_annotation/2`.
 
 ### Current Limits
 
