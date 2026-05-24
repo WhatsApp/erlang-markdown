@@ -49,6 +49,8 @@
 -export([
     test_self_docs_accepts_render_options_override/1,
     test_self_docs_defaults_to_docs_render_options/1,
+    test_self_docs_generates_default_module_pages/1,
+    test_self_docs_has_default_modules/1,
     test_self_docs_reads_existing_metadata/1,
     test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1
@@ -70,6 +72,8 @@ groups() ->
         {static, [parallel], [
             test_self_docs_accepts_render_options_override,
             test_self_docs_defaults_to_docs_render_options,
+            test_self_docs_generates_default_module_pages,
+            test_self_docs_has_default_modules,
             test_self_docs_reads_existing_metadata,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
@@ -148,6 +152,76 @@ test_self_docs_defaults_to_docs_render_options(Config) ->
             "<span class=\"heading-text\">Manual</span></h2>"
         >>,
         "default docs render options should preserve explicit IAL ids and attributes"
+    ).
+
+-spec test_self_docs_generates_default_module_pages(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_generates_default_module_pages(Config) ->
+    Modules = markdown_doc:modules(),
+    {Root, OutputDir} = fixture_project(Config, Modules),
+    {ok, Pages} = markdown_doc:generate(Root, OutputDir),
+    ExpectedOutputs = [filename:join(OutputDir, atom_to_list(Module) ++ ".html") || Module <- Modules],
+    ModuleOutputs = [Output || #{kind := module, output := Output} <- Pages],
+    ?assertEqual(ExpectedOutputs, ModuleOutputs, "module pages should follow the default module order"),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    OptionsPath = filename:join(OutputDir, "markdown_options.html"),
+    IalPath = filename:join(OutputDir, "markdown_ial.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, OptionsHtml} = file:read_file(OptionsPath),
+    {ok, IalHtml} = file:read_file(IalPath),
+    assert_contains(
+        ReadmeHtml,
+        module_navigation_html(Modules),
+        "module navigation should list every default module in order"
+    ),
+    assert_contains(
+        OptionsHtml,
+        <<"<title>markdown_options</title>">>,
+        "module pages should use stable module-name titles"
+    ),
+    assert_contains(
+        OptionsHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_options.erl\">",
+            "View source</a>"
+        >>,
+        "root module pages should link to their source file"
+    ),
+    assert_contains(
+        IalHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/mdast/markdown_ial.erl\">",
+            "View source</a>"
+        >>,
+        "nested module pages should link to their source file"
+    ),
+    assert_contains(
+        OptionsHtml,
+        <<
+            "<h2 id=\"module-reference\" class=\"section-heading\"><a href=\"#module-reference\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Module Reference</span></h2>"
+        >>,
+        "default module pages should use production heading anchors"
+    ).
+
+-spec test_self_docs_has_default_modules(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
+test_self_docs_has_default_modules(_Config) ->
+    ExpectedModules = [
+        markdown_doc,
+        markdown_doc_heading_anchor,
+        markdown_extension,
+        markdown_extension_html,
+        markdown_extension_mdast,
+        markdown_extension_parser,
+        markdown_ial,
+        markdown_options
+    ],
+    ?assertEqual(ExpectedModules, markdown_doc:modules(), "default module coverage should stay explicit"),
+    ?assertEqual(
+        lists:sort(ExpectedModules),
+        ExpectedModules,
+        "default module coverage should stay deterministically sorted"
     ).
 
 -spec test_self_docs_reads_existing_metadata(Config) -> markdown_test:testcase() when
@@ -247,6 +321,15 @@ assert_contains(Haystack, Needle, Comment) ->
 -spec fixture_project(Config) -> {Root, OutputDir} when
     Config :: ct_suite:ct_config(), Root :: file:filename(), OutputDir :: file:filename().
 fixture_project(Config) ->
+    fixture_project(Config, [markdown_doc_fixture]).
+
+%% @private
+-spec fixture_project(Config, Modules) -> {Root, OutputDir} when
+    Config :: ct_suite:ct_config(),
+    Modules :: [module()],
+    Root :: file:filename(),
+    OutputDir :: file:filename().
+fixture_project(Config, Modules) ->
     PrivDir = proplists:get_value(priv_dir, Config),
     Suffix = integer_to_list(erlang:unique_integer([positive])),
     Root = filename:join(PrivDir, "fixture-" ++ Suffix),
@@ -256,8 +339,31 @@ fixture_project(Config) ->
     ok = filelib:ensure_dir(filename:join(SrcDir, ".keep")),
     ok = file:write_file(filename:join(Root, "README.md"), readme_fixture()),
     ok = file:write_file(filename:join(AppDir, "rebar.config"), rebar_config_fixture()),
-    ok = file:write_file(filename:join(SrcDir, "markdown_doc_fixture.erl"), module_fixture()),
+    ok = write_module_fixtures(SrcDir, Modules),
     {Root, OutputDir}.
+
+%% @private
+-spec write_module_fixtures(SrcDir, Modules) -> ok when SrcDir :: file:filename(), Modules :: [module()].
+write_module_fixtures(SrcDir, [Module | Modules]) ->
+    ok = write_module_fixture(SrcDir, Module),
+    write_module_fixtures(SrcDir, Modules);
+write_module_fixtures(_SrcDir, []) ->
+    ok.
+
+%% @private
+-spec write_module_fixture(SrcDir, Module) -> ok when SrcDir :: file:filename(), Module :: module().
+write_module_fixture(SrcDir, Module) ->
+    Path = module_fixture_path(SrcDir, Module),
+    ok = filelib:ensure_dir(Path),
+    ok = file:write_file(Path, module_fixture(Module)).
+
+%% @private
+-spec module_fixture_path(SrcDir, Module) -> Path when
+    SrcDir :: file:filename(), Module :: module(), Path :: file:filename().
+module_fixture_path(SrcDir, markdown_ial) ->
+    filename:join([SrcDir, "mdast", "markdown_ial.erl"]);
+module_fixture_path(SrcDir, Module) ->
+    filename:join(SrcDir, atom_to_list(Module) ++ ".erl").
 
 %% @private
 -spec readme_fixture() -> binary().
@@ -282,11 +388,31 @@ rebar_config_fixture() ->
     >>.
 
 %% @private
--spec module_fixture() -> binary().
-module_fixture() ->
+-spec module_fixture(Module) -> binary() when Module :: module().
+module_fixture(Module) ->
+    ModuleName = atom_to_binary(Module),
     <<
-        "-module(markdown_doc_fixture).\n",
-        "-moduledoc \"Fixture `module` docs.\".\n",
+        "-module(",
+        ModuleName/bytes,
+        ").\n",
+        "-moduledoc \"\"\"\n",
+        "Fixture `module` docs for `",
+        ModuleName/bytes,
+        "`.\n\n",
+        "## Module Reference\n",
+        "\"\"\".\n",
         "-export([ok/0]).\n",
         "ok() -> ok.\n"
     >>.
+
+%% @private
+-spec module_navigation_html(Modules) -> Html when Modules :: [module()], Html :: binary().
+module_navigation_html(Modules) ->
+    Items = iolist_to_binary([module_navigation_item(Module) || Module <- Modules]),
+    <<"<h2>Modules</h2>\n<ul>\n", Items/bytes, "</ul>\n">>.
+
+%% @private
+-spec module_navigation_item(Module) -> Html when Module :: module(), Html :: binary().
+module_navigation_item(Module) ->
+    ModuleName = atom_to_binary(Module),
+    <<"<li><a href=\"", ModuleName/bytes, ".html\">", ModuleName/bytes, "</a></li>\n">>.

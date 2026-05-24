@@ -36,6 +36,7 @@ Generate static documentation pages with this markdown renderer.
     config/1,
     generate/2,
     generate/3,
+    modules/0,
     render_options/0
 ]).
 
@@ -103,7 +104,7 @@ Generate static documentation for this project into `OutputDir`.
     ProjectRoot :: file:filename_all(),
     OutputDir :: file:filename_all().
 generate(ProjectRoot, OutputDir) ->
-    generate(ProjectRoot, OutputDir, #{}).
+    generate(ProjectRoot, OutputDir, #{modules => modules()}).
 
 -doc """
 Generate static documentation for this project with explicit options.
@@ -135,6 +136,22 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
         Error = {error, _Reason} ->
             Error
     end.
+
+-doc """
+Return the explicit module list used by self-rendered documentation.
+""".
+-spec modules() -> [module()].
+modules() ->
+    [
+        markdown_doc,
+        markdown_doc_heading_anchor,
+        markdown_extension,
+        markdown_extension_html,
+        markdown_extension_mdast,
+        markdown_extension_parser,
+        markdown_ial,
+        markdown_options
+    ].
 
 -doc """
 Return the markdown render options used by generated documentation.
