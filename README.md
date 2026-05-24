@@ -10,7 +10,188 @@ TBD
 
 ## Usage
 
-TBD
+```erlang
+{ok, Html} = markdown:to_html(<<"# Hello, world!\n">>).
+```
+
+Use `markdown_options` when parsing and compiling should share the same
+configuration:
+
+```erlang
+Options = markdown_options:gfm(#{
+    compile => #{allow_dangerous_html => true}
+}),
+{ok, Html} = markdown:to_html_with_options(Markdown, Options).
+```
+
+Use `markdown_parse_options` directly when building Mdast:
+
+```erlang
+ParseOptions = markdown_parse_options:gfm(),
+{ok, Tree} = markdown:to_mdast(Markdown, ParseOptions).
+```
+
+## Extensions
+
+Extensions are Erlang modules that implement the `markdown_extension`
+behaviour. Enable them with the top-level `extensions` option when rendering
+HTML:
+
+```erlang
+Options = markdown_options:default(#{
+    extensions => [markdown_ial]
+}),
+{ok, Html} = markdown:to_html_with_options(<<"text\n{:.lead}\n">>, Options).
+```
+
+Use parse options when building Mdast:
+
+```erlang
+ParseOptions = markdown_parse_options:default(#{
+    extensions => [markdown_ial]
+}),
+{ok, Tree} = markdown:to_mdast(<<"text\n{:.lead}\n">>, ParseOptions).
+```
+
+Each extension entry is either a module or `{Module, Options}`:
+
+```erlang
+Options = markdown_options:default(#{
+    extensions => [
+        markdown_ial,
+        {my_markdown_extension, #{mode => strict}}
+    ]
+}).
+```
+
+The extension registry validates each entry once with `Module:init/1`,
+preserves list order, and rejects duplicate modules. The same normalized
+registry is distributed to parse and compile options when `extensions` is set
+on `markdown_options`.
+
+### Built-in IAL
+
+`markdown_ial` enables kramdown-style inline attribute lists:
+
+```erlang
+Options = markdown_options:default(#{
+    extensions => [markdown_ial]
+}),
+{ok, <<"<p class=\"lead\">text</p>\n">>} =
+    markdown:to_html_with_options(<<"text\n{:.lead}\n">>, Options).
+```
+
+For Mdast, IAL attributes are stored on the generic node annotation map and
+read through `markdown_ial:attributes/1`:
+
+```erlang
+Attributes = markdown_ial:attributes(Node).
+```
+
+The base Mdast records do not grow IAL-specific fields. Future extensions
+should use their module name as the annotation key and expose typed helper
+functions for their own payloads.
+
+### Extension Behaviour
+
+Every extension implements:
+
+- `id/0`, returning the extension module id.
+- `init/1`, validating the options map and returning `{ok, State}` or
+  `{error, Reason}`.
+- `constructs/1`, returning construct flags to merge into parse options.
+
+Optional callbacks add hook surfaces:
+
+- `parser_hooks/1` returns flow or text parser hooks built with
+  `markdown_extension_parser:flow/4` and
+  `markdown_extension_parser:text/4`.
+- `html_hooks/1` returns HTML hooks built with
+  `markdown_extension_html:enter/3` and
+  `markdown_extension_html:exit/3`.
+- `mdast_hooks/1` returns Mdast hooks built with
+  `markdown_extension_mdast:enter/3` and
+  `markdown_extension_mdast:exit/3`.
+
+Hook callbacks receive opaque contexts. Use the helper modules instead of
+depending on tokenizer, HTML compiler, or Mdast compiler records.
+
+### Minimal Extension
+
+This extension consumes a flow line starting with `%`, emits the extension
+event `{extension, my_marker_extension, marker}`, renders escaped HTML text,
+and annotates the current Mdast node under the extension module key:
+
+```erlang
+-module(my_marker_extension).
+-behaviour(markdown_extension).
+
+-export([
+    constructs/1,
+    html_hooks/1,
+    id/0,
+    init/1,
+    mdast_hooks/1,
+    parser_hooks/1
+]).
+
+id() ->
+    ?MODULE.
+
+init(Options) when is_map(Options) ->
+    {ok, Options}.
+
+constructs(_State) ->
+    #{}.
+
+parser_hooks(_State) ->
+    [
+        markdown_extension_parser:flow(
+            ?MODULE,
+            marker,
+            <<$%>>,
+            fun markdown_extension_parser:consume_line/1
+        )
+    ].
+
+html_hooks(_State) ->
+    [
+        markdown_extension_html:exit(
+            ?MODULE,
+            marker,
+            fun html_marker/1
+        )
+    ].
+
+mdast_hooks(_State) ->
+    [
+        markdown_extension_mdast:exit(
+            ?MODULE,
+            marker,
+            fun mdast_marker/1
+        )
+    ].
+
+html_marker(Context) ->
+    markdown_extension_html:append_text(Context, <<"extension marker">>).
+
+mdast_marker(Context) ->
+    markdown_extension_mdast:put_annotation(Context, #{seen => true}).
+```
+
+`markdown_extension_parser:consume_line/1` and
+`markdown_extension_parser:consume_marker/1` are the current parser helpers.
+HTML hooks can append escaped text with `append_text/2` or trusted output with
+`append_safe_html/2`. Mdast hooks can attach extension-owned payloads with
+`put_annotation/2`.
+
+### Current Limits
+
+- Parser hooks support flow and text content only.
+- HTML and Mdast hooks handle extension-owned events only.
+- Extension event names have the form `{extension, Module, Name}`.
+- Mdast extension data belongs in module-keyed wrapper annotations.
+- Resolver dispatch remains core-only.
 
 ## License
 
