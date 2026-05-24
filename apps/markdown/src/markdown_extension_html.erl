@@ -44,7 +44,8 @@ HTML hook helpers for markdown extensions.
     attributes/1,
     enter/3,
     exit/3,
-    handle/2
+    handle/2,
+    source/1
 ]).
 
 %% Types
@@ -144,6 +145,20 @@ handle(Phase, CompileContext1 = #markdown_html_compile_context{events = Events, 
         #markdown_event{} ->
             CompileContext1
     end.
+
+-doc """
+Return the original source bytes consumed by the current extension exit event.
+""".
+-spec source(Context) -> Source when Context :: context(), Source :: binary().
+source(#markdown_extension_html_context{
+    compile_context = #markdown_html_compile_context{bytes = Bytes, events = Events, index = Index},
+    event = #markdown_event{kind = 'exit'}
+}) ->
+    Position = markdown_position:from_exit_event(Events, Index),
+    Slice = markdown_slice:from_position(Bytes, Position),
+    markdown_slice:as_binary(Slice);
+source(#markdown_extension_html_context{}) ->
+    <<>>.
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions

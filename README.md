@@ -191,7 +191,8 @@ mdast_marker(Context) ->
 Paired delimiter extensions can use `starts_with/2`, `peek/2`, `previous/1`,
 `remaining/1`, `enter/1`, `exit/1`, `is_open/1`, and `consume_bytes/2`.
 HTML hooks can append escaped text with `append_text/2` or trusted output with
-`append_safe_html/2`. Mdast hooks can attach extension-owned payloads with
+`append_safe_html/2`, and can read the consumed source for an exit event with
+`source/1`. Mdast hooks can attach extension-owned payloads with
 `put_annotation/2`.
 
 ### Current Limits
