@@ -53,6 +53,9 @@
     test_ex_doc_autolink_operator/1,
     test_ex_doc_autolink_callback/1,
     test_ex_doc_autolink_type/1,
+    test_ex_doc_autolink_mix_task/1,
+    test_ex_doc_autolink_dependency_url/1,
+    test_ex_doc_autolink_skip_code_policy/1,
     test_ex_doc_autolink_custom_link_module_destination/1,
     test_ex_doc_autolink_custom_link_function_destination/1,
     test_ex_doc_autolink_custom_link_erlang_destination/1,
@@ -62,6 +65,9 @@
 
 %% Macros
 -define(ex_doc_autolink_options, markdown_options:default(#{extensions => [markdown_extension_test_ex_doc_autolink]})).
+-define(ex_doc_autolink_options_with(ExtensionOptions),
+    markdown_options:default(#{extensions => [{markdown_extension_test_ex_doc_autolink, ExtensionOptions}]})
+).
 
 %%%=============================================================================
 %%% ct_suite callbacks
@@ -83,6 +89,9 @@ groups() ->
             test_ex_doc_autolink_operator,
             test_ex_doc_autolink_callback,
             test_ex_doc_autolink_type,
+            test_ex_doc_autolink_mix_task,
+            test_ex_doc_autolink_dependency_url,
+            test_ex_doc_autolink_skip_code_policy,
             test_ex_doc_autolink_custom_link_module_destination,
             test_ex_doc_autolink_custom_link_function_destination,
             test_ex_doc_autolink_custom_link_erlang_destination,
@@ -195,6 +204,70 @@ test_ex_doc_autolink_type(_Config) ->
         >>},
         markdown:to_html_with_options(<<"`t:Calendar.date/0`">>, ?ex_doc_autolink_options),
         "should autolink ex_doc type references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_mix_task(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_mix_task(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/mix/Mix.Tasks.Compile.Elixir.html\">",
+            "<code class=\"inline\">mix compile.elixir</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`mix compile.elixir`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc Mix task references in inline code"
+    ),
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/mix/Mix.Tasks.Compile.Elixir.html\">",
+            "<code class=\"inline\">mix help compile.elixir</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`mix help compile.elixir`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc Mix help references in inline code"
+    ).
+
+-spec test_ex_doc_autolink_dependency_url(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_dependency_url(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://hexdocs.pm/earmark_parser/EarmarkParser.html#as_ast/2\">",
+            "<code class=\"inline\">EarmarkParser.as_ast/2</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`EarmarkParser.as_ast/2`">>, ?ex_doc_autolink_options),
+        "should autolink ex_doc third-party dependency references"
+    ),
+    Options = ?ex_doc_autolink_options_with(#{deps => #{earmark_parser => <<"https://example.com/">>}}),
+    ?assertEqual(
+        {ok, <<
+            "<p><a href=\"https://example.com/EarmarkParser.html#as_ast/2\">",
+            "<code class=\"inline\">EarmarkParser.as_ast/2</code></a></p>"
+        >>},
+        markdown:to_html_with_options(<<"`EarmarkParser.as_ast/2`">>, Options),
+        "should let ex_doc dependency URL policy override dependency bases"
+    ).
+
+-spec test_ex_doc_autolink_skip_code_policy(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_ex_doc_autolink_skip_code_policy(_Config) ->
+    %% Source:
+    %% https://github.com/elixir-lang/ex_doc/blob/main/test/ex_doc/language/elixir_test.exs
+    Options = ?ex_doc_autolink_options_with(#{
+        skip_code_autolink_to => [<<"AutolinkTest.Hidden">>, <<"AutolinkTest.Hidden.foo/1">>]
+    }),
+    ?assertEqual(
+        {ok, <<"<p><code>AutolinkTest.Hidden</code></p>">>},
+        markdown:to_html_with_options(<<"`AutolinkTest.Hidden`">>, Options),
+        "should leave skipped ex_doc module references as normal inline code"
+    ),
+    ?assertEqual(
+        {ok, <<"<p><code>AutolinkTest.Hidden.foo/1</code></p>">>},
+        markdown:to_html_with_options(<<"`AutolinkTest.Hidden.foo/1`">>, Options),
+        "should leave skipped ex_doc function references as normal inline code"
     ).
 
 -spec test_ex_doc_autolink_custom_link_module_destination(Config) -> markdown_test:testcase() when
