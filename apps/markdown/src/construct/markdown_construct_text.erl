@@ -511,16 +511,52 @@ attribute_list_text_follows_image_at(Events = #markdown_vec{}, Bytes, Labels = #
         {some, #markdown_event{kind = 'exit', name = image}} ->
             true;
         {some, #markdown_event{kind = 'exit', name = resource}} ->
-            case markdown_vec:last_option(Labels) of
-                {some, #markdown_label{kind = image}} ->
-                    true;
-                _ ->
-                    false
-            end;
+            attribute_list_text_follows_image_label(Labels);
+        {some, #markdown_event{kind = 'exit', name = label_end}} ->
+            attribute_list_text_follows_image_label(Labels);
+        {some, #markdown_event{kind = 'exit', name = reference}} ->
+            attribute_list_text_follows_image_label(Labels);
         {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
             case attribute_list_space_data(Events, Bytes, Index) of
                 true ->
-                    attribute_list_text_follows_image_at(Events, Bytes, Labels, Index - 2);
+                    attribute_list_text_follows_spaced_image_at(Events, Bytes, Labels, Index - 2);
+                false ->
+                    false
+            end;
+        _ ->
+            false
+    end.
+
+%% @private
+-spec attribute_list_text_follows_image_label(Labels) -> boolean() when
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t().
+attribute_list_text_follows_image_label(Labels = #markdown_vec{}) ->
+    case markdown_vec:last_option(Labels) of
+        {some, #markdown_label{kind = image}} ->
+            true;
+        _ ->
+            false
+    end.
+
+%% @private
+-spec attribute_list_text_follows_spaced_image_at(Events, Bytes, Labels, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_spaced_image_at(Events = #markdown_vec{}, Bytes, Labels = #markdown_vec{}, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = image}} ->
+            true;
+        {some, #markdown_event{kind = 'exit', name = resource}} ->
+            attribute_list_text_follows_image_label(Labels);
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case attribute_list_space_data(Events, Bytes, Index) of
+                true ->
+                    attribute_list_text_follows_spaced_image_at(Events, Bytes, Labels, Index - 2);
                 false ->
                     false
             end;

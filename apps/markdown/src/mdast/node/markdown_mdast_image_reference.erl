@@ -62,7 +62,8 @@ new() ->
         alt = <<>>,
         reference_kind = shortcut,
         identifier = <<>>,
-        label = none
+        label = none,
+        attributes = markdown_vec:new()
     }.
 
 %%%-----------------------------------------------------------------------------

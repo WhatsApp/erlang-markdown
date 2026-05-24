@@ -75,6 +75,11 @@
     test_earmark_span_ial_image_id/1,
     test_earmark_span_ial_image_mdast_attributes/1,
     test_earmark_span_ial_image_ordinary/1,
+    test_earmark_span_ial_image_reference_disabled/1,
+    test_earmark_span_ial_image_reference_full_id/1,
+    test_earmark_span_ial_image_reference_mdast_attributes/1,
+    test_earmark_span_ial_image_reference_ordinary/1,
+    test_earmark_span_ial_image_reference_shortcut_id/1,
     test_earmark_span_ial_spaced_image_attribute/1,
     test_earmark_span_ial_spaced_image_disabled/1,
     test_earmark_span_ial_spaced_image_mdast_attributes/1,
@@ -164,6 +169,11 @@ groups() ->
             test_earmark_span_ial_image_id,
             test_earmark_span_ial_image_mdast_attributes,
             test_earmark_span_ial_image_ordinary,
+            test_earmark_span_ial_image_reference_disabled,
+            test_earmark_span_ial_image_reference_full_id,
+            test_earmark_span_ial_image_reference_mdast_attributes,
+            test_earmark_span_ial_image_reference_ordinary,
+            test_earmark_span_ial_image_reference_shortcut_id,
             test_earmark_span_ial_spaced_image_attribute,
             test_earmark_span_ial_spaced_image_disabled,
             test_earmark_span_ial_spaced_image_mdast_attributes,
@@ -625,6 +635,92 @@ test_earmark_span_ial_image_ordinary(_Config) ->
         {ok, <<"<p><img src=\"url\" alt=\"link\" /></p>\n"/utf8>>},
         markdown:to_html_with_options(<<"![link](url)\n"/utf8>>, ?ial_span),
         "should preserve ordinary image attribute order"
+    ).
+
+-spec test_earmark_span_ial_image_reference_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_reference_disabled(_Config) ->
+    %% Sources:
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/links_images/img_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"/url\" alt=\"foo\" title=\"title\" />{:#thatsme}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[foo]: /url \"title\"\n\n![foo]{:#thatsme}\n"/utf8>>, ?ial),
+        "should leave image-reference IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_image_reference_full_id(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_reference_full_id(_Config) ->
+    %% Sources:
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/links_images/img_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"/url\" alt=\"foo\" title=\"title\" id=\"thatsme\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![foo][bar]{:#thatsme}\n\n[bar]: /url \"title\"\n"/utf8>>, ?ial_span),
+        "should apply a direct span IAL id to a full image reference"
+    ).
+
+-spec test_earmark_span_ial_image_reference_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_reference_mdast_attributes(_Config) ->
+    %% Sources:
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/links_images/img_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:definition(#markdown_mdast_definition{
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 20, 19)},
+                        url = <<"/url">>,
+                        title = {some, <<"title">>},
+                        identifier = <<"foo">>,
+                        label = {some, <<"foo">>}
+                    }),
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:image_reference(#markdown_mdast_image_reference{
+                                position = {some, markdown_unist_position:new(3, 1, 21, 3, 7, 27)},
+                                alt = <<"foo">>,
+                                reference_kind = shortcut,
+                                identifier = <<"foo">>,
+                                label = {some, <<"foo">>},
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"id">>, <<"thatsme">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(3, 1, 21, 3, 18, 38)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 4, 1, 39)}
+            })},
+        markdown:to_mdast(<<"[foo]: /url \"title\"\n\n![foo]{:#thatsme}\n"/utf8>>, ?ial_span_parse),
+        "should apply a direct span IAL id to image-reference mdast"
+    ).
+
+-spec test_earmark_span_ial_image_reference_ordinary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_reference_ordinary(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/links_images/img_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"/url\" alt=\"foo\" title=\"title\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[foo]: /url \"title\"\n\n![foo]\n"/utf8>>, ?ial_span),
+        "should preserve ordinary image-reference output"
+    ).
+
+-spec test_earmark_span_ial_image_reference_shortcut_id(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_reference_shortcut_id(_Config) ->
+    %% Sources:
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% - https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/links_images/img_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"/url\" alt=\"foo\" title=\"title\" id=\"thatsme\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"[foo]: /url \"title\"\n\n![foo]{:#thatsme}\n"/utf8>>, ?ial_span),
+        "should apply a direct span IAL id to a shortcut image reference"
     ).
 
 -spec test_earmark_span_ial_spaced_image_attribute(Config) -> markdown_test:testcase() when

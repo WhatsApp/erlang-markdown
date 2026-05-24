@@ -328,7 +328,9 @@
     %%% To normalize a value, collapse markdown whitespace (`[\t\n\r ]+`) to a
     %%% space, trim the optional initial and/or final space, and perform
     %%% case-folding.
-    label :: markdown_option:t(binary())
+    label :: markdown_option:t(binary()),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 %% Code (phrasing).

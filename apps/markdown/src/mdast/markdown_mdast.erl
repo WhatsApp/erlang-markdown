@@ -2543,7 +2543,8 @@ on_exit_media__children_mut_func(Children1, {some, Reference = #markdown_mdast_r
                     identifier = Reference#markdown_mdast_reference.identifier,
                     label = {some, Reference#markdown_mdast_reference.label},
                     alt = Image1#markdown_mdast_image.alt,
-                    position = Image1#markdown_mdast_image.position
+                    position = Image1#markdown_mdast_image.position,
+                    attributes = Image1#markdown_mdast_image.attributes
                 });
             Link1 = #markdown_mdast_link{} ->
                 %% Need to swap it with a reference version of the node.
