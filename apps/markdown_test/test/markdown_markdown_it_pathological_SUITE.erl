@@ -48,6 +48,7 @@
     test_markdown_it_pathological_nested_inlines/1,
     test_markdown_it_pathological_many_emphasis_openers/1,
     test_markdown_it_pathological_unclosed_links/1,
+    test_markdown_it_pathological_unclosed_raw_links/1,
     test_markdown_it_fatal_comment_regexp/1,
     test_markdown_it_fatal_cdata_regexp/1
 ]).
@@ -72,6 +73,7 @@ groups() ->
             test_markdown_it_pathological_nested_inlines,
             test_markdown_it_pathological_many_emphasis_openers,
             test_markdown_it_pathological_unclosed_links,
+            test_markdown_it_pathological_unclosed_raw_links,
             test_markdown_it_fatal_comment_regexp,
             test_markdown_it_fatal_cdata_regexp
         ]}
@@ -128,7 +130,17 @@ test_markdown_it_pathological_unclosed_links(_Config) ->
     %% Source:
     %% https://github.com/markdown-it/markdown-it/blob/master/test/pathological.mjs
     assert_default_render_within(
-        binary:copy(<<"[a](<b">>, 500), <<"markdown-it unclosed links">>
+        binary:copy(<<"[a](<b">>, 30000), <<"markdown-it unclosed links">>
+    ),
+    ok.
+
+-spec test_markdown_it_pathological_unclosed_raw_links(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_pathological_unclosed_raw_links(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it/blob/master/test/pathological.mjs
+    assert_default_render_within(
+        binary:copy(<<"[a](b">>, 30000), <<"markdown-it unclosed raw links">>
     ),
     ok.
 

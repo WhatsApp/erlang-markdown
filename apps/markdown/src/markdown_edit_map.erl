@@ -119,18 +119,14 @@ consume(EditMap = #markdown_edit_map{map = #markdown_vec{size = 0}}, Events = #m
     {EditMap, Events};
 consume(EditMap = #markdown_edit_map{map = Map1}, Events1 = #markdown_vec{}) ->
     % io:format("\n\n[~w] BEFORE edit_map:consume\n\n~ts\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(EditMap), markdown_debug:rust_debug_string(Events1)]),
-    Map2 = markdown_vec:sort_by(Map1, fun(_, {A, _, _}, _, {B, _, _}) ->
-        A =< B
-    end),
     %% Calculate jumps: where items in the current list move to.
-    {Jumps, _AddAcc, _RemoveAcc} = consume__calculate_jumps(Map2),
+    {Jumps, _AddAcc, _RemoveAcc} = consume__calculate_jumps(Map1),
     % io:format("\n\n[~w] JUMPS edit_map:consume\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Jumps)]),
     % io:format("\n\n[~w] BEFORE edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events1)]),
     Events2 = shift_links(Events1, Jumps),
     % io:format("\n\n[~w] AFTER edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events2)]),
-    MapIterator1 = markdown_vec:iterator(Map2, reversed),
-    Vecs1 = markdown_vec:new(),
-    Events3 = consume__split_events(MapIterator1, Events2, Vecs1),
+    MapIterator1 = markdown_vec:iterator(Map1),
+    Events3 = consume__rewrite_events(MapIterator1, Events2, 0, []),
     % io:format("\n\n[~w] AFTER edit_map:consume\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events3)]),
     {EditMap#markdown_edit_map{map = markdown_vec:new()}, Events3}.
 
@@ -162,10 +158,32 @@ add_impl(EditMap1 = #markdown_edit_map{map = Map1}, At, Remove, AddVec, Before) 
         true ->
             EditMap1;
         false ->
-            MapIterator = markdown_vec:iterator(Map1),
-            Map2 = add_impl_loop(MapIterator, Map1, At, Remove, AddVec, Before),
+            Map2 = add_impl_map(Map1, At, Remove, AddVec, Before),
             EditMap2 = EditMap1#markdown_edit_map{map = Map2},
             EditMap2
+    end.
+
+%% @private
+-spec add_impl_map(Map, At, Remove, AddVec, Before) -> Map when
+    Map :: markdown_vec:t(Entry),
+    Entry :: {At, Remove, AddVec},
+    At :: markdown_types:usize(),
+    Remove :: markdown_types:usize(),
+    AddVec :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Before :: boolean().
+add_impl_map(Map1, At, Remove, AddVec1, Before) ->
+    case markdown_vec:last_option(Map1) of
+        none ->
+            markdown_vec:push(Map1, {At, Remove, AddVec1});
+        {some, {At, MapRemove1, MapAddVec1}} ->
+            MapEntry = add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before),
+            markdown_vec:set(Map1, markdown_vec:size(Map1) - 1, MapEntry);
+        {some, {LastAt, _MapRemove, _MapAddVec}} when At > LastAt ->
+            markdown_vec:push(Map1, {At, Remove, AddVec1});
+        {some, {_LastAt, _MapRemove, _MapAddVec}} ->
+            MapIterator = markdown_vec:iterator(Map1),
+            add_impl_loop(MapIterator, Map1, At, Remove, AddVec1, Before)
     end.
 
 %% @private
@@ -183,19 +201,34 @@ add_impl_loop(MapIterator1, Map1, At, Remove, AddVec1, Before) ->
         none ->
             markdown_vec:push(Map1, {At, Remove, AddVec1});
         {Index, {At, MapRemove1, MapAddVec1}, _MapIterator2} ->
-            MapRemove2 = MapRemove1 + Remove,
-            MapAddVec2 =
-                case Before of
-                    true ->
-                        markdown_vec:append(AddVec1, MapAddVec1);
-                    false ->
-                        markdown_vec:append(MapAddVec1, AddVec1)
-                end,
-            Map2 = markdown_vec:set(Map1, Index, {At, MapRemove2, MapAddVec2}),
-            Map2;
+            MapEntry = add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before),
+            markdown_vec:set(Map1, Index, MapEntry);
+        {Index, {MapAt, _MapRemove, _MapAddVec}, _MapIterator2} when At < MapAt ->
+            markdown_vec:insert(Map1, Index, {At, Remove, AddVec1});
         {_Index, _, MapIterator2} ->
             add_impl_loop(MapIterator2, Map1, At, Remove, AddVec1, Before)
     end.
+
+%% @private
+-spec add_impl_merge(At, Remove, AddVec, MapRemove, MapAddVec, Before) -> Entry when
+    At :: markdown_types:usize(),
+    Remove :: markdown_types:usize(),
+    AddVec :: markdown_vec:t(Event),
+    MapRemove :: markdown_types:usize(),
+    MapAddVec :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Before :: boolean(),
+    Entry :: {At, Remove, AddVec}.
+add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before) ->
+    MapRemove2 = MapRemove1 + Remove,
+    MapAddVec2 =
+        case Before of
+            true ->
+                markdown_vec:append(AddVec1, MapAddVec1);
+            false ->
+                markdown_vec:append(MapAddVec1, AddVec1)
+        end,
+    {At, MapRemove2, MapAddVec2}.
 
 %% @private
 -spec consume__calculate_jumps(MapVec) -> {Jumps, AddAcc, RemoveAcc} when
@@ -229,7 +262,7 @@ consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) ->
     end.
 
 %% @private
--spec consume__split_events(MapIterator, InEvents, Vecs) -> OutEvents when
+-spec consume__rewrite_events(MapIterator, InEvents, Index, Acc) -> OutEvents when
     MapIterator :: markdown_vec:iterator(MapEntry),
     MapEntry :: {At, Removed, Add},
     At :: markdown_types:usize(),
@@ -237,25 +270,32 @@ consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) ->
     Add :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
     InEvents :: markdown_vec:t(Event),
-    Vecs :: markdown_vec:t(OutEvents),
+    Index :: markdown_types:usize(),
+    Acc :: [Event],
     OutEvents :: markdown_vec:t(Event).
-consume__split_events(MapIterator1, InEvents1 = #markdown_vec{}, Vecs1 = #markdown_vec{}) ->
+consume__rewrite_events(MapIterator1, InEvents = #markdown_vec{}, Index, Acc1) ->
     case markdown_vec:next(MapIterator1) of
         none ->
-            {OutEvents1, SplitEvents1} = markdown_vec:split_off(InEvents1, 0),
-            Vecs2 = markdown_vec:push(Vecs1, SplitEvents1),
-            OutEvents2 = markdown_vec:reduce_right(Vecs2, OutEvents1, fun(_Index, Slice, OutEventsAcc) ->
-                markdown_vec:append(OutEventsAcc, Slice)
-            end),
-            OutEvents2;
+            Acc2 = consume__copy_events(InEvents, Index, markdown_vec:size(InEvents), Acc1),
+            markdown_vec:from_list(lists:reverse(Acc2));
         {_Index, {At, Remove, AddVec}, MapIterator2} ->
-            {InEvents2, SplitEvents1} = markdown_vec:split_off(InEvents1, At + Remove),
-            Vecs2 = markdown_vec:push(Vecs1, SplitEvents1),
-            {_, SplitEvents2} = markdown_vec:split_off(AddVec, 0),
-            Vecs3 = markdown_vec:push(Vecs2, SplitEvents2),
-            InEvents3 = markdown_vec:truncate(InEvents2, At),
-            consume__split_events(MapIterator2, InEvents3, Vecs3)
+            Acc2 = consume__copy_events(InEvents, Index, At, Acc1),
+            Acc3 = consume__copy_events(AddVec, 0, markdown_vec:size(AddVec), Acc2),
+            consume__rewrite_events(MapIterator2, InEvents, At + Remove, Acc3)
     end.
+
+%% @private
+-spec consume__copy_events(Events, Index, End, Acc) -> Acc when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_types:usize(),
+    End :: markdown_types:usize(),
+    Acc :: [Event].
+consume__copy_events(Events, Index, End, Acc) when Index < End ->
+    Event = markdown_vec:get(Events, Index),
+    consume__copy_events(Events, Index + 1, End, [Event | Acc]);
+consume__copy_events(_Events, _Index, _End, Acc) ->
+    Acc.
 
 %% @private
 -doc """

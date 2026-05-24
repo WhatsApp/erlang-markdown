@@ -544,8 +544,7 @@ truncate(Vec = #markdown_vec{size = Size}, Size) ->
 truncate(#markdown_vec{size = OldSize}, 0) when OldSize > 0 ->
     new();
 truncate(#markdown_vec{items = Items, size = OldSize}, NewSize) when NewSize < OldSize ->
-    NewItems1 = array_with_capacity(NewSize),
-    NewItems2 = split_off_keep(Items, 0, NewSize, NewItems1),
+    NewItems2 = array:resize(NewSize, Items),
     NewVec = #markdown_vec{items = NewItems2, size = NewSize},
     NewVec.
 
