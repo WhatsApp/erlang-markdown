@@ -26,28 +26,28 @@
 The text content type.
 
 **Text** contains phrasing content such as
-[attention][crate::construct::attention] (emphasis, gfm strikethrough, strong),
-[raw (text)][crate::construct::raw_text] (code (text), math (text)), and actual text.
+attention (emphasis, GFM strikethrough, strong), raw text (code text or math
+text), and actual text.
 
 The constructs found in text are:
 
-*   [Attention][crate::construct::attention] (emphasis, gfm strikethrough, strong)
-*   [Autolink][crate::construct::autolink]
-*   [Character escape][crate::construct::character_escape]
-*   [Character reference][crate::construct::character_reference]
-*   [Raw (text)][crate::construct::raw_text] (code (text), math (text))
-*   [GFM: Label start (footnote)][crate::construct::gfm_label_start_footnote]
-*   [GFM: Task list item check][crate::construct::gfm_task_list_item_check]
-*   [Hard break (escape)][crate::construct::hard_break_escape]
-*   [HTML (text)][crate::construct::html_text]
-*   [Label start (image)][crate::construct::label_start_image]
-*   [Label start (link)][crate::construct::label_start_link]
-*   [Label end][crate::construct::label_end]
-*   [MDX: expression (text)][crate::construct::mdx_expression_text]
-*   [MDX: JSX (text)][crate::construct::mdx_jsx_text]
+*   `markdown_construct_attention` (emphasis, GFM strikethrough, strong)
+*   `markdown_construct_autolink`
+*   `markdown_construct_character_escape`
+*   `markdown_construct_character_reference`
+*   `markdown_construct_raw_text` (code text, math text)
+*   `markdown_construct_gfm_label_start_footnote`
+*   `markdown_construct_gfm_task_list_item_check`
+*   `markdown_construct_hard_break_escape`
+*   `markdown_construct_html_text`
+*   `markdown_construct_label_start_image`
+*   `markdown_construct_label_start_link`
+*   `markdown_construct_label_end`
+*   `markdown_construct_mdx_expression_text`
+*   `markdown_construct_mdx_jsx_text`
 
 > 👉 **Note**: for performance reasons, hard break (trailing) is formed by
-> [whitespace][crate::construct::partial_whitespace].
+> `markdown_construct_partial_whitespace`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

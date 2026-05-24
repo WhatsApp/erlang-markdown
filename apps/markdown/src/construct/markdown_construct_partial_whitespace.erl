@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_partial_whitespace).
 -moduledoc """
-Trailing whitespace occurs in [string][] and [text][].
+Trailing whitespace occurs in the `string` and `text` content types.
 
 ## Grammar
 
 Trailing whitespace forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: the start and end here count as an eol in the case of `text`.
@@ -39,17 +39,17 @@ It occurs around line endings and, in the case of text content, it also
 occurs at the start or end of the whole.
 
 Normally this whitespace is ignored.
-In the case of text content, whitespace before a line ending that
-consistents solely of spaces, at least 2, forms a hard break (trailing).
+In the case of text content, whitespace before a line ending that consists
+solely of spaces, at least 2, forms a hard break (trailing).
 
 The minimum number of those spaces is defined in
-[`HARD_BREAK_PREFIX_SIZE_MIN`][].
+`HARD_BREAK_PREFIX_SIZE_MIN`.
 
 It is also possible to create a hard break with a similar construct: a
-[hard break (escape)][hard_break_escape] is a backslash followed
+hard break escape is a backslash followed
 by a line ending.
 That construct is recommended because it is similar to a
-[character escape][character_escape] and similar to how line endings can be
+character escape and similar to how line endings can be
 “escaped” in other languages.
 Trailing spaces are typically invisible in editors, or even automatically
 removed, making hard break (trailing) hard to use.
@@ -62,24 +62,18 @@ See [*§ 4.5.27 The `br` element* in the HTML spec][html] for more info.
 ## Recommendation
 
 Do not use trailing whitespace.
-It is never needed when using [hard break (escape)][hard_break_escape]
-to create hard breaks.
+It is never needed when using hard break escape to create hard breaks.
 
 ## Tokens
 
-*   [`HardBreakTrailing`][Name::HardBreakTrailing]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `HardBreakTrailing`
+*   `SpaceOrTab`
 
 ## References
 
 *   [`initialize/text.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark/dev/lib/initialize/text.js)
 *   [*§ 6.7 Hard line breaks* in `CommonMark`](https://spec.commonmark.org/0.31/#hard-line-breaks)
 
-[string]: crate::construct::string
-[text]: crate::construct::text
-[hard_break_escape]: crate::construct::hard_break_escape
-[character_escape]: crate::construct::character_escape
-[hard_break_prefix_size_min]: crate::util::constant::HARD_BREAK_PREFIX_SIZE_MIN
 [html]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-br-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

@@ -23,13 +23,13 @@
 %%% % @format
 -module(markdown_construct_raw_text).
 -moduledoc """
-Raw (text) occurs in the [text][] content type.
+Raw (text) occurs in the `text` content type.
 It forms code (text) and math (text).
 
 ## Grammar
 
 Raw (text) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: the number of markers in the closing sequence must be equal
@@ -55,7 +55,7 @@ It is also possible to include just one marker:
 Include just one: `` ` ``.
 ```
 
-Sequences are “gready”, in that they cannot be preceded or followed by
+Sequences are greedy, in that they cannot be preceded or followed by
 more markers.
 To illustrate:
 
@@ -82,9 +82,8 @@ That is because, when turning markdown into HTML, the first and last space,
 if both exist and there is also a non-space in the code, are removed.
 Line endings, at that stage, are considered as spaces.
 
-In markdown, it is possible to create code or math with the
-[raw (flow)][raw_flow] (or [code (indented)][code_indented]) constructs
-in the [flow][] content type.
+In markdown, it is possible to create code or math with the raw flow or
+indented code constructs in the `flow` content type.
 
 ## HTML
 
@@ -111,19 +110,19 @@ most places.
 Notably, GitHub currently has a really weird crappy client-side regex-based
 thing.
 But on your own (math-heavy?) site it can be great!
-You can set [`parse_options.math_text_single_dollar: false`][parse_options]
+You can set `#{math_text_single_dollar => false}` in parse options
 to improve this, as it prevents single dollars from being seen as math, and
 thus prevents normal dollars in text from being seen as math.
 
 ## Tokens
 
-*   [`CodeText`][Name::CodeText]
-*   [`CodeTextData`][Name::CodeTextData]
-*   [`CodeTextSequence`][Name::CodeTextSequence]
-*   [`MathText`][Name::MathText]
-*   [`MathTextData`][Name::MathTextData]
-*   [`MathTextSequence`][Name::MathTextSequence]
-*   [`LineEnding`][Name::LineEnding]
+*   `CodeText`
+*   `CodeTextData`
+*   `CodeTextSequence`
+*   `MathText`
+*   `MathTextData`
+*   `MathTextSequence`
+*   `LineEnding`
 
 ## References
 
@@ -133,12 +132,7 @@ thus prevents normal dollars in text from being seen as math.
 
 > 👉 **Note**: math is not specified anywhere.
 
-[flow]: crate::construct::flow
-[text]: crate::construct::text
-[code_indented]: crate::construct::code_indented
-[raw_flow]: crate::construct::raw_flow
 [html_code]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-code-element
-[parse_options]: crate::ParseOptions
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

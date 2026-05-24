@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_partial_space_or_tab_eol).
 -moduledoc """
-Space or tab (eol) occurs in [destination][], [label][], and [title][].
+Space or tab (eol) occurs in destinations, labels, and titles.
 
 ## Grammar
 
 Space or tab (eol) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 space_or_tab_eol ::= 1*space_or_tab | *space_or_tab eol *space_or_tab
@@ -39,10 +39,6 @@ Importantly, this allows one line ending, but not blank lines.
 ## References
 
 *   [`micromark-factory-space/index.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-factory-space/dev/index.js)
-
-[destination]: crate::construct::partial_destination
-[label]: crate::construct::partial_label
-[title]: crate::construct::partial_title
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

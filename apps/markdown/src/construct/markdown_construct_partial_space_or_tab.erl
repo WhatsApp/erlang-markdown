@@ -28,7 +28,7 @@ Space or tab occurs in tons of places.
 ## Grammar
 
 Space or tab forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 space_or_tab ::= 1*('\t' | ' ')

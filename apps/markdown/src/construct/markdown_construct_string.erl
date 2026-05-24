@@ -25,17 +25,15 @@
 -moduledoc """
 The string content type.
 
-**String** is a limited [text][] like content type which only allows
+**String** is a limited text-like content type which only allows
 character escapes and character references.
 It exists in things such as identifiers (media references, definitions),
 titles, URLs, code (fenced) info and meta parts.
 
 The constructs found in string are:
 
-*   [Character escape][crate::construct::character_escape]
-*   [Character reference][crate::construct::character_reference]
-
-[text]: crate::construct::text
+*   `markdown_construct_character_escape`
+*   `markdown_construct_character_reference`
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

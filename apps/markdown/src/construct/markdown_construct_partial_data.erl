@@ -23,13 +23,10 @@
 %%% % @format
 -module(markdown_construct_partial_data).
 -moduledoc """
-Data occurs in the [string][] and [text][] content types.
+Data occurs in the `string` and `text` content types.
 
 It can include anything (except for line endings) and stops at certain
 characters.
-
-[string]: crate::construct::string
-[text]: crate::construct::text
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

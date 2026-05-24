@@ -25,15 +25,10 @@
 -moduledoc """
 Non-lazy continuation.
 
-This is a tiny helper that [flow][] constructs can use to make sure that
+This is a tiny helper that flow constructs can use to make sure that
 the following line is not lazy.
-For example, [html (flow)][html_flow] and ([raw (flow)][raw_flow],
-[indented][code_indented]), stop when the next line is lazy.
-
-[flow]: crate::construct::flow
-[raw_flow]: crate::construct::raw_flow
-[code_indented]: crate::construct::code_indented
-[html_flow]: crate::construct::html_flow
+For example, HTML flow, raw flow, and indented code stop when the next line is
+lazy.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

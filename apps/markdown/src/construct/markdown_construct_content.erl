@@ -23,30 +23,25 @@
 %%% % @format
 -module(markdown_construct_content).
 -moduledoc """
-Content occurs in the [flow][] content type.
+Content occurs in the `flow` content type.
 
-Content contains zero or more [definition][definition]s, followed by zero
-or one [paragraph][].
+Content contains zero or more definitions, followed by zero or one
+paragraph.
 
 The constructs found in flow are:
 
-*   [Definition][crate::construct::definition]
-*   [Paragraph][crate::construct::paragraph]
+*   `markdown_construct_definition`
+*   `markdown_construct_paragraph`
 
 ## Tokens
 
-*   [`Content`][Name::Content]
+*   `Content`
 
-> 👉 **Note**: while parsing, [`Content`][Name::Content]
-> is used, which is later compiled away.
+> 👉 **Note**: while parsing, `Content` is used, which is later compiled away.
 
 ## References
 
 *   [`content.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/content.js)
-
-[flow]: crate::construct::flow
-[definition]: crate::construct::definition
-[paragraph]: crate::construct::paragraph
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

@@ -35,16 +35,16 @@ the end.
 
 The constructs found in flow are:
 
-*   [Blank line][crate::construct::blank_line]
-*   [Code (indented)][crate::construct::code_indented]
-*   [Heading (atx)][crate::construct::heading_atx]
-*   [Heading (setext)][crate::construct::heading_setext]
-*   [HTML (flow)][crate::construct::html_flow]
-*   [MDX esm][crate::construct::mdx_esm]
-*   [MDX expression (flow)][crate::construct::mdx_expression_flow]
-*   [MDX JSX (flow)][crate::construct::mdx_jsx_flow]
-*   [Raw (flow)][crate::construct::raw_flow] (code (fenced), math (flow))
-*   [Thematic break][crate::construct::thematic_break]
+*   `markdown_construct_blank_line`
+*   `markdown_construct_code_indented`
+*   `markdown_construct_heading_atx`
+*   `markdown_construct_heading_setext`
+*   `markdown_construct_html_flow`
+*   `markdown_construct_mdx_esm`
+*   `markdown_construct_mdx_expression_flow`
+*   `markdown_construct_mdx_jsx_flow`
+*   `markdown_construct_raw_flow` (code (fenced), math (flow))
+*   `markdown_construct_thematic_break`
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

@@ -23,13 +23,13 @@
 %%% % @format
 -module(markdown_construct_raw_flow).
 -moduledoc """
-Raw (flow) occurs in the [flow][] content type.
+Raw (flow) occurs in the `flow` content type.
 It forms code (fenced) and math (flow).
 
 ## Grammar
 
 Code (fenced) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 raw_flow ::= fence_open *( eol *byte ) [ eol fence_close ]
@@ -63,9 +63,8 @@ This indent does not affect the closing fence.
 It can be indented up to a separate 3 spaces or tabs.
 A bigger indent makes it part of the content instead of a fence.
 
-The `info` and `meta` parts are interpreted as the [string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+The `info` and `meta` parts are interpreted as the `string` content type.
+That means that character escapes and character references are allowed.
 Math (flow) does not support `info`.
 
 The optional `meta` part is ignored: it is not used when parsing or
@@ -76,10 +75,8 @@ language that the content is in.
 Which value it holds depends on what your syntax highlighter supports, if
 one is used.
 
-In markdown, it is also possible to use [raw (text)][raw_text] in the
-[text][] content type.
-It is also possible to create code with the
-[code (indented)][code_indented] construct.
+In markdown, it is also possible to use raw text in the `text` content type.
+It is also possible to create code with the indented code construct.
 
 ## HTML
 
@@ -131,19 +128,19 @@ that works in many places.
 
 ## Tokens
 
-*   [`CodeFenced`][Name::CodeFenced]
-*   [`CodeFencedFence`][Name::CodeFencedFence]
-*   [`CodeFencedFenceInfo`][Name::CodeFencedFenceInfo]
-*   [`CodeFencedFenceMeta`][Name::CodeFencedFenceMeta]
-*   [`CodeFencedFenceSequence`][Name::CodeFencedFenceSequence]
-*   [`CodeFlowChunk`][Name::CodeFlowChunk]
-*   [`LineEnding`][Name::LineEnding]
-*   [`MathFlow`][Name::MathFlow]
-*   [`MathFlowFence`][Name::MathFlowFence]
-*   [`MathFlowFenceMeta`][Name::MathFlowFenceMeta]
-*   [`MathFlowFenceSequence`][Name::MathFlowFenceSequence]
-*   [`MathFlowChunk`][Name::MathFlowChunk]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `CodeFenced`
+*   `CodeFencedFence`
+*   `CodeFencedFenceInfo`
+*   `CodeFencedFenceMeta`
+*   `CodeFencedFenceSequence`
+*   `CodeFlowChunk`
+*   `LineEnding`
+*   `MathFlow`
+*   `MathFlowFence`
+*   `MathFlowFenceMeta`
+*   `MathFlowFenceSequence`
+*   `MathFlowChunk`
+*   `SpaceOrTab`
 
 ## References
 
@@ -153,13 +150,6 @@ that works in many places.
 
 > 👉 **Note**: math is not specified anywhere.
 
-[flow]: crate::construct::flow
-[string]: crate::construct::string
-[text]: crate::construct::text
-[character_escape]: crate::construct::character_escape
-[character_reference]: crate::construct::character_reference
-[code_indented]: crate::construct::code_indented
-[raw_text]: crate::construct::raw_text
 [html_code]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-code-element
 [html_pre]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-pre-element
 """.

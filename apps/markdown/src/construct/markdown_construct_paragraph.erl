@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_paragraph).
 -moduledoc """
-Paragraph occurs in the [content][] content type.
+Paragraph occurs in the `content` content type.
 
 ## Grammar
 
 Paragraph forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: lines cannot start other flow constructs.
@@ -42,8 +42,8 @@ file), like flow constructs.
 Paragraphs can contain line endings and whitespace, but they are not
 allowed to contain blank lines, or to be blank themselves.
 
-The paragraph is interpreted as the [text][] content type.
-That means that [autolinks][autolink], [code (text)][raw_text], etc are
+The paragraph is interpreted as the `text` content type.
+That means that autolinks, code text, and similar inline constructs are
 allowed.
 
 ## HTML
@@ -53,17 +53,13 @@ See [*§ 4.4.1 The `p` element* in the HTML spec][html] for more info.
 
 ## Tokens
 
-*   [`Paragraph`][Name::Paragraph]
+*   `Paragraph`
 
 ## References
 
 *   [`content.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/content.js)
 *   [*§ 4.8 Paragraphs* in `CommonMark`](https://spec.commonmark.org/0.31/#paragraphs)
 
-[content]: crate::construct::content
-[text]: crate::construct::text
-[autolink]: crate::construct::autolink
-[raw_text]: crate::construct::raw_text
 [html]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-p-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

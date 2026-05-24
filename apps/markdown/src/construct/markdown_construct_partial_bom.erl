@@ -28,7 +28,7 @@ Byte order mark occurs at the start of the document.
 ## Grammar
 
 Byte order mark forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 byte_order_mark ::= 0xEF 0xBB 0xBF
@@ -40,7 +40,7 @@ Don’t use BOMs.
 
 ## Tokens
 
-*   [`ByteOrderMark`][Name::ByteOrderMark]
+*   `ByteOrderMark`
 
 ## References
 
