@@ -29,17 +29,26 @@ Parser hook helpers for markdown extensions.
 -moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
+-compile({no_auto_import, [exit/1]}).
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_parser.hrl").
 
 %% API
 -export([
+    consume_bytes/2,
     consume_line/1,
     consume_marker/1,
+    enter/1,
+    exit/1,
     flow/4,
+    is_open/1,
     markers/3,
+    peek/2,
+    previous/1,
+    remaining/1,
     start/2,
+    starts_with/2,
     text/4
 ]).
 
@@ -76,6 +85,21 @@ Parser hook helpers for markdown extensions.
 %%% API functions
 %%%=============================================================================
 
+-spec consume_bytes(Context, Bytes) -> Result when
+    Context :: context(), Bytes :: binary(), Result :: result().
+consume_bytes(Context1 = #markdown_extension_parser_context{tokenizer = Tokenizer1}, Bytes) when
+    is_binary(Bytes) andalso byte_size(Bytes) > 0
+->
+    case starts_with(Context1, Bytes) of
+        true ->
+            Tokenizer2 = consume_bytes_tokenizer(Tokenizer1, Bytes),
+            {ok, Context1#markdown_extension_parser_context{tokenizer = Tokenizer2}};
+        false ->
+            none
+    end;
+consume_bytes(_Context, _Bytes) ->
+    none.
+
 -spec consume_line(Context) -> Result when
     Context :: context(),
     Result :: result().
@@ -106,6 +130,26 @@ consume_marker(
 consume_marker(_Context) ->
     none.
 
+-spec enter(Context) -> Result when Context :: context(), Result :: result().
+enter(
+    Context1 = #markdown_extension_parser_context{
+        tokenizer = Tokenizer1,
+        name = Name
+    }
+) ->
+    Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, Name),
+    {ok, Context1#markdown_extension_parser_context{tokenizer = Tokenizer2}}.
+
+-spec exit(Context) -> Result when Context :: context(), Result :: result().
+exit(
+    Context1 = #markdown_extension_parser_context{
+        tokenizer = Tokenizer1,
+        name = Name
+    }
+) ->
+    Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, Name),
+    {ok, Context1#markdown_extension_parser_context{tokenizer = Tokenizer2}}.
+
 -spec flow(Module, Name, Markers, Start) -> Hook when
     Module :: module(),
     Name :: atom(),
@@ -114,6 +158,13 @@ consume_marker(_Context) ->
     Hook :: hook().
 flow(Module, Name, Markers, Start) ->
     new(flow, Module, Name, Markers, Start).
+
+-spec is_open(Context) -> boolean() when Context :: context().
+is_open(#markdown_extension_parser_context{
+    tokenizer = #markdown_tokenizer{stack = Stack},
+    name = Name
+}) ->
+    markdown_vec:last_option(Stack) =:= {some, Name}.
 
 -spec markers(BaseMarkers, Content, Registry) -> Markers when
     BaseMarkers :: binary(),
@@ -124,6 +175,33 @@ markers(BaseMarkers, Content, Registry) ->
     Hooks = markdown_extension_registry:parser_hooks(Registry),
     ExtensionMarkers = collect_markers(Content, Hooks),
     merge_markers(BaseMarkers, ExtensionMarkers).
+
+-spec peek(Context, Offset) -> OptionByte when
+    Context :: context(), Offset :: non_neg_integer(), OptionByte :: markdown_types:option(byte()).
+peek(Context, Offset) when is_integer(Offset) andalso Offset >= 0 ->
+    Remaining = remaining(Context),
+    case Offset < byte_size(Remaining) of
+        true ->
+            {some, binary:at(Remaining, Offset)};
+        false ->
+            none
+    end.
+
+-spec previous(Context) -> OptionByte when
+    Context :: context(), OptionByte :: markdown_types:option(byte()).
+previous(#markdown_extension_parser_context{tokenizer = #markdown_tokenizer{previous = OptionPrevious}}) ->
+    OptionPrevious.
+
+-spec remaining(Context) -> Remaining when Context :: context(), Remaining :: binary().
+remaining(#markdown_extension_parser_context{
+    tokenizer = #markdown_tokenizer{
+        parse_state = #markdown_parse_state{bytes = Bytes},
+        point = #markdown_point{offset = Offset}
+    }
+}) when Offset =< byte_size(Bytes) ->
+    binary:part(Bytes, Offset, byte_size(Bytes) - Offset);
+remaining(#markdown_extension_parser_context{}) ->
+    <<>>.
 
 -spec start(Content, Tokenizer) -> Result when
     Content :: content(),
@@ -140,6 +218,12 @@ start(
     start_hook(Content, Current, Hooks, Tokenizer);
 start(_Content, _Tokenizer) ->
     none.
+
+-spec starts_with(Context, Prefix) -> boolean() when Context :: context(), Prefix :: binary().
+starts_with(Context, Prefix) when is_binary(Prefix) ->
+    Remaining = remaining(Context),
+    PrefixSize = byte_size(Prefix),
+    PrefixSize =< byte_size(Remaining) andalso binary:part(Remaining, 0, PrefixSize) =:= Prefix.
 
 -spec text(Module, Name, Markers, Start) -> Hook when
     Module :: module(),
@@ -170,6 +254,18 @@ collect_markers(Content, Hooks) ->
         <<>>,
         Hooks
     ).
+
+%% @private
+-spec consume_bytes_tokenizer(Tokenizer, Bytes) -> Tokenizer when
+    Tokenizer :: markdown_tokenizer:t(), Bytes :: binary().
+consume_bytes_tokenizer(Tokenizer, <<>>) ->
+    Tokenizer#markdown_tokenizer{consumed = true, current = none};
+consume_bytes_tokenizer(Tokenizer1, <<Byte:8, Rest/bytes>>) ->
+    Tokenizer2 = markdown_tokenizer:consume(Tokenizer1#markdown_tokenizer{
+        consumed = false,
+        current = {some, Byte}
+    }),
+    consume_bytes_tokenizer(Tokenizer2, Rest).
 
 %% @private
 -spec consume_line_inside(Context) -> Result when
