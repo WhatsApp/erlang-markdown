@@ -525,12 +525,14 @@ Handle [`Enter`][Kind::Enter]:[`CodeText`][Name::CodeText].
 -spec on_enter_code_text(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_code_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = text_attributes_after(CompileContext1, code_text),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
                 value = <<>>,
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),

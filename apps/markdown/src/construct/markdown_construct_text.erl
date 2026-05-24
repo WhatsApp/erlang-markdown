@@ -441,7 +441,7 @@ maybe_attribute_list_text(
         tokenize_state = TokenizeState1 = #markdown_tokenize_state{labels = Labels}
     }
 ) ->
-    case attribute_list_text_follows_link(Events, Bytes, Labels) of
+    case attribute_list_text_follows_code(Events) orelse attribute_list_text_follows_link(Events, Bytes, Labels) of
         true ->
             TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
             Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
@@ -451,6 +451,20 @@ maybe_attribute_list_text(
     end;
 maybe_attribute_list_text(_Tokenizer) ->
     none.
+
+%% @private
+-spec attribute_list_text_follows_code(Events) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t().
+attribute_list_text_follows_code(Events = #markdown_vec{size = Size}) when Size > 0 ->
+    case markdown_vec:last(Events) of
+        #markdown_event{kind = 'exit', name = code_text} ->
+            true;
+        _ ->
+            false
+    end;
+attribute_list_text_follows_code(_Events) ->
+    false.
 
 %% @private
 -spec attribute_list_text_follows_link(Events, Bytes, Labels) -> boolean() when

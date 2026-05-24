@@ -1069,6 +1069,9 @@ on_enter_raw_text(
                             markdown_html_compile_context:push(
                                 CompileContext2_2, <<" class=\"language-math math-inline\"">>
                             );
+                        #markdown_event{name = code_text} ->
+                            Attributes = text_attribute_list_after(CompileContext2_2, code_text),
+                            markdown_html_compile_context:push(CompileContext2_2, Attributes);
                         _ ->
                             CompileContext2_2
                     end,
@@ -1252,7 +1255,10 @@ Handle [`Exit`][Kind::Exit]:[`AttributeFlowList`][Name::AttributeFlowList].
 on_exit_attribute_flow_list(
     CompileContext1 = #markdown_html_compile_context{bytes = Bytes, events = Events, index = Index}
 ) ->
-    case attribute_list_text_follows(Events, Bytes, Index, link) of
+    case
+        attribute_list_text_follows(Events, Bytes, Index, link) orelse
+            attribute_list_text_follows(Events, Bytes, Index, code_text)
+    of
         true ->
             CompileContext1;
         false ->

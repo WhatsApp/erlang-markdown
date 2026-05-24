@@ -63,6 +63,10 @@
     test_earmark_span_ial_link_class/1,
     test_earmark_span_ial_link_disabled/1,
     test_earmark_span_ial_link_mdast_attributes/1,
+    test_earmark_span_ial_inline_code_class/1,
+    test_earmark_span_ial_inline_code_disabled/1,
+    test_earmark_span_ial_inline_code_mdast_attributes/1,
+    test_earmark_span_ial_inline_code_ordinary/1,
     test_earmark_span_ial_spaced_link_attribute/1,
     test_earmark_span_ial_spaced_link_disabled/1,
     test_earmark_span_ial_spaced_link_mdast_attributes/1,
@@ -117,6 +121,10 @@ groups() ->
             test_earmark_span_ial_link_class,
             test_earmark_span_ial_link_disabled,
             test_earmark_span_ial_link_mdast_attributes,
+            test_earmark_span_ial_inline_code_class,
+            test_earmark_span_ial_inline_code_disabled,
+            test_earmark_span_ial_inline_code_mdast_attributes,
+            test_earmark_span_ial_inline_code_ordinary,
             test_earmark_span_ial_spaced_link_attribute,
             test_earmark_span_ial_spaced_link_disabled,
             test_earmark_span_ial_spaced_link_mdast_attributes,
@@ -390,6 +398,63 @@ test_earmark_span_ial_link_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"[link](url){: .classy}\n"/utf8>>, ?ial_span_parse),
         "should apply a direct span IAL class to link mdast"
+    ).
+
+-spec test_earmark_span_ial_inline_code_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_inline_code_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><code class=\"classy\">some code</code></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, "{: .classy}\n">>, ?ial_span),
+        "should apply a direct span IAL class to inline code"
+    ).
+
+-spec test_earmark_span_ial_inline_code_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_inline_code_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><code>some code</code>{: .classy}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, "{: .classy}\n">>, ?ial),
+        "should leave inline-code IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_inline_code_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_inline_code_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
+                                value = <<"some code">>,
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 23, 22)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 23)}
+            })},
+        markdown:to_mdast(<<96, "some code", 96, "{: .classy}\n">>, ?ial_span_parse),
+        "should apply a direct span IAL class to inline-code mdast"
+    ).
+
+-spec test_earmark_span_ial_inline_code_ordinary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_inline_code_ordinary(_Config) ->
+    ?assertMatch(
+        {ok, <<"<p><code>some code</code></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, "\n">>, ?ial_span),
+        "should not add a default inline class to ordinary inline code"
     ).
 
 -spec test_earmark_span_ial_spaced_link_attribute(Config) -> markdown_test:testcase() when
