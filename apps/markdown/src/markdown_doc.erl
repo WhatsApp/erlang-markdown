@@ -35,7 +35,8 @@ Generate static documentation pages with this markdown renderer.
 -export([
     config/1,
     generate/2,
-    generate/3
+    generate/3,
+    render_options/0
 ]).
 
 %% Types
@@ -120,7 +121,7 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
     OutputDir = normalize_path(filename:absname(path_string(OutputDir0))),
     AppDir = app_dir(ProjectRoot, Options),
     SourceDir = normalize_path(maps:get(source_dir, Options, filename:join(AppDir, "src"))),
-    RenderOptions = maps:get(render_options, Options, markdown_options:gfm()),
+    RenderOptions = maps:get(render_options, Options, render_options()),
     case config(AppDir) of
         {ok, Config} ->
             Extras = maps:get(extras, Options, maps:get(extras, Config)),
@@ -134,6 +135,13 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
         Error = {error, _Reason} ->
             Error
     end.
+
+-doc """
+Return the markdown render options used by generated documentation.
+""".
+-spec render_options() -> markdown_options:t().
+render_options() ->
+    markdown_options:gfm(#{extensions => [markdown_ial, markdown_doc_heading_anchor]}).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions

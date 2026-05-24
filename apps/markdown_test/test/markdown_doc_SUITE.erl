@@ -47,6 +47,8 @@
 
 %% Test Cases
 -export([
+    test_self_docs_accepts_render_options_override/1,
+    test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_reads_existing_metadata/1,
     test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1
@@ -66,6 +68,8 @@ all() ->
 groups() ->
     [
         {static, [parallel], [
+            test_self_docs_accepts_render_options_override,
+            test_self_docs_defaults_to_docs_render_options,
             test_self_docs_reads_existing_metadata,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
@@ -93,6 +97,58 @@ end_per_group(_Group, _Config) ->
 %%%=============================================================================
 %%% Test Cases
 %%%=============================================================================
+
+-spec test_self_docs_accepts_render_options_override(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_accepts_render_options_override(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{
+        modules => [markdown_doc_fixture],
+        render_options => markdown_options:gfm()
+    }),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"heading-anchor">>),
+        "explicit render options should override the default docs anchor policy"
+    ),
+    assert_contains(ReadmeHtml, <<"<h2>Reference</h2>">>, "plain GFM should keep the default heading shape").
+
+-spec test_self_docs_defaults_to_docs_render_options(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_defaults_to_docs_render_options(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<h2 id=\"reference\" class=\"section-heading\"><a href=\"#reference\" class=\"heading-anchor\" ",
+            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Reference</span></h2>"
+        >>,
+        "default docs render options should add anchors to h2 headings"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<h3 id=\"reference-1\" class=\"section-heading\"><a href=\"#reference-1\" class=\"heading-anchor\" ",
+            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Reference</span></h3>"
+        >>,
+        "default docs render options should make duplicate heading ids stable"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<h2 id=\"manual\" class=\"topic section-heading\" title=\"Guide\"><a href=\"#manual\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\">Manual</span></h2>"
+        >>,
+        "default docs render options should preserve explicit IAL ids and attributes"
+    ).
 
 -spec test_self_docs_reads_existing_metadata(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -192,10 +248,11 @@ assert_contains(Haystack, Needle, Comment) ->
     Config :: ct_suite:ct_config(), Root :: file:filename(), OutputDir :: file:filename().
 fixture_project(Config) ->
     PrivDir = proplists:get_value(priv_dir, Config),
-    Root = filename:join(PrivDir, "fixture"),
+    Suffix = integer_to_list(erlang:unique_integer([positive])),
+    Root = filename:join(PrivDir, "fixture-" ++ Suffix),
     AppDir = filename:join([Root, "apps", "markdown"]),
     SrcDir = filename:join([AppDir, "src"]),
-    OutputDir = filename:join(PrivDir, "docs"),
+    OutputDir = filename:join(PrivDir, "docs-" ++ Suffix),
     ok = filelib:ensure_dir(filename:join(SrcDir, ".keep")),
     ok = file:write_file(filename:join(Root, "README.md"), readme_fixture()),
     ok = file:write_file(filename:join(AppDir, "rebar.config"), rebar_config_fixture()),
@@ -205,7 +262,13 @@ fixture_project(Config) ->
 %% @private
 -spec readme_fixture() -> binary().
 readme_fixture() ->
-    <<"# Fixture\n\nThese are **self-rendered** docs.\n">>.
+    <<
+        "# Fixture\n\n",
+        "These are **self-rendered** docs.\n\n",
+        "## Reference\n\n",
+        "### Reference\n\n",
+        "## Manual{: #manual .topic title=\"Guide\"}\n"
+    >>.
 
 %% @private
 -spec rebar_config_fixture() -> binary().
