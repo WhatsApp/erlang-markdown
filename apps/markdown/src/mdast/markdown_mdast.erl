@@ -539,10 +539,7 @@ on_enter_block_quote(CompileContext1 = #markdown_mdast_compile_context{}) ->
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:blockquote(#markdown_mdast_blockquote{
-                    children = markdown_vec:new(),
-                    position = none
-                }),
+                markdown_mdast_node:blockquote(markdown_mdast_blockquote:new()),
                 Attributes
             )
         ),
@@ -575,12 +572,7 @@ on_enter_code(CompileContext1 = #markdown_mdast_compile_context{}, Name) ->
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:code(#markdown_mdast_code{
-                    lang = none,
-                    meta = none,
-                    value = <<>>,
-                    position = none
-                }),
+                markdown_mdast_node:code(markdown_mdast_code:new()),
                 Attributes
             )
         ),
@@ -667,13 +659,7 @@ on_enter_definition(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:definition(#markdown_mdast_definition{
-                url = <<>>,
-                identifier = <<>>,
-                label = none,
-                title = none,
-                position = none
-            })
+            markdown_mdast_node:definition(markdown_mdast_definition:new())
         ),
     {ok, CompileContext2}.
 
@@ -687,10 +673,7 @@ on_enter_emphasis(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:emphasis(#markdown_mdast_emphasis{
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:emphasis(markdown_mdast_emphasis:new())
         ),
     {ok, CompileContext2}.
 
@@ -744,11 +727,7 @@ on_enter_gfm_footnote_call(CompileContext1 = #markdown_mdast_compile_context{}) 
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:footnote_reference(#markdown_mdast_footnote_reference{
-                identifier = <<>>,
-                label = none,
-                position = none
-            })
+            markdown_mdast_node:footnote_reference(markdown_mdast_footnote_reference:new())
         ),
     MediaReferenceStack2 = CompileContext2#markdown_mdast_compile_context.media_reference_stack,
     MediaReferenceStack3 = markdown_vec:push(MediaReferenceStack2, markdown_mdast_reference:default()),
@@ -765,12 +744,7 @@ on_enter_gfm_footnote_definition(CompileContext1 = #markdown_mdast_compile_conte
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:footnote_definition(#markdown_mdast_footnote_definition{
-                identifier = <<>>,
-                label = none,
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:footnote_definition(markdown_mdast_footnote_definition:new())
         ),
     {ok, CompileContext2}.
 
@@ -784,10 +758,7 @@ on_enter_gfm_strikethrough(CompileContext1 = #markdown_mdast_compile_context{}) 
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:delete(#markdown_mdast_delete{
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:delete(markdown_mdast_delete:new())
         ),
     {ok, CompileContext2}.
 
@@ -859,9 +830,7 @@ on_enter_hard_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:break(#markdown_mdast_break{
-                position = none
-            })
+            markdown_mdast_node:break(markdown_mdast_break:new())
         ),
     {ok, CompileContext2}.
 
@@ -874,16 +843,12 @@ Handle [`Enter`][Kind::Enter]:[`HeadingAtx`][Name::HeadingAtx].
 on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
     Name = (markdown_vec:get(Events, Index))#markdown_event.name,
     Attributes = heading_attributes_after(CompileContext1, Name),
+    Heading = (markdown_mdast_heading:new())#markdown_mdast_heading{depth = 0},
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:heading(#markdown_mdast_heading{
-                    % Will be set later.
-                    depth = 0,
-                    children = markdown_vec:new(),
-                    position = none
-                }),
+                markdown_mdast_node:heading(Heading),
                 Attributes
             )
         ),
@@ -899,10 +864,7 @@ on_enter_html(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:html(#markdown_mdast_html{
-                value = <<>>,
-                position = none
-            })
+            markdown_mdast_node:html(markdown_mdast_html:new())
         ),
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
