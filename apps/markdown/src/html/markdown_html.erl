@@ -847,8 +847,11 @@ on_enter_gfm_table(CompileContext1 = #markdown_html_compile_context{events = Eve
     Align = markdown_util_infer:gfm_table_align(Events, Index),
     CompileContext2 = CompileContext1#markdown_html_compile_context{gfm_table_align = {some, Align}},
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<table>"/utf8>>),
-    CompileContext4.
+    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<table"/utf8>>),
+    Attributes = block_attribute_list_after(CompileContext4, gfm_table),
+    CompileContext5 = markdown_html_compile_context:push(CompileContext4, Attributes),
+    CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">"/utf8>>),
+    CompileContext6.
 
 %% @private
 -doc """

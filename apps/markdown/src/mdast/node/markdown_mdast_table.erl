@@ -62,6 +62,7 @@ new() ->
     #markdown_mdast_table{
         children = markdown_vec:new(),
         position = none,
+        attributes = markdown_vec:new(),
         align = markdown_vec:new()
     }.
 

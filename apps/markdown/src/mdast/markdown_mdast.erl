@@ -767,13 +767,15 @@ Handle [`Enter`][Kind::Enter]:[`GfmTable`][Name::GfmTable].
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_gfm_table(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
     Align = markdown_util_infer:gfm_table_align(Events, Index),
+    Attributes = block_attributes_after(CompileContext1, gfm_table),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             markdown_mdast_node:table(#markdown_mdast_table{
                 align = Align,
                 children = markdown_vec:new(),
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{gfm_table_inside = true},
