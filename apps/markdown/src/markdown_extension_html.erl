@@ -45,8 +45,11 @@ HTML hook helpers for markdown extensions.
     code/1,
     code_block/1,
     default_code_block_html/1,
+    default_document_html/1,
     default_heading_html/1,
     destination/1,
+    document/1,
+    document_html/1,
     enter/3,
     exit/3,
     handle/2,
@@ -64,9 +67,11 @@ HTML hook helpers for markdown extensions.
     put_state/3,
     replace_code_block/2,
     replace_destination/2,
+    replace_document/2,
     replace_heading/2,
     rewrite_code_block/6,
     rewrite_destination/3,
+    rewrite_document/2,
     rewrite_heading/6,
     source/1
 ]).
@@ -90,6 +95,10 @@ HTML hook helpers for markdown extensions.
 
 -record(markdown_extension_html_heading_hook, {
     run :: heading_run()
+}).
+
+-record(markdown_extension_html_document_hook, {
+    run :: document_run()
 }).
 
 -record(markdown_extension_html_context, {
@@ -125,21 +134,31 @@ HTML hook helpers for markdown extensions.
     html :: binary()
 }).
 
+-record(markdown_extension_html_document_context, {
+    compile_context :: markdown_html_compile_context:t(),
+    default_html :: binary(),
+    html :: binary()
+}).
+
 -opaque code_context() :: #markdown_extension_html_code_context{}.
 -opaque context() :: #markdown_extension_html_context{}.
 -opaque destination_context() :: #markdown_extension_html_destination_context{}.
+-opaque document_context() :: #markdown_extension_html_document_context{}.
 -opaque heading_context() :: #markdown_extension_html_heading_context{}.
 -type code_kind() :: code_fenced | code_indented.
 -type code_result() :: pass | {ok, code_context()}.
 -type code_run() :: fun((code_context()) -> code_result()).
 -type destination_result() :: pass | {ok, destination_context()}.
 -type destination_run() :: fun((destination_context()) -> destination_result()).
+-type document_result() :: pass | {ok, document_context()}.
+-type document_run() :: fun((document_context()) -> document_result()).
 -type heading_result() :: pass | {ok, heading_context()}.
 -type heading_run() :: fun((heading_context()) -> heading_result()).
 -type hook() ::
     #markdown_extension_html_hook{}
     | #markdown_extension_html_destination_hook{}
     | #markdown_extension_html_code_hook{}
+    | #markdown_extension_html_document_hook{}
     | #markdown_extension_html_heading_hook{}.
 -type media() :: link | image.
 -type phase() :: enter | exit.
@@ -155,6 +174,9 @@ HTML hook helpers for markdown extensions.
     destination_context/0,
     destination_result/0,
     destination_run/0,
+    document_context/0,
+    document_result/0,
+    document_run/0,
     heading_context/0,
     heading_result/0,
     heading_run/0,
@@ -225,6 +247,13 @@ default_code_block_html(#markdown_extension_html_code_context{default_html = Htm
     Html.
 
 -doc """
+Return the original rendered HTML for the document currently being rewritten.
+""".
+-spec default_document_html(Context) -> Html when Context :: document_context(), Html :: binary().
+default_document_html(#markdown_extension_html_document_context{default_html = Html}) ->
+    Html.
+
+-doc """
 Return the default HTML for the heading currently being rewritten.
 """.
 -spec default_heading_html(Context) -> Html when Context :: heading_context(), Html :: binary().
@@ -237,6 +266,20 @@ Return the destination currently being rewritten.
 -spec destination(Context) -> Destination when Context :: destination_context(), Destination :: binary().
 destination(#markdown_extension_html_destination_context{destination = Destination}) ->
     Destination.
+
+-doc """
+Build a hook that can rewrite the final rendered document HTML.
+""".
+-spec document(Run) -> Hook when Run :: document_run(), Hook :: hook().
+document(Run) ->
+    new_document(Run).
+
+-doc """
+Return the current rendered HTML for the document currently being rewritten.
+""".
+-spec document_html(Context) -> Html when Context :: document_context(), Html :: binary().
+document_html(#markdown_extension_html_document_context{html = Html}) ->
+    Html.
 
 -spec enter(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
@@ -302,6 +345,14 @@ replace_destination(Context1 = #markdown_extension_html_destination_context{}, D
     is_binary(Destination)
 ->
     {ok, Context1#markdown_extension_html_destination_context{destination = Destination}}.
+
+-doc """
+Replace the rendered HTML for the document currently being rewritten.
+""".
+-spec replace_document(Context, Html) -> Result when
+    Context :: document_context(), Html :: binary(), Result :: {ok, document_context()}.
+replace_document(Context1 = #markdown_extension_html_document_context{}, Html) when is_binary(Html) ->
+    {ok, Context1#markdown_extension_html_document_context{html = Html}}.
 
 -spec handle(Phase, CompileContext) -> CompileContext when
     Phase :: phase(), CompileContext :: markdown_html_compile_context:t().
@@ -446,6 +497,29 @@ rewrite_destination(
     Context2#markdown_extension_html_destination_context.destination.
 
 -doc """
+Apply HTML document rewrite hooks.
+""".
+-spec rewrite_document(CompileContext, DefaultHtml) -> {CompileContext, Html} when
+    CompileContext :: markdown_html_compile_context:t(), DefaultHtml :: binary(), Html :: binary().
+rewrite_document(
+    CompileContext = #markdown_html_compile_context{
+        options = #markdown_compile_options{extensions = Extensions}
+    },
+    DefaultHtml
+) when is_binary(DefaultHtml) ->
+    Hooks = markdown_extension_registry:html_hooks(Extensions),
+    Context1 = #markdown_extension_html_document_context{
+        compile_context = CompileContext,
+        default_html = DefaultHtml,
+        html = DefaultHtml
+    },
+    Context2 = run_document_hooks(Hooks, Context1),
+    {
+        Context2#markdown_extension_html_document_context.compile_context,
+        Context2#markdown_extension_html_document_context.html
+    }.
+
+-doc """
 Replace the rendered HTML for the heading currently being rewritten.
 """.
 -spec replace_heading(Context, Html) -> Result when
@@ -530,6 +604,13 @@ new_code(Run) when is_function(Run, 1) ->
     }.
 
 %% @private
+-spec new_document(Run) -> Hook when Run :: document_run(), Hook :: hook().
+new_document(Run) when is_function(Run, 1) ->
+    #markdown_extension_html_document_hook{
+        run = Run
+    }.
+
+%% @private
 -spec new_heading(Run) -> Hook when Run :: heading_run(), Hook :: hook().
 new_heading(Run) when is_function(Run, 1) ->
     #markdown_extension_html_heading_hook{
@@ -580,6 +661,22 @@ run_destination_hooks(
     end;
 run_destination_hooks(Media, [_Hook | Rest], Context) ->
     run_destination_hooks(Media, Rest, Context).
+
+%% @private
+-spec run_document_hooks(Hooks, Context) -> Context when
+    Hooks :: [hook()],
+    Context :: document_context().
+run_document_hooks([], Context) ->
+    Context;
+run_document_hooks([#markdown_extension_html_document_hook{run = Run} | Rest], Context1) ->
+    case Run(Context1) of
+        pass ->
+            run_document_hooks(Rest, Context1);
+        {ok, Context2 = #markdown_extension_html_document_context{}} ->
+            run_document_hooks(Rest, Context2)
+    end;
+run_document_hooks([_Hook | Rest], Context) ->
+    run_document_hooks(Rest, Context).
 
 %% @private
 -spec run_heading_hooks(Hooks, Context) -> Context when

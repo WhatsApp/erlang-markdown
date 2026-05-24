@@ -117,7 +117,9 @@ compile(Events = #markdown_vec{}, Bytes, CompileOptions = #markdown_compile_opti
         1, markdown_vec:size(CompileContext4#markdown_html_compile_context.buffers), "expected 1 final buffer"
     ),
     %% END: assertions
-    markdown_vec:first(CompileContext4#markdown_html_compile_context.buffers).
+    DefaultHtml = markdown_vec:first(CompileContext4#markdown_html_compile_context.buffers),
+    {_CompileContext5, Html} = markdown_extension_html:rewrite_document(CompileContext4, DefaultHtml),
+    Html.
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
