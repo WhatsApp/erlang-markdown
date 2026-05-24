@@ -99,6 +99,12 @@ The base Mdast records do not grow IAL-specific fields. Future extensions
 should use their module name as the annotation key and expose typed helper
 functions for their own payloads.
 
+## Documentation
+
+Run `make self-docs` to generate static documentation into `_build/docs`.
+The generator reads the existing docs metadata from
+`apps/markdown/rebar.config` and renders Markdown input through this project.
+
 ### Extension Behaviour
 
 Every extension implements:

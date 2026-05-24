@@ -27,7 +27,7 @@ PROJECT_VERSION = 1.0.0
 
 include erlang.mk
 
-.PHONY: eqwalizer distclean-eqwalizer
+.PHONY: eqwalizer distclean-eqwalizer self-docs
 
 # Arch detection.
 
@@ -72,6 +72,10 @@ help::
 	$(verbose) printf "%s\n" "" \
 		"eqwalizer targets:" \
 		"  eqwalizer    Run 'elp eqwalize-all' on the current project"
+
+self-docs:
+	$(verbose) rebar3 compile
+	$(verbose) erl -pa _build/default/lib/*/ebin -noshell -eval 'case markdown_doc:generate(".", "_build/docs", #{modules => [markdown_extension]}) of {ok, Pages} -> io:format("Generated ~B documentation pages in _build/docs~n", [length(Pages)]), halt(0); Error -> io:format("~p~n", [Error]), halt(1) end.'
 
 distclean:: distclean-eqwalizer
 
