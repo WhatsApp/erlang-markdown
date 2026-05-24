@@ -48,6 +48,7 @@
 %% Test Cases
 -export([
     test_self_docs_reads_existing_metadata/1,
+    test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1
 ]).
 
@@ -66,6 +67,7 @@ groups() ->
     [
         {static, [parallel], [
             test_self_docs_reads_existing_metadata,
+            test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
         ]}
     ].
@@ -107,6 +109,50 @@ test_self_docs_reads_existing_metadata(Config) ->
         "should reuse docs metadata from the application rebar config"
     ).
 
+-spec test_self_docs_writes_navigation_and_source_links(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_writes_navigation_and_source_links(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(ReadmeHtml, <<"<title>README</title>">>, "should use a stable page title"),
+    assert_contains(
+        ReadmeHtml,
+        <<"<nav aria-label=\"Documentation\">">>,
+        "should add cross-page documentation navigation"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<li><a href=\"index.html\">README</a></li>">>,
+        "should link the configured main page through index.html"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<li><a href=\"markdown_doc_fixture.html\">markdown_doc_fixture</a></li>">>,
+        "should list generated module pages"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://example.invalid/markdown/blob/main/README.md\">View source</a>">>,
+        "should link extras to their source file"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<title>markdown_doc_fixture</title>">>,
+        "should use the module name as the module page title"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\">",
+            "View source</a>"
+        >>,
+        "should link modules to their source file"
+    ).
+
 -spec test_self_docs_renders_readme_and_module(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_self_docs_renders_readme_and_module(Config) ->
@@ -134,6 +180,12 @@ test_self_docs_renders_readme_and_module(Config) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
+
+%% @private
+-spec assert_contains(Haystack, Needle, Comment) -> ok when
+    Haystack :: binary(), Needle :: binary(), Comment :: string().
+assert_contains(Haystack, Needle, Comment) ->
+    ?assertNotEqual(nomatch, binary:match(Haystack, Needle), Comment).
 
 %% @private
 -spec fixture_project(Config) -> {Root, OutputDir} when

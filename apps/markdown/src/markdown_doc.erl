@@ -58,6 +58,13 @@ Generate static documentation pages with this markdown renderer.
     output := file:filename_all(),
     title := binary()
 }.
+-type rendered_page() :: #{
+    kind := page_kind(),
+    source := file:filename_all(),
+    output := file:filename_all(),
+    title := binary(),
+    body := binary()
+}.
 -type result(T) :: {ok, T} | {error, dynamic()}.
 
 -export_type([
@@ -109,10 +116,10 @@ module documentation pages rendered from `-moduledoc` attributes.
     OutputDir :: file:filename_all(),
     Options :: options().
 generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
-    ProjectRoot = path_string(filename:absname(path_string(ProjectRoot0))),
-    OutputDir = path_string(filename:absname(path_string(OutputDir0))),
+    ProjectRoot = normalize_path(filename:absname(path_string(ProjectRoot0))),
+    OutputDir = normalize_path(filename:absname(path_string(OutputDir0))),
     AppDir = app_dir(ProjectRoot, Options),
-    SourceDir = path_string(maps:get(source_dir, Options, filename:join(AppDir, "src"))),
+    SourceDir = normalize_path(maps:get(source_dir, Options, filename:join(AppDir, "src"))),
     RenderOptions = maps:get(render_options, Options, markdown_options:gfm()),
     case config(AppDir) of
         {ok, Config} ->
@@ -120,7 +127,7 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
             Modules = maps:get(modules, Options, []),
             case ensure_output_dir(OutputDir) of
                 ok ->
-                    generate_pages(Extras, Modules, AppDir, SourceDir, OutputDir, RenderOptions, Config);
+                    generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config);
                 {error, Reason} ->
                     {error, {output_dir, OutputDir, Reason}}
             end;
@@ -136,23 +143,26 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
 -spec app_dir(ProjectRoot, Options) -> AppDir when
     ProjectRoot :: file:filename_all(), Options :: options(), AppDir :: string().
 app_dir(ProjectRoot, Options) ->
-    path_string(maps:get(app_dir, Options, filename:join([ProjectRoot, "apps", "markdown"]))).
+    normalize_path(maps:get(app_dir, Options, filename:join([ProjectRoot, "apps", "markdown"]))).
 
 %% @private
--spec generate_pages(Extras, Modules, AppDir, SourceDir, OutputDir, RenderOptions, Config) -> result([page()]) when
+-spec generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->
+    result([page()])
+when
     Extras :: [binary()],
     Modules :: [module()],
+    ProjectRoot :: file:filename_all(),
     AppDir :: file:filename_all(),
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     Config :: doc_config().
-generate_pages(Extras, Modules, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->
+generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->
     case render_extra_pages(Extras, AppDir, OutputDir, RenderOptions) of
         {ok, ExtraPages} ->
             case render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) of
                 {ok, ModulePages} ->
-                    maybe_write_index(Config, OutputDir, ExtraPages ++ ModulePages);
+                    write_pages(maybe_add_index(Config, OutputDir, ExtraPages ++ ModulePages), ProjectRoot, Config);
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -161,7 +171,7 @@ generate_pages(Extras, Modules, AppDir, SourceDir, OutputDir, RenderOptions, Con
     end.
 
 %% @private
--spec render_extra_pages(Extras, AppDir, OutputDir, RenderOptions) -> result([page()]) when
+-spec render_extra_pages(Extras, AppDir, OutputDir, RenderOptions) -> result([rendered_page()]) when
     Extras :: [binary()],
     AppDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
@@ -182,24 +192,24 @@ render_extra_pages([Extra | Rest], AppDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec render_extra_page(Extra, AppDir, OutputDir, RenderOptions) -> result(page()) when
+-spec render_extra_page(Extra, AppDir, OutputDir, RenderOptions) -> result(rendered_page()) when
     Extra :: binary(),
     AppDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
     RenderOptions :: markdown_options:t() | markdown_options:castable().
 render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
-    Source = path_string(filename:absname(binary_to_list(Extra), path_string(AppDir))),
+    Source = normalize_path(filename:absname(binary_to_list(Extra), path_string(AppDir))),
     case file:read_file(Source) of
         {ok, Markdown} ->
             Title = title_from_path(Source),
             Output = filename:join(OutputDir, slug_from_path(Source) ++ ".html"),
-            write_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions);
+            render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions);
         {error, Reason} ->
             {error, {extra, Source, Reason}}
     end.
 
 %% @private
--spec render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) -> result([page()]) when
+-spec render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) -> result([rendered_page()]) when
     Modules :: [module()],
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
@@ -220,7 +230,7 @@ render_module_pages([Module | Rest], SourceDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec render_module_page(Module, SourceDir, OutputDir, RenderOptions) -> result(page()) when
+-spec render_module_page(Module, SourceDir, OutputDir, RenderOptions) -> result(rendered_page()) when
     Module :: module(),
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
@@ -233,7 +243,7 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
                     ModuleName = atom_to_binary(Module),
                     Markdown = <<"# `", ModuleName/bytes, "`\n\n", Doc/bytes, "\n">>,
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
-                    write_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions);
+                    render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions);
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -242,48 +252,42 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec write_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> result(page()) when
+-spec render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> result(rendered_page()) when
     Kind :: page_kind(),
     Source :: file:filename_all(),
     Output :: file:filename_all(),
     Title :: binary(),
     Markdown :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable().
-write_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) ->
+render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) ->
     {ok, Body} = markdown:to_html_with_options(Markdown, RenderOptions),
-    case file:write_file(Output, html_page(Title, Body)) of
-        ok ->
-            {ok, #{kind => Kind, source => Source, output => Output, title => Title}};
-        {error, Reason} ->
-            {error, {write, Output, Reason}}
-    end.
+    {ok, #{kind => Kind, source => Source, output => Output, title => Title, body => Body}}.
 
 %% @private
--spec maybe_write_index(Config, OutputDir, Pages) -> result([page()]) when
-    Config :: doc_config(), OutputDir :: file:filename_all(), Pages :: [page()].
-maybe_write_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
+-spec maybe_add_index(Config, OutputDir, Pages) -> PagesWithIndex when
+    Config :: doc_config(),
+    OutputDir :: file:filename_all(),
+    Pages :: [rendered_page()],
+    PagesWithIndex :: [rendered_page()].
+maybe_add_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
     case main_page(Main, Pages) of
-        {ok, Page = #{output := Source, title := Title}} ->
+        {ok, #{source := Source, title := Title, body := Body}} ->
             Output = filename:join(OutputDir, "index.html"),
-            case file:copy(Source, Output) of
-                {ok, _BytesCopied} ->
-                    {ok, [Page#{kind => index, output => Output, title => Title} | Pages]};
-                {error, Reason} ->
-                    {error, {index, Output, Reason}}
-            end;
+            [#{kind => index, source => Source, output => Output, title => Title, body => Body} | Pages];
         not_found ->
-            {ok, Pages}
+            Pages
     end;
-maybe_write_index(_Config, _OutputDir, Pages) ->
-    {ok, Pages}.
+maybe_add_index(_Config, _OutputDir, Pages) ->
+    Pages.
 
 %% @private
--spec main_page(Main, Pages) -> {ok, page()} | not_found when Main :: binary(), Pages :: [page()].
+-spec main_page(Main, Pages) -> {ok, rendered_page()} | not_found when Main :: binary(), Pages :: [rendered_page()].
 main_page(Main, Pages) ->
     main_page_loop(binary_to_list(Main), Pages).
 
 %% @private
--spec main_page_loop(Main, Pages) -> {ok, page()} | not_found when Main :: string(), Pages :: [page()].
+-spec main_page_loop(Main, Pages) -> {ok, rendered_page()} | not_found when
+    Main :: string(), Pages :: [rendered_page()].
 main_page_loop(Main, [Page = #{output := Output} | Pages]) ->
     case filename:basename(Output, ".html") of
         Main ->
@@ -293,6 +297,52 @@ main_page_loop(Main, [Page = #{output := Output} | Pages]) ->
     end;
 main_page_loop(_Main, []) ->
     not_found.
+
+%% @private
+-spec write_pages(Pages, ProjectRoot, Config) -> result([page()]) when
+    Pages :: [rendered_page()],
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config().
+write_pages(Pages, ProjectRoot, Config) ->
+    write_pages_loop(Pages, Pages, ProjectRoot, Config, []).
+
+%% @private
+-spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, Acc) -> result([page()]) when
+    Remaining :: [rendered_page()],
+    AllPages :: [rendered_page()],
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config(),
+    Acc :: [page()].
+write_pages_loop([Page | Rest], AllPages, ProjectRoot, Config, Acc) ->
+    case write_page(Page, AllPages, ProjectRoot, Config) of
+        ok ->
+            write_pages_loop(Rest, AllPages, ProjectRoot, Config, [public_page(Page) | Acc]);
+        Error = {error, _Reason} ->
+            Error
+    end;
+write_pages_loop([], _AllPages, _ProjectRoot, _Config, Acc) ->
+    {ok, lists:reverse(Acc)}.
+
+%% @private
+-spec write_page(Page, AllPages, ProjectRoot, Config) -> ok | {error, dynamic()} when
+    Page :: rendered_page(),
+    AllPages :: [rendered_page()],
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config().
+write_page(Page = #{output := Output, title := Title, body := Body}, AllPages, ProjectRoot, Config) ->
+    Navigation = navigation_html(AllPages),
+    SourceLink = source_link(Page, ProjectRoot, Config),
+    case file:write_file(Output, html_page(Title, Body, Navigation, source_link_html(SourceLink))) of
+        ok ->
+            ok;
+        {error, Reason} ->
+            {error, {write, Output, Reason}}
+    end.
+
+%% @private
+-spec public_page(Page) -> PublicPage when Page :: rendered_page(), PublicPage :: page().
+public_page(#{kind := Kind, source := Source, output := Output, title := Title}) ->
+    #{kind => Kind, source => Source, output => Output, title => Title}.
 
 %% @private
 -spec ensure_output_dir(OutputDir) -> ok | {error, file:posix()} when OutputDir :: file:filename_all().
@@ -383,8 +433,121 @@ join_docs([Doc | Docs]) ->
     <<Doc/bytes, "\n\n", (join_docs(Docs))/bytes>>.
 
 %% @private
--spec html_page(Title, Body) -> Html when Title :: binary(), Body :: binary(), Html :: binary().
-html_page(Title, Body) ->
+-spec navigation_html(Pages) -> Html when Pages :: [rendered_page()], Html :: binary().
+navigation_html(Pages) ->
+    PageItems = nav_items(page_nav_pages(Pages)),
+    ModuleItems = nav_items(kind_pages(module, Pages)),
+    <<
+        "<nav aria-label=\"Documentation\">\n",
+        "<section>\n",
+        "<h2>Pages</h2>\n",
+        "<ul>\n",
+        PageItems/bytes,
+        "</ul>\n",
+        "</section>\n",
+        "<section>\n",
+        "<h2>Modules</h2>\n",
+        "<ul>\n",
+        ModuleItems/bytes,
+        "</ul>\n",
+        "</section>\n",
+        "</nav>\n"
+    >>.
+
+%% @private
+-spec page_nav_pages(Pages) -> NavPages when Pages :: [rendered_page()], NavPages :: [rendered_page()].
+page_nav_pages(Pages) ->
+    MainSources = [Source || #{kind := index, source := Source} <- Pages],
+    [
+        Page
+     || Page = #{kind := Kind, source := Source} <- Pages,
+        (Kind =:= index) orelse (Kind =:= extra andalso not lists:member(Source, MainSources))
+    ].
+
+%% @private
+-spec kind_pages(Kind, Pages) -> NavPages when
+    Kind :: page_kind(), Pages :: [rendered_page()], NavPages :: [rendered_page()].
+kind_pages(Kind, Pages) ->
+    [Page || Page = #{kind := PageKind} <- Pages, PageKind =:= Kind].
+
+%% @private
+-spec nav_items(Pages) -> Html when Pages :: [rendered_page()], Html :: binary().
+nav_items(Pages) ->
+    iolist_to_binary([nav_item(Page) || Page <- Pages]).
+
+%% @private
+-spec nav_item(Page) -> Html when Page :: rendered_page(), Html :: binary().
+nav_item(#{output := Output, title := Title}) ->
+    Href = markdown_util_encode:encode(path_binary(filename:basename(path_string(Output))), true),
+    EscapedTitle = markdown_util_encode:encode(Title, true),
+    <<"<li><a href=\"", Href/bytes, "\">", EscapedTitle/bytes, "</a></li>\n">>.
+
+%% @private
+-spec source_link(Page, ProjectRoot, Config) -> SourceUrl when
+    Page :: rendered_page(),
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config(),
+    SourceUrl :: binary() | undefined.
+source_link(_Page, _ProjectRoot, #{source_url := undefined}) ->
+    undefined;
+source_link(#{source := Source}, ProjectRoot, #{source_url := SourceUrl}) when is_binary(SourceUrl) ->
+    BaseUrl = trim_trailing_slashes(SourceUrl),
+    RelativeSource = path_binary(relative_source(ProjectRoot, Source)),
+    <<BaseUrl/bytes, "/blob/main/", RelativeSource/bytes>>.
+
+%% @private
+-spec source_link_html(SourceUrl) -> Html when SourceUrl :: binary() | undefined, Html :: binary().
+source_link_html(undefined) ->
+    <<>>;
+source_link_html(SourceUrl) ->
+    EscapedUrl = markdown_util_encode:encode(SourceUrl, true),
+    <<"<p class=\"source-link\"><a href=\"", EscapedUrl/bytes, "\">View source</a></p>\n">>.
+
+%% @private
+-spec trim_trailing_slashes(SourceUrl) -> Trimmed when SourceUrl :: binary(), Trimmed :: binary().
+trim_trailing_slashes(<<>>) ->
+    <<>>;
+trim_trailing_slashes(SourceUrl) ->
+    case binary:last(SourceUrl) of
+        $/ ->
+            trim_trailing_slashes(binary:part(SourceUrl, 0, byte_size(SourceUrl) - 1));
+        _Other ->
+            SourceUrl
+    end.
+
+%% @private
+-spec relative_source(ProjectRoot, Source) -> RelativeSource when
+    ProjectRoot :: file:filename_all(), Source :: file:filename_all(), RelativeSource :: string().
+relative_source(ProjectRoot, Source) ->
+    Root = ensure_trailing_separator(normalize_path(filename:absname(path_string(ProjectRoot)))),
+    SourcePath = normalize_path(filename:absname(path_string(Source))),
+    case lists:prefix(Root, SourcePath) of
+        true ->
+            lists:nthtail(length(Root), SourcePath);
+        false ->
+            filename:basename(SourcePath)
+    end.
+
+%% @private
+-spec ensure_trailing_separator(Path) -> PathWithSeparator when Path :: string(), PathWithSeparator :: string().
+ensure_trailing_separator([]) ->
+    filename:join(["", ""]);
+ensure_trailing_separator(Path) ->
+    case lists:last(Path) of
+        $/ ->
+            Path;
+        _Other ->
+            Path ++ "/"
+    end.
+
+%% @private
+-spec html_page(Title, Body, Navigation, SourceLink) -> Html when
+    Title :: binary(),
+    Body :: binary(),
+    Navigation :: binary(),
+    SourceLink :: binary(),
+    Html :: binary().
+html_page(Title, Body, Navigation, SourceLink) ->
     EscapedTitle = markdown_util_encode:encode(Title, true),
     <<
         "<!doctype html>\n",
@@ -397,6 +560,8 @@ html_page(Title, Body) ->
         "</title>\n",
         "</head>\n",
         "<body>\n",
+        Navigation/bytes,
+        SourceLink/bytes,
         "<main>\n",
         Body/bytes,
         "</main>\n",
@@ -446,6 +611,28 @@ path_string(Value) when is_list(Value) ->
     Value;
 path_string(Value) when is_atom(Value) ->
     atom_to_list(Value).
+
+%% @private
+-spec normalize_path(Path) -> Normalized when Path :: file:filename_all(), Normalized :: string().
+normalize_path(Path) ->
+    Parts = [path_string(Part) || Part <- filename:split(path_string(Path))],
+    filename:join(normalize_path_parts(Parts, [])).
+
+%% @private
+-spec normalize_path_parts(Parts, Acc) -> NormalizedParts when
+    Parts :: [string()], Acc :: [string()], NormalizedParts :: [string()].
+normalize_path_parts(["." | Parts], Acc) ->
+    normalize_path_parts(Parts, Acc);
+normalize_path_parts(["" | Parts], Acc) ->
+    normalize_path_parts(Parts, Acc);
+normalize_path_parts([".." | Parts], ["/"] = Acc) ->
+    normalize_path_parts(Parts, Acc);
+normalize_path_parts([".." | Parts], [_Parent | Acc]) ->
+    normalize_path_parts(Parts, Acc);
+normalize_path_parts([Part | Parts], Acc) ->
+    normalize_path_parts(Parts, [Part | Acc]);
+normalize_path_parts([], Acc) ->
+    lists:reverse(Acc).
 
 %% @private
 -spec title_from_path(Path) -> Title when Path :: file:filename_all(), Title :: binary().
