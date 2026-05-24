@@ -47,6 +47,14 @@
     heading_setext_buffer = none :: markdown_option:t(binary()),
     %%% Whether raw (flow) (code (fenced), math (flow)) or code (indented) contains data.
     raw_flow_seen_data = none :: markdown_option:t(boolean()),
+    %%% Current raw flow/code kind.
+    raw_flow_kind = none :: markdown_option:t(code_fenced | code_indented | math_flow),
+    %%% Event index where the current raw flow/code block started.
+    raw_flow_start_index = none :: markdown_option:t(markdown_types:usize()),
+    %%% Unescaped source content of the current raw flow/code block.
+    raw_flow_code = <<>> :: binary(),
+    %%% Explicit language of the current fenced code block.
+    raw_flow_language = none :: markdown_option:t(binary()),
     %%% Number of raw (flow) fences.
     raw_flow_fences_count = none :: markdown_option:t(markdown_types:usize()),
     %%% Whether we are in code (text).

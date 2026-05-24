@@ -118,7 +118,8 @@ Optional callbacks add hook surfaces:
   `markdown_extension_html:exit/3`. It can also return link or image
   destination rewrite hooks built with
   `markdown_extension_html:link_destination/1` and
-  `markdown_extension_html:image_destination/1`.
+  `markdown_extension_html:image_destination/1`, or code-block rewrite hooks
+  built with `markdown_extension_html:code_block/1`.
 - `mdast_hooks/1` returns Mdast hooks built with
   `markdown_extension_mdast:enter/3` and
   `markdown_extension_mdast:exit/3`.
@@ -197,8 +198,11 @@ HTML hooks can append escaped text with `append_text/2` or trusted output with
 `append_safe_html/2`, and can read the consumed source for an exit event with
 `source/1`. Link and image destination rewrite hooks can inspect the current
 destination with `destination/1` and replace it with `replace_destination/2`;
-the result is still sanitized by the HTML renderer. Mdast hooks can attach
-extension-owned payloads with `put_annotation/2`.
+the result is still sanitized by the HTML renderer. Code-block rewrite hooks
+can inspect `kind/1`, `code/1`, `language/1`, `pre_attributes/1`, and
+`default_code_block_html/1`, then replace the rendered block with
+`replace_code_block/2`. Mdast hooks can attach extension-owned payloads with
+`put_annotation/2`.
 
 ### Current Limits
 

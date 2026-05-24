@@ -755,12 +755,19 @@ on_enter_buffer(CompileContext1 = #markdown_html_compile_context{}) ->
 Handle [`Enter`][Kind::Enter]:[`CodeIndented`][Name::CodeIndented].
 """.
 -spec on_enter_code_indented(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
-on_enter_code_indented(CompileContext1 = #markdown_html_compile_context{}) ->
-    CompileContext2 = CompileContext1#markdown_html_compile_context{raw_flow_seen_data = {some, false}},
+on_enter_code_indented(CompileContext1 = #markdown_html_compile_context{index = Index}) ->
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        raw_flow_seen_data = {some, false},
+        raw_flow_kind = {some, code_indented},
+        raw_flow_start_index = {some, Index},
+        raw_flow_code = <<>>,
+        raw_flow_language = none
+    },
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
-    Attributes = block_attribute_list_after(CompileContext3, code_indented),
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre", Attributes/bytes, "><code>">>),
-    CompileContext4.
+    CompileContext4 = markdown_html_compile_context:buffer(CompileContext3),
+    Attributes = block_attribute_list_after(CompileContext4, code_indented),
+    CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"<pre", Attributes/bytes, "><code>">>),
+    CompileContext5.
 
 %% @private
 -doc """
@@ -1075,24 +1082,38 @@ Handle [`Enter`][Kind::Enter]:{[`CodeFenced`][Name::CodeFenced],[`MathFlow`][Nam
 """.
 -spec on_enter_raw_flow(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
 on_enter_raw_flow(CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}) ->
-    CompileContext2 = CompileContext1#markdown_html_compile_context{raw_flow_seen_data = {some, false}},
-    CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
     Event = markdown_vec:get(Events, Index),
+    RawFlowKind =
+        case Event of
+            #markdown_event{name = code_fenced} ->
+                code_fenced;
+            #markdown_event{name = math_flow} ->
+                math_flow
+        end,
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        raw_flow_seen_data = {some, false},
+        raw_flow_kind = {some, RawFlowKind},
+        raw_flow_start_index = {some, Index},
+        raw_flow_code = <<>>,
+        raw_flow_language = none
+    },
+    CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
+    CompileContext4 = markdown_html_compile_context:buffer(CompileContext3),
     Attributes =
         case Event of
             #markdown_event{name = code_fenced} ->
-                block_attribute_list_after(CompileContext3, code_fenced);
+                block_attribute_list_after(CompileContext4, code_fenced);
             _ ->
                 <<>>
         end,
     %% Note that no `>` is used, which is added later (due to info)
-    CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"<pre", Attributes/bytes, "><code">>),
-    CompileContext5 = CompileContext4#markdown_html_compile_context{raw_flow_fences_count = {some, 0}},
+    CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"<pre", Attributes/bytes, "><code">>),
+    CompileContext6 = CompileContext5#markdown_html_compile_context{raw_flow_fences_count = {some, 0}},
     case Event of
         #markdown_event{name = math_flow} ->
-            markdown_html_compile_context:push(CompileContext5, <<" class=\"language-math math-display\"">>);
+            markdown_html_compile_context:push(CompileContext6, <<" class=\"language-math math-display\"">>);
         _ ->
-            CompileContext5
+            CompileContext6
     end.
 
 %% @private
@@ -2573,7 +2594,35 @@ on_exit_raw_flow(CompileContext1 = #markdown_html_compile_context{}) ->
                 CompileContext5
         end,
     CompileContext7 = CompileContext6#markdown_html_compile_context{slurp_one_line_ending = false},
-    CompileContext7.
+    {CompileContext8, DefaultHtml} = markdown_html_compile_context:resume(CompileContext7),
+    Html = on_exit_raw_flow_rewrite_code_block(CompileContext8, DefaultHtml),
+    CompileContext9 = CompileContext8#markdown_html_compile_context{
+        raw_flow_kind = none,
+        raw_flow_start_index = none,
+        raw_flow_code = <<>>,
+        raw_flow_language = none
+    },
+    CompileContext10 = markdown_html_compile_context:push(CompileContext9, Html),
+    CompileContext10.
+
+%% @private
+-spec on_exit_raw_flow_rewrite_code_block(CompileContext, DefaultHtml) -> Html when
+    CompileContext :: markdown_html_compile_context:t(),
+    DefaultHtml :: binary(),
+    Html :: binary().
+on_exit_raw_flow_rewrite_code_block(
+    CompileContext = #markdown_html_compile_context{
+        raw_flow_kind = {some, Kind},
+        raw_flow_start_index = {some, StartIndex},
+        raw_flow_code = Code,
+        raw_flow_language = Language
+    },
+    DefaultHtml
+) when Kind =:= code_fenced orelse Kind =:= code_indented ->
+    PreAttributes = block_attribute_list_after_at(CompileContext, StartIndex, Kind),
+    markdown_extension_html:rewrite_code_block(CompileContext, Kind, Code, Language, PreAttributes, DefaultHtml);
+on_exit_raw_flow_rewrite_code_block(#markdown_html_compile_context{}, DefaultHtml) ->
+    DefaultHtml.
 
 %% @private
 -spec on_exit_raw_flow__maybe_run_to_end(CompileContext) -> CompileContext when
@@ -2612,11 +2661,15 @@ on_exit_raw_flow_chunk(
         bytes = Bytes, events = Events, index = Index, encode_html = EncodeHtml
     }
 ) ->
-    CompileContext2 = CompileContext1#markdown_html_compile_context{raw_flow_seen_data = {some, true}},
     Position = markdown_position:from_exit_event(Events, Index),
     Slice = markdown_slice:from_position(Bytes, Position),
     %% Must serialize to get virtual spaces.
     Serialized = markdown_slice:serialize(Slice),
+    RawFlowCode = CompileContext1#markdown_html_compile_context.raw_flow_code,
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        raw_flow_seen_data = {some, true},
+        raw_flow_code = <<RawFlowCode/bytes, Serialized/bytes>>
+    },
     Encoded = markdown_util_encode:encode(Serialized, EncodeHtml),
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, Encoded),
     CompileContext3.
@@ -2653,7 +2706,7 @@ on_exit_raw_flow_fence_info(CompileContext1 = #markdown_html_compile_context{}) 
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<" class=\"language-">>),
     CompileContext4 = markdown_html_compile_context:push(CompileContext3, Value),
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"\"">>),
-    CompileContext5.
+    CompileContext5#markdown_html_compile_context{raw_flow_language = {some, Value}}.
 
 %% @private
 -doc """
