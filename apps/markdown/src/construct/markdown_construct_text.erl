@@ -442,7 +442,7 @@ maybe_attribute_list_text(
     }
 ) ->
     case
-        attribute_list_text_follows_code(Events) orelse
+        attribute_list_text_follows_code(Events, Bytes) orelse
             attribute_list_text_follows_link(Events, Bytes, Labels) orelse
             attribute_list_text_follows_image(Events, Bytes, Labels)
     of
@@ -457,18 +457,35 @@ maybe_attribute_list_text(_Tokenizer) ->
     none.
 
 %% @private
--spec attribute_list_text_follows_code(Events) -> boolean() when
+-spec attribute_list_text_follows_code(Events, Bytes) -> boolean() when
     Events :: markdown_vec:t(Event),
-    Event :: markdown_event:t().
-attribute_list_text_follows_code(Events = #markdown_vec{size = Size}) when Size > 0 ->
-    case markdown_vec:last(Events) of
-        #markdown_event{kind = 'exit', name = code_text} ->
+    Event :: markdown_event:t(),
+    Bytes :: binary().
+attribute_list_text_follows_code(Events = #markdown_vec{size = Size}, Bytes) when Size > 0, is_binary(Bytes) ->
+    attribute_list_text_follows_code_at(Events, Bytes, Size - 1);
+attribute_list_text_follows_code(_Events, _Bytes) ->
+    false.
+
+%% @private
+-spec attribute_list_text_follows_code_at(Events, Bytes, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_code_at(Events = #markdown_vec{}, Bytes, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = code_text}} ->
             true;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case attribute_list_space_data(Events, Bytes, Index) of
+                true ->
+                    attribute_list_text_follows_code_at(Events, Bytes, Index - 2);
+                false ->
+                    false
+            end;
         _ ->
             false
-    end;
-attribute_list_text_follows_code(_Events) ->
-    false.
+    end.
 
 %% @private
 -spec attribute_list_text_follows_link(Events, Bytes, Labels) -> boolean() when

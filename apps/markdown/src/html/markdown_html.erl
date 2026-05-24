@@ -1461,7 +1461,8 @@ on_exit_data(
 ) ->
     case
         markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
-            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image)
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image) orelse
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, code_text)
     of
         true ->
             CompileContext1;

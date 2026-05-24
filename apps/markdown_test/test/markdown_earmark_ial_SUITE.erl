@@ -70,7 +70,11 @@
     test_earmark_span_ial_inline_code_class/1,
     test_earmark_span_ial_inline_code_disabled/1,
     test_earmark_span_ial_inline_code_mdast_attributes/1,
+    test_earmark_span_ial_inline_code_newline_block_boundary/1,
     test_earmark_span_ial_inline_code_ordinary/1,
+    test_earmark_span_ial_spaced_inline_code_class/1,
+    test_earmark_span_ial_spaced_inline_code_disabled/1,
+    test_earmark_span_ial_spaced_inline_code_mdast_attributes/1,
     test_earmark_span_ial_image_disabled/1,
     test_earmark_span_ial_image_id/1,
     test_earmark_span_ial_image_mdast_attributes/1,
@@ -164,7 +168,11 @@ groups() ->
             test_earmark_span_ial_inline_code_class,
             test_earmark_span_ial_inline_code_disabled,
             test_earmark_span_ial_inline_code_mdast_attributes,
+            test_earmark_span_ial_inline_code_newline_block_boundary,
             test_earmark_span_ial_inline_code_ordinary,
+            test_earmark_span_ial_spaced_inline_code_class,
+            test_earmark_span_ial_spaced_inline_code_disabled,
+            test_earmark_span_ial_spaced_inline_code_mdast_attributes,
             test_earmark_span_ial_image_disabled,
             test_earmark_span_ial_image_id,
             test_earmark_span_ial_image_mdast_attributes,
@@ -569,6 +577,15 @@ test_earmark_span_ial_inline_code_mdast_attributes(_Config) ->
         "should apply a direct span IAL class to inline-code mdast"
     ).
 
+-spec test_earmark_span_ial_inline_code_newline_block_boundary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_inline_code_newline_block_boundary(_Config) ->
+    ?assertMatch(
+        {ok, <<"<p class=\"classy\"><code>some code</code></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, "\n{: .classy}\n">>, ?ial_span),
+        "should treat a following-line inline-code IAL as a paragraph block IAL"
+    ).
+
 -spec test_earmark_span_ial_inline_code_ordinary(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_earmark_span_ial_inline_code_ordinary(_Config) ->
@@ -576,6 +593,57 @@ test_earmark_span_ial_inline_code_ordinary(_Config) ->
         {ok, <<"<p><code>some code</code></p>\n"/utf8>>},
         markdown:to_html_with_options(<<96, "some code", 96, "\n">>, ?ial_span),
         "should not add a default inline class to ordinary inline code"
+    ).
+
+-spec test_earmark_span_ial_spaced_inline_code_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_inline_code_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct inline-code and spaced-link IAL examples.
+    ?assertMatch(
+        {ok, <<"<p><code class=\"classy\">some code</code></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, " {: .classy}\n">>, ?ial_span),
+        "should apply a spaced span IAL class to inline code"
+    ).
+
+-spec test_earmark_span_ial_spaced_inline_code_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_inline_code_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct inline-code and spaced-link IAL examples.
+    ?assertMatch(
+        {ok, <<"<p><code>some code</code> {: .classy}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<96, "some code", 96, " {: .classy}\n">>, ?ial),
+        "should leave spaced inline-code IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_spaced_inline_code_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_inline_code_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct inline-code and spaced-link IAL examples.
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:inline_code(#markdown_mdast_inline_code{
+                                value = <<"some code">>,
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 12, 11)},
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
+            })},
+        markdown:to_mdast(<<96, "some code", 96, " {: .classy}\n">>, ?ial_span_parse),
+        "should apply a spaced span IAL class to inline-code mdast"
     ).
 
 -spec test_earmark_span_ial_image_disabled(Config) -> markdown_test:testcase() when
