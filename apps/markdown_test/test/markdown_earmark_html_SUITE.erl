@@ -52,7 +52,10 @@
 %% Test Cases
 -export([
     test_earmark_comment_fenced_line_html_flow/1,
-    test_earmark_comment_fenced_line_mdast_html/1
+    test_earmark_comment_fenced_line_mdast_html/1,
+    test_earmark_html_block_closing_line_keeps_inline_text_raw/1,
+    test_earmark_html_block_fenced_code_text_inside_div/1,
+    test_earmark_html_block_void_element_interrupts_paragraph/1
 ]).
 
 %%%=============================================================================
@@ -70,7 +73,10 @@ groups() ->
     [
         {static, [parallel], [
             test_earmark_comment_fenced_line_html_flow,
-            test_earmark_comment_fenced_line_mdast_html
+            test_earmark_comment_fenced_line_mdast_html,
+            test_earmark_html_block_closing_line_keeps_inline_text_raw,
+            test_earmark_html_block_fenced_code_text_inside_div,
+            test_earmark_html_block_void_element_interrupts_paragraph
         ]}
     ].
 
@@ -128,5 +134,48 @@ test_earmark_comment_fenced_line_mdast_html(_Config) ->
             <<"<!-- Hello\n```elixir\n World --> garbish\n"/utf8>>, markdown_parse_options:default()
         ),
         "should keep a fence-looking line as Mdast HTML comment content"
+    ),
+    ok.
+
+-spec test_earmark_html_block_closing_line_keeps_inline_text_raw(Config) ->
+    markdown_test:testcase()
+when
+    Config :: ct_suite:ct_config().
+test_earmark_html_block_closing_line_keeps_inline_text_raw(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser
+    %% test/acceptance/ast/html/block/unannotated_block_test.exs
+    ?assertEqual(
+        {ok, <<"<div>\nline\n</div> _garbage_"/utf8>>},
+        markdown:to_html_with_options(<<"<div>\nline\n</div> _garbage_"/utf8>>, ?danger),
+        "should keep same-line text after a closing HTML block tag raw"
+    ),
+    ok.
+
+-spec test_earmark_html_block_fenced_code_text_inside_div(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_html_block_fenced_code_text_inside_div(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser
+    %% test/acceptance/ast/html/block/unannotated_block_test.exs
+    ?assertEqual(
+        {ok, <<"<div>\n```elixir\ndefmodule Mine do\n```\n</div>"/utf8>>},
+        markdown:to_html_with_options(<<"<div>\n```elixir\ndefmodule Mine do\n```\n</div>"/utf8>>, ?danger),
+        "should keep a fence-looking sequence as raw HTML block content"
+    ),
+    ok.
+
+-spec test_earmark_html_block_void_element_interrupts_paragraph(Config) ->
+    markdown_test:testcase()
+when
+    Config :: ct_suite:ct_config().
+test_earmark_html_block_void_element_interrupts_paragraph(_Config) ->
+    %% Source:
+    %% https://github.com/RobertDober/earmark_parser
+    %% test/acceptance/ast/html/block/unannotated_block_test.exs
+    ?assertEqual(
+        {ok, <<"<p>alpha</p>\n<hr>beta"/utf8>>},
+        markdown:to_html_with_options(<<"alpha\n<hr>beta"/utf8>>, ?danger),
+        "should let a void HTML block line interrupt a paragraph"
     ),
     ok.
