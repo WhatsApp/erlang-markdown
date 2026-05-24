@@ -23,13 +23,13 @@
 %%% % @format
 -module(markdown_construct_partial_mdx_expression).
 -moduledoc """
-MDX expression occurs in [MDX expression (flow)][mdx_expression_flow] and
-[MDX expression (text)][mdx_expression_text].
+MDX expression occurs in the `mdx_expression_flow` and
+`mdx_expression_text` constructs.
 
 ## Grammar
 
 MDX expression forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_expression ::= '{' *(expression_text | expression) '}'
@@ -38,16 +38,16 @@ expression_text ::= char - '{' - '}'
 
 ## Tokens
 
-*   [`LineEnding`][Name::LineEnding]
-*   [`MdxExpressionMarker`][Name::MdxExpressionMarker]
-*   [`MdxExpressionData`][Name::MdxExpressionData]
+*   `LineEnding`
+*   `MdxExpressionMarker`
+*   `MdxExpressionData`
 
 ## Recommendation
 
 When authoring markdown with JavaScript, keep in mind that MDX is a
 whitespace sensitive and line-based language, while JavaScript is
 insensitive to whitespace.
-This affects how markdown and JavaScript interleave with eachother in MDX.
+This affects how markdown and JavaScript interleave with each other in MDX.
 For more info on how it works, see [§ Interleaving][interleaving] on the
 MDX site.
 
@@ -64,7 +64,7 @@ a { b
 
 ### Unexpected lazy line in expression in container, expected line to be prefixed with `>` when in a block quote, whitespace when in a list, etc
 
-This error occurs if a a lazy line (of a container) is found in an expression.
+This error occurs if a lazy line (of a container) is found in an expression.
 For example:
 
 ```markdown
@@ -77,8 +77,6 @@ b}
 *   [`micromark-factory-mdx-expression`](https://github.com/micromark/micromark-extension-mdx-expression/blob/main/packages/micromark-factory-mdx-expression/dev/index.js)
 *   [`mdxjs.com`](https://mdxjs.com)
 
-[mdx_expression_flow]: crate::construct::mdx_expression_flow
-[mdx_expression_text]: crate::construct::mdx_expression_text
 [interleaving]: https://mdxjs.com/docs/what-is-mdx/#interleaving
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

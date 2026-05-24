@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_mdx_expression_text).
 -moduledoc """
-MDX expression (text) occurs in the [text][] content type.
+MDX expression (text) occurs in the `text` content type.
 
 ## Grammar
 
 MDX expression (text) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_expression_text ::= mdx_expression
@@ -36,24 +36,21 @@ mdx_expression_text ::= mdx_expression
 ; See the `partial_mdx_expression` construct for the BNF of that part.
 ```
 
-See [`mdx_expression`][mdx_expression] for more info.
+See `markdown_construct_partial_mdx_expression` for more info.
 
 ## Tokens
 
-*   [`MdxTextExpression`][Name::MdxTextExpression]
-*   see [`mdx_expression`][mdx_expression] for more
+*   `MdxTextExpression`
+*   see `markdown_construct_partial_mdx_expression` for more
 
 ## Recommendation
 
-See [`mdx_expression`][mdx_expression] for recommendations.
+See `markdown_construct_partial_mdx_expression` for recommendations.
 
 ## References
 
 *   [`syntax.js` in `micromark-extension-mdx-expression`](https://github.com/micromark/micromark-extension-mdx-expression/blob/main/packages/micromark-extension-mdx-expression/dev/lib/syntax.js)
 *   [`mdxjs.com`](https://mdxjs.com)
-
-[text]: crate::construct::text
-[mdx_expression]: crate::construct::partial_mdx_expression
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

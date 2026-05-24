@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_mdx_esm).
 -moduledoc """
-MDX ESM occurs in the [flow][] content type.
+MDX ESM occurs in the `flow` content type.
 
 ## Grammar
 
-MDX expression (flow) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+MDX ESM forms with the following BNF
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_esm ::= word *line *(eol *line)
@@ -37,22 +37,18 @@ word ::= 'e' 'x' 'p' 'o' 'r' 't' | 'i' 'm' 'p' 'o' 'r' 't'
 ```
 
 This construct must be followed by a blank line or eof (end of file).
-It can include blank lines if [`MdxEsmParse`][crate::MdxEsmParse] passed in
-[`ParseOptions`][parse_options] allows it.
+It can include blank lines if the `mdx_esm_parse` option allows it.
 
 ## Tokens
 
-*   [`LineEnding`][Name::LineEnding]
-*   [`MdxEsm`][Name::MdxEsm]
-*   [`MdxEsmData`][Name::MdxEsmData]
+*   `LineEnding`
+*   `MdxEsm`
+*   `MdxEsmData`
 
 ## References
 
 *   [`syntax.js` in `micromark-extension-mdxjs-esm`](https://github.com/micromark/micromark-extension-mdxjs-esm/blob/main/dev/lib/syntax.js)
 *   [`mdxjs.com`](https://mdxjs.com)
-
-[flow]: crate::construct::flow
-[parse_options]: crate::ParseOptions
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

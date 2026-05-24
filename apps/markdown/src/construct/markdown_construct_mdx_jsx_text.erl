@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_mdx_jsx_text).
 -moduledoc """
-MDX JSX (text) occurs in the [text][] content type.
+MDX JSX (text) occurs in the `text` content type.
 
 ## Grammar
 
 MDX JSX (text) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_jsx_text ::= mdx_jsx
@@ -36,24 +36,21 @@ mdx_jsx_text ::= mdx_jsx
 ; See the `partial_mdx_jsx` construct for the BNF of that part.
 ```
 
-See [`mdx_jsx`][mdx_jsx] for more info.
+See `markdown_construct_partial_mdx_jsx` for more info.
 
 ## Tokens
 
-*   [`MdxJsxTextTag`][Name::MdxJsxTextTag]
-*   see [`mdx_jsx`][mdx_jsx] for more
+*   `MdxJsxTextTag`
+*   see `markdown_construct_partial_mdx_jsx` for more
 
 ## Recommendation
 
-See [`mdx_jsx`][mdx_jsx] for recommendations.
+See `markdown_construct_partial_mdx_jsx` for recommendations.
 
 ## References
 
 *   [`jsx-text.js` in `micromark-extension-mdx-jsx`](https://github.com/micromark/micromark-extension-mdx-jsx/blob/main/dev/lib/jsx-text.js)
 *   [`mdxjs.com`](https://mdxjs.com)
-
-[text]: crate::construct::text
-[mdx_jsx]: crate::construct::partial_mdx_jsx
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-04-08", modified => "2025-04-08"}.

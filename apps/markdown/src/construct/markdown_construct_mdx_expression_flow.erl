@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_mdx_expression_flow).
 -moduledoc """
-MDX expression (flow) occurs in the [flow][] content type.
+MDX expression (flow) occurs in the `flow` content type.
 
 ## Grammar
 
 MDX expression (flow) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_expression_flow ::= mdx_expression *space_or_tab
@@ -39,25 +39,22 @@ mdx_expression_flow ::= mdx_expression *space_or_tab
 As this construct occurs in flow, like all flow constructs, it must be
 followed by an eol (line ending) or eof (end of file).
 
-See [`mdx_expression`][mdx_expression] for more info.
+See `markdown_construct_partial_mdx_expression` for more info.
 
 ## Tokens
 
-*   [`MdxFlowExpression`][Name::MdxFlowExpression]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
-*   see [`mdx_expression`][mdx_expression] for more
+*   `MdxFlowExpression`
+*   `SpaceOrTab`
+*   see `markdown_construct_partial_mdx_expression` for more
 
 ## Recommendation
 
-See [`mdx_expression`][mdx_expression] for recommendations.
+See `markdown_construct_partial_mdx_expression` for recommendations.
 
 ## References
 
 *   [`syntax.js` in `micromark-extension-mdx-expression`](https://github.com/micromark/micromark-extension-mdx-expression/blob/main/packages/micromark-extension-mdx-expression/dev/lib/syntax.js)
 *   [`mdxjs.com`](https://mdxjs.com)
-
-[flow]: crate::construct::flow
-[mdx_expression]: crate::construct::partial_mdx_expression
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

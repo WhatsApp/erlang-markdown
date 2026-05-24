@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_mdx_jsx_flow).
 -moduledoc """
-MDX JSX (flow) occurs in the [flow][] content type.
+MDX JSX (flow) occurs in the `flow` content type.
 
 ## Grammar
 
 MDX JSX (flow) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 mdx_jsx_flow ::= mdx_jsx *space_or_tab [mdx_jsx *space_or_tab]
@@ -41,25 +41,22 @@ followed by an eol (line ending) or eof (end of file).
 It is allowed to use multiple tags after each other, optionally with only
 whitespace between them.
 
-See [`mdx_jsx`][mdx_jsx] for more info.
+See `markdown_construct_partial_mdx_jsx` for more info.
 
 ## Tokens
 
-*   [`MdxJsxFlowTag`][Name::MdxJsxFlowTag]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
-*   see [`mdx_jsx`][mdx_jsx] for more
+*   `MdxJsxFlowTag`
+*   `SpaceOrTab`
+*   see `markdown_construct_partial_mdx_jsx` for more
 
 ## Recommendation
 
-See [`mdx_jsx`][mdx_jsx] for recommendations.
+See `markdown_construct_partial_mdx_jsx` for recommendations.
 
 ## References
 
 *   [`jsx-flow.js` in `micromark-extension-mdx-jsx`](https://github.com/micromark/micromark-extension-mdx-jsx/blob/main/dev/lib/jsx-flow.js)
 *   [`mdxjs.com`](https://mdxjs.com)
-
-[flow]: crate::construct::flow
-[mdx_jsx]: crate::construct::partial_mdx_jsx
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
