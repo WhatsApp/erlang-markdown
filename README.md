@@ -6,7 +6,14 @@ See the [CONTRIBUTING](CONTRIBUTING.md) file for how to help out.
 
 ## Installation
 
-TBD
+Add `markdown` to your Rebar3 dependencies. If you are using this repository
+directly, point the dependency at the Git source:
+
+```erlang
+{deps, [
+    {markdown, {git, "https://github.com/WhatsApp/erlang-markdown.git", {branch, "main"}}}
+]}.
+```
 
 ## Usage
 

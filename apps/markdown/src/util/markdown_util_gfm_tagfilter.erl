@@ -56,10 +56,8 @@ You should use a proper HTML sanitizing algorithm.
 
 ## Examples
 
-```rust ignore
-use markdown::util::gfm_tagfilter::gfm_tagfilter;
-
-assert_eq!(gfm_tagfilter("<iframe>"), "&lt;iframe>");
+```erlang
+<<"&lt;iframe>">> = markdown_util_gfm_tagfilter:gfm_tagfilter(<<"<iframe>">>).
 ```
 
 ## References

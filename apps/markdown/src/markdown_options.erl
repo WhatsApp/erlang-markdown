@@ -26,20 +26,14 @@
 Configuration that describes how to parse from markdown and compile to
 HTML.
 
-In most cases, you will want to use the default trait or `gfm` method.
+In most cases, use `default/0` for CommonMark-style HTML or `gfm/0` for
+GitHub Flavored Markdown.
 
 ## Examples
 
-```
-use markdown::Options;
-# fn main() {
-
-// Use the default trait to compile markdown to HTML according to `CommonMark`:
-let commonmark = Options::default();
-
-// Use the `gfm` method to compile markdown to HTML according to GFM:
-let gfm = Options::gfm();
-# }
+```erlang
+CommonMark = markdown_options:default(),
+Gfm = markdown_options:gfm().
 ```
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

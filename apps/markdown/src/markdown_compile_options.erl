@@ -32,27 +32,18 @@ input you trust, or want to customize how GFM footnotes are compiled
 
 ## Examples
 
-```
-use markdown::CompileOptions;
-# fn main() {
+```erlang
+Safe = markdown_compile_options:default(),
 
-// Use the default trait to get safe defaults:
-let safe = CompileOptions::default();
+Danger = markdown_compile_options:default(#{
+    allow_dangerous_html => true,
+    allow_dangerous_protocol => true
+}),
 
-// Live dangerously / trust the author:
-let danger = CompileOptions {
-  allow_dangerous_html: true,
-  allow_dangerous_protocol: true,
-  ..CompileOptions::default()
-};
-
-// In French:
-let enFrançais = CompileOptions {
-  gfm_footnote_label: Some("Notes de bas de page".into()),
-  gfm_footnote_back_label: Some("Arrière".into()),
-  ..CompileOptions::default()
-};
-# }
+French = markdown_compile_options:gfm(#{
+    gfm_footnote_label => {some, <<"Notes de bas de page"/utf8>>},
+    gfm_footnote_back_label => {some, <<"Arrière"/utf8>>}
+}).
 ```
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

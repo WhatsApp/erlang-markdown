@@ -55,27 +55,18 @@
 %%
 %% ## Examples
 %%
-%% ```
-%% use markdown::CompileOptions;
-%% # fn main() {
+%% ```erlang
+%% Safe = markdown_compile_options:default(),
 %%
-%% // Use the default trait to get safe defaults:
-%% let safe = CompileOptions::default();
+%% Danger = markdown_compile_options:default(#{
+%%     allow_dangerous_html => true,
+%%     allow_dangerous_protocol => true
+%% }),
 %%
-%% // Live dangerously / trust the author:
-%% let danger = CompileOptions {
-%%   allow_dangerous_html: true,
-%%   allow_dangerous_protocol: true,
-%%   ..CompileOptions::default()
-%% };
-%%
-%% // In French:
-%% let enFrançais = CompileOptions {
-%%   gfm_footnote_label: Some("Notes de bas de page".into()),
-%%   gfm_footnote_back_label: Some("Arrière".into()),
-%%   ..CompileOptions::default()
-%% };
-%% # }
+%% French = markdown_compile_options:gfm(#{
+%%     gfm_footnote_label => {some, <<"Notes de bas de page"/utf8>>},
+%%     gfm_footnote_back_label => {some, <<"Arrière"/utf8>>}
+%% }).
 %% ```
 -record(markdown_compile_options, {
     %% Whether to allow (dangerous) HTML.
@@ -90,32 +81,15 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html, to_html_with_options, CompileOptions, Options};
-    %% # fn main() -> Result<(), markdown::message::Message> {
+    %% ```erlang
+    %% {ok, <<"<p>Hi, &lt;i&gt;venus&lt;/i&gt;!</p>">>} =
+    %%     markdown:to_html(<<"Hi, <i>venus</i>!">>),
     %%
-    %% // `erlang-markdown` is safe by default:
-    %% assert_eq!(
-    %%     to_html("Hi, <i>venus</i>!"),
-    %%     "<p>Hi, &lt;i&gt;venus&lt;/i&gt;!</p>"
-    %% );
-    %%
-    %% // Turn `allow_dangerous_html` on to allow potentially dangerous HTML:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "Hi, <i>venus</i>!",
-    %%         &Options {
-    %%             compile: CompileOptions {
-    %%               allow_dangerous_html: true,
-    %%               ..CompileOptions::default()
-    %%             },
-    %%             ..Options::default()
-    %%         }
-    %%     )?,
-    %%     "<p>Hi, <i>venus</i>!</p>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% Options = markdown_options:default(#{
+    %%     compile => #{allow_dangerous_html => true}
+    %% }),
+    %% {ok, <<"<p>Hi, <i>venus</i>!</p>">>} =
+    %%     markdown:to_html_with_options(<<"Hi, <i>venus</i>!">>, Options).
     %% ```
     allow_dangerous_html = false :: boolean(),
 
@@ -144,32 +118,15 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html, to_html_with_options, CompileOptions, Options};
-    %% # fn main() -> Result<(), markdown::message::Message> {
+    %% ```erlang
+    %% {ok, <<"<p><a href=\"\">javascript:alert(1)</a></p>">>} =
+    %%     markdown:to_html(<<"<javascript:alert(1)>">>),
     %%
-    %% // `erlang-markdown` is safe by default:
-    %% assert_eq!(
-    %%     to_html("<javascript:alert(1)>"),
-    %%     "<p><a href=\"\">javascript:alert(1)</a></p>"
-    %% );
-    %%
-    %% // Turn `allow_dangerous_protocol` on to allow potentially dangerous protocols:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "<javascript:alert(1)>",
-    %%         &Options {
-    %%             compile: CompileOptions {
-    %%               allow_dangerous_protocol: true,
-    %%               ..CompileOptions::default()
-    %%             },
-    %%             ..Options::default()
-    %%         }
-    %%     )?,
-    %%     "<p><a href=\"javascript:alert(1)\">javascript:alert(1)</a></p>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% Options = markdown_options:default(#{
+    %%     compile => #{allow_dangerous_protocol => true}
+    %% }),
+    %% {ok, <<"<p><a href=\"javascript:alert(1)\">javascript:alert(1)</a></p>">>} =
+    %%     markdown:to_html_with_options(<<"<javascript:alert(1)>">>, Options).
     %% ```
     allow_dangerous_protocol = false :: boolean(),
 
@@ -189,36 +146,15 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options};
-    %% # fn main() -> Result<(), markdown::message::Message> {
+    %% ```erlang
+    %% {ok, <<"<p><img src=\"\" alt=\"\" /></p>">>} =
+    %%     markdown:to_html(<<"![](javascript:alert(1))">>),
     %%
-    %% // By default, some protocols in image sources are dropped:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "![](data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==)",
-    %%         &Options::default()
-    %%     )?,
-    %%     "<p><img src=\"\" alt=\"\" /></p>"
-    %% );
-    %%
-    %% // Turn `allow_any_img_src` on to allow all values as `src` on images.
-    %% // This is safe because browsers do not execute code in images.
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "![](javascript:alert(1))",
-    %%         &Options {
-    %%             compile: CompileOptions {
-    %%               allow_any_img_src: true,
-    %%               ..CompileOptions::default()
-    %%             },
-    %%             ..Options::default()
-    %%         }
-    %%     )?,
-    %%     "<p><img src=\"javascript:alert(1)\" alt=\"\" /></p>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% Options = markdown_options:default(#{
+    %%     compile => #{allow_any_img_src => true}
+    %% }),
+    %% {ok, <<"<p><img src=\"javascript:alert(1)\" alt=\"\" /></p>">>} =
+    %%     markdown:to_html_with_options(<<"![](javascript:alert(1))">>, Options).
     %% ```
     allow_any_img_src = false :: boolean(),
 
@@ -237,32 +173,15 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html, to_html_with_options, CompileOptions, LineEnding, Options};
-    %% # fn main() -> Result<(), markdown::message::Message> {
+    %% ```erlang
+    %% {ok, <<"<blockquote>\n<p>a</p>\n</blockquote>">>} =
+    %%     markdown:to_html(<<"> a">>),
     %%
-    %% // `erlang-markdown` uses `\n` by default:
-    %% assert_eq!(
-    %%     to_html("> a"),
-    %%     "<blockquote>\n<p>a</p>\n</blockquote>"
-    %% );
-    %%
-    %% // Define `default_line_ending` to configure the default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "> a",
-    %%         &Options {
-    %%             compile: CompileOptions {
-    %%               default_line_ending: LineEnding::CarriageReturnLineFeed,
-    %%               ..CompileOptions::default()
-    %%             },
-    %%             ..Options::default()
-    %%         }
-    %%     )?,
-    %%     "<blockquote>\r\n<p>a</p>\r\n</blockquote>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% Options = markdown_options:default(#{
+    %%     compile => #{default_line_ending => carriage_return_line_feed}
+    %% }),
+    %% {ok, <<"<blockquote>\r\n<p>a</p>\r\n</blockquote>">>} =
+    %%     markdown:to_html_with_options(<<"> a">>, Options).
     %% ```
     default_line_ending = markdown_line_ending:default() :: markdown_line_ending:t(),
 
@@ -279,35 +198,13 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // `"Footnotes"` is used by default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options::gfm()
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %%
-    %% // Pass `gfm_footnote_label` to use something else:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               gfm_footnote_label: Some("Notes de bas de page".into()),
-    %%               ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Notes de bas de page</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{
+    %%         gfm_footnote_label => {some, <<"Notes de bas de page"/utf8>>}
+    %%     }
+    %% }),
+    %% {ok, Html} = markdown:to_html_with_options(<<"[^a]\n\n[^a]: b">>, Options).
     %% ```
     gfm_footnote_label = none :: markdown_option:t(binary()),
 
@@ -324,35 +221,11 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // `"h2"` is used by default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options::gfm()
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %%
-    %% // Pass `gfm_footnote_label_tag_name` to use something else:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               gfm_footnote_label_tag_name: Some("h1".into()),
-    %%               ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h1 id=\"footnote-label\" class=\"sr-only\">Footnotes</h1>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{gfm_footnote_label_tag_name => {some, <<"h1">>}}
+    %% }),
+    %% {ok, Html} = markdown:to_html_with_options(<<"[^a]\n\n[^a]: b">>, Options).
     %% ```
     gfm_footnote_label_tag_name = none :: markdown_option:t(binary()),
 
@@ -372,35 +245,13 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // `"class=\"sr-only\""` is used by default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options::gfm()
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %%
-    %% // Pass `gfm_footnote_label_attributes` to use something else:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               gfm_footnote_label_attributes: Some("class=\"footnote-heading\"".into()),
-    %%               ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"footnote-heading\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{
+    %%         gfm_footnote_label_attributes => {some, <<"class=\"footnote-heading\"">>}
+    %%     }
+    %% }),
+    %% {ok, Html} = markdown:to_html_with_options(<<"[^a]\n\n[^a]: b">>, Options).
     %% ```
     gfm_footnote_label_attributes = none :: markdown_option:t(binary()),
 
@@ -415,35 +266,11 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // `"Back to content"` is used by default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options::gfm()
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %%
-    %% // Pass `gfm_footnote_back_label` to use something else:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               gfm_footnote_back_label: Some("Arrière".into()),
-    %%               ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Arrière\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{gfm_footnote_back_label => {some, <<"Arrière"/utf8>>}}
+    %% }),
+    %% {ok, Html} = markdown:to_html_with_options(<<"[^a]\n\n[^a]: b">>, Options).
     %% ```
     gfm_footnote_back_label = none :: markdown_option:t(binary()),
 
@@ -451,7 +278,7 @@
     %% from *clobbering*.
     %%
     %% The default is `"user-content-"`.
-    %% Pass `Some("".into())` for trusted markdown and when you are careful
+    %% Pass `{some, <<>>}` for trusted markdown and when you are careful
     %% with polyfilling.
     %% You could pass a different prefix.
     %%
@@ -471,35 +298,11 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // `"user-content-"` is used by default:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options::gfm()
-    %%     )?,
-    %%     "<p><sup><a href=\"#user-content-fn-a\" id=\"user-content-fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"user-content-fn-a\">\n<p>b <a href=\"#user-content-fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %%
-    %% // Pass `gfm_footnote_clobber_prefix` to use something else:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "[^a]\n\n[^a]: b",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               gfm_footnote_clobber_prefix: Some("".into()),
-    %%               ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<p><sup><a href=\"#fn-a\" id=\"fnref-a\" data-footnote-ref=\"\" aria-describedby=\"footnote-label\">1</a></sup></p>\n<section data-footnotes=\"\" class=\"footnotes\"><h2 id=\"footnote-label\" class=\"sr-only\">Footnotes</h2>\n<ol>\n<li id=\"fn-a\">\n<p>b <a href=\"#fnref-a\" data-footnote-backref=\"\" aria-label=\"Back to content\" class=\"data-footnote-backref\">↩</a></p>\n</li>\n</ol>\n</section>\n"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{gfm_footnote_clobber_prefix => {some, <<>>}}
+    %% }),
+    %% {ok, Html} = markdown:to_html_with_options(<<"[^a]\n\n[^a]: b">>, Options).
     %% ```
     gfm_footnote_clobber_prefix = none :: markdown_option:t(binary()),
 
@@ -510,28 +313,12 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
-    %%
-    %% // With `gfm_task_list_item_checkable`, generated `<input type="checkbox" />`
-    %% // tags do not contain the attribute `disabled=""` and are thus toggleable by
-    %% // browser users.
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "* [x] y.",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%                 gfm_task_list_item_checkable: true,
-    %%                 ..CompileOptions::gfm()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<ul>\n<li><input type=\"checkbox\" checked=\"\" /> y.</li>\n</ul>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% ```erlang
+    %% Options = markdown_options:gfm(#{
+    %%     compile => #{gfm_task_list_item_checkable => true}
+    %% }),
+    %% {ok, <<"<ul>\n<li><input type=\"checkbox\" checked=\"\" /> y.</li>\n</ul>">>} =
+    %%     markdown:to_html_with_options(<<"* [x] y.">>, Options).
     %% ```
     gfm_task_list_item_checkable = false :: boolean(),
 
@@ -547,42 +334,18 @@
     %%
     %% ## Examples
     %%
-    %% ```
-    %% use markdown::{to_html_with_options, CompileOptions, Options, ParseOptions};
-    %% # fn main() -> Result<(), markdown::message::Message> {
+    %% ```erlang
+    %% RawOptions = markdown_options:gfm(#{
+    %%     compile => #{allow_dangerous_html => true, gfm_tagfilter => false}
+    %% }),
+    %% {ok, <<"<iframe>">>} =
+    %%     markdown:to_html_with_options(<<"<iframe>">>, RawOptions),
     %%
-    %% // With `allow_dangerous_html`, `erlang-markdown` passes HTML through untouched:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "<iframe>",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               allow_dangerous_html: true,
-    %%               ..CompileOptions::default()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "<iframe>"
-    %% );
-    %%
-    %% // Pass `gfm_tagfilter: true` to make some of that safe:
-    %% assert_eq!(
-    %%     to_html_with_options(
-    %%         "<iframe>",
-    %%         &Options {
-    %%             parse: ParseOptions::gfm(),
-    %%             compile: CompileOptions {
-    %%               allow_dangerous_html: true,
-    %%               gfm_tagfilter: true,
-    %%               ..CompileOptions::default()
-    %%             }
-    %%         }
-    %%     )?,
-    %%     "&lt;iframe>"
-    %% );
-    %% # Ok(())
-    %% # }
+    %% FilteredOptions = markdown_options:gfm(#{
+    %%     compile => #{allow_dangerous_html => true, gfm_tagfilter => true}
+    %% }),
+    %% {ok, <<"&lt;iframe>">>} =
+    %%     markdown:to_html_with_options(<<"<iframe>">>, FilteredOptions).
     %% ```
     %%
     %% ## References
@@ -1051,20 +814,14 @@
 %% Configuration that describes how to parse from markdown and compile to
 %% HTML.
 %%
-%% In most cases, you will want to use the default trait or `gfm` method.
+%% In most cases, use `markdown_options:default/0` for CommonMark-style HTML
+%% or `markdown_options:gfm/0` for GitHub Flavored Markdown.
 %%
 %% ## Examples
 %%
-%% ```
-%% use markdown::Options;
-%% # fn main() {
-%%
-%% // Use the default trait to compile markdown to HTML according to `CommonMark`:
-%% let commonmark = Options::default();
-%%
-%% // Use the `gfm` method to compile markdown to HTML according to GFM:
-%% let gfm = Options::gfm();
-%% # }
+%% ```erlang
+%% CommonMark = markdown_options:default(),
+%% Gfm = markdown_options:gfm().
 %% ```
 -record(markdown_options, {
     %% Configuration that describes how to parse from markdown.
@@ -1195,7 +952,7 @@
     %% with `to_mdast()`.
     %%
     %% For an example that adds support for JavaScript with SWC, see
-    %% `tests/test_utils/mod.rs`.
+    %% `apps/markdown_test/src/markdown_test_utils_swc.erl`.
     % mdx_expression_parse :: fun((binary()) -> term()) | undefined,
     mdx_expression_parse = none :: markdown_types:option(markdown_parse_options:mdx_expression_parse()),
 
@@ -1206,13 +963,13 @@
     %% `import`) are currently hardcoded JavaScript-specific.
     %%
     %% @note Please raise an issue if you're interested in working on
-    %% MDX that is aware of, say, Rust, or other programming languages.
+    %% MDX support for other programming languages.
     %%
     %% It only makes sense to pass this when compiling to a syntax tree
     %% with `to_mdast()`.
     %%
     %% For an example that adds support for JavaScript with SWC, see
-    %% `tests/test_utils/mod.rs`.
+    %% `apps/markdown_test/src/markdown_test_utils_swc.erl`.
     mdx_esm_parse = none :: markdown_types:option(markdown_parse_options:mdx_esm_parse()),
 
     %% Registered extensions.
@@ -1389,15 +1146,15 @@
     %% Couple of media related fields.
     %% List of usable label starts.
     %%
-    %% Used when tokenizing [text content][crate::construct::text].
+    %% Used when tokenizing text content.
     label_starts = markdown_vec:new() :: markdown_vec:t(markdown_label_start:t()),
     %% List of unusable label starts.
     %%
-    %% Used when tokenizing [text content][crate::construct::text].
+    %% Used when tokenizing text content.
     label_starts_loose = markdown_vec:new() :: markdown_vec:t(markdown_label_start:t()),
     %% Stack of images and links.
     %%
-    %% Used when tokenizing [text content][crate::construct::text].
+    %% Used when tokenizing text content.
     labels = markdown_vec:new() :: markdown_vec:t(markdown_label:t()),
     %% Whether text content is parsed from the label of a link or image.
     text_inside_label = false :: boolean(),
@@ -1483,16 +1240,16 @@
     tokenize_state = #markdown_tokenize_state{} :: markdown_tokenize_state:t(),
     %% Whether we would be interrupting something.
     %%
-    %% Used when tokenizing [flow content][crate::construct::flow].
+    %% Used when tokenizing flow content.
     interrupt = false :: boolean(),
     %% Whether containers cannot “pierce” into the current construct.
     %%
-    %% Used when tokenizing [document content][crate::construct::document].
+    %% Used when tokenizing document content.
     concrete = false :: boolean(),
     %% Whether this row is piercing into the current construct with more
     %% containers.
     %%
-    %% Used when tokenizing [document content][crate::construct::document].
+    %% Used when tokenizing document content.
     pierce = false :: boolean(),
     %% Whether this line is lazy: there are less containers than before.
     lazy = false :: boolean()
