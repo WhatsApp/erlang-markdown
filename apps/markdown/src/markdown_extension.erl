@@ -34,10 +34,12 @@ Behaviour for markdown extensions.
 -type state() :: dynamic().
 -type init_result() :: {ok, state()} | {error, dynamic()}.
 -type constructs() :: markdown_construct_options:t() | markdown_construct_options:castable().
+-type parser_hooks() :: [markdown_extension_parser:hook()].
 
 -export_type([
     constructs/0,
     init_result/0,
+    parser_hooks/0,
     state/0
 ]).
 
@@ -45,3 +47,8 @@ Behaviour for markdown extensions.
 -callback id() -> module().
 -callback init(Options :: map()) -> init_result().
 -callback constructs(State :: state()) -> constructs().
+-callback parser_hooks(State :: state()) -> parser_hooks().
+
+-optional_callbacks([
+    parser_hooks/1
+]).

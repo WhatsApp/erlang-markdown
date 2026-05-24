@@ -36,7 +36,8 @@ Normalized markdown extension registry.
     default/0,
     merge_constructs/2,
     modules/1,
-    new/1
+    new/1,
+    parser_hooks/1
 ]).
 
 %% Types
@@ -86,6 +87,10 @@ new(Registry = #markdown_extension_registry{}) ->
 new(Castable) when is_list(Castable) ->
     Entries = new_entries(Castable),
     #markdown_extension_registry{entries = Entries}.
+
+-spec parser_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_parser:hook()].
+parser_hooks(#markdown_extension_registry{entries = Entries}) ->
+    lists:append([parser_hooks_entry(Entry) || Entry <- Entries]).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
@@ -137,4 +142,14 @@ normalize_entry(Module, Options) ->
             #markdown_extension_entry{module = Module, id = Id, state = State};
         {error, _Reason} ->
             erlang:error(badarg, [{Module, Options}])
+    end.
+
+%% @private
+-spec parser_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_parser:hook()].
+parser_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
+    case erlang:function_exported(Module, parser_hooks, 1) of
+        true ->
+            Module:parser_hooks(State);
+        false ->
+            []
     end.

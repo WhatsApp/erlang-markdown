@@ -369,13 +369,19 @@ At content.
 -spec before_content(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 before_content(Tokenizer1) ->
-    Tokenizer2 = markdown_tokenizer:attempt(
-        Tokenizer1,
-        markdown_state:next(flow_after),
-        markdown_state:nok()
-    ),
-    State = markdown_state:retry(content_chunk_start),
-    {Tokenizer2, State}.
+    case markdown_extension_parser:start(flow, Tokenizer1) of
+        {ok, Tokenizer2} ->
+            State = markdown_state:next(flow_after),
+            {Tokenizer2, State};
+        none ->
+            Tokenizer2 = markdown_tokenizer:attempt(
+                Tokenizer1,
+                markdown_state:next(flow_after),
+                markdown_state:nok()
+            ),
+            State = markdown_state:retry(content_chunk_start),
+            {Tokenizer2, State}
+    end.
 
 -doc """
 After blank line.

@@ -127,14 +127,16 @@ So we start by checking for that.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 start(
     Tokenizer1 = #markdown_tokenizer{
+        parse_state = #markdown_parse_state{options = #markdown_parse_options{extensions = Extensions}},
         tokenize_state = TokenizeState1 = #markdown_tokenize_state{text_inside_label = TextInsideLabel}
     }
 ) ->
-    Markers =
+    BaseMarkers =
         case TextInsideLabel of
             true -> ?MARKERS_WITHOUT_GFM_AUTOLINK_LITERAL;
             false -> ?MARKERS
         end,
+    Markers = markdown_extension_parser:markers(BaseMarkers, text, Extensions),
     TokenizeState2 = TokenizeState1#markdown_tokenize_state{markers = Markers},
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
     Tokenizer3 = markdown_tokenizer:attempt(
@@ -271,9 +273,15 @@ before(Tokenizer1 = #markdown_tokenizer{current = {some, Current}}) when Current
             State = markdown_state:retry(mdx_expression_text_start),
             {Tokenizer2, State}
     end;
-before(Tokenizer = #markdown_tokenizer{}) ->
-    State = markdown_state:retry(text_before_data),
-    {Tokenizer, State}.
+before(Tokenizer1 = #markdown_tokenizer{}) ->
+    case markdown_extension_parser:start(text, Tokenizer1) of
+        {ok, Tokenizer2} ->
+            State = markdown_state:next(text_before),
+            {Tokenizer2, State};
+        none ->
+            State = markdown_state:retry(text_before_data),
+            {Tokenizer1, State}
+    end.
 
 -doc """
 Before html (text).

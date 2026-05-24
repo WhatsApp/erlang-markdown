@@ -58,6 +58,8 @@
     test_extension_ial_mdast/1,
     test_extension_no_annotations_by_default/1,
     test_extension_option_rejection/1,
+    test_extension_parser_flow_hook/1,
+    test_extension_parser_text_hook/1,
     test_extension_registry_order/1
 ]).
 
@@ -86,6 +88,8 @@ groups() ->
             test_extension_ial_mdast,
             test_extension_no_annotations_by_default,
             test_extension_option_rejection,
+            test_extension_parser_flow_hook,
+            test_extension_parser_text_hook,
             test_extension_registry_order
         ]}
     ].
@@ -199,6 +203,36 @@ test_extension_option_rejection(_Config) ->
         "should accept extension options that pass init/1"
     ).
 
+-spec test_extension_parser_flow_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_parser_flow_hook(_Config) ->
+    Name = {extension, markdown_extension_test_parser, flow_marker},
+    ?assert(
+        has_event_name(
+            <<"%\n">>, markdown_parse_options:default(#{extensions => [markdown_extension_test_parser]}), Name
+        ),
+        "should emit extension flow events"
+    ),
+    ?assertNot(
+        has_event_name(<<"%\n">>, markdown_parse_options:default(), Name),
+        "should keep extension flow hooks opt-in"
+    ).
+
+-spec test_extension_parser_text_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_parser_text_hook(_Config) ->
+    Name = {extension, markdown_extension_test_parser, text_marker},
+    ?assert(
+        has_event_name(
+            <<"a ^ b\n">>, markdown_parse_options:default(#{extensions => [markdown_extension_test_parser]}), Name
+        ),
+        "should emit extension text events"
+    ),
+    ?assertNot(
+        has_event_name(<<"a ^ b\n">>, markdown_parse_options:default(), Name),
+        "should keep extension text hooks opt-in"
+    ).
+
 -spec test_extension_registry_order(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_extension_registry_order(_Config) ->
@@ -215,3 +249,24 @@ test_extension_registry_order(_Config) ->
         markdown_extension_registry:modules(CompileExtensions),
         "should distribute to compile options"
     ).
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+%% @private
+-spec event_names(Markdown, ParseOptions) -> Names when
+    Markdown :: unicode:unicode_binary(),
+    ParseOptions :: markdown_parse_options:t(),
+    Names :: [markdown_event:name()].
+event_names(Markdown, ParseOptions) ->
+    {ok, {Events, _ParseState}} = markdown_parser:parse(Markdown, ParseOptions),
+    [Name || #markdown_event{name = Name} <- markdown_vec:to_list(Events)].
+
+%% @private
+-spec has_event_name(Markdown, ParseOptions, Name) -> boolean() when
+    Markdown :: unicode:unicode_binary(),
+    ParseOptions :: markdown_parse_options:t(),
+    Name :: markdown_event:name().
+has_event_name(Markdown, ParseOptions, Name) ->
+    lists:member(Name, event_names(Markdown, ParseOptions)).
