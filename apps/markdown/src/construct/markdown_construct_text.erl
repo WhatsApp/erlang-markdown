@@ -444,7 +444,7 @@ maybe_attribute_list_text(
     case
         attribute_list_text_follows_code(Events) orelse
             attribute_list_text_follows_link(Events, Bytes, Labels) orelse
-            attribute_list_text_follows_image(Events, Labels)
+            attribute_list_text_follows_image(Events, Bytes, Labels)
     of
         true ->
             TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
@@ -485,24 +485,28 @@ attribute_list_text_follows_link(_Events, _Bytes, _Labels) ->
     false.
 
 %% @private
--spec attribute_list_text_follows_image(Events, Labels) -> boolean() when
+-spec attribute_list_text_follows_image(Events, Bytes, Labels) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
+    Bytes :: binary(),
     Labels :: markdown_vec:t(Label),
     Label :: markdown_label:t().
-attribute_list_text_follows_image(Events = #markdown_vec{size = Size}, Labels = #markdown_vec{}) when Size > 0 ->
-    attribute_list_text_follows_image_at(Events, Labels, Size - 1);
-attribute_list_text_follows_image(_Events, _Labels) ->
+attribute_list_text_follows_image(Events = #markdown_vec{size = Size}, Bytes, Labels = #markdown_vec{}) when
+    Size > 0, is_binary(Bytes)
+->
+    attribute_list_text_follows_image_at(Events, Bytes, Labels, Size - 1);
+attribute_list_text_follows_image(_Events, _Bytes, _Labels) ->
     false.
 
 %% @private
--spec attribute_list_text_follows_image_at(Events, Labels, Index) -> boolean() when
+-spec attribute_list_text_follows_image_at(Events, Bytes, Labels, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
+    Bytes :: binary(),
     Labels :: markdown_vec:t(Label),
     Label :: markdown_label:t(),
     Index :: markdown_vec:index().
-attribute_list_text_follows_image_at(Events = #markdown_vec{}, Labels = #markdown_vec{}, Index) ->
+attribute_list_text_follows_image_at(Events = #markdown_vec{}, Bytes, Labels = #markdown_vec{}, Index) ->
     case markdown_vec:get_option(Events, Index) of
         {some, #markdown_event{kind = 'exit', name = image}} ->
             true;
@@ -511,6 +515,13 @@ attribute_list_text_follows_image_at(Events = #markdown_vec{}, Labels = #markdow
                 {some, #markdown_label{kind = image}} ->
                     true;
                 _ ->
+                    false
+            end;
+        {some, #markdown_event{kind = 'exit', name = data}} when Index >= 2 ->
+            case attribute_list_space_data(Events, Bytes, Index) of
+                true ->
+                    attribute_list_text_follows_image_at(Events, Bytes, Labels, Index - 2);
+                false ->
                     false
             end;
         _ ->

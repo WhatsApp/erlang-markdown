@@ -1413,7 +1413,10 @@ on_exit_data(
         bytes = Bytes, encode_html = EncodeHtml, events = Events, index = Index
     }
 ) ->
-    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+    case
+        markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image)
+    of
         true ->
             CompileContext1;
         false ->

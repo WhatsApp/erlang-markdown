@@ -71,6 +71,9 @@
     test_earmark_span_ial_image_id/1,
     test_earmark_span_ial_image_mdast_attributes/1,
     test_earmark_span_ial_image_ordinary/1,
+    test_earmark_span_ial_spaced_image_attribute/1,
+    test_earmark_span_ial_spaced_image_disabled/1,
+    test_earmark_span_ial_spaced_image_mdast_attributes/1,
     test_earmark_span_ial_spaced_link_attribute/1,
     test_earmark_span_ial_spaced_link_disabled/1,
     test_earmark_span_ial_spaced_link_mdast_attributes/1,
@@ -133,6 +136,9 @@ groups() ->
             test_earmark_span_ial_image_id,
             test_earmark_span_ial_image_mdast_attributes,
             test_earmark_span_ial_image_ordinary,
+            test_earmark_span_ial_spaced_image_attribute,
+            test_earmark_span_ial_spaced_image_disabled,
+            test_earmark_span_ial_spaced_image_mdast_attributes,
             test_earmark_span_ial_spaced_link_attribute,
             test_earmark_span_ial_spaced_link_disabled,
             test_earmark_span_ial_spaced_link_mdast_attributes,
@@ -522,6 +528,59 @@ test_earmark_span_ial_image_ordinary(_Config) ->
         {ok, <<"<p><img src=\"url\" alt=\"link\" /></p>\n"/utf8>>},
         markdown:to_html_with_options(<<"![link](url)\n"/utf8>>, ?ial_span),
         "should preserve ordinary image attribute order"
+    ).
+
+-spec test_earmark_span_ial_spaced_image_attribute(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_image_attribute(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct-image and spaced-link IAL examples.
+    ?assertMatch(
+        {ok, <<"<p><img src=\"url\" alt=\"link\" lang=\"fr\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![link](url) {:lang=fr}\n"/utf8>>, ?ial_span),
+        "should apply a spaced span IAL attribute to an image"
+    ).
+
+-spec test_earmark_span_ial_spaced_image_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_image_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct-image and spaced-link IAL examples.
+    ?assertMatch(
+        {ok, <<"<p><img src=\"url\" alt=\"link\" /> {:lang=fr}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![link](url) {:lang=fr}\n"/utf8>>, ?ial),
+        "should leave spaced image IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_spaced_image_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_spaced_image_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    %% Symmetry case from Earmark's direct-image and spaced-link IAL examples.
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:image(#markdown_mdast_image{
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
+                                alt = <<"link">>,
+                                url = <<"url">>,
+                                title = none,
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"lang">>, <<"fr">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
+            })},
+        markdown:to_mdast(<<"![link](url) {:lang=fr}\n"/utf8>>, ?ial_span_parse),
+        "should apply a spaced span IAL attribute to image mdast"
     ).
 
 -spec test_earmark_span_ial_spaced_link_attribute(Config) -> markdown_test:testcase() when

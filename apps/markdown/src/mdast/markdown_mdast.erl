@@ -544,7 +544,10 @@ Handle [`Enter`][Kind::Enter]:[`Data`][Name::Data] (and many text things).
 """.
 -spec on_enter_data(CompileContext) -> {ok, CompileContext} when CompileContext :: markdown_mdast_compile_context:t().
 on_enter_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}) ->
-    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+    case
+        markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image)
+    of
         true ->
             {ok, CompileContext1};
         false ->
@@ -1755,7 +1758,10 @@ Handle [`Exit`][Kind::Exit]:[`Data`][Name::Data] (and many text things).
 -spec on_exit_data(CompileContext) -> {ok, CompileContext} | {error, Message} when
     CompileContext :: markdown_mdast_compile_context:t(), Message :: markdown_message:t().
 on_exit_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, events = Events, index = Index}) ->
-    case markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) of
+    case
+        markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, link) orelse
+            markdown_attribute_list:is_text_attribute_space(Events, Bytes, Index, image)
+    of
         true ->
             {ok, CompileContext1};
         false ->
