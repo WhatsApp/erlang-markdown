@@ -78,16 +78,22 @@ let gfm = Options::gfm();
     | castable_map().
 -type castable_keyword() :: [{key(), castable_value()}].
 -type castable_map() :: #{key() => castable_value()}.
--type castable_value() :: value() | markdown_compile_options:castable() | markdown_parse_options:castable().
+-type castable_value() ::
+    value()
+    | markdown_compile_options:castable()
+    | markdown_parse_options:castable()
+    | markdown_extension_registry:castable().
 -type config() :: #{extend := extend()}.
 -type extend() :: commonmark | default | gfm | mdx | t().
 -type key() ::
     compile
+    | extensions
     | parse.
 -type t() :: #markdown_options{}.
 -type value() ::
     markdown_compile_options:t()
-    | markdown_parse_options:t().
+    | markdown_parse_options:t()
+    | markdown_extension_registry:t().
 
 -export_type([
     castable/0,
@@ -135,7 +141,8 @@ cast_key_value(Key, Value) ->
 
 -spec cast_key_value(key(), castable_value(), config()) -> {key(), value()}.
 cast_key_value(K = compile, V, C) -> {K, cast_compile(markdown_types:dynamic_cast(V), C)};
-cast_key_value(K = parse, V, C) -> {K, cast_parse(markdown_types:dynamic_cast(V), C)}.
+cast_key_value(K = parse, V, C) -> {K, cast_parse(markdown_types:dynamic_cast(V), C)};
+cast_key_value(K = extensions, V, _C) -> {K, cast_extensions(V)}.
 
 -spec cast_parse(From) -> To when
     From :: markdown_parse_options:t() | markdown_parse_options:castable(),
@@ -241,15 +248,15 @@ new(Castable, Config = #{extend := Extend}) ->
         _Keyword = [] ->
             Options;
         Keyword = [{_, _} | _] ->
-            {Options2, Config} = lists:foldl(
-                fun cast_from_keyword_fold/2, {Options, Config}, markdown_types:dynamic_cast(Keyword)
+            {Options2, Config, OptionExtensions} = lists:foldl(
+                fun cast_from_keyword_fold/2, {Options, Config, none}, markdown_types:dynamic_cast(Keyword)
             ),
-            Options2;
+            apply_extensions(Options2, OptionExtensions);
         Map when is_map(Map) ->
-            {Options2, Config} = maps:fold(
-                fun cast_from_maps_fold/3, {Options, Config}, markdown_types:dynamic_cast(Map)
+            {Options2, Config, OptionExtensions} = maps:fold(
+                fun cast_from_maps_fold/3, {Options, Config, none}, markdown_types:dynamic_cast(Map)
             ),
-            Options2;
+            apply_extensions(Options2, OptionExtensions);
         _ ->
             erlang:error(badarg, [Castable, Config])
     end.
@@ -261,6 +268,8 @@ put(Options = #markdown_options{}, Key, Value) ->
 
 -spec put(Options, Key, Value, Config) -> Options when
     Options :: t(), Key :: key(), Value :: castable_value(), Config :: config().
+put(Options = #markdown_options{}, extensions, Value, _Config) ->
+    put_extensions(Options, cast_extensions(Value));
 put(Options = #markdown_options{}, Key, Value, Config) ->
     {CastKey, CastValue} = cast_key_value(Key, Value, Config),
     Index = key_to_index(CastKey),
@@ -271,21 +280,64 @@ put(Options = #markdown_options{}, Key, Value, Config) ->
 %%%-----------------------------------------------------------------------------
 
 %% @private
--spec cast_from_keyword_fold({Key, Value}, {Options, Config}) -> {Options, Config} when
-    Key :: key(), Value :: castable_value(), Options :: t(), Config :: config().
-cast_from_keyword_fold({Key, Value}, {Options, Config}) ->
-    Options2 = put(Options, Key, Value, Config),
-    {Options2, Config}.
+-spec apply_extensions(Options, OptionExtensions) -> Options when
+    Options :: t(), OptionExtensions :: none | {some, markdown_extension_registry:t()}.
+apply_extensions(Options = #markdown_options{}, none) ->
+    Options;
+apply_extensions(Options = #markdown_options{}, {some, Extensions}) ->
+    put_extensions(Options, Extensions).
 
 %% @private
--spec cast_from_maps_fold(Key, Value, {Options, Config}) -> {Options, Config} when
-    Key :: key(), Value :: castable_value(), Options :: t(), Config :: config().
-cast_from_maps_fold(Key, Value, {Options, Config}) ->
+-spec cast_from_keyword_fold({Key, Value}, {Options, Config, OptionExtensions}) ->
+    {Options, Config, OptionExtensions}
+when
+    Key :: key(),
+    Value :: castable_value(),
+    Options :: t(),
+    Config :: config(),
+    OptionExtensions :: none | {some, markdown_extension_registry:t()}.
+cast_from_keyword_fold({extensions, Value}, {Options, Config, _OptionExtensions}) ->
+    Extensions = cast_extensions(Value),
+    {Options, Config, {some, Extensions}};
+cast_from_keyword_fold({Key, Value}, {Options, Config, OptionExtensions}) ->
     Options2 = put(Options, Key, Value, Config),
-    {Options2, Config}.
+    {Options2, Config, OptionExtensions}.
+
+%% @private
+-spec cast_from_maps_fold(Key, Value, {Options, Config, OptionExtensions}) -> {Options, Config, OptionExtensions} when
+    Key :: key(),
+    Value :: castable_value(),
+    Options :: t(),
+    Config :: config(),
+    OptionExtensions :: none | {some, markdown_extension_registry:t()}.
+cast_from_maps_fold(extensions, Value, {Options, Config, _OptionExtensions}) ->
+    Extensions = cast_extensions(Value),
+    {Options, Config, {some, Extensions}};
+cast_from_maps_fold(Key, Value, {Options, Config, OptionExtensions}) ->
+    Options2 = put(Options, Key, Value, Config),
+    {Options2, Config, OptionExtensions}.
+
+%% @private
+-spec put_extensions(Options, Extensions) -> Options when
+    Options :: t(), Extensions :: markdown_extension_registry:t().
+put_extensions(
+    Options = #markdown_options{parse = ParseOptions, compile = CompileOptions},
+    Extensions
+) ->
+    Options#markdown_options{
+        parse = markdown_parse_options:put(ParseOptions, extensions, Extensions),
+        compile = markdown_compile_options:put(CompileOptions, extensions, Extensions)
+    }.
+
+%% @private
+-spec cast_extensions(Value) -> Extensions when
+    Value :: dynamic(), Extensions :: markdown_extension_registry:t().
+cast_extensions(Value) ->
+    markdown_extension_registry:new(markdown_types:dynamic_cast(Value)).
 
 %% @private
 -compile({inline, [key_to_index/1]}).
 -spec key_to_index(Key) -> Index when Key :: key(), Index :: pos_integer().
 key_to_index(parse) -> #markdown_options.parse;
-key_to_index(compile) -> #markdown_options.compile.
+key_to_index(compile) -> #markdown_options.compile;
+key_to_index(extensions) -> erlang:error(badarg, [extensions]).

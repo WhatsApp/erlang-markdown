@@ -30,6 +30,7 @@ Inline attribute list annotations for Mdast nodes.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
+-behaviour(markdown_extension).
 
 -include_lib("markdown/include/markdown_mdast.hrl").
 -include_lib("markdown/include/markdown_vec.hrl").
@@ -37,7 +38,10 @@ Inline attribute list annotations for Mdast nodes.
 %% API
 -export([
     attributes/1,
-    attributes_set/2
+    attributes_set/2,
+    constructs/1,
+    id/0,
+    init/1
 ]).
 
 %% Types
@@ -50,6 +54,22 @@ Inline attribute list annotations for Mdast nodes.
 %%%=============================================================================
 %%% API functions
 %%%=============================================================================
+
+-spec constructs(State) -> Constructs when
+    State :: markdown_extension:state(),
+    Constructs :: markdown_extension:constructs().
+constructs(_State) ->
+    #{attribute_list_flow => true, attribute_list_text => true}.
+
+-spec id() -> Id when Id :: module().
+id() ->
+    ?MODULE.
+
+-spec init(Options) -> Result when Options :: map(), Result :: markdown_extension:init_result().
+init(Options) when map_size(Options) =:= 0 ->
+    {ok, #{}};
+init(_Options) ->
+    {error, invalid_options}.
 
 -doc """
 Get inline attribute list attributes attached to an Mdast node.

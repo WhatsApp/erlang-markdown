@@ -61,7 +61,10 @@
     | castable_map().
 -type castable_keyword() :: [{key(), castable_value()}].
 -type castable_map() :: #{key() => castable_value()}.
--type castable_value() :: value() | markdown_construct_options:castable().
+-type castable_value() ::
+    value()
+    | markdown_construct_options:castable()
+    | markdown_extension_registry:castable().
 -type config() :: #{extend := extend()}.
 -type extend() :: commonmark | default | gfm | mdx | t().
 -type key() ::
@@ -69,7 +72,8 @@
     | gfm_strikethrough_single_tilde
     | math_text_single_dollar
     | mdx_expression_parse
-    | mdx_esm_parse.
+    | mdx_esm_parse
+    | extensions.
 -type mdx_esm_parse() :: markdown_mdx:esm_parse().
 -type mdx_expression_parse() :: markdown_mdx:expression_parse().
 -type t() :: #markdown_parse_options{}.
@@ -77,7 +81,8 @@
     markdown_construct_options:t()
     | boolean()
     | markdown_types:option(mdx_expression_parse())
-    | markdown_types:option(mdx_esm_parse()).
+    | markdown_types:option(mdx_esm_parse())
+    | markdown_extension_registry:t().
 
 -export_type([
     castable/0,
@@ -133,7 +138,8 @@ cast_key_value(K = constructs, V, C) -> {K, cast_constructs(markdown_types:dynam
 cast_key_value(K = gfm_strikethrough_single_tilde, V, _C) -> {K, cast_boolean(markdown_types:dynamic_cast(V))};
 cast_key_value(K = math_text_single_dollar, V, _C) -> {K, cast_boolean(markdown_types:dynamic_cast(V))};
 cast_key_value(K = mdx_expression_parse, V, C) -> {K, cast_mdx_expression_parse(markdown_types:dynamic_cast(V), C)};
-cast_key_value(K = mdx_esm_parse, V, C) -> {K, cast_mdx_esm_parse(markdown_types:dynamic_cast(V), C)}.
+cast_key_value(K = mdx_esm_parse, V, C) -> {K, cast_mdx_esm_parse(markdown_types:dynamic_cast(V), C)};
+cast_key_value(K = extensions, V, _C) -> {K, cast_extensions(V)}.
 
 -spec cast_mdx_esm_parse(markdown_types:option(From)) -> markdown_types:option(To) when
     From :: mdx_esm_parse(), To :: mdx_esm_parse().
@@ -168,7 +174,8 @@ commonmark() ->
         gfm_strikethrough_single_tilde = true,
         math_text_single_dollar = true,
         mdx_expression_parse = none,
-        mdx_esm_parse = none
+        mdx_esm_parse = none,
+        extensions = markdown_extension_registry:default()
     }.
 
 -spec commonmark(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
@@ -191,7 +198,8 @@ gfm() ->
         gfm_strikethrough_single_tilde = true,
         math_text_single_dollar = true,
         mdx_expression_parse = none,
-        mdx_esm_parse = none
+        mdx_esm_parse = none,
+        extensions = markdown_extension_registry:default()
     }.
 
 -spec gfm(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
@@ -205,7 +213,8 @@ mdx() ->
         gfm_strikethrough_single_tilde = true,
         math_text_single_dollar = true,
         mdx_expression_parse = none,
-        mdx_esm_parse = none
+        mdx_esm_parse = none,
+        extensions = markdown_extension_registry:default()
     }.
 
 -spec mdx(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
@@ -242,12 +251,12 @@ new(Castable, Config = #{extend := Extend}) ->
             {ParseOpts2, Config} = lists:foldl(
                 fun cast_from_keyword_fold/2, {ParseOpts, Config}, markdown_types:dynamic_cast(Keyword)
             ),
-            ParseOpts2;
+            apply_extensions(ParseOpts2);
         Map when is_map(Map) ->
             {ParseOpts2, Config} = maps:fold(
                 fun cast_from_maps_fold/3, {ParseOpts, Config}, markdown_types:dynamic_cast(Map)
             ),
-            ParseOpts2;
+            apply_extensions(ParseOpts2);
         _ ->
             erlang:error(badarg, [Castable, Config])
     end.
@@ -259,6 +268,8 @@ put(ParseOpts = #markdown_parse_options{}, Key, Value) ->
 
 -spec put(ParseOpts, Key, Value, Config) -> ParseOpts when
     ParseOpts :: t(), Key :: key(), Value :: castable_value(), Config :: config().
+put(ParseOpts = #markdown_parse_options{}, extensions, Value, _Config) ->
+    apply_extensions(ParseOpts#markdown_parse_options{extensions = cast_extensions(Value)});
 put(ParseOpts = #markdown_parse_options{}, Key, Value, Config) ->
     {CastKey, CastValue} = cast_key_value(Key, Value, Config),
     Index = key_to_index(CastKey),
@@ -270,14 +281,14 @@ put(ParseOpts = #markdown_parse_options{}, Key, Value, Config) ->
 
 %% @private
 -spec cast_from_keyword_fold({Key, Value}, {ParseOpts, Config}) -> {ParseOpts, Config} when
-    Key :: key(), Value :: boolean(), ParseOpts :: t(), Config :: config().
+    Key :: key(), Value :: castable_value(), ParseOpts :: t(), Config :: config().
 cast_from_keyword_fold({Key, Value}, {ParseOpts, Config}) ->
     ParseOpts2 = put(ParseOpts, Key, Value, Config),
     {ParseOpts2, Config}.
 
 %% @private
 -spec cast_from_maps_fold(Key, Value, {ParseOpts, Config}) -> {ParseOpts, Config} when
-    Key :: key(), Value :: boolean(), ParseOpts :: t(), Config :: config().
+    Key :: key(), Value :: castable_value(), ParseOpts :: t(), Config :: config().
 cast_from_maps_fold(Key, Value, {ParseOpts, Config}) ->
     ParseOpts2 = put(ParseOpts, Key, Value, Config),
     {ParseOpts2, Config}.
@@ -290,3 +301,18 @@ key_to_index(gfm_strikethrough_single_tilde) -> #markdown_parse_options.gfm_stri
 key_to_index(math_text_single_dollar) -> #markdown_parse_options.math_text_single_dollar;
 key_to_index(mdx_expression_parse) -> #markdown_parse_options.mdx_expression_parse;
 key_to_index(mdx_esm_parse) -> #markdown_parse_options.mdx_esm_parse.
+
+%% @private
+-spec apply_extensions(ParseOpts) -> ParseOpts when ParseOpts :: t().
+apply_extensions(
+    ParseOpts = #markdown_parse_options{constructs = Constructs, extensions = Extensions}
+) ->
+    ParseOpts#markdown_parse_options{
+        constructs = markdown_extension_registry:merge_constructs(Constructs, Extensions)
+    }.
+
+%% @private
+-spec cast_extensions(Value) -> Extensions when
+    Value :: dynamic(), Extensions :: markdown_extension_registry:t().
+cast_extensions(Value) ->
+    markdown_extension_registry:new(markdown_types:dynamic_cast(Value)).

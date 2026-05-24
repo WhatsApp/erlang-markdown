@@ -589,7 +589,10 @@
     %%
     %% *   [*§ 6.1 Disallowed Raw HTML (extension)* in GFM](https://github.github.com/gfm/#disallowed-raw-html-extension-)
     %% *   [`cmark-gfm#extensions/tagfilter.c`](https://github.com/github/cmark-gfm/blob/master/extensions/tagfilter.c)
-    gfm_tagfilter = false :: boolean()
+    gfm_tagfilter = false :: boolean(),
+
+    %% Registered extensions.
+    extensions = markdown_extension_registry:default() :: markdown_extension_registry:t()
 }).
 
 %% Constructs record.
@@ -1210,7 +1213,10 @@
     %%
     %% For an example that adds support for JavaScript with SWC, see
     %% `tests/test_utils/mod.rs`.
-    mdx_esm_parse = none :: markdown_types:option(markdown_parse_options:mdx_esm_parse())
+    mdx_esm_parse = none :: markdown_types:option(markdown_parse_options:mdx_esm_parse()),
+
+    %% Registered extensions.
+    extensions = markdown_extension_registry:default() :: markdown_extension_registry:t()
 }).
 
 %% Info needed, in all content types, when parsing markdown.

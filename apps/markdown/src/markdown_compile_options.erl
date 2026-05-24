@@ -82,7 +82,11 @@ let enFrançais = CompileOptions {
     | castable_map().
 -type castable_keyword() :: [{key(), castable_value()}].
 -type castable_map() :: #{key() => castable_value()}.
--type castable_value() :: boolean() | markdown_line_ending:t() | markdown_option:t(binary()).
+-type castable_value() ::
+    boolean()
+    | markdown_line_ending:t()
+    | markdown_option:t(binary())
+    | markdown_extension_registry:castable().
 -type config() :: #{extend := extend()}.
 -type extend() :: default | gfm | t().
 -type key() ::
@@ -96,9 +100,14 @@ let enFrançais = CompileOptions {
     | gfm_footnote_back_label
     | gfm_footnote_clobber_prefix
     | gfm_task_list_item_checkable
-    | gfm_tagfilter.
+    | gfm_tagfilter
+    | extensions.
 -type t() :: #markdown_compile_options{}.
--type value() :: boolean() | markdown_line_ending:t() | markdown_option:t(binary()).
+-type value() ::
+    boolean()
+    | markdown_line_ending:t()
+    | markdown_option:t(binary())
+    | markdown_extension_registry:t().
 
 -export_type([
     castable/0,
@@ -133,7 +142,8 @@ default() ->
         gfm_footnote_back_label = none,
         gfm_footnote_clobber_prefix = none,
         gfm_task_list_item_checkable = false,
-        gfm_tagfilter = false
+        gfm_tagfilter = false,
+        extensions = markdown_extension_registry:default()
     }.
 
 -spec default(Castable) -> CompileOpts when CompileOpts :: t(), Castable :: castable().
@@ -218,14 +228,14 @@ put(CompileOpts = #markdown_compile_options{}, Key, CastableValue, _Config) ->
 
 %% @private
 -spec cast_from_keyword_fold({Key, Value}, {CompileOpts, Config}) -> {CompileOpts, Config} when
-    Key :: key(), Value :: boolean(), CompileOpts :: t(), Config :: config().
+    Key :: key(), Value :: castable_value(), CompileOpts :: t(), Config :: config().
 cast_from_keyword_fold({Key, Value}, {CompileOpts, Config}) ->
     CompileOpts2 = put(CompileOpts, Key, Value, Config),
     {CompileOpts2, Config}.
 
 %% @private
 -spec cast_from_maps_fold(Key, Value, {CompileOpts, Config}) -> {CompileOpts, Config} when
-    Key :: key(), Value :: boolean(), CompileOpts :: t(), Config :: config().
+    Key :: key(), Value :: castable_value(), CompileOpts :: t(), Config :: config().
 cast_from_maps_fold(Key, Value, {CompileOpts, Config}) ->
     CompileOpts2 = put(CompileOpts, Key, Value, Config),
     {CompileOpts2, Config}.
@@ -242,7 +252,8 @@ cast_value(gfm_footnote_label_attributes, V) when ?is_option_binary(V) -> V;
 cast_value(gfm_footnote_back_label, V) when ?is_option_binary(V) -> V;
 cast_value(gfm_footnote_clobber_prefix, V) when ?is_option_binary(V) -> V;
 cast_value(gfm_task_list_item_checkable, V) when is_boolean(V) -> V;
-cast_value(gfm_tagfilter, V) when is_boolean(V) -> V.
+cast_value(gfm_tagfilter, V) when is_boolean(V) -> V;
+cast_value(extensions, V) -> markdown_extension_registry:new(markdown_types:dynamic_cast(V)).
 
 %% @private
 -compile({inline, [key_to_index/1]}).
@@ -257,4 +268,5 @@ key_to_index(gfm_footnote_label_attributes) -> #markdown_compile_options.gfm_foo
 key_to_index(gfm_footnote_back_label) -> #markdown_compile_options.gfm_footnote_back_label;
 key_to_index(gfm_footnote_clobber_prefix) -> #markdown_compile_options.gfm_footnote_clobber_prefix;
 key_to_index(gfm_task_list_item_checkable) -> #markdown_compile_options.gfm_task_list_item_checkable;
-key_to_index(gfm_tagfilter) -> #markdown_compile_options.gfm_tagfilter.
+key_to_index(gfm_tagfilter) -> #markdown_compile_options.gfm_tagfilter;
+key_to_index(extensions) -> #markdown_compile_options.extensions.
