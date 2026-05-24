@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_partial_title).
 -moduledoc """
-Title occurs in [definition][] and [label end][label_end].
+Title occurs in definitions and label ends.
 
 ## Grammar
 
 Title forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: no blank lines.
@@ -46,19 +46,13 @@ Titles can contain line endings and whitespace, but they are not allowed to
 contain blank lines.
 They are allowed to be blank themselves.
 
-The title is interpreted as the [string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+The title is interpreted as the `string` content type.
+That means that character escapes and character references are allowed.
 
 ## References
 
 *   [`micromark-factory-title/index.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-factory-title/dev/index.js)
 
-[definition]: crate::construct::definition
-[string]: crate::construct::string
-[character_escape]: crate::construct::character_escape
-[character_reference]: crate::construct::character_reference
-[label_end]: crate::construct::label_end
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

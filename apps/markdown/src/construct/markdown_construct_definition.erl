@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_definition).
 -moduledoc """
-Definition occurs in the [content] content type.
+Definition occurs in the `content` content type.
 
 ## Grammar
 
 Definition forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 definition ::= label ':' [ space_or_tab_eol ] destination [ space_or_tab_eol title ] [ space_or_tab ]
@@ -40,17 +40,17 @@ definition ::= label ':' [ space_or_tab_eol ] destination [ space_or_tab_eol tit
 This construct must be followed by an eol (line ending) or eof (end of
 file), like flow constructs.
 
-See [`destination`][destination], [`label`][label], and [`title`][title]
+See `markdown_construct_partial_destination`,
+`markdown_construct_partial_label`, and `markdown_construct_partial_title`
 for grammar, notes, and recommendations on each part.
 
 The `destination`, `label`, and `title` parts are interpreted as the
-[string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+`string` content type.
+That means that character escapes and character references are allowed.
 
 Definitions match to references through identifiers.
 To match, both labels must be equal after normalizing with
-[`normalize_identifier`][normalize_identifier].
+`markdown_util_normalize_identifier:normalize_identifier/1`.
 One definition can match to multiple references.
 Multiple definitions with the same, normalized, identifier are ignored: the
 first definition is preferred.
@@ -63,7 +63,7 @@ To illustrate, the definition with a destination of `x` wins:
 [a]
 ```
 
-Importantly, while labels *can* include [string][] content (character
+Importantly, while labels *can* include `string` content (character
 escapes and character references), these are not considered when matching.
 To illustrate, neither definition matches the reference:
 
@@ -75,15 +75,15 @@ To illustrate, neither definition matches the reference:
 ```
 
 For info on how to encode characters in URLs, see
-[`destination`][destination].
+`markdown_construct_partial_destination`.
 For info on how characters are encoded as `href` on `<a>` or `src` on
 `<img>` when compiling, see
-[`sanitize_uri`][sanitize_uri].
+`markdown_util_sanitize_uri:sanitize/1`.
 
 ## HTML
 
 Definitions in markdown do not, on their own, relate to anything in HTML.
-When matched with a [label end (reference)][label_end], they together
+When matched with a label end reference, they together
 relate to the `<a>` or `<img>` elements in HTML.
 The definition forms its `href` or `src`, and optionally `title`,
 attributes.
@@ -92,37 +92,27 @@ See [*§ 4.5.1 The `a` element*][html_a] and
 
 ## Tokens
 
-*   [`Definition`][Name::Definition]
-*   [`DefinitionDestination`][Name::DefinitionDestination]
-*   [`DefinitionDestinationLiteral`][Name::DefinitionDestinationLiteral]
-*   [`DefinitionDestinationLiteralMarker`][Name::DefinitionDestinationLiteralMarker]
-*   [`DefinitionDestinationRaw`][Name::DefinitionDestinationRaw]
-*   [`DefinitionDestinationString`][Name::DefinitionDestinationString]
-*   [`DefinitionLabel`][Name::DefinitionLabel]
-*   [`DefinitionLabelMarker`][Name::DefinitionLabelMarker]
-*   [`DefinitionLabelString`][Name::DefinitionLabelString]
-*   [`DefinitionMarker`][Name::DefinitionMarker]
-*   [`DefinitionTitle`][Name::DefinitionTitle]
-*   [`DefinitionTitleMarker`][Name::DefinitionTitleMarker]
-*   [`DefinitionTitleString`][Name::DefinitionTitleString]
-*   [`LineEnding`][Name::LineEnding]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `Definition`
+*   `DefinitionDestination`
+*   `DefinitionDestinationLiteral`
+*   `DefinitionDestinationLiteralMarker`
+*   `DefinitionDestinationRaw`
+*   `DefinitionDestinationString`
+*   `DefinitionLabel`
+*   `DefinitionLabelMarker`
+*   `DefinitionLabelString`
+*   `DefinitionMarker`
+*   `DefinitionTitle`
+*   `DefinitionTitleMarker`
+*   `DefinitionTitleString`
+*   `LineEnding`
+*   `SpaceOrTab`
 
 ## References
 
 *   [`definition.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/definition.js)
 *   [*§ 4.7 Link reference definitions* in `CommonMark`](https://spec.commonmark.org/0.31/#link-reference-definitions)
 
-[content]: crate::construct::content
-[string]: crate::construct::string
-[character_escape]: crate::construct::character_escape
-[character_reference]: crate::construct::character_reference
-[destination]: crate::construct::partial_destination
-[label]: crate::construct::partial_label
-[label_end]: crate::construct::label_end
-[title]: crate::construct::partial_title
-[sanitize_uri]: crate::util::sanitize_uri::sanitize
-[normalize_identifier]: crate::util::normalize_identifier
 [html_a]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element
 [html_img]: https://html.spec.whatwg.org/multipage/embedded-content.html#the-img-element
 """.

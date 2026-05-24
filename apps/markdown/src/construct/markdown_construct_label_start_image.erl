@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_label_start_image).
 -moduledoc """
-Label start (image) occurs in the [text][] content type.
+Label start (image) occurs in the `text` content type.
 
 ## Grammar
 
 Label start (image) forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 label_start_image ::= '!' '['
@@ -37,24 +37,22 @@ label_start_image ::= '!' '['
 ## HTML
 
 Label start (image) does not, on its own, relate to anything in HTML.
-When matched with a [label end][label_end], they together relate to the
+When matched with a label end, they together relate to the
 `<img>` element in HTML.
 See [*§ 4.8.3 The `img` element*][html_img] in the HTML spec for more info.
 Without an end, the characters (`![`) are output.
 
 ## Tokens
 
-*   [`LabelImage`][Name::LabelImage]
-*   [`LabelImageMarker`][Name::LabelImageMarker]
-*   [`LabelMarker`][Name::LabelMarker]
+*   `LabelImage`
+*   `LabelImageMarker`
+*   `LabelMarker`
 
 ## References
 
 *   [`label-start-image.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/label-start-image.js)
 *   [*§ 6.4 Images* in `CommonMark`](https://spec.commonmark.org/0.31/#images)
 
-[text]: crate::construct::text
-[label_end]: crate::construct::label_end
 [html_img]: https://html.spec.whatwg.org/multipage/embedded-content.html#the-img-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

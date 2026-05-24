@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_label_end).
 -moduledoc """
-Label end occurs in the [text][] content type.
+Label end occurs in the `text` content type.
 
 ## Grammar
 
 Label end forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 label_end ::= ']' [resource | reference_full | reference_collapsed]
@@ -41,23 +41,24 @@ reference_collapsed ::= '[' ']'
 ; those parts.
 ```
 
-See [`destination`][destination], [`label`][label], and [`title`][title]
+See `markdown_construct_partial_destination`,
+`markdown_construct_partial_label`, and `markdown_construct_partial_title`
 for grammar, notes, and recommendations on each part.
 
 In the case of a resource, the destination and title are given directly
 with the label end.
 In the case of a reference, this information is provided by a matched
-[definition][].
+definition.
 Full references (`[x][y]`) match to definitions through their explicit,
 second, label (`y`).
 Collapsed references (`[x][]`) and shortcut references (`[x]`) match by
 interpreting the text provided between the first, implicit, label (`x`).
 To match, the effective label of the reference must be equal to the label
 of the definition after normalizing with
-[`normalize_identifier`][].
+`markdown_util_normalize_identifier:normalize_identifier/1`.
 
-Importantly, while the label of a full reference *can* include [string][]
-content, and in case of collapsed and shortcut references even [text][]
+Importantly, while the label of a full reference *can* include `string`
+content, and in case of collapsed and shortcut references even `text`
 content, that content is not considered when matching.
 To illustrate, neither label matches the definition:
 
@@ -68,25 +69,25 @@ To illustrate, neither label matches the definition:
 ```
 
 When the resource or reference matches, the destination forms the `href`
-attribute in case of a [label start (link)][label_start_link], and an
-`src` attribute in case of a [label start (image)][label_start_image].
+attribute in case of a label start (link), and an `src` attribute in case
+of a label start (image).
 The title is formed, optionally, on either `<a>` or `<img>`.
-When matched with a [gfm label start (footnote)][gfm_label_start_footnote],
+When matched with a GFM label start (footnote),
 no reference or resource can follow the label end.
 
 For info on how to encode characters in URLs, see
-[`destination`][destination].
+`markdown_construct_partial_destination`.
 For info on how characters are encoded as `href` on `<a>` or `src` on
 `<img>` when compiling, see
-[`sanitize_uri`][sanitize_uri].
+`markdown_util_sanitize_uri:sanitize/1`.
 
-In case of a matched [gfm label start (footnote)][gfm_label_start_footnote],
+In case of a matched GFM label start (footnote),
 a counter is injected.
-In case of a matched [label start (link)][label_start_link], the interpreted
-content between it and the label end, is placed between the opening and
+In case of a matched label start (link), the interpreted content between it
+and the label end is placed between the opening and
 closing tags.
-In case of a matched [label start (image)][label_start_image], the text is
-also interpreted, but used *without* the resulting tags:
+In case of a matched label start (image), the text is also interpreted, but
+used *without* the resulting tags:
 
 ```markdown
 [a *b* c](#)
@@ -122,26 +123,26 @@ Yields:
 This limitation is imposed because links in links is invalid according to
 HTML.
 Technically though, in markdown it is still possible to construct them by
-using an [autolink][] in a link.
+using an autolink in a link.
 You definitely should not do that.
 
 ## HTML
 
 Label end does not, on its own, relate to anything in HTML.
-When matched with a [label start (link)][label_start_link], they together
-relate to the `<a>` element in HTML.
+When matched with a label start (link), they together relate to the `<a>`
+element in HTML.
 See [*§ 4.5.1 The `a` element*][html_a] in the HTML spec for more info.
-It can also match with [label start (image)][label_start_image], in which
-case they form an `<img>` element.
+It can also match with a label start (image), in which case they form an
+`<img>` element.
 See [*§ 4.8.3 The `img` element*][html_img] in the HTML spec for more info.
-It can also match with [gfm label start (footnote)][gfm_label_start_footnote],
-in which case they form `<sup>` and `<a>` elements in HTML.
+It can also match with a GFM label start (footnote), in which case they
+form `<sup>` and `<a>` elements in HTML.
 See [*§ 4.5.19 The `sub` and `sup` elements*][html_sup] and
 [*§ 4.5.1 The `a` element*][html_a] in the HTML spec for more info.
 
 ## Recommendation
 
-It is recommended to use labels for links instead of [autolinks][autolink].
+It is recommended to use labels for links instead of autolinks.
 Labels allow more characters in URLs, and allow relative URLs and `www.`
 URLs.
 They also allow for descriptive text to explain the URL in prose.
@@ -152,29 +153,29 @@ That makes it easier to reuse and reorder footnotes.
 
 ## Tokens
 
-*   [`Data`][Name::Data]
-*   [`GfmFootnoteCall`][Name::GfmFootnoteCall]
-*   [`Image`][Name::Image]
-*   [`Label`][Name::Label]
-*   [`LabelEnd`][Name::LabelEnd]
-*   [`LabelMarker`][Name::LabelMarker]
-*   [`LabelText`][Name::LabelText]
-*   [`LineEnding`][Name::LineEnding]
-*   [`Link`][Name::Link]
-*   [`Reference`][Name::Reference]
-*   [`ReferenceMarker`][Name::ReferenceMarker]
-*   [`ReferenceString`][Name::ReferenceString]
-*   [`Resource`][Name::Resource]
-*   [`ResourceDestination`][Name::ResourceDestination]
-*   [`ResourceDestinationLiteral`][Name::ResourceDestinationLiteral]
-*   [`ResourceDestinationLiteralMarker`][Name::ResourceDestinationLiteralMarker]
-*   [`ResourceDestinationRaw`][Name::ResourceDestinationRaw]
-*   [`ResourceDestinationString`][Name::ResourceDestinationString]
-*   [`ResourceMarker`][Name::ResourceMarker]
-*   [`ResourceTitle`][Name::ResourceTitle]
-*   [`ResourceTitleMarker`][Name::ResourceTitleMarker]
-*   [`ResourceTitleString`][Name::ResourceTitleString]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `Data`
+*   `GfmFootnoteCall`
+*   `Image`
+*   `Label`
+*   `LabelEnd`
+*   `LabelMarker`
+*   `LabelText`
+*   `LineEnding`
+*   `Link`
+*   `Reference`
+*   `ReferenceMarker`
+*   `ReferenceString`
+*   `Resource`
+*   `ResourceDestination`
+*   `ResourceDestinationLiteral`
+*   `ResourceDestinationLiteralMarker`
+*   `ResourceDestinationRaw`
+*   `ResourceDestinationString`
+*   `ResourceMarker`
+*   `ResourceTitle`
+*   `ResourceTitleMarker`
+*   `ResourceTitleString`
+*   `SpaceOrTab`
 
 ## References
 
@@ -188,18 +189,6 @@ That makes it easier to reuse and reorder footnotes.
 > See [`github/cmark-gfm#270`](https://github.com/github/cmark-gfm/issues/270)
 > for the related issue.
 
-[string]: crate::construct::string
-[text]: crate::construct::text
-[destination]: crate::construct::partial_destination
-[title]: crate::construct::partial_title
-[label]: crate::construct::partial_label
-[label_start_image]: crate::construct::label_start_image
-[label_start_link]: crate::construct::label_start_link
-[gfm_label_start_footnote]: crate::construct::gfm_label_start_footnote
-[definition]: crate::construct::definition
-[autolink]: crate::construct::autolink
-[sanitize_uri]: crate::util::sanitize_uri::sanitize
-[normalize_identifier]: crate::util::normalize_identifier::normalize_identifier
 [html_a]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element
 [html_img]: https://html.spec.whatwg.org/multipage/embedded-content.html#the-img-element
 [html_sup]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-sub-and-sup-elements

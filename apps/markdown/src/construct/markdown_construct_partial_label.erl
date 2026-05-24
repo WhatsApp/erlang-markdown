@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_partial_label).
 -moduledoc """
-Label occurs in [definition][] and [label end][label_end].
+Label occurs in definitions and label ends.
 
 ## Grammar
 
 Label forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: maximum `999` codes allowed between brackets.
@@ -41,17 +41,16 @@ label_escape ::= '\\' ['[' | '\\' | ']']
 
 The maximum allowed size of the label, without the brackets, is `999`
 (inclusive), which is defined in
-[`LINK_REFERENCE_SIZE_MAX`][].
+the `?LINK_REFERENCE_SIZE_MAX` macro.
 
 Labels can contain line endings and whitespace, but they are not allowed to
 contain blank lines, and they must not be blank themselves.
 
-The label is interpreted as the [string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+The label is interpreted as the `string` content type.
+That means that character escapes and character references are allowed.
 
 > 👉 **Note**: this label relates to, but is not, the initial “label” of
-> what is know as a reference in markdown:
+> what is known as a reference in markdown:
 >
 > | Kind      | Link     | Image     |
 > | --------- | -------- | --------- |
@@ -61,30 +60,18 @@ That means that [character escapes][character_escape] and
 >
 > The 6 above things are references, in the three kinds they come in, as
 > links and images.
-> The label that this module focusses on is only the thing that contains
+> The label that this module focuses on is only the thing that contains
 > `y`.
 >
 > The thing that contains `x` is not a single thing when parsing markdown,
-> but instead constists of an opening
-> ([label start (image)][label_start_image] or
-> [label start (link)][label_start_link]) and a closing
-> ([label end][label_end]), so as to allow further phrasing such as
-> [code (text)][raw_text] or [attention][].
+> but instead consists of an opening label start (image or link) and a
+> closing label end, so as to allow further phrasing such as
+> `markdown_construct_raw_text` or `markdown_construct_attention`.
 
 ## References
 
 *   [`micromark-factory-label/index.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-factory-label/dev/index.js)
 
-[definition]: crate::construct::definition
-[string]: crate::construct::string
-[attention]: crate::construct::attention
-[character_escape]: crate::construct::character_escape
-[character_reference]: crate::construct::character_reference
-[label_start_image]: crate::construct::label_start_image
-[label_start_link]: crate::construct::label_start_link
-[label_end]: crate::construct::label_end
-[raw_text]: crate::construct::raw_text
-[link_reference_size_max]: crate::util::constant::LINK_REFERENCE_SIZE_MAX
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

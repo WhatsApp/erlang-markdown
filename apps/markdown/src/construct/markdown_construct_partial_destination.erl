@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_partial_destination).
 -moduledoc """
-Destination occurs in [definition][] and [label end][label_end].
+Destination occurs in definitions and label ends.
 
 ## Grammar
 
 Destination forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 destination ::= destination_enclosed | destination_raw
@@ -50,9 +50,8 @@ If `)` is found when the counter is `0`, the destination closes immediately
 before it.
 Escaped parens do not count in balancing.
 
-The destination is interpreted as the [string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+The destination is interpreted as the `string` content type.
+That means that character escapes and character references are allowed.
 
 The grammar for enclosed destinations (`<x>`) prohibits the use of `<`,
 `>`, and line endings to form URLs.
@@ -62,9 +61,8 @@ escape, or percent encoding:
 *   `<` as `&lt;`, `\<`, or `%3c`
 *   `>` as `&gt;`, `\>`, or `%3e`
 
-The grammar for raw destinations (`x`) prohibits space (` `) and all
-[ASCII control][u8::is_ascii_control] characters, which thus must be
-encoded.
+The grammar for raw destinations (`x`) prohibits space (` `) and all ASCII
+control characters, which thus must be encoded.
 Unbalanced parens can be encoded as a character reference, character escape,
 or percent encoding:
 
@@ -75,7 +73,7 @@ There are several cases where incorrect encoding of URLs would, in other
 languages, result in a parse error.
 In markdown, there are no errors, and URLs are normalized.
 In addition, unicode characters are percent encoded
-([`sanitize_uri`][sanitize_uri]).
+with `markdown_util_sanitize_uri:sanitize/1`.
 For example:
 
 ```markdown
@@ -99,12 +97,6 @@ the most characters, including arbitrary parens, in URLs.
 
 *   [`micromark-factory-destination/index.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-factory-destination/dev/index.js)
 
-[definition]: crate::construct::definition
-[string]: crate::construct::string
-[character_escape]: crate::construct::character_escape
-[character_reference]: crate::construct::character_reference
-[label_end]: crate::construct::label_end
-[sanitize_uri]: crate::util::sanitize_uri
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
