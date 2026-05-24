@@ -61,6 +61,12 @@
     test_ial_mdast_wrapper_annotations/1,
     test_earmark_ial_setext_heading_classes/1,
     test_earmark_ial_setext_heading_mdast_attributes/1,
+    test_earmark_inline_ial_blockquote_heading_no_space_class/1,
+    test_earmark_inline_ial_heading_no_space_class/1,
+    test_earmark_inline_ial_heading_no_space_disabled/1,
+    test_earmark_inline_ial_heading_no_space_h6_class/1,
+    test_earmark_inline_ial_heading_no_space_mdast_attributes/1,
+    test_earmark_inline_ial_list_heading_no_space_attributes/1,
     test_earmark_span_ial_blockquote_heading_class/1,
     test_earmark_span_ial_blockquote_heading_disabled/1,
     test_earmark_span_ial_blockquote_heading_mdast_attributes/1,
@@ -170,6 +176,12 @@ groups() ->
             test_ial_mdast_wrapper_annotations,
             test_earmark_ial_setext_heading_classes,
             test_earmark_ial_setext_heading_mdast_attributes,
+            test_earmark_inline_ial_blockquote_heading_no_space_class,
+            test_earmark_inline_ial_heading_no_space_class,
+            test_earmark_inline_ial_heading_no_space_disabled,
+            test_earmark_inline_ial_heading_no_space_h6_class,
+            test_earmark_inline_ial_heading_no_space_mdast_attributes,
+            test_earmark_inline_ial_list_heading_no_space_attributes,
             test_earmark_span_ial_blockquote_heading_class,
             test_earmark_span_ial_blockquote_heading_disabled,
             test_earmark_span_ial_blockquote_heading_mdast_attributes,
@@ -445,6 +457,86 @@ test_earmark_ial_setext_heading_mdast_attributes(_Config) ->
             })},
         markdown:to_mdast(<<"Headline\n=========\n{:.alpha .beta}\n"/utf8>>, ?ial_parse),
         "should apply block IAL classes to setext heading mdast"
+    ).
+
+-spec test_earmark_inline_ial_heading_no_space_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_heading_no_space_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<h1 class=\"classy\">A Header</h1>\n"/utf8>>},
+        markdown:to_html_with_options(<<"# A Header{:.classy}\n"/utf8>>, ?ial_span),
+        "should apply a no-space inline IAL class to an h1 heading"
+    ).
+
+-spec test_earmark_inline_ial_heading_no_space_h6_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_heading_no_space_h6_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<h6 class=\"classy\">Another Header</h6>\n"/utf8>>},
+        markdown:to_html_with_options(<<"###### Another Header{:.classy}\n"/utf8>>, ?ial_span),
+        "should apply a no-space inline IAL class to an h6 heading"
+    ).
+
+-spec test_earmark_inline_ial_blockquote_heading_no_space_class(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_blockquote_heading_no_space_class(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<blockquote>\n<h1 class=\"classy-again\">Bq Header</h1>\n</blockquote>\n"/utf8>>},
+        markdown:to_html_with_options(<<"> # Bq Header{:.classy-again}\n"/utf8>>, ?ial_span),
+        "should apply a no-space inline IAL class to a blockquote heading"
+    ).
+
+-spec test_earmark_inline_ial_list_heading_no_space_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_list_heading_no_space_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<ul>\n<li>\n<h1 class=\"class42\" title=\"xxx\">Bq in a list</h1>\n</li>\n</ul>\n"/utf8>>},
+        markdown:to_html_with_options(<<"- # Bq in a list{:.class42 title=xxx}\n"/utf8>>, ?ial_span),
+        "should apply no-space inline IAL attributes to a list-contained heading"
+    ).
+
+-spec test_earmark_inline_ial_heading_no_space_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_heading_no_space_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<h1>A Header{:.classy}</h1>\n"/utf8>>},
+        markdown:to_html_with_options(<<"# A Header{:.classy}\n"/utf8>>, ?ial),
+        "should leave no-space heading IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_inline_ial_heading_no_space_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_inline_ial_heading_no_space_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/inline_ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    ial(
+                        markdown_mdast_node:heading(#markdown_mdast_heading{
+                            depth = 1,
+                            children = ?'vec!'([
+                                markdown_mdast_node:text(#markdown_mdast_text{
+                                    value = <<"A Header">>,
+                                    position = {some, markdown_unist_position:new(1, 3, 2, 1, 11, 10)}
+                                })
+                            ]),
+                            position = {some, markdown_unist_position:new(1, 1, 0, 1, 21, 20)}
+                        }),
+                        ?'vec!'([
+                            markdown_mdast_attribute:new(<<"class">>, <<"classy">>)
+                        ])
+                    )
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 21)}
+            })},
+        markdown:to_mdast(<<"# A Header{:.classy}\n"/utf8>>, ?ial_span_parse),
+        "should apply no-space inline IAL attributes to heading mdast"
     ).
 
 -spec test_earmark_span_ial_blockquote_heading_class(Config) -> markdown_test:testcase() when

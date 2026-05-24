@@ -303,6 +303,39 @@ In text.
 ```
 """.
 -spec data(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
+data(
+    Tokenizer1 = #markdown_tokenizer{
+        current = {some, ${},
+        events = Events,
+        parse_state = #markdown_parse_state{
+            options = #markdown_parse_options{
+                constructs = #markdown_construct_options{attribute_list_text = true}
+            }
+        },
+        point = Point
+    }
+) ->
+    case current_data_nonempty(Events, Point) of
+        true ->
+            Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, data),
+            case maybe_attribute_list_text(Tokenizer2) of
+                {some, Tokenizer3} ->
+                    Tokenizer4 = markdown_tokenizer:attempt(
+                        Tokenizer3,
+                        markdown_state:next(heading_atx_at_break),
+                        markdown_state:next(heading_atx_before_data)
+                    ),
+                    State = markdown_state:retry(attribute_list_start),
+                    {Tokenizer4, State};
+                none ->
+                    State = markdown_state:retry(heading_atx_before_data),
+                    {Tokenizer2, State}
+            end;
+        false ->
+            Tokenizer2 = markdown_tokenizer:consume(Tokenizer1),
+            State = markdown_state:next(heading_atx_data),
+            {Tokenizer2, State}
+    end;
 data(Tokenizer1 = #markdown_tokenizer{current = Current}) when
     Current =:= none orelse Current =:= {some, $\t} orelse Current =:= {some, $\n} orelse Current =:= {some, $\s}
 ->
@@ -361,6 +394,20 @@ maybe_attribute_list_text(
     end;
 maybe_attribute_list_text(_Tokenizer) ->
     none.
+
+%% @private
+-spec current_data_nonempty(Events, Point) -> boolean() when
+    Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Point :: markdown_point:t().
+current_data_nonempty(Events = #markdown_vec{size = Size}, Point = #markdown_point{}) when Size > 0 ->
+    case markdown_vec:get_option(Events, Size - 1) of
+        {some, #markdown_event{kind = enter, name = data, point = DataPoint}} ->
+            DataPoint#markdown_point.offset =/= Point#markdown_point.offset orelse
+                DataPoint#markdown_point.virtual =/= Point#markdown_point.virtual;
+        _ ->
+            false
+    end;
+current_data_nonempty(_Events, _Point) ->
+    false.
 
 %% @private
 -spec attribute_list_text_follows_heading_text(Events) -> boolean() when
