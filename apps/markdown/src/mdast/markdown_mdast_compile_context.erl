@@ -78,10 +78,7 @@ Push a buffer.
 -spec buffer(CompileContext) -> CompileContext when CompileContext :: t().
 buffer(CompileContext1 = #markdown_mdast_compile_context{trees = Trees1}) ->
     Trees2 = markdown_vec:push(Trees1, {
-        markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
-            children = markdown_vec:new(),
-            position = none
-        }),
+        markdown_mdast_node:paragraph(markdown_mdast_paragraph:new()),
         markdown_vec:new(),
         markdown_vec:new()
     }),
@@ -122,8 +119,7 @@ new(Events = #markdown_vec{}, Bytes, Extensions) when is_binary(Bytes) ->
                 markdown_point:to_unist((markdown_vec:last(Events))#markdown_event.point)
         end,
     RootPosition = markdown_unist_position:new(StartPoint, EndPoint),
-    Tree = markdown_mdast_node:root(#markdown_mdast_root{
-        children = markdown_vec:new(),
+    Tree = markdown_mdast_node:root((markdown_mdast_root:new())#markdown_mdast_root{
         position = {some, RootPosition}
     }),
     #markdown_mdast_compile_context{

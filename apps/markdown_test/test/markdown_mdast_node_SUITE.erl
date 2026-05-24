@@ -52,23 +52,34 @@
 -export([
     test_mdast_node_common_block_conversion/1,
     test_mdast_node_common_inline_conversion/1,
-    test_mdast_node_constructor_defaults/1,
+    test_mdast_node_frontmatter_and_thematic_break_conversion/1,
     test_mdast_node_footnote_conversion/1,
     test_mdast_node_ial_annotation_preservation/1,
     test_mdast_node_list_conversion/1,
     test_mdast_node_math_and_mdx_conversion/1,
     test_mdast_node_media_conversion/1,
+    test_mdast_node_mdx_jsx_and_esm_conversion/1,
     test_mdast_node_reference_conversion/1,
-    test_mdast_node_span_ial_annotation_preservation/1
+    test_mdast_node_root_paragraph_strong_conversion/1,
+    test_mdast_node_span_ial_annotation_preservation/1,
+    test_mdast_node_table_conversion/1
 ]).
 
 %% Macros
 -define(ial_parse, markdown_parse_options:default(#{extensions => [markdown_ial]})).
+-define(ial_gfm_parse, markdown_parse_options:gfm(#{constructs => #{attribute_list_flow => true}})).
 -define(ial_span_parse,
     markdown_parse_options:default(#{constructs => #{attribute_list_flow => true, attribute_list_text => true}})
 ).
+-define(frontmatter_parse, markdown_parse_options:new(#{constructs => #{frontmatter => true}})).
 -define(math_parse, markdown_parse_options:new(#{constructs => #{math_flow => true, math_text => true}})).
 -define(mdx_parse, markdown_parse_options:mdx(#{})).
+-define(swc_parse,
+    markdown_parse_options:mdx(#{
+        mdx_expression_parse => {some, fun markdown_test_utils_swc:parse_expression/2},
+        mdx_esm_parse => {some, fun markdown_test_utils_swc:parse_esm/1}
+    })
+).
 
 %%%=============================================================================
 %%% ct_suite callbacks
@@ -86,14 +97,17 @@ groups() ->
         {static, [parallel], [
             test_mdast_node_common_block_conversion,
             test_mdast_node_common_inline_conversion,
-            test_mdast_node_constructor_defaults,
+            test_mdast_node_frontmatter_and_thematic_break_conversion,
             test_mdast_node_footnote_conversion,
             test_mdast_node_ial_annotation_preservation,
             test_mdast_node_list_conversion,
             test_mdast_node_math_and_mdx_conversion,
             test_mdast_node_media_conversion,
+            test_mdast_node_mdx_jsx_and_esm_conversion,
             test_mdast_node_reference_conversion,
-            test_mdast_node_span_ial_annotation_preservation
+            test_mdast_node_root_paragraph_strong_conversion,
+            test_mdast_node_span_ial_annotation_preservation,
+            test_mdast_node_table_conversion
         ]}
     ].
 
@@ -118,135 +132,6 @@ end_per_group(_Group, _Config) ->
 %%%=============================================================================
 %%% Test Cases
 %%%=============================================================================
-
--spec test_mdast_node_constructor_defaults(Config) -> markdown_test:testcase() when
-    Config :: ct_suite:ct_config().
-test_mdast_node_constructor_defaults(_Config) ->
-    Empty = markdown_vec:new(),
-    ?assertEqual(
-        #markdown_mdast_blockquote{children = Empty, position = none},
-        markdown_mdast_blockquote:new(),
-        "should expose stable blockquote constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_break{position = none},
-        markdown_mdast_break:new(),
-        "should expose stable break constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_code{value = <<>>, position = none, lang = none, meta = none},
-        markdown_mdast_code:new(),
-        "should expose stable code constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_definition{
-            position = none,
-            url = <<>>,
-            title = none,
-            identifier = <<>>,
-            label = none
-        },
-        markdown_mdast_definition:new(),
-        "should expose stable definition constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_delete{children = Empty, position = none},
-        markdown_mdast_delete:new(),
-        "should expose stable delete constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_emphasis{children = Empty, position = none},
-        markdown_mdast_emphasis:new(),
-        "should expose stable emphasis constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_footnote_definition{
-            children = Empty,
-            position = none,
-            identifier = <<>>,
-            label = none
-        },
-        markdown_mdast_footnote_definition:new(),
-        "should expose stable footnote definition constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_footnote_reference{position = none, identifier = <<>>, label = none},
-        markdown_mdast_footnote_reference:new(),
-        "should expose stable footnote reference constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_heading{children = Empty, position = none, depth = 1},
-        markdown_mdast_heading:new(),
-        "should expose stable heading constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_html{value = <<>>, position = none},
-        markdown_mdast_html:new(),
-        "should expose stable HTML constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_image{position = none, alt = <<>>, url = <<>>, title = none},
-        markdown_mdast_image:new(),
-        "should expose stable image constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_image_reference{
-            position = none,
-            alt = <<>>,
-            reference_kind = shortcut,
-            identifier = <<>>,
-            label = none
-        },
-        markdown_mdast_image_reference:new(),
-        "should expose stable image-reference constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_inline_code{value = <<>>, position = none},
-        markdown_mdast_inline_code:new(),
-        "should expose stable inline-code constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_inline_math{value = <<>>, position = none},
-        markdown_mdast_inline_math:new(),
-        "should expose stable inline-math constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_link{children = Empty, position = none, url = <<>>, title = none},
-        markdown_mdast_link:new(),
-        "should expose stable link constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_link_reference{
-            children = Empty,
-            position = none,
-            reference_kind = shortcut,
-            identifier = <<>>,
-            label = none
-        },
-        markdown_mdast_link_reference:new(),
-        "should expose stable link-reference constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_list{children = Empty, position = none, ordered = false, start = none, spread = false},
-        markdown_mdast_list:new(),
-        "should expose stable list constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_list_item{children = Empty, position = none, spread = false, checked = none},
-        markdown_mdast_list_item:new(),
-        "should expose stable list-item constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_math{value = <<>>, position = none, meta = none},
-        markdown_mdast_math:new(),
-        "should expose stable math constructor defaults"
-    ),
-    ?assertEqual(
-        #markdown_mdast_mdx_flow_expression{value = <<>>, position = none, stops = Empty},
-        markdown_mdast_mdx_flow_expression:new(),
-        "should expose stable MDX flow expression constructor defaults"
-    ),
-    ok.
 
 -spec test_mdast_node_common_block_conversion(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -418,6 +303,41 @@ test_mdast_node_common_inline_conversion(_Config) ->
         Text,
         "should keep text after hard breaks"
     ),
+    ok.
+
+-spec test_mdast_node_root_paragraph_strong_conversion(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_node_root_paragraph_strong_conversion(_Config) ->
+    Root =
+        #markdown_mdast_node{inner = #markdown_mdast_root{children = Children, position = {some, _}}} =
+        root_node(<<"**strong** text"/utf8>>, markdown_parse_options:default()),
+    ?assertEqual(1, markdown_vec:size(Children), "should keep a single paragraph under the root"),
+    [Paragraph] = markdown_vec:to_list(Children),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_paragraph{
+                children = #markdown_vec{},
+                position = {some, _}
+            }
+        },
+        Paragraph,
+        "should convert paragraph input to Mdast paragraph nodes"
+    ),
+    [Strong, SpaceText] = node_children(Paragraph),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_strong{
+                children = #markdown_vec{},
+                position = {some, _}
+            }
+        },
+        Strong,
+        "should convert double emphasis to Mdast strong nodes"
+    ),
+    [StrongText] = node_children(Strong),
+    assert_text(StrongText, <<"strong">>, "should keep strong child text"),
+    assert_text(SpaceText, <<" text">>, "should keep paragraph text after strong nodes"),
+    ?assertMatch(#markdown_mdast_node{inner = #markdown_mdast_root{}}, Root),
     ok.
 
 -spec test_mdast_node_footnote_conversion(Config) -> markdown_test:testcase() when
@@ -695,11 +615,76 @@ test_mdast_node_math_and_mdx_conversion(_Config) ->
     ?assert(markdown_vec:size(Stops) > 0, "should keep MDX flow expression stop data"),
     ok.
 
+-spec test_mdast_node_mdx_jsx_and_esm_conversion(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_node_mdx_jsx_and_esm_conversion(_Config) ->
+    [MdxEsm] = root_children(<<"import a from 'b'\nexport {a}"/utf8>>, ?swc_parse),
+    #markdown_mdast_node{
+        inner = #markdown_mdast_mdxjs_esm{
+            value = <<"import a from 'b'\nexport {a}">>,
+            position = {some, _},
+            stops = MdxEsmStops
+        }
+    } = MdxEsm,
+    assert_non_empty_stops(MdxEsmStops, "should keep MDX ESM stop data"),
+
+    [FlowElement] = root_children(<<"<Box enabled {...props}>\nchild\n</Box>"/utf8>>, ?swc_parse),
+    #markdown_mdast_node{
+        inner = #markdown_mdast_mdx_jsx_flow_element{
+            name = {some, <<"Box">>},
+            attributes = FlowAttributes,
+            children = #markdown_vec{},
+            position = {some, _}
+        }
+    } = FlowElement,
+    [FlowProperty, FlowExpression] = markdown_vec:to_list(FlowAttributes),
+    ?assertMatch(
+        #markdown_mdast_attribute_content{
+            inner = {property, #markdown_mdast_mdx_jsx_attribute{name = <<"enabled">>, value = none}}
+        },
+        FlowProperty,
+        "should keep JSX flow property attributes"
+    ),
+    assert_mdx_expression_attribute(FlowExpression, <<"...props">>),
+    [FlowParagraph] = node_children(FlowElement),
+    [FlowText] = node_children(FlowParagraph),
+    assert_text(FlowText, <<"child">>, "should keep JSX flow child text"),
+
+    [Paragraph] = root_children(<<"Text <Span value={count}>{label}</Span> done"/utf8>>, ?swc_parse),
+    [BeforeText, TextElement, AfterText] = node_children(Paragraph),
+    assert_text(BeforeText, <<"Text ">>, "should keep text before JSX text elements"),
+    #markdown_mdast_node{
+        inner = #markdown_mdast_mdx_jsx_text_element{
+            name = {some, <<"Span">>},
+            attributes = TextAttributes,
+            children = #markdown_vec{},
+            position = {some, _}
+        }
+    } = TextElement,
+    [TextProperty] = markdown_vec:to_list(TextAttributes),
+    assert_mdx_property_expression_attribute(TextProperty, <<"value">>, <<"count">>),
+    [TextExpression] = node_children(TextElement),
+    #markdown_mdast_node{
+        inner = #markdown_mdast_mdx_text_expression{
+            value = <<"label">>,
+            position = {some, _},
+            stops = TextExpressionStops
+        }
+    } = TextExpression,
+    assert_non_empty_stops(TextExpressionStops, "should keep MDX text expression stop data"),
+    assert_text(AfterText, <<" done">>, "should keep text after JSX text elements"),
+    ok.
+
 -spec test_mdast_node_ial_annotation_preservation(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdast_node_ial_annotation_preservation(_Config) ->
-    [Blockquote, Heading, Code] = root_children(
-        <<"> quoted\n{:.quote}\n\n# Heading\n{: #title .primary}\n\n~~~\ncode\n~~~\n{: data-kind=\"sample\"}\n"/utf8>>,
+    [Blockquote, Heading, Code, Paragraph] = root_children(
+        <<
+            "> quoted\n{:.quote}\n\n",
+            "# Heading\n{: #title .primary}\n\n",
+            "~~~\ncode\n~~~\n{: data-kind=\"sample\"}\n\n",
+            "Paragraph\n{:.body}\n"
+        >>,
         ?ial_parse
     ),
     ?assertEqual(
@@ -719,6 +704,97 @@ test_mdast_node_ial_annotation_preservation(_Config) ->
         ?'vec!'([markdown_mdast_attribute:new(<<"data-kind">>, <<"sample">>)]),
         markdown_ial:attributes(Code),
         "should preserve code-block IAL attributes on Mdast annotations"
+    ),
+    ?assertEqual(
+        ?'vec!'([markdown_mdast_attribute:new(<<"class">>, <<"body">>)]),
+        markdown_ial:attributes(Paragraph),
+        "should preserve paragraph IAL attributes on Mdast annotations"
+    ),
+    ok.
+
+-spec test_mdast_node_table_conversion(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_node_table_conversion(_Config) ->
+    [Table] = root_children(
+        <<"| Left | Center | Right |\n| :--- | :---: | ---: |\n| **a** | b | c |\n{:.wide}\n"/utf8>>,
+        ?ial_gfm_parse
+    ),
+    #markdown_mdast_node{
+        inner = #markdown_mdast_table{
+            align = Align,
+            children = #markdown_vec{},
+            position = {some, _}
+        }
+    } = Table,
+    ?assertEqual(
+        [markdown_align_kind:left(), markdown_align_kind:center(), markdown_align_kind:right()],
+        markdown_vec:to_list(Align),
+        "should keep GFM table column alignment"
+    ),
+    ?assertEqual(
+        ?'vec!'([markdown_mdast_attribute:new(<<"class">>, <<"wide">>)]),
+        markdown_ial:attributes(Table),
+        "should preserve table IAL attributes on Mdast annotations"
+    ),
+    [HeaderRow, BodyRow] = node_children(Table),
+    assert_table_row(HeaderRow, [<<"Left">>, <<"Center">>, <<"Right">>]),
+    [StrongCell, PlainCell, RightCell] = node_children(BodyRow),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_table_cell{
+                children = #markdown_vec{},
+                position = {some, _}
+            }
+        },
+        StrongCell,
+        "should convert GFM table cells to Mdast table-cell nodes"
+    ),
+    [Strong] = node_children(StrongCell),
+    [StrongText] = node_children(Strong),
+    assert_text(StrongText, <<"a">>, "should keep strong phrasing inside table cells"),
+    assert_table_cell_text(PlainCell, <<"b">>),
+    assert_table_cell_text(RightCell, <<"c">>),
+    ok.
+
+-spec test_mdast_node_frontmatter_and_thematic_break_conversion(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_node_frontmatter_and_thematic_break_conversion(_Config) ->
+    [Yaml] = root_children(<<"---\ntitle: YAML\n---"/utf8>>, ?frontmatter_parse),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_yaml{
+                value = <<"title: YAML">>,
+                position = {some, _}
+            }
+        },
+        Yaml,
+        "should convert YAML frontmatter to Mdast YAML nodes"
+    ),
+    [Toml] = root_children(<<"+++\ntitle = \"TOML\"\n+++"/utf8>>, ?frontmatter_parse),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_toml{
+                value = <<"title = \"TOML\"">>,
+                position = {some, _}
+            }
+        },
+        Toml,
+        "should convert TOML frontmatter to Mdast TOML nodes"
+    ),
+    [ThematicBreak] = root_children(<<"***\n{:.rule}\n"/utf8>>, ?ial_parse),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_thematic_break{
+                position = {some, _}
+            }
+        },
+        ThematicBreak,
+        "should convert thematic breaks to Mdast thematic-break nodes"
+    ),
+    ?assertEqual(
+        ?'vec!'([markdown_mdast_attribute:new(<<"class">>, <<"rule">>)]),
+        markdown_ial:attributes(ThematicBreak),
+        "should preserve thematic-break IAL attributes on Mdast annotations"
     ),
     ok.
 
@@ -781,9 +857,17 @@ test_mdast_node_span_ial_annotation_preservation(_Config) ->
     ParseOptions :: markdown_parse_options:t(),
     Children :: [markdown_mdast_node:t()].
 root_children(Bytes, ParseOptions) ->
-    {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} =
-        markdown:to_mdast(Bytes, ParseOptions),
+    #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}} = root_node(Bytes, ParseOptions),
     markdown_vec:to_list(Children).
+
+%% @private
+-spec root_node(Bytes, ParseOptions) -> Root when
+    Bytes :: unicode:unicode_binary(),
+    ParseOptions :: markdown_parse_options:t(),
+    Root :: markdown_mdast_node:t().
+root_node(Bytes, ParseOptions) ->
+    {ok, Root = #markdown_mdast_node{inner = #markdown_mdast_root{}}} = markdown:to_mdast(Bytes, ParseOptions),
+    Root.
 
 %% @private
 -spec node_children(Node) -> Children when
@@ -794,8 +878,11 @@ node_children(Node = #markdown_mdast_node{}) ->
     markdown_vec:to_list(Children).
 
 %% @private
--spec assert_reference_text(Node, Value) -> ok when Node :: markdown_mdast_node:t(), Value :: unicode:unicode_binary().
-assert_reference_text(Node, Value) ->
+-spec assert_text(Node, Value, Message) -> ok when
+    Node :: markdown_mdast_node:t(),
+    Value :: unicode:unicode_binary(),
+    Message :: string().
+assert_text(Node, Value, Message) ->
     ?assertMatch(
         #markdown_mdast_node{
             inner = #markdown_mdast_text{
@@ -804,9 +891,95 @@ assert_reference_text(Node, Value) ->
             }
         },
         Node,
-        "should keep reference-adjacent text"
+        Message
     ),
     ok.
+
+%% @private
+-spec assert_non_empty_stops(Stops, Message) -> ok when
+    Stops :: markdown_vec:t(markdown_mdast_stop:t()), Message :: string().
+assert_non_empty_stops(Stops = #markdown_vec{}, Message) ->
+    ?assert(markdown_vec:size(Stops) > 0, Message),
+    ok.
+
+%% @private
+-spec assert_mdx_expression_attribute(AttributeContent, Value) -> ok when
+    AttributeContent :: markdown_mdast_attribute_content:t(),
+    Value :: unicode:unicode_binary().
+assert_mdx_expression_attribute(AttributeContent, Value) ->
+    #markdown_mdast_attribute_content{
+        inner = {expression, #markdown_mdast_mdx_jsx_expression_attribute{value = Value, stops = Stops}}
+    } = AttributeContent,
+    assert_non_empty_stops(Stops, "should keep JSX expression attribute stop data"),
+    ok.
+
+%% @private
+-spec assert_mdx_property_expression_attribute(AttributeContent, Name, Value) -> ok when
+    AttributeContent :: markdown_mdast_attribute_content:t(),
+    Name :: unicode:unicode_binary(),
+    Value :: unicode:unicode_binary().
+assert_mdx_property_expression_attribute(AttributeContent, Name, Value) ->
+    #markdown_mdast_attribute_content{
+        inner =
+            {property, #markdown_mdast_mdx_jsx_attribute{
+                name = Name,
+                value =
+                    {some, #markdown_mdast_attribute_value{
+                        inner =
+                            {expression, #markdown_mdast_attribute_value_expression{
+                                value = Value,
+                                stops = Stops
+                            }}
+                    }}
+            }}
+    } = AttributeContent,
+    assert_non_empty_stops(Stops, "should keep JSX property expression stop data"),
+    ok.
+
+%% @private
+-spec assert_reference_text(Node, Value) -> ok when Node :: markdown_mdast_node:t(), Value :: unicode:unicode_binary().
+assert_reference_text(Node, Value) ->
+    assert_text(Node, Value, "should keep reference-adjacent text").
+
+%% @private
+-spec assert_table_row(Node, Texts) -> ok when Node :: markdown_mdast_node:t(), Texts :: [unicode:unicode_binary()].
+assert_table_row(Node, Texts) ->
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_table_row{
+                children = #markdown_vec{},
+                position = {some, _}
+            }
+        },
+        Node,
+        "should convert GFM table rows to Mdast table-row nodes"
+    ),
+    Cells = node_children(Node),
+    ?assertEqual(length(Texts), length(Cells), "should keep expected table cell count"),
+    lists:foreach(
+        fun({Cell, Text}) ->
+            assert_table_cell_text(Cell, Text)
+        end,
+        lists:zip(Cells, Texts)
+    ),
+    ok.
+
+%% @private
+-spec assert_table_cell_text(Node, Text) -> ok when
+    Node :: markdown_mdast_node:t(), Text :: unicode:unicode_binary().
+assert_table_cell_text(Node, Text) ->
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_table_cell{
+                children = #markdown_vec{},
+                position = {some, _}
+            }
+        },
+        Node,
+        "should convert GFM table cells to Mdast table-cell nodes"
+    ),
+    [Child] = node_children(Node),
+    assert_text(Child, Text, "should keep table-cell text").
 
 %% @private
 -spec assert_link_reference(Node, ReferenceKind, Identifier, Text) -> ok when

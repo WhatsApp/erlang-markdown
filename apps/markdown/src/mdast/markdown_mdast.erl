@@ -632,10 +632,7 @@ on_enter_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, e
                     _ ->
                         markdown_mdast_compile_context:tail_push(
                             CompileContext1,
-                            markdown_mdast_node:text(#markdown_mdast_text{
-                                value = <<>>,
-                                position = none
-                            })
+                            markdown_mdast_node:text(markdown_mdast_text:new())
                         )
                 end,
             {ok, CompileContext2}
@@ -682,15 +679,9 @@ on_enter_frontmatter(CompileContext1 = #markdown_mdast_compile_context{events = 
     Node =
         case Byte of
             $+ ->
-                markdown_mdast_node:toml(#markdown_mdast_toml{
-                    value = <<>>,
-                    position = none
-                });
+                markdown_mdast_node:toml(markdown_mdast_toml:new());
             _ ->
-                markdown_mdast_node:yaml(#markdown_mdast_yaml{
-                    value = <<>>,
-                    position = none
-                })
+                markdown_mdast_node:yaml(markdown_mdast_yaml:new())
         end,
     CompileContext2 = markdown_mdast_compile_context:tail_push(CompileContext1, Node),
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
@@ -767,9 +758,8 @@ on_enter_gfm_table(CompileContext1 = #markdown_mdast_compile_context{events = Ev
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:table(#markdown_mdast_table{
+                markdown_mdast_node:table((markdown_mdast_table:new())#markdown_mdast_table{
                     align = Align,
-                    children = markdown_vec:new(),
                     position = none
                 }),
                 Attributes
@@ -788,10 +778,7 @@ on_enter_gfm_table_row(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:table_row(#markdown_mdast_table_row{
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:table_row(markdown_mdast_table_row:new())
         ),
     {ok, CompileContext2}.
 
@@ -805,10 +792,7 @@ on_enter_gfm_table_cell(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:table_cell(#markdown_mdast_table_cell{
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:table_cell(markdown_mdast_table_cell:new())
         ),
     {ok, CompileContext2}.
 
@@ -989,9 +973,8 @@ on_enter_mdx_esm(CompileContext1 = #markdown_mdast_compile_context{events = Even
     Stops = markdown_vec:map(Result#markdown_mdx_collect_result.stops, StopMapFun),
     CompileContext2 = markdown_mdast_compile_context:tail_push(
         CompileContext1,
-        markdown_mdast_node:mdxjs_esm(#markdown_mdast_mdxjs_esm{
+        markdown_mdast_node:mdxjs_esm((markdown_mdast_mdxjs_esm:new())#markdown_mdast_mdxjs_esm{
             value = Result#markdown_mdx_collect_result.value,
-            position = none,
             stops = Stops
         })
     ),
@@ -1239,11 +1222,12 @@ on_enter_mdx_text_expression(
     Stops = markdown_vec:map(Result#markdown_mdx_collect_result.stops, StopMapFun),
     CompileContext2 = markdown_mdast_compile_context:tail_push(
         CompileContext1,
-        markdown_mdast_node:mdx_text_expression(#markdown_mdast_mdx_text_expression{
-            value = Result#markdown_mdx_collect_result.value,
-            position = none,
-            stops = Stops
-        })
+        markdown_mdast_node:mdx_text_expression(
+            (markdown_mdast_mdx_text_expression:new())#markdown_mdast_mdx_text_expression{
+                value = Result#markdown_mdx_collect_result.value,
+                stops = Stops
+            }
+        )
     ),
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
@@ -1260,10 +1244,7 @@ on_enter_paragraph(CompileContext1 = #markdown_mdast_compile_context{}) ->
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
-                    children = markdown_vec:new(),
-                    position = none
-                }),
+                markdown_mdast_node:paragraph(markdown_mdast_paragraph:new()),
                 Attributes
             )
         ),
@@ -1314,10 +1295,7 @@ on_enter_strong(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
-            markdown_mdast_node:strong(#markdown_mdast_strong{
-                children = markdown_vec:new(),
-                position = none
-            })
+            markdown_mdast_node:strong(markdown_mdast_strong:new())
         ),
     {ok, CompileContext2}.
 
@@ -1333,9 +1311,7 @@ on_enter_thematic_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
             ial_attributes_set(
-                markdown_mdast_node:thematic_break(#markdown_mdast_thematic_break{
-                    position = none
-                }),
+                markdown_mdast_node:thematic_break(markdown_mdast_thematic_break:new()),
                 Attributes
             )
         ),
@@ -2628,19 +2604,21 @@ on_exit_mdx_jsx_tag(CompileContext1 = #markdown_mdast_compile_context{jsx_tag = 
             Node =
                 case EventName of
                     mdx_jsx_flow_tag ->
-                        markdown_mdast_node:mdx_jsx_flow_element(#markdown_mdast_mdx_jsx_flow_element{
-                            name = JsxTag2#markdown_mdast_jsx_tag.name,
-                            attributes = JsxTag2#markdown_mdast_jsx_tag.attributes,
-                            children = markdown_vec:new(),
-                            position = {some, markdown_unist_position:new(JsxTagStart, JsxTagEnd)}
-                        });
+                        markdown_mdast_node:mdx_jsx_flow_element(
+                            (markdown_mdast_mdx_jsx_flow_element:new())#markdown_mdast_mdx_jsx_flow_element{
+                                name = JsxTag2#markdown_mdast_jsx_tag.name,
+                                attributes = JsxTag2#markdown_mdast_jsx_tag.attributes,
+                                position = {some, markdown_unist_position:new(JsxTagStart, JsxTagEnd)}
+                            }
+                        );
                     _ ->
-                        markdown_mdast_node:mdx_jsx_text_element(#markdown_mdast_mdx_jsx_text_element{
-                            name = JsxTag2#markdown_mdast_jsx_tag.name,
-                            attributes = JsxTag2#markdown_mdast_jsx_tag.attributes,
-                            children = markdown_vec:new(),
-                            position = {some, markdown_unist_position:new(JsxTagStart, JsxTagEnd)}
-                        })
+                        markdown_mdast_node:mdx_jsx_text_element(
+                            (markdown_mdast_mdx_jsx_text_element:new())#markdown_mdast_mdx_jsx_text_element{
+                                name = JsxTag2#markdown_mdast_jsx_tag.name,
+                                attributes = JsxTag2#markdown_mdast_jsx_tag.attributes,
+                                position = {some, markdown_unist_position:new(JsxTagStart, JsxTagEnd)}
+                            }
+                        )
                 end,
             CompileContext3 = markdown_mdast_compile_context:tail_push(CompileContext2, Node),
             on_exit_mdx_jsx_tag__finalize(CompileContext3, JsxTag2)
