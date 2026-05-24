@@ -237,7 +237,7 @@ exit(
             _ ->
                 move_point_back(Bytes, Point1)
         end,
-    Event = markdown_event:Name(exit, Point2, none),
+    Event = markdown_event:new(exit, Name, Point2, none),
     Events2 = markdown_vec:push(Events1, Event),
     Tokenizer2 = Tokenizer1#markdown_tokenizer{
         events = Events2,
@@ -497,7 +497,7 @@ enter_impl(
 ) when ?is_option_record(OptionLink, markdown_event_link) ->
     Point2 = move_point_back(Bytes, Point1),
     Stack2 = markdown_vec:push(Stack1, Name),
-    Event = markdown_event:Name(enter, Point2, OptionLink),
+    Event = markdown_event:new(enter, Name, Point2, OptionLink),
     Events2 = markdown_vec:push(Events1, Event),
     Tokenizer2 = Tokenizer1#markdown_tokenizer{
         events = Events2,

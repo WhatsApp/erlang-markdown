@@ -68,17 +68,21 @@ Semantic labels of things happening.
     %% The end of something.
     | exit.
 
+-doc "Extension-owned semantic label of a span.".
+-type extension_name() :: {extension, module(), atom()}.
+
 -doc "Semantic label of a span.".
 -type name() ::
-~J{ set name_type_continue = joiner("| ") }.
+    extension_name()
 ~J{ for name in ctx.event.name_list }.
-    ~J< name_type_continue() >.~J< name.key >.
+    | ~J< name.key >.
 ~J{ endfor }..
 
 -type t() :: #markdown_event{}.
 
 -export_type([
     content/0,
+    extension_name/0,
     kind/0,
     name/0,
     t/0
@@ -94,7 +98,7 @@ Semantic labels of things happening.
 -spec is_void(Event | Name) -> boolean() when Event :: t(), Name :: name().
 is_void(#markdown_event{name = Name}) ->
     is_void(Name);
-is_void(Name) when is_atom(Name) ->
+is_void(Name) when ?is_markdown_event_name(Name) ->
     ?is_markdown_event_void(Name).
 
 -spec new(Kind, Name, Point, OptionLink) -> Event when

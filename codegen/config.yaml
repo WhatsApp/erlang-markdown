@@ -4338,6 +4338,9 @@ state:
     - key: heading_atx_sequence_further
       mod: heading_atx
       fun: sequence_further
+    - key: heading_atx_before_data
+      mod: heading_atx
+      fun: before_data
     - key: heading_atx_data
       mod: heading_atx
       fun: data

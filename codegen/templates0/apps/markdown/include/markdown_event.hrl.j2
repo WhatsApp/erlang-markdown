@@ -31,8 +31,13 @@
 -define(MARKDOWN_EVENT_HRL, 1).
 
 %% Macros
+-define(is_markdown_extension_event_name(X),
+    (is_tuple(X) andalso tuple_size(X) =:= 3 andalso element(1, X) =:= extension andalso is_atom(element(2, X)) andalso
+        is_atom(element(3, X)))).
+
 -define(is_markdown_event_name(X),
-(~J{ set name_macro_continue = joiner(" orelse ") }.
+    (?is_markdown_extension_event_name(X) orelse
+~J{ set name_macro_continue = joiner(" orelse ") }.
 ~J{ for name in ctx.event.name_list }.
     ~J< name_macro_continue() >.(X) =:= ~J< name.key >.
 ~J{ endfor }.)).

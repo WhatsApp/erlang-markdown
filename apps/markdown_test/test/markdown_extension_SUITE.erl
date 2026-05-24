@@ -32,6 +32,7 @@
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_mdast.hrl").
+-include_lib("markdown/include/markdown_event.hrl").
 -include_lib("markdown/include/markdown_parser.hrl").
 -include_lib("markdown/include/markdown_util.hrl").
 -include_lib("stdlib/include/assert.hrl").
@@ -52,6 +53,7 @@
 -export([
     test_extension_default_literal_behavior/1,
     test_extension_duplicate_rejection/1,
+    test_extension_event_name_validation/1,
     test_extension_ial_html/1,
     test_extension_ial_mdast/1,
     test_extension_no_annotations_by_default/1,
@@ -79,6 +81,7 @@ groups() ->
         {static, [parallel], [
             test_extension_default_literal_behavior,
             test_extension_duplicate_rejection,
+            test_extension_event_name_validation,
             test_extension_ial_html,
             test_extension_ial_mdast,
             test_extension_no_annotations_by_default,
@@ -128,6 +131,19 @@ test_extension_duplicate_rejection(_Config) ->
             {markdown_extension_test_alpha, #{mode => strict}}
         ]),
         "should reject duplicate extension modules"
+    ).
+
+-spec test_extension_event_name_validation(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_event_name_validation(_Config) ->
+    Name = {extension, markdown_extension_test_alpha, marker},
+    Point = markdown_point:new(1, 1, 0, 0),
+    Event = markdown_event:new(enter, Name, Point, none),
+    ?assertMatch(#markdown_event{kind = enter, name = Name, point = Point, link = none}, Event),
+    ?assertNot(markdown_event:is_void(Name), "extension events should not be void by default"),
+    ?assertNot(
+        ?is_markdown_event_name({extension, markdown_extension_test_alpha, <<"marker">>}),
+        "should reject non-atom extension event names"
     ).
 
 -spec test_extension_ial_html(Config) -> markdown_test:testcase() when
