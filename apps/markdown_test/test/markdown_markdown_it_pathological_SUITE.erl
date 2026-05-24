@@ -31,6 +31,8 @@
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
 
+-include_lib("stdlib/include/assert.hrl").
+
 -behaviour(ct_suite).
 
 %% ct_suite callbacks
@@ -50,7 +52,8 @@
     test_markdown_it_pathological_unclosed_links/1,
     test_markdown_it_pathological_unclosed_raw_links/1,
     test_markdown_it_fatal_comment_regexp/1,
-    test_markdown_it_fatal_cdata_regexp/1
+    test_markdown_it_fatal_cdata_regexp/1,
+    test_markdown_it_xss_dangerous_protocols/1
 ]).
 
 %% Macros
@@ -75,7 +78,8 @@ groups() ->
             test_markdown_it_pathological_unclosed_links,
             test_markdown_it_pathological_unclosed_raw_links,
             test_markdown_it_fatal_comment_regexp,
-            test_markdown_it_fatal_cdata_regexp
+            test_markdown_it_fatal_cdata_regexp,
+            test_markdown_it_xss_dangerous_protocols
         ]}
     ].
 
@@ -165,6 +169,40 @@ test_markdown_it_fatal_cdata_regexp(_Config) ->
     Xs = binary:copy(<<"x">>, 61),
     assert_default_render_within(
         <<"foo <![CDATA[ ", Xs/binary, " ]>">>, <<"markdown-it fatal cdata regexp">>
+    ),
+    ok.
+
+-spec test_markdown_it_xss_dangerous_protocols(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_markdown_it_xss_dangerous_protocols(_Config) ->
+    %% Source:
+    %% https://github.com/markdown-it/markdown-it/blob/master/test/fixtures/markdown-it/xss.txt
+    Markdown = <<"""
+    [xss link](javascript:alert(1))
+
+    [xss link](JAVASCRIPT:alert(1))
+
+    [xss link](vbscript:alert(1))
+
+    [xss link](VBSCRIPT:alert(1))
+
+    [xss link](file:///123)
+
+    ![xss link](javascript:alert(1))
+
+    [normal link](/javascript:link)
+    """/utf8>>,
+    ?assertEqual(
+        {ok, <<"""
+        <p><a href="">xss link</a></p>
+        <p><a href="">xss link</a></p>
+        <p><a href="">xss link</a></p>
+        <p><a href="">xss link</a></p>
+        <p><a href="">xss link</a></p>
+        <p><img src="" alt="xss link" /></p>
+        <p><a href="/javascript:link">normal link</a></p>
+        """/utf8>>},
+        markdown:to_html(Markdown)
     ),
     ok.
 
