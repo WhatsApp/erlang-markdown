@@ -34,6 +34,8 @@ Normalized markdown extension registry.
 %% API
 -export([
     default/0,
+    html_hooks/1,
+    mdast_hooks/1,
     merge_constructs/2,
     modules/1,
     new/1,
@@ -77,6 +79,14 @@ default() ->
 merge_constructs(Constructs, #markdown_extension_registry{entries = Entries}) ->
     lists:foldl(fun merge_constructs_fold/2, Constructs, Entries).
 
+-spec html_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_html:hook()].
+html_hooks(#markdown_extension_registry{entries = Entries}) ->
+    lists:append([html_hooks_entry(Entry) || Entry <- Entries]).
+
+-spec mdast_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_mdast:hook()].
+mdast_hooks(#markdown_extension_registry{entries = Entries}) ->
+    lists:append([mdast_hooks_entry(Entry) || Entry <- Entries]).
+
 -spec modules(Registry) -> Modules when Registry :: t(), Modules :: [module()].
 modules(#markdown_extension_registry{entries = Entries}) ->
     [Module || #markdown_extension_entry{module = Module} <- Entries].
@@ -95,6 +105,26 @@ parser_hooks(#markdown_extension_registry{entries = Entries}) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
+
+%% @private
+-spec html_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_html:hook()].
+html_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
+    case erlang:function_exported(Module, html_hooks, 1) of
+        true ->
+            Module:html_hooks(State);
+        false ->
+            []
+    end.
+
+%% @private
+-spec mdast_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_mdast:hook()].
+mdast_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
+    case erlang:function_exported(Module, mdast_hooks, 1) of
+        true ->
+            Module:mdast_hooks(State);
+        false ->
+            []
+    end.
 
 %% @private
 -spec merge_constructs_fold(Entry, Constructs) -> Constructs when

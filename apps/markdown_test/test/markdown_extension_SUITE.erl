@@ -54,8 +54,13 @@
     test_extension_default_literal_behavior/1,
     test_extension_duplicate_rejection/1,
     test_extension_event_name_validation/1,
+    test_extension_html_flow_hook/1,
+    test_extension_html_text_hook/1,
     test_extension_ial_html/1,
     test_extension_ial_mdast/1,
+    test_extension_mdast_flow_hook/1,
+    test_extension_mdast_no_base_fields/1,
+    test_extension_mdast_text_hook/1,
     test_extension_no_annotations_by_default/1,
     test_extension_option_rejection/1,
     test_extension_parser_flow_hook/1,
@@ -84,8 +89,13 @@ groups() ->
             test_extension_default_literal_behavior,
             test_extension_duplicate_rejection,
             test_extension_event_name_validation,
+            test_extension_html_flow_hook,
+            test_extension_html_text_hook,
             test_extension_ial_html,
             test_extension_ial_mdast,
+            test_extension_mdast_flow_hook,
+            test_extension_mdast_no_base_fields,
+            test_extension_mdast_text_hook,
             test_extension_no_annotations_by_default,
             test_extension_option_rejection,
             test_extension_parser_flow_hook,
@@ -150,6 +160,36 @@ test_extension_event_name_validation(_Config) ->
         "should reject non-atom extension event names"
     ).
 
+-spec test_extension_html_flow_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_html_flow_hook(_Config) ->
+    Options = markdown_options:default(#{extensions => [markdown_extension_test_parser]}),
+    ?assertEqual(
+        {ok, <<"<div data-extension=\"flow\"></div>\n">>},
+        markdown:to_html_with_options(<<"%\n">>, Options),
+        "should render extension flow events through HTML hooks"
+    ),
+    ?assertEqual(
+        {ok, <<"<p>%</p>\n">>},
+        markdown:to_html(<<"%\n">>),
+        "should keep extension HTML hooks opt-in"
+    ).
+
+-spec test_extension_html_text_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_html_text_hook(_Config) ->
+    Options = markdown_options:default(#{extensions => [markdown_extension_test_parser]}),
+    ?assertEqual(
+        {ok, <<"<p>a <span data-extension=\"text\"></span> b</p>\n">>},
+        markdown:to_html_with_options(<<"a ^ b\n">>, Options),
+        "should render extension text events through HTML hooks"
+    ),
+    ?assertEqual(
+        {ok, <<"<p>a ^ b</p>\n">>},
+        markdown:to_html(<<"a ^ b\n">>),
+        "should keep extension text HTML hooks opt-in"
+    ).
+
 -spec test_extension_ial_html(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_extension_ial_html(_Config) ->
@@ -172,6 +212,42 @@ test_extension_ial_mdast(_Config) ->
         Attributes,
         markdown_ial:attributes(Paragraph),
         "should enable IAL Mdast annotations through parse extensions"
+    ).
+
+-spec test_extension_mdast_flow_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_mdast_flow_hook(_Config) ->
+    ParseOptions = markdown_parse_options:default(#{extensions => [markdown_extension_test_parser]}),
+    {ok, Root} = markdown:to_mdast(<<"%\n">>, ParseOptions),
+    ?assertEqual(
+        #{flow_marker => true},
+        extension_annotation(Root),
+        "should attach Mdast annotations from extension flow events"
+    ).
+
+-spec test_extension_mdast_no_base_fields(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_mdast_no_base_fields(_Config) ->
+    ?assertNot(
+        lists:member(markdown_extension_test_parser, record_info(fields, markdown_mdast_paragraph)),
+        "should not add extension-specific fields to base Mdast paragraph records"
+    ),
+    ?assertNot(
+        lists:member(markdown_extension_test_parser, record_info(fields, markdown_mdast_root)),
+        "should not add extension-specific fields to base Mdast root records"
+    ).
+
+-spec test_extension_mdast_text_hook(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_extension_mdast_text_hook(_Config) ->
+    ParseOptions = markdown_parse_options:default(#{extensions => [markdown_extension_test_parser]}),
+    {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} =
+        markdown:to_mdast(<<"a ^ b\n">>, ParseOptions),
+    Paragraph = markdown_vec:get(Children, 0),
+    ?assertEqual(
+        #{text_marker => true},
+        extension_annotation(Paragraph),
+        "should attach Mdast annotations from extension text events"
     ).
 
 -spec test_extension_no_annotations_by_default(Config) -> markdown_test:testcase() when
@@ -262,6 +338,14 @@ test_extension_registry_order(_Config) ->
 event_names(Markdown, ParseOptions) ->
     {ok, {Events, _ParseState}} = markdown_parser:parse(Markdown, ParseOptions),
     [Name || #markdown_event{name = Name} <- markdown_vec:to_list(Events)].
+
+%% @private
+-spec extension_annotation(Node) -> Payload when
+    Node :: markdown_mdast_node:t(),
+    Payload :: dynamic().
+extension_annotation(Node) ->
+    {some, Payload} = markdown_mdast_node:annotation_get(Node, markdown_extension_test_parser),
+    Payload.
 
 %% @private
 -spec has_event_name(Markdown, ParseOptions, Name) -> boolean() when

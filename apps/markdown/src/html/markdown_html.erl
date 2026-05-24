@@ -673,6 +673,7 @@ enter(CompileContext1 = #markdown_html_compile_context{events = Events, index = 
     Name = Event#markdown_event.name,
     CompileContext2 =
         case Name of
+            {extension, _Module, _Name} -> markdown_extension_html:handle(enter, CompileContext1);
             code_fenced_fence_info -> on_enter_buffer(CompileContext1);
             code_fenced_fence_meta -> on_enter_buffer(CompileContext1);
             math_flow_fence_meta -> on_enter_buffer(CompileContext1);
@@ -1180,6 +1181,7 @@ exit(CompileContext1 = #markdown_html_compile_context{events = Events, index = I
     Name = Event#markdown_event.name,
     CompileContext2 =
         case Name of
+            {extension, _Module, _Name} -> markdown_extension_html:handle(exit, CompileContext1);
             code_fenced_fence_meta -> on_exit_drop(CompileContext1);
             math_flow_fence_meta -> on_exit_drop(CompileContext1);
             mdx_jsx_text_tag -> on_exit_drop(CompileContext1);

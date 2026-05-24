@@ -108,6 +108,8 @@
     events :: markdown_vec:t(markdown_event:t()),
     %%% List of bytes.
     bytes :: binary(),
+    %%% Registered extensions.
+    extensions = markdown_extension_registry:default() :: markdown_extension_registry:t(),
     %% Fields used by handlers to track the things they need to track to
     %% compile markdown.
     character_reference_marker = 0 :: byte(),

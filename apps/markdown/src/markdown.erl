@@ -266,7 +266,8 @@ mdast(Value, ParseOptions) ->
     case test(Value, ParseOptions) of
         {ok, {Events, ParseState}} ->
             Bytes = markdown_parse_state:bytes(ParseState),
-            markdown_mdast:compile(Events, Bytes);
+            Extensions = ParseState#markdown_parse_state.options#markdown_parse_options.extensions,
+            markdown_mdast:compile(Events, Bytes, Extensions);
         Error = {error, _Message} ->
             Error
     end.
@@ -414,7 +415,8 @@ to_mdast(MarkdownInput, ParseOptions = #markdown_parse_options{}) when is_binary
         {ok, {Events, ParseState}} ->
             io:format("~ts\n", [markdown_debug:rust_debug_string(Events)]),
             Bytes = markdown_parse_state:bytes(ParseState),
-            markdown_mdast:compile(Events, Bytes);
+            Extensions = ParseState#markdown_parse_state.options#markdown_parse_options.extensions,
+            markdown_mdast:compile(Events, Bytes, Extensions);
         Error = {error, _Message} ->
             Error
     end;

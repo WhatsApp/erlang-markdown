@@ -43,6 +43,7 @@ Context used to compile markdown.
 -export([
     buffer/1,
     new/2,
+    new/3,
     on_mismatch_error/3,
     resume/1,
     serialize_abbreviated_tag/1,
@@ -96,6 +97,15 @@ Create a new compile context.
     Bytes :: binary(),
     CompileContext :: t().
 new(Events = #markdown_vec{}, Bytes) when is_binary(Bytes) ->
+    new(Events, Bytes, markdown_extension_registry:default()).
+
+-spec new(Events, Bytes, Extensions) -> CompileContext when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Extensions :: markdown_extension_registry:t(),
+    CompileContext :: t().
+new(Events = #markdown_vec{}, Bytes, Extensions) when is_binary(Bytes) ->
     EventsIsEmpty = markdown_vec:is_empty(Events),
     StartPoint =
         case EventsIsEmpty of
@@ -119,6 +129,7 @@ new(Events = #markdown_vec{}, Bytes) when is_binary(Bytes) ->
     #markdown_mdast_compile_context{
         events = Events,
         bytes = Bytes,
+        extensions = Extensions,
         character_reference_marker = 0,
         gfm_table_inside = false,
         hard_break_after = false,

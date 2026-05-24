@@ -45,7 +45,8 @@ Turn events into a syntax tree.
 
 %% API
 -export([
-    compile/2
+    compile/2,
+    compile/3
 ]).
 
 %%%=============================================================================
@@ -62,7 +63,17 @@ Turn events and bytes into a syntax tree.
     Node :: markdown_mdast_node:t(),
     Message :: markdown_message:t().
 compile(Events = #markdown_vec{}, Bytes) when is_binary(Bytes) ->
-    CompileContext1 = markdown_mdast_compile_context:new(Events, Bytes),
+    compile(Events, Bytes, markdown_extension_registry:default()).
+
+-spec compile(Events, Bytes, Extensions) -> {ok, Node} | {error, Message} when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Bytes :: binary(),
+    Extensions :: markdown_extension_registry:t(),
+    Node :: markdown_mdast_node:t(),
+    Message :: markdown_message:t().
+compile(Events = #markdown_vec{}, Bytes, Extensions) when is_binary(Bytes) ->
+    CompileContext1 = markdown_mdast_compile_context:new(Events, Bytes, Extensions),
     case handle_loop(0, CompileContext1) of
         {ok, CompileContext2 = #markdown_mdast_compile_context{trees = Trees2}} ->
             %% BEGIN: assertions
@@ -298,6 +309,8 @@ enter(CompileContext1 = #markdown_mdast_compile_context{events = Events, index =
     Event = markdown_vec:get(Events, Index),
     Name = Event#markdown_event.name,
     case Name of
+        {extension, _Module, _Name} ->
+            markdown_extension_mdast:handle(enter, CompileContext1);
         %% on_ignore
         attribute_flow_list ->
             {ok, CompileContext1};
@@ -1409,6 +1422,8 @@ exit(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = 
     Event = markdown_vec:get(Events, Index),
     Name = Event#markdown_event.name,
     case Name of
+        {extension, _Module, _Name} ->
+            markdown_extension_mdast:handle(exit, CompileContext1);
         %% on_ignore
         attribute_flow_list ->
             {ok, CompileContext1};

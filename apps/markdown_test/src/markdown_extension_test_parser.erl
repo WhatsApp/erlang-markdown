@@ -30,8 +30,10 @@
 %% API
 -export([
     constructs/1,
+    html_hooks/1,
     id/0,
     init/1,
+    mdast_hooks/1,
     parser_hooks/1
 ]).
 
@@ -41,6 +43,15 @@
 constructs(_State) ->
     #{}.
 
+-spec html_hooks(State) -> Hooks when
+    State :: markdown_extension:state(),
+    Hooks :: markdown_extension:html_hooks().
+html_hooks(_State) ->
+    [
+        markdown_extension_html:exit(?MODULE, flow_marker, fun html_flow_marker/1),
+        markdown_extension_html:exit(?MODULE, text_marker, fun html_text_marker/1)
+    ].
+
 -spec id() -> Id when Id :: module().
 id() ->
     ?MODULE.
@@ -48,6 +59,15 @@ id() ->
 -spec init(Options) -> Result when Options :: map(), Result :: markdown_extension:init_result().
 init(Options) ->
     {ok, Options}.
+
+-spec mdast_hooks(State) -> Hooks when
+    State :: markdown_extension:state(),
+    Hooks :: markdown_extension:mdast_hooks().
+mdast_hooks(_State) ->
+    [
+        markdown_extension_mdast:exit(?MODULE, flow_marker, fun mdast_flow_marker/1),
+        markdown_extension_mdast:exit(?MODULE, text_marker, fun mdast_text_marker/1)
+    ].
 
 -spec parser_hooks(State) -> Hooks when
     State :: markdown_extension:state(),
@@ -57,3 +77,35 @@ parser_hooks(_State) ->
         markdown_extension_parser:flow(?MODULE, flow_marker, <<$%>>, fun markdown_extension_parser:consume_line/1),
         markdown_extension_parser:text(?MODULE, text_marker, <<$^>>, fun markdown_extension_parser:consume_marker/1)
     ].
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+%% @private
+-spec html_flow_marker(Context) -> Result when
+    Context :: markdown_extension_html:context(),
+    Result :: markdown_extension_html:result().
+html_flow_marker(Context) ->
+    markdown_extension_html:append_safe_html(Context, <<"<div data-extension=\"flow\"></div>">>).
+
+%% @private
+-spec html_text_marker(Context) -> Result when
+    Context :: markdown_extension_html:context(),
+    Result :: markdown_extension_html:result().
+html_text_marker(Context) ->
+    markdown_extension_html:append_safe_html(Context, <<"<span data-extension=\"text\"></span>">>).
+
+%% @private
+-spec mdast_flow_marker(Context) -> Result when
+    Context :: markdown_extension_mdast:context(),
+    Result :: markdown_extension_mdast:result().
+mdast_flow_marker(Context) ->
+    markdown_extension_mdast:put_annotation(Context, #{flow_marker => true}).
+
+%% @private
+-spec mdast_text_marker(Context) -> Result when
+    Context :: markdown_extension_mdast:context(),
+    Result :: markdown_extension_mdast:result().
+mdast_text_marker(Context) ->
+    markdown_extension_mdast:put_annotation(Context, #{text_marker => true}).
