@@ -24,12 +24,12 @@
 -module(markdown_construct_attention).
 -moduledoc """
 Attention (emphasis, strong, optionally GFM strikethrough) occurs in the
-[text][] content type.
+`text` content type.
 
 ## Grammar
 
 Attention sequences form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 attention_sequence ::= 1*'*' | 1*'_'
@@ -76,17 +76,17 @@ their spec.
 
 ## Tokens
 
-*   [`Emphasis`][Name::Emphasis]
-*   [`EmphasisSequence`][Name::EmphasisSequence]
-*   [`EmphasisText`][Name::EmphasisText]
-*   [`GfmStrikethrough`][Name::GfmStrikethrough]
-*   [`GfmStrikethroughSequence`][Name::GfmStrikethroughSequence]
-*   [`GfmStrikethroughText`][Name::GfmStrikethroughText]
-*   [`Strong`][Name::Strong]
-*   [`StrongSequence`][Name::StrongSequence]
-*   [`StrongText`][Name::StrongText]
+*   `Emphasis`
+*   `EmphasisSequence`
+*   `EmphasisText`
+*   `GfmStrikethrough`
+*   `GfmStrikethroughSequence`
+*   `GfmStrikethroughText`
+*   `Strong`
+*   `StrongSequence`
+*   `StrongText`
 
-> 👉 **Note**: while parsing, [`AttentionSequence`][Name::AttentionSequence]
+> 👉 **Note**: while parsing, `AttentionSequence`
 > is used, which is later compiled away.
 
 ## References
@@ -96,7 +96,6 @@ their spec.
 *   [*§ 6.2 Emphasis and strong emphasis* in `CommonMark`](https://spec.commonmark.org/0.31/#emphasis-and-strong-emphasis)
 *   [*§ 6.5 Strikethrough (extension)* in `GFM`](https://github.github.com/gfm/#strikethrough-extension-)
 
-[text]: crate::construct::text
 [html-em]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-em-element
 [html-strong]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-strong-element
 [html-del]: https://html.spec.whatwg.org/multipage/edits.html#the-del-element

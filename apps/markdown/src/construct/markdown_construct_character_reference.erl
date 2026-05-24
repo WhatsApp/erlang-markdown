@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_character_reference).
 -moduledoc """
-Character references occur in the [string][] and [text][] content types.
+Character references occur in the `string` and `text` content types.
 
 ## Grammar
 
 Character references form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 character_reference ::= '&' (numeric | named) ';'
@@ -39,7 +39,7 @@ hexadecimal ::= ('x' | 'X') 1*6(ascii_hexdigit)
 ; Note: Limit of `7` imposed, as all bigger numbers are invalid.
 decimal ::= 1*7(ascii_digit)
 ; Note: Limit of `31` imposed, for `CounterClockwiseContourIntegral`.
-; Note: Limited to any known named character reference (see `constants.rs`)
+; Note: Limited to any known named character reference (see `markdown_const.hrl`)
 named ::= 1*31(ascii_alphanumeric)
 ```
 
@@ -47,10 +47,10 @@ Like much of markdown, there are no “invalid” character references.
 However, for security reasons, several numeric character references parse
 fine but are not rendered as their corresponding character.
 They are instead replaced by a U+FFFD REPLACEMENT CHARACTER (`�`).
-See [`decode_numeric`][decode_numeric] for more info.
+See `markdown_util_character_reference:decode_numeric/2` for more info.
 
 To escape ASCII punctuation characters, use the terser
-[character escape][character_escape] construct instead (as in, `\&`).
+character escape construct instead (as in, `\&`).
 
 Character references in markdown are not the same as character references
 in HTML.
@@ -64,7 +64,7 @@ The casing of named character references does not matter when parsing, but
 does affect whether they match.
 Depending on the name, one or more cases are allowed, such as that `AMP`
 and `amp` are both allowed but other cases are not.
-See [`CHARACTER_REFERENCES`][character_references] for which
+See `?CHARACTER_REFERENCES` in `markdown_const.hrl` for which
 names match.
 
 ## Recommendation
@@ -74,23 +74,18 @@ Otherwise, use a character reference.
 
 ## Tokens
 
-*   [`CharacterReference`][Name::CharacterReference]
-*   [`CharacterReferenceMarker`][Name::CharacterReferenceMarker]
-*   [`CharacterReferenceMarkerHexadecimal`][Name::CharacterReferenceMarkerHexadecimal]
-*   [`CharacterReferenceMarkerNumeric`][Name::CharacterReferenceMarkerNumeric]
-*   [`CharacterReferenceMarkerSemi`][Name::CharacterReferenceMarkerSemi]
-*   [`CharacterReferenceValue`][Name::CharacterReferenceValue]
+*   `CharacterReference`
+*   `CharacterReferenceMarker`
+*   `CharacterReferenceMarkerHexadecimal`
+*   `CharacterReferenceMarkerNumeric`
+*   `CharacterReferenceMarkerSemi`
+*   `CharacterReferenceValue`
 
 ## References
 
 *   [`character-reference.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/character-reference.js)
 *   [*§ 2.5 Entity and numeric character references* in `CommonMark`](https://spec.commonmark.org/0.31/#entity-and-numeric-character-references)
 
-[string]: crate::construct::string
-[text]: crate::construct::text
-[character_escape]: crate::construct::character_reference
-[decode_numeric]: crate::util::character_reference::decode_numeric
-[character_references]: crate::util::constant::CHARACTER_REFERENCES
 [html]: https://html.spec.whatwg.org/multipage/parsing.html#character-reference-state
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

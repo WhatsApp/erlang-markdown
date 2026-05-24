@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_autolink).
 -moduledoc """
-Autolink occurs in the [text][] content type.
+Autolink occurs in the `text` content type.
 
 ## Grammar
 
 Autolink forms with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 autolink ::= '<' (url | email) '>'
@@ -45,10 +45,10 @@ email_domain ::= ascii_alphanumeric *(ascii_alphanumeric | '-' ascii_alphanumeri
 ascii_atext ::= ascii_alphanumeric | '!' | '"' | '#' | '$' | '%' | '&' | '\'' | '*' | '+' | '-' | '/' | '=' | '?' | '^' | '_' | '`' | '{' | '|' | '}' | '~'
 ```
 
-The maximum allowed size of a scheme is `31` (inclusive), which is defined
-in [`AUTOLINK_SCHEME_SIZE_MAX`][].
-The maximum allowed size of a domain is `63` (inclusive), which is defined
-in [`AUTOLINK_DOMAIN_SIZE_MAX`][].
+The maximum allowed size of a scheme is `31` (inclusive), enforced with
+`?AUTOLINK_SCHEME_SIZE_MAX`.
+The maximum allowed size of a domain is `63` (inclusive), enforced with
+`?AUTOLINK_DOMAIN_SIZE_MAX`.
 
 The grammar for autolinks is quite strict and prohibits the use of ASCII control
 characters or spaces.
@@ -68,8 +68,8 @@ Yields:
 There are several cases where incorrect encoding of URLs would, in other
 languages, result in a parse error.
 In markdown, there are no errors, and URLs are normalized.
-In addition, many characters are percent encoded
-([`sanitize_uri`][sanitize_uri]).
+In addition, `markdown_util_sanitize_uri:sanitize/1` percent-encodes many
+characters.
 For example:
 
 ```markdown
@@ -89,7 +89,7 @@ However, because `CommonMark` employs a naïve HTML parsing algorithm, those
 are not considered HTML.
 
 While `CommonMark` restricts links from occurring in other links in the
-case of labels (see [label end][label_end]), this restriction is not in
+case of labels, this restriction is not in
 place for autolinks inside labels:
 
 ```markdown
@@ -119,31 +119,23 @@ attribute of the hyperlink.
 
 ## Recommendation
 
-It is recommended to use labels ([label start link][label_start_link],
-[label end][label_end]), either with a resource or a definition
-([definition][]), instead of autolinks, as those allow more characters in
-URLs, and allow relative URLs and `www.` URLs.
+It is recommended to use the label start link and label end constructs,
+either with a resource or a definition, instead of autolinks, as those
+allow more characters in URLs, and allow relative URLs and `www.` URLs.
 They also allow for descriptive text to explain the URL in prose.
 
 ## Tokens
 
-*   [`Autolink`][Name::Autolink]
-*   [`AutolinkEmail`][Name::AutolinkEmail]
-*   [`AutolinkMarker`][Name::AutolinkMarker]
-*   [`AutolinkProtocol`][Name::AutolinkProtocol]
+*   `Autolink`
+*   `AutolinkEmail`
+*   `AutolinkMarker`
+*   `AutolinkProtocol`
 
 ## References
 
 *   [`autolink.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/autolink.js)
 *   [*§ 6.4 Autolinks* in `CommonMark`](https://spec.commonmark.org/0.31/#autolinks)
 
-[text]: crate::construct::text
-[definition]: crate::construct::definition
-[label_start_link]: crate::construct::label_start_link
-[label_end]: crate::construct::label_end
-[autolink_scheme_size_max]: crate::util::constant::AUTOLINK_SCHEME_SIZE_MAX
-[autolink_domain_size_max]: crate::util::constant::AUTOLINK_DOMAIN_SIZE_MAX
-[sanitize_uri]: crate::util::sanitize_uri
 [html_a]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
@@ -384,7 +376,7 @@ email_atext(Tokenizer1 = #markdown_tokenizer{current = Current}) ->
             {Tokenizer2, State};
         %% ASCII atext.
         %%
-        %% atext is an ASCII alphanumeric (see [`is_ascii_alphanumeric`][]), or
+        %% atext is an ASCII alphanumeric, or
         %% a byte in the inclusive ranges U+0023 NUMBER SIGN (`#`) to U+0027
         %% APOSTROPHE (`'`), U+002A ASTERISK (`*`), U+002B PLUS SIGN (`+`),
         %% U+002D DASH (`-`), U+002F SLASH (`/`), U+003D EQUALS TO (`=`),
@@ -397,8 +389,6 @@ email_atext(Tokenizer1 = #markdown_tokenizer{current = Current}) ->
         %% [Internet Message Format](https://tools.ietf.org/html/rfc5322).
         %% P. Resnick.
         %% IETF.
-        %%
-        %% [`is_ascii_alphanumeric`]: char::is_ascii_alphanumeric
         {some, Current2} ->
             case
                 (Current2 >= $# andalso Current2 =< $') orelse

@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_character_escape).
 -moduledoc """
-Character escapes occur in the [string][] and [text][] content types.
+Character escapes occur in the `string` and `text` content types.
 
 ## Grammar
 
 Character escapes form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 character_escape ::= '\\' ascii_punctuation
@@ -38,12 +38,12 @@ Like much of markdown, there are no “invalid” character escapes: just a
 slash, or a slash followed by anything other than an ASCII punctuation
 character, is just a slash.
 
-To escape other characters, use a [character reference][character_reference]
-instead (as in, `&amp;`, `&#123;`, or say `&#x9;`).
+To escape other characters, use a character reference instead (as in,
+`&amp;`, `&#123;`, or say `&#x9;`).
 
 It is also possible to escape a line ending in text with a similar
-construct: a [hard break (escape)][hard_break_escape] is a backslash followed
-by a line ending (that is part of the construct instead of ending it).
+construct: a hard break escape is a backslash followed by a line ending
+(that is part of the construct instead of ending it).
 
 ## Recommendation
 
@@ -52,19 +52,15 @@ Otherwise, use a character reference.
 
 ## Tokens
 
-*   [`CharacterEscape`][Name::CharacterEscape]
-*   [`CharacterEscapeMarker`][Name::CharacterEscapeMarker]
-*   [`CharacterEscapeValue`][Name::CharacterEscapeValue]
+*   `CharacterEscape`
+*   `CharacterEscapeMarker`
+*   `CharacterEscapeValue`
 
 ## References
 
 *   [`character-escape.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/character-escape.js)
 *   [*§ 2.4 Backslash escapes* in `CommonMark`](https://spec.commonmark.org/0.31/#backslash-escapes)
 
-[string]: crate::construct::string
-[text]: crate::construct::text
-[character_reference]: crate::construct::character_reference
-[hard_break_escape]: crate::construct::hard_break_escape
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
