@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_gfm_footnote_definition).
 -moduledoc """
-GFM: Footnote definition occurs in the [document][] content type.
+GFM: footnote definition occurs in the `document` content type.
 
 ## Grammar
 
 Footnote definitions form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 ; Restriction: `label` must start with `^` (and not be empty after it).
@@ -42,19 +42,19 @@ gfm_footnote_definition_cont ::= 4(space_or_tab)
 Further lines that are not prefixed with `gfm_footnote_definition_cont`
 cause the footnote definition to be exited, except when those lines are
 lazy continuation or blank.
-Like so many things in markdown, footnote definition too are complex.
+Like so many things in markdown, footnote definitions are complex.
 See [*§ Phase 1: block structure* in `CommonMark`][commonmark_block] for
 more on parsing details.
 
-See [`label`][label] for grammar, notes, and recommendations on that part.
+See `markdown_construct_partial_label` for grammar, notes, and
+recommendations on that part.
 
-The `label` part is interpreted as the [string][] content type.
-That means that [character escapes][character_escape] and
-[character references][character_reference] are allowed.
+The `label` part is interpreted as the `string` content type.
+That means that character escapes and character references are allowed.
 
 Definitions match to calls through identifiers.
 To match, both labels must be equal after normalizing with
-[`normalize_identifier`][].
+`markdown_util_normalize_identifier:normalize_identifier/1`.
 One definition can match to multiple calls.
 Multiple definitions with the same, normalized, identifier are ignored: the
 first definition is preferred.
@@ -85,9 +85,8 @@ calls to themselves.
 ## HTML
 
 GFM footnote definitions do not, on their own, relate to anything in HTML.
-When matched with a [label end][label_end], which in turns matches to a
-[GFM label start (footnote)][gfm_label_start_footnote], the definition
-relates to several elements in HTML.
+When matched with a label end, which in turn matches to a GFM label start
+footnote, the definition relates to several elements in HTML.
 
 When one or more definitions are called, a footnote section is generated
 at the end of the document, using `<section>`, `<h2>`, and `<ol>` elements:
@@ -132,7 +131,7 @@ When authoring markdown with footnotes, it’s recommended to use words
 instead of numbers (or letters or anything with an order) as calls.
 That makes it easier to reuse and reorder footnotes.
 
-It’s recommended to place footnotes definitions at the bottom of the document.
+It’s recommended to place footnote definitions at the bottom of the document.
 
 ## Bugs
 
@@ -157,14 +156,14 @@ The issues relating to footnote definitions are:
 
 ## Tokens
 
-*   [`DefinitionMarker`][Name::DefinitionMarker]
-*   [`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition]
-*   [`GfmFootnoteDefinitionLabel`][Name::GfmFootnoteDefinitionLabel]
-*   [`GfmFootnoteDefinitionLabelMarker`][Name::GfmFootnoteDefinitionLabelMarker]
-*   [`GfmFootnoteDefinitionLabelString`][Name::GfmFootnoteDefinitionLabelString]
-*   [`GfmFootnoteDefinitionMarker`][Name::GfmFootnoteDefinitionMarker]
-*   [`GfmFootnoteDefinitionPrefix`][Name::GfmFootnoteDefinitionPrefix]
-*   [`SpaceOrTab`][Name::SpaceOrTab]
+*   `DefinitionMarker`
+*   `GfmFootnoteDefinition`
+*   `GfmFootnoteDefinitionLabel`
+*   `GfmFootnoteDefinitionLabelMarker`
+*   `GfmFootnoteDefinitionLabelString`
+*   `GfmFootnoteDefinitionMarker`
+*   `GfmFootnoteDefinitionPrefix`
+*   `SpaceOrTab`
 
 ## References
 
@@ -174,13 +173,6 @@ The issues relating to footnote definitions are:
 > See [`github/cmark-gfm#270`](https://github.com/github/cmark-gfm/issues/270)
 > for the related issue.
 
-[document]: crate::construct::document
-[string]: crate::construct::string
-[character_reference]: crate::construct::character_reference
-[character_escape]: crate::construct::character_escape
-[label]: crate::construct::partial_label
-[label_end]: crate::construct::label_end
-[gfm_label_start_footnote]: crate::construct::gfm_label_start_footnote
 [commonmark_block]: https://spec.commonmark.org/0.31/#phase-1-block-structure
 [html_a]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element
 [html_h]: https://html.spec.whatwg.org/multipage/sections.html#the-h1,-h2,-h3,-h4,-h5,-and-h6-elements

@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_gfm_autolink_literal).
 -moduledoc """
-GFM: autolink literal occurs in the [text][] content type.
+GFM: autolink literal occurs in the `text` content type.
 
 ## Grammar
 
 Autolink literals form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 gfm_autolink_literal ::= gfm_protocol_autolink | gfm_www_autolink | gfm_email_autolink
@@ -93,8 +93,8 @@ Yields:
 There are several cases where incorrect encoding of URLs would, in other
 languages, result in a parse error.
 In markdown, there are no errors, and URLs are normalized.
-In addition, many characters are percent encoded
-([`sanitize_uri`][sanitize_uri]).
+In addition, `markdown_util_sanitize_uri:sanitize/1` percent-encodes many
+characters.
 For example:
 
 ```markdown
@@ -126,10 +126,9 @@ When a www autolink is used, the string `http:` is prepended.
 
 ## Recommendation
 
-It is recommended to use labels ([label start link][label_start_link],
-[label end][label_end]), either with a resource or a definition
-([definition][]), instead of autolink literals, as those allow relative
-URLs and descriptive text to explain the URL in prose.
+It is recommended to use label start and label end constructs, either with
+a resource or a definition, instead of autolink literals, as those allow
+relative URLs and descriptive text to explain the URL in prose.
 
 ## Bugs
 
@@ -147,11 +146,11 @@ The issues relating to autolink literals are:
 
 ## Tokens
 
-*   [`GfmAutolinkLiteralEmail`][Name::GfmAutolinkLiteralEmail]
-*   [`GfmAutolinkLiteralMailto`][Name::GfmAutolinkLiteralMailto]
-*   [`GfmAutolinkLiteralProtocol`][Name::GfmAutolinkLiteralProtocol]
-*   [`GfmAutolinkLiteralWww`][Name::GfmAutolinkLiteralWww]
-*   [`GfmAutolinkLiteralXmpp`][Name::GfmAutolinkLiteralXmpp]
+*   `GfmAutolinkLiteralEmail`
+*   `GfmAutolinkLiteralMailto`
+*   `GfmAutolinkLiteralProtocol`
+*   `GfmAutolinkLiteralWww`
+*   `GfmAutolinkLiteralXmpp`
 
 ## References
 
@@ -161,12 +160,6 @@ The issues relating to autolink literals are:
 > 👉 **Note**: `mailto:` and `xmpp:` protocols before email autolinks were
 > added in `cmark-gfm@0.29.0.gfm.5` and are as of yet undocumented.
 
-[text]: crate::construct::text
-[definition]: crate::construct::definition
-[attention]: crate::construct::attention
-[label_start_link]: crate::construct::label_start_link
-[label_end]: crate::construct::label_end
-[sanitize_uri]: crate::util::sanitize_uri
 [html_a]: https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-a-element
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

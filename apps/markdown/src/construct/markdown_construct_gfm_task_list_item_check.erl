@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_gfm_task_list_item_check).
 -moduledoc """
-GFM: Task list item check occurs in the [text][] content type.
+GFM: task list item check occurs in the `text` content type.
 
 ## Grammar
 
 Checks form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 gfm_task_list_item_check ::= '[' (0x09 | ' ' | 'X' | 'x') ']'
@@ -56,17 +56,16 @@ benefit of using tabs in this case.
 
 ## Tokens
 
-*   [`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck]
-*   [`GfmTaskListItemMarker`][Name::GfmTaskListItemMarker]
-*   [`GfmTaskListItemValueChecked`][Name::GfmTaskListItemValueChecked]
-*   [`GfmTaskListItemValueUnchecked`][Name::GfmTaskListItemValueUnchecked]
+*   `GfmTaskListItemCheck`
+*   `GfmTaskListItemMarker`
+*   `GfmTaskListItemValueChecked`
+*   `GfmTaskListItemValueUnchecked`
 
 ## References
 
 *   [`micromark-extension-gfm-task-list-item`](https://github.com/micromark/micromark-extension-gfm-task-list-item)
 *   [*§ 5.3 Task list items (extension)* in `GFM`](https://github.github.com/gfm/#task-list-items-extension-)
 
-[text]: crate::construct::text
 [html-input-checkbox]: https://html.spec.whatwg.org/multipage/input.html#checkbox-state-(type=checkbox)
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.

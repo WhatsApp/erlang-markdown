@@ -23,12 +23,12 @@
 %%% % @format
 -module(markdown_construct_gfm_table).
 -moduledoc """
-GFM: table occurs in the [flow][] content type.
+GFM: table occurs in the `flow` content type.
 
 ## Grammar
 
 Tables form with the following BNF
-(<small>see [construct][crate::construct] for character groups</small>):
+(<small>see construct documentation for character groups</small>):
 
 ```bnf
 gfm_table ::= gfm_table_head 0*(eol gfm_table_body_row)
@@ -105,16 +105,16 @@ Yields:
 </table>
 ```
 
-Each cell’s text is interpreted as the [text][] content type.
-That means that it can include constructs such as [attention][attention].
+Each cell’s text is interpreted as the `text` content type.
+That means that it can include constructs such as attention.
 
 The grammar for cells prohibits the use of `|` in them.
 To use pipes in cells, encode them as a character reference or character
 escape: `&vert;` (or `&VerticalLine;`, `&verbar;`, `&#124;`, `&#x7c;`) or
 `\|`.
 
-Escapes will typically work, but they are not supported in
-[code (text)][raw_text] (and the math (text) extension).
+Escapes will typically work, but they are not supported in code text or the
+math text extension.
 To work around this, GitHub came up with a rather weird “trick”.
 When inside a table cell *and* inside code, escaped pipes *are* decoded.
 To illustrate:
@@ -220,29 +220,25 @@ The issue relating to tables is:
 
 ## Tokens
 
-*   [`GfmTable`][Name::GfmTable]
-*   [`GfmTableBody`][Name::GfmTableBody]
-*   [`GfmTableCell`][Name::GfmTableCell]
-*   [`GfmTableCellDivider`][Name::GfmTableCellDivider]
-*   [`GfmTableCellText`][Name::GfmTableCellText]
-*   [`GfmTableDelimiterCell`][Name::GfmTableDelimiterCell]
-*   [`GfmTableDelimiterCellValue`][Name::GfmTableDelimiterCellValue]
-*   [`GfmTableDelimiterFiller`][Name::GfmTableDelimiterFiller]
-*   [`GfmTableDelimiterMarker`][Name::GfmTableDelimiterMarker]
-*   [`GfmTableDelimiterRow`][Name::GfmTableDelimiterRow]
-*   [`GfmTableHead`][Name::GfmTableHead]
-*   [`GfmTableRow`][Name::GfmTableRow]
-*   [`LineEnding`][Name::LineEnding]
+*   `GfmTable`
+*   `GfmTableBody`
+*   `GfmTableCell`
+*   `GfmTableCellDivider`
+*   `GfmTableCellText`
+*   `GfmTableDelimiterCell`
+*   `GfmTableDelimiterCellValue`
+*   `GfmTableDelimiterFiller`
+*   `GfmTableDelimiterMarker`
+*   `GfmTableDelimiterRow`
+*   `GfmTableHead`
+*   `GfmTableRow`
+*   `LineEnding`
 
 ## References
 
 *   [`micromark-extension-gfm-table`](https://github.com/micromark/micromark-extension-gfm-table)
 *   [*§ 4.10 Tables (extension)* in `GFM`](https://github.github.com/gfm/#tables-extension-)
 
-[flow]: crate::construct::flow
-[text]: crate::construct::text
-[attention]: crate::construct::attention
-[raw_text]: crate::construct::raw_text
 [html_table]: https://html.spec.whatwg.org/multipage/tables.html#the-table-element
 [html_tbody]: https://html.spec.whatwg.org/multipage/tables.html#the-tbody-element
 [html_td]: https://html.spec.whatwg.org/multipage/tables.html#the-td-element
