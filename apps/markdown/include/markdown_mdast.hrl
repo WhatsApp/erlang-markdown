@@ -294,7 +294,9 @@
     url :: binary(),
     %%% Advisory info for the resource, such as something that would be
     %%% appropriate for a tooltip.
-    title :: markdown_option:t(binary())
+    title :: markdown_option:t(binary()),
+    %%% HTML-compatible attributes from an inline attribute list.
+    attributes = markdown_vec:new() :: markdown_vec:t(markdown_mdast_attribute:t())
 }).
 
 %% Image reference.

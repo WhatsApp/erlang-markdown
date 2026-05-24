@@ -820,6 +820,7 @@ Handle [`Enter`][Kind::Enter]:[`Image`][Name::Image].
 -spec on_enter_image(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
 on_enter_image(CompileContext1 = #markdown_mdast_compile_context{}) ->
+    Attributes = text_attributes_after(CompileContext1, image),
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
             CompileContext1,
@@ -827,7 +828,8 @@ on_enter_image(CompileContext1 = #markdown_mdast_compile_context{}) ->
                 url = <<>>,
                 title = none,
                 alt = <<>>,
-                position = none
+                position = none,
+                attributes = Attributes
             })
         ),
     MediaReferenceStack2 = CompileContext2#markdown_mdast_compile_context.media_reference_stack,

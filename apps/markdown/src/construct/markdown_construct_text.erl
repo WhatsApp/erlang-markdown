@@ -441,7 +441,11 @@ maybe_attribute_list_text(
         tokenize_state = TokenizeState1 = #markdown_tokenize_state{labels = Labels}
     }
 ) ->
-    case attribute_list_text_follows_code(Events) orelse attribute_list_text_follows_link(Events, Bytes, Labels) of
+    case
+        attribute_list_text_follows_code(Events) orelse
+            attribute_list_text_follows_link(Events, Bytes, Labels) orelse
+            attribute_list_text_follows_image(Events, Labels)
+    of
         true ->
             TokenizeState2 = TokenizeState1#markdown_tokenize_state{token_1 = attribute_flow_list},
             Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
@@ -479,6 +483,39 @@ attribute_list_text_follows_link(Events = #markdown_vec{size = Size}, Bytes, Lab
     attribute_list_text_follows_link_at(Events, Bytes, Labels, Size - 1);
 attribute_list_text_follows_link(_Events, _Bytes, _Labels) ->
     false.
+
+%% @private
+-spec attribute_list_text_follows_image(Events, Labels) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t().
+attribute_list_text_follows_image(Events = #markdown_vec{size = Size}, Labels = #markdown_vec{}) when Size > 0 ->
+    attribute_list_text_follows_image_at(Events, Labels, Size - 1);
+attribute_list_text_follows_image(_Events, _Labels) ->
+    false.
+
+%% @private
+-spec attribute_list_text_follows_image_at(Events, Labels, Index) -> boolean() when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Labels :: markdown_vec:t(Label),
+    Label :: markdown_label:t(),
+    Index :: markdown_vec:index().
+attribute_list_text_follows_image_at(Events = #markdown_vec{}, Labels = #markdown_vec{}, Index) ->
+    case markdown_vec:get_option(Events, Index) of
+        {some, #markdown_event{kind = 'exit', name = image}} ->
+            true;
+        {some, #markdown_event{kind = 'exit', name = resource}} ->
+            case markdown_vec:last_option(Labels) of
+                {some, #markdown_label{kind = image}} ->
+                    true;
+                _ ->
+                    false
+            end;
+        _ ->
+            false
+    end.
 
 %% @private
 -spec attribute_list_text_follows_link_at(Events, Bytes, Labels, Index) -> boolean() when

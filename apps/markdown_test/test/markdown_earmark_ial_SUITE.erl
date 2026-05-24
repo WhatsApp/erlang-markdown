@@ -67,6 +67,10 @@
     test_earmark_span_ial_inline_code_disabled/1,
     test_earmark_span_ial_inline_code_mdast_attributes/1,
     test_earmark_span_ial_inline_code_ordinary/1,
+    test_earmark_span_ial_image_disabled/1,
+    test_earmark_span_ial_image_id/1,
+    test_earmark_span_ial_image_mdast_attributes/1,
+    test_earmark_span_ial_image_ordinary/1,
     test_earmark_span_ial_spaced_link_attribute/1,
     test_earmark_span_ial_spaced_link_disabled/1,
     test_earmark_span_ial_spaced_link_mdast_attributes/1,
@@ -125,6 +129,10 @@ groups() ->
             test_earmark_span_ial_inline_code_disabled,
             test_earmark_span_ial_inline_code_mdast_attributes,
             test_earmark_span_ial_inline_code_ordinary,
+            test_earmark_span_ial_image_disabled,
+            test_earmark_span_ial_image_id,
+            test_earmark_span_ial_image_mdast_attributes,
+            test_earmark_span_ial_image_ordinary,
             test_earmark_span_ial_spaced_link_attribute,
             test_earmark_span_ial_spaced_link_disabled,
             test_earmark_span_ial_spaced_link_mdast_attributes,
@@ -455,6 +463,65 @@ test_earmark_span_ial_inline_code_ordinary(_Config) ->
         {ok, <<"<p><code>some code</code></p>\n"/utf8>>},
         markdown:to_html_with_options(<<96, "some code", 96, "\n">>, ?ial_span),
         "should not add a default inline class to ordinary inline code"
+    ).
+
+-spec test_earmark_span_ial_image_disabled(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_disabled(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"url\" alt=\"link\" />{:#thatsme}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![link](url){:#thatsme}\n"/utf8>>, ?ial),
+        "should leave image IAL text literal when attribute_list_text is disabled"
+    ).
+
+-spec test_earmark_span_ial_image_id(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_id(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p><img src=\"url\" alt=\"link\" id=\"thatsme\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![link](url){:#thatsme}\n"/utf8>>, ?ial_span),
+        "should apply a direct span IAL id to an image"
+    ).
+
+-spec test_earmark_span_ial_image_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_mdast_attributes(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+    ?assertEqual(
+        {ok,
+            markdown_mdast_node:root(#markdown_mdast_root{
+                children = ?'vec!'([
+                    markdown_mdast_node:paragraph(#markdown_mdast_paragraph{
+                        children = ?'vec!'([
+                            markdown_mdast_node:image(#markdown_mdast_image{
+                                position = {some, markdown_unist_position:new(1, 1, 0, 1, 13, 12)},
+                                alt = <<"link">>,
+                                url = <<"url">>,
+                                title = none,
+                                attributes = ?'vec!'([
+                                    markdown_mdast_attribute:new(<<"id">>, <<"thatsme">>)
+                                ])
+                            })
+                        ]),
+                        position = {some, markdown_unist_position:new(1, 1, 0, 1, 24, 23)},
+                        attributes = ?'vec!'([])
+                    })
+                ]),
+                position = {some, markdown_unist_position:new(1, 1, 0, 2, 1, 24)}
+            })},
+        markdown:to_mdast(<<"![link](url){:#thatsme}\n"/utf8>>, ?ial_span_parse),
+        "should apply a direct span IAL id to image mdast"
+    ).
+
+-spec test_earmark_span_ial_image_ordinary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_span_ial_image_ordinary(_Config) ->
+    ?assertMatch(
+        {ok, <<"<p><img src=\"url\" alt=\"link\" /></p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"![link](url)\n"/utf8>>, ?ial_span),
+        "should preserve ordinary image attribute order"
     ).
 
 -spec test_earmark_span_ial_spaced_link_attribute(Config) -> markdown_test:testcase() when

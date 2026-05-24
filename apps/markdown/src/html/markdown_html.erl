@@ -1257,6 +1257,7 @@ on_exit_attribute_flow_list(
 ) ->
     case
         attribute_list_text_follows(Events, Bytes, Index, link) orelse
+            attribute_list_text_follows(Events, Bytes, Index, image) orelse
             attribute_list_text_follows(Events, Bytes, Index, code_text)
     of
         true ->
@@ -2326,7 +2327,8 @@ on_exit_media__maybe_close_tag(
     CompileContext4 =
         case Media#markdown_html_media.image of
             true ->
-                CompileContext3;
+                Attributes = text_attribute_list_after(CompileContext3, image),
+                markdown_html_compile_context:push(CompileContext3, Attributes);
             false ->
                 Attributes = text_attribute_list_after(CompileContext3, link),
                 markdown_html_compile_context:push(CompileContext3, Attributes)
