@@ -65,6 +65,7 @@
     test_self_docs_renders_public_functions/1,
     test_self_docs_renders_public_types/1,
     test_self_docs_reads_existing_metadata/1,
+    test_self_docs_writes_runtime_shell/1,
     test_self_docs_writes_current_sidebar_navigation/1,
     test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1,
@@ -104,6 +105,7 @@ groups() ->
             test_self_docs_renders_public_functions,
             test_self_docs_renders_public_types,
             test_self_docs_reads_existing_metadata,
+            test_self_docs_writes_runtime_shell,
             test_self_docs_writes_current_sidebar_navigation,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
@@ -879,6 +881,70 @@ test_self_docs_reads_existing_metadata(Config) ->
         }},
         markdown_doc:config(AppDir),
         "should reuse docs metadata from the application rebar config"
+    ).
+
+-spec test_self_docs_writes_runtime_shell(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_writes_runtime_shell(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(
+        ReadmeHtml,
+        <<"<body>\n<script>\n(function(){">>,
+        "runtime bootstrap should run before the documentation shell is rendered"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"var settingsKey=\"ex_doc:settings\";var dark=\"dark\";var light=\"light\";">>,
+        "runtime bootstrap should share ExDoc's localStorage settings key"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"new URLSearchParams(window.location.search).get(\"theme\")">>,
+        "runtime bootstrap should honor the theme query parameter"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"document.body.classList.toggle(dark,">>,
+        "runtime bootstrap should toggle body.dark"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"document.body.classList.toggle(sidebarOpen,open);">>,
+        "runtime bootstrap should toggle body.sidebar-open"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"sessionStorage.setItem(sidebarState,closed);">>,
+        "runtime bootstrap should persist closed sidebar state"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"body.dark{--bg:">>,
+        "stylesheet should define dark-mode CSS variables"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<".runtime-ready:not(.sidebar-open) .content{margin-left:0}">>,
+        "stylesheet should let the runtime collapse the sidebar"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<button id=\"sidebar-menu\" class=\"sidebar-button sidebar-toggle\" aria-label=\"toggle sidebar\" ",
+            "aria-controls=\"sidebar\" aria-expanded=\"false\"><i class=\"ri-menu-line ri-lg\" "
+        >>,
+        "sidebar button should expose the ExDoc-style icon shell and expanded state"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<button class=\"icon-settings display-settings\" type=\"button\" aria-label=\"Settings\">",
+            "<i class=\"ri-settings-3-line\" aria-hidden=\"true\"></i>">>,
+        "settings button should expose the ExDoc-style icon shell"
     ).
 
 -spec test_self_docs_writes_current_sidebar_navigation(Config) -> markdown_test:testcase() when
