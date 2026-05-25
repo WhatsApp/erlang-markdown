@@ -52,6 +52,7 @@
 -export([
     test_mdx_jsx_flow_adjacent_tags_and_expression/1,
     test_mdx_jsx_flow_attribute_variants/1,
+    test_mdx_jsx_flow_compile_context_errors/1,
     test_mdx_jsx_flow_fragments_and_closing_tags/1,
     test_mdx_jsx_flow_member_and_local_names/1,
     test_mdx_jsx_flow_multiline_whitespace/1,
@@ -90,6 +91,7 @@ groups() ->
         {static, [parallel], [
             test_mdx_jsx_flow_adjacent_tags_and_expression,
             test_mdx_jsx_flow_attribute_variants,
+            test_mdx_jsx_flow_compile_context_errors,
             test_mdx_jsx_flow_fragments_and_closing_tags,
             test_mdx_jsx_flow_member_and_local_names,
             test_mdx_jsx_flow_multiline_whitespace,
@@ -152,6 +154,63 @@ test_mdx_jsx_flow_attribute_variants(_Config) ->
     assert_property_literal_attribute(LocalName, <<"ns:name">>, <<"one">>),
     assert_property_expression_attribute(ValueExpression, <<"data-id">>, <<"value">>),
     assert_expression_attribute(SpreadExpression, <<"...props">>),
+    ok.
+
+-spec test_mdx_jsx_flow_compile_context_errors(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdx_jsx_flow_compile_context_errors(_Config) ->
+    assert_mdast_error(
+        <<"<Box>\n">>,
+        <<"2:1: Expected a closing tag for `<Box>` (1:1) (erlang-markdown:end-tag-mismatch)">>
+    ),
+    assert_mdast_error(
+        <<"a <Box> b\n">>,
+        <<
+            "1:10: Expected a closing tag for `<Box>` (1:3) before the end of `paragraph` ",
+            "(erlang-markdown:end-tag-mismatch)"
+        >>
+    ),
+    assert_mdast_error(
+        <<"<Box>\na </Box>\n">>,
+        <<
+            "2:3: Expected the closing tag `</Box>` either before the start of `paragraph` (2:1), ",
+            "or another opening tag after that start (erlang-markdown:end-tag-mismatch)"
+        >>
+    ),
+    assert_mdast_error(
+        <<"<Box></Panel>\n">>,
+        <<
+            "1:6: Unexpected closing tag `</Panel>`, expected corresponding closing tag for `<Box>` (1:1) ",
+            "(erlang-markdown:end-tag-mismatch)"
+        >>
+    ),
+
+    Point = markdown_unist_point:new(1, 1, 0),
+    Attributes = markdown_vec:new(),
+    ?assertEqual(
+        <<"<Box>">>,
+        markdown_mdast_compile_context:serialize_abbreviated_tag(
+            markdown_mdast_jsx_tag:new({some, <<"Box">>}, Attributes, false, false, Point, Point)
+        )
+    ),
+    ?assertEqual(
+        <<"</Box>">>,
+        markdown_mdast_compile_context:serialize_abbreviated_tag(
+            markdown_mdast_jsx_tag:new({some, <<"Box">>}, Attributes, true, false, Point, Point)
+        )
+    ),
+    ?assertEqual(
+        <<"<>">>,
+        markdown_mdast_compile_context:serialize_abbreviated_tag(
+            markdown_mdast_jsx_tag:new(none, Attributes, false, false, Point, Point)
+        )
+    ),
+    ?assertEqual(
+        <<"</>">>,
+        markdown_mdast_compile_context:serialize_abbreviated_tag(
+            markdown_mdast_jsx_tag:new(none, Attributes, true, false, Point, Point)
+        )
+    ),
     ok.
 
 -spec test_mdx_jsx_flow_fragments_and_closing_tags(Config) -> markdown_test:testcase() when
@@ -244,6 +303,14 @@ root_children(Bytes) ->
         Bytes, ?swc_parse
     ),
     markdown_vec:to_list(Children).
+
+%% @private
+-spec assert_mdast_error(Bytes, Expected) -> ok when
+    Bytes :: unicode:unicode_binary(), Expected :: unicode:unicode_binary().
+assert_mdast_error(Bytes, Expected) ->
+    {error, Message} = markdown:to_mdast(Bytes, ?swc_parse),
+    ?assertEqual(Expected, markdown_message:format(Message)),
+    ok.
 
 %% @private
 -spec node_children(Node) -> Children when Node :: markdown_mdast_node:t(), Children :: [markdown_mdast_node:t()].

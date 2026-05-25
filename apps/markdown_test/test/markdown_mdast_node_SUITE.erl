@@ -52,6 +52,8 @@
 -export([
     test_mdast_node_common_block_conversion/1,
     test_mdast_node_common_inline_conversion/1,
+    test_mdast_compile_context_default_constructor/1,
+    test_mdast_node_default_compile_path/1,
     test_mdast_node_frontmatter_and_thematic_break_conversion/1,
     test_mdast_node_footnote_conversion/1,
     test_mdast_node_ial_annotation_preservation/1,
@@ -98,6 +100,8 @@ groups() ->
         {static, [parallel], [
             test_mdast_node_common_block_conversion,
             test_mdast_node_common_inline_conversion,
+            test_mdast_compile_context_default_constructor,
+            test_mdast_node_default_compile_path,
             test_mdast_node_frontmatter_and_thematic_break_conversion,
             test_mdast_node_footnote_conversion,
             test_mdast_node_ial_annotation_preservation,
@@ -304,6 +308,66 @@ test_mdast_node_common_inline_conversion(_Config) ->
         },
         Text,
         "should keep text after hard breaks"
+    ),
+    ok.
+
+-spec test_mdast_compile_context_default_constructor(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_compile_context_default_constructor(_Config) ->
+    Markdown = <<"text"/utf8>>,
+    {ok, {Events, ParseState}} = markdown_parser:parse(Markdown, markdown_parse_options:default()),
+    Bytes = markdown_parse_state:bytes(ParseState),
+    CompileContext = markdown_mdast_compile_context:new(Events, Bytes),
+    ?assertMatch(
+        #markdown_mdast_compile_context{
+            events = Events,
+            bytes = Bytes,
+            extensions = _,
+            trees = #markdown_vec{},
+            index = 0
+        },
+        CompileContext,
+        "new/2 should build a compile context from parser events and bytes"
+    ),
+    ?assertEqual(
+        markdown_extension_registry:default(),
+        CompileContext#markdown_mdast_compile_context.extensions,
+        "new/2 should use the default extension registry"
+    ),
+    ok.
+
+-spec test_mdast_node_default_compile_path(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_mdast_node_default_compile_path(_Config) ->
+    Markdown = <<"# Title\n\nBody"/utf8>>,
+    ParseOptions = markdown_parse_options:default(),
+    {ok, {Events, ParseState}} = markdown_parser:parse(Markdown, ParseOptions),
+    {ok, DirectRoot} = markdown_mdast:compile(Events, markdown_parse_state:bytes(ParseState)),
+    {ok, PublicRoot} = markdown:to_mdast(Markdown, ParseOptions),
+    ?assertEqual(PublicRoot, DirectRoot, "compile/2 should match the public Mdast conversion path"),
+
+    [Heading, Paragraph] = node_children(DirectRoot),
+    [HeadingText] = node_children(Heading),
+    [ParagraphText] = node_children(Paragraph),
+    ?assertMatch(
+        #markdown_mdast_node{
+            inner = #markdown_mdast_heading{
+                depth = 1,
+                position = {some, _}
+            }
+        },
+        Heading,
+        "direct compile/2 should preserve heading nodes"
+    ),
+    ?assertMatch(
+        #markdown_mdast_node{inner = #markdown_mdast_text{value = <<"Title">>}},
+        HeadingText,
+        "direct compile/2 should preserve heading text"
+    ),
+    ?assertMatch(
+        #markdown_mdast_node{inner = #markdown_mdast_text{value = <<"Body">>}},
+        ParagraphText,
+        "direct compile/2 should preserve paragraph text"
     ),
     ok.
 

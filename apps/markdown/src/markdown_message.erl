@@ -101,5 +101,17 @@ format(#markdown_message{
     source = Source
 }) ->
     iolist_to_binary(io_lib:format("~w:~w: ~ts (~ts:~ts)", [Line, Column, Reason, Source, RuleId]));
+format(#markdown_message{
+    place =
+        {some, #markdown_place{
+            inner = #markdown_unist_position{
+                start = #markdown_unist_point{line = Line, column = Column}
+            }
+        }},
+    reason = Reason,
+    rule_id = RuleId,
+    source = Source
+}) ->
+    iolist_to_binary(io_lib:format("~w:~w: ~ts (~ts:~ts)", [Line, Column, Reason, Source, RuleId]));
 format(#markdown_message{place = none, reason = Reason, rule_id = RuleId, source = Source}) ->
     iolist_to_binary(io_lib:format("~ts (~ts:~ts)", [Reason, Source, RuleId])).
