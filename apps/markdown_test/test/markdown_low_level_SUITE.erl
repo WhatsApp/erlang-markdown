@@ -53,6 +53,7 @@
     test_diagnostics_point_conversion_contracts/1,
     test_diagnostics_position_contracts/1,
     test_diagnostics_unist_and_place_formatting_contracts/1,
+    test_attempt_constructor_preserves_public_fields/1,
     test_event_core_names_preserve_fields/1,
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
@@ -83,6 +84,7 @@ groups() ->
             test_diagnostics_point_conversion_contracts,
             test_diagnostics_position_contracts,
             test_diagnostics_unist_and_place_formatting_contracts,
+            test_attempt_constructor_preserves_public_fields,
             test_event_core_names_preserve_fields,
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
@@ -242,6 +244,20 @@ test_diagnostics_unist_and_place_formatting_contracts(_Config) ->
         <<"4:2-5:7 (20-31)">>,
         format_io(markdown_place:fmt(markdown_place:position(Position))),
         "should delegate position places to unist position formatting"
+    ),
+    ok.
+
+-spec test_attempt_constructor_preserves_public_fields(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_attempt_constructor_preserves_public_fields(_Config) ->
+    Ok = markdown_state:ok(),
+    Nok = markdown_state:nok(),
+    Point = markdown_point:new(1, 2, 3, 0),
+    Progress = markdown_progress:new(4, 5, {some, $a}, {some, $b}, Point),
+    ?assertEqual(
+        #markdown_attempt{ok = Ok, nok = Nok, kind = attempt, progress = {some, Progress}},
+        markdown_attempt:new(Ok, Nok, attempt, {some, Progress}),
+        "should preserve the public attempt constructor fields"
     ),
     ok.
 
