@@ -47,6 +47,12 @@
 
 %% Test Cases
 -export([
+    test_self_docs_reports_invalid_module_source/1,
+    test_self_docs_reports_invalid_output_path/1,
+    test_self_docs_reports_invalid_rebar_config/1,
+    test_self_docs_reports_missing_extra_file/1,
+    test_self_docs_reports_missing_module_source/1,
+    test_self_docs_reports_missing_rebar_config/1,
     test_self_docs_accepts_render_options_override/1,
     test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_generates_default_module_pages/1,
@@ -72,6 +78,12 @@ all() ->
 groups() ->
     [
         {static, [parallel], [
+            test_self_docs_reports_invalid_module_source,
+            test_self_docs_reports_invalid_output_path,
+            test_self_docs_reports_invalid_rebar_config,
+            test_self_docs_reports_missing_extra_file,
+            test_self_docs_reports_missing_module_source,
+            test_self_docs_reports_missing_rebar_config,
             test_self_docs_accepts_render_options_override,
             test_self_docs_defaults_to_docs_render_options,
             test_self_docs_generates_default_module_pages,
@@ -105,6 +117,77 @@ end_per_group(_Group, _Config) ->
 %%%=============================================================================
 %%% Test Cases
 %%%=============================================================================
+
+-spec test_self_docs_reports_invalid_module_source(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_invalid_module_source(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    Source = fixture_module_path(Root, markdown_doc_fixture),
+    ok = file:write_file(Source, <<"-module(markdown_doc_fixture).\n-export([broken/0]).\nbroken( -> ok.\n">>),
+    ?assertMatch(
+        {error, {module_doc, Source, _Reason}},
+        markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+        "invalid Erlang source should be reported as a module-doc error"
+    ).
+
+-spec test_self_docs_reports_invalid_output_path(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_invalid_output_path(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    ok = file:write_file(OutputDir, <<"not a directory">>),
+    ?assertMatch(
+        {error, {output_dir, OutputDir, _Reason}},
+        markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+        "an existing output file should be reported as an output directory error"
+    ).
+
+-spec test_self_docs_reports_invalid_rebar_config(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_invalid_rebar_config(Config) ->
+    {Root, _OutputDir} = fixture_project(Config),
+    AppDir = fixture_app_dir(Root),
+    ConfigPath = filename:join(AppDir, "rebar.config"),
+    ok = file:write_file(ConfigPath, <<"{ex_doc, [invalid.\n">>),
+    ?assertMatch(
+        {error, {config, ConfigPath, _Reason}},
+        markdown_doc:config(AppDir),
+        "invalid rebar.config terms should be reported as config errors"
+    ).
+
+-spec test_self_docs_reports_missing_extra_file(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_missing_extra_file(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    MissingExtra = filename:join(Root, "MISSING.md"),
+    ?assertEqual(
+        {error, {extra, MissingExtra, enoent}},
+        markdown_doc:generate(Root, OutputDir, #{extras => [<<"../../MISSING.md">>], modules => []}),
+        "missing extra files should be reported before writing pages"
+    ).
+
+-spec test_self_docs_reports_missing_module_source(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_missing_module_source(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    SourceDir = fixture_source_dir(Root),
+    ?assertEqual(
+        {error, {module_source_not_found, missing_markdown_doc_fixture, SourceDir}},
+        markdown_doc:generate(Root, OutputDir, #{extras => [], modules => [missing_markdown_doc_fixture]}),
+        "missing module source should be reported with the searched source directory"
+    ).
+
+-spec test_self_docs_reports_missing_rebar_config(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_reports_missing_rebar_config(Config) ->
+    PrivDir = proplists:get_value(priv_dir, Config),
+    Suffix = integer_to_list(erlang:unique_integer([positive])),
+    AppDir = filename:join([PrivDir, "missing-config-" ++ Suffix, "apps", "markdown"]),
+    ConfigPath = filename:join(AppDir, "rebar.config"),
+    ?assertEqual(
+        {error, {config, ConfigPath, enoent}},
+        markdown_doc:config(AppDir),
+        "missing rebar.config should be reported as a config error"
+    ).
 
 -spec test_self_docs_accepts_render_options_override(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -440,8 +523,8 @@ fixture_project(Config, Modules) ->
     PrivDir = proplists:get_value(priv_dir, Config),
     Suffix = integer_to_list(erlang:unique_integer([positive])),
     Root = filename:join(PrivDir, "fixture-" ++ Suffix),
-    AppDir = filename:join([Root, "apps", "markdown"]),
-    SrcDir = filename:join([AppDir, "src"]),
+    AppDir = fixture_app_dir(Root),
+    SrcDir = fixture_source_dir(Root),
     OutputDir = filename:join(PrivDir, "docs-" ++ Suffix),
     ok = filelib:ensure_dir(filename:join(SrcDir, ".keep")),
     ok = file:write_file(filename:join(Root, "README.md"), readme_fixture()),
@@ -456,6 +539,22 @@ write_module_fixtures(SrcDir, [Module | Modules]) ->
     write_module_fixtures(SrcDir, Modules);
 write_module_fixtures(_SrcDir, []) ->
     ok.
+
+%% @private
+-spec fixture_app_dir(Root) -> AppDir when Root :: file:filename(), AppDir :: file:filename().
+fixture_app_dir(Root) ->
+    filename:join([Root, "apps", "markdown"]).
+
+%% @private
+-spec fixture_source_dir(Root) -> SourceDir when Root :: file:filename(), SourceDir :: file:filename().
+fixture_source_dir(Root) ->
+    filename:join([fixture_app_dir(Root), "src"]).
+
+%% @private
+-spec fixture_module_path(Root, Module) -> Path when
+    Root :: file:filename(), Module :: module(), Path :: file:filename().
+fixture_module_path(Root, Module) ->
+    module_fixture_path(fixture_source_dir(Root), Module).
 
 %% @private
 -spec write_module_fixture(SrcDir, Module) -> ok when SrcDir :: file:filename(), Module :: module().

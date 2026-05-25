@@ -441,14 +441,28 @@ module_model(Source, SourceDir) ->
     IncludeDir = filename:join(filename:dirname(path_string(SourceDir)), "include"),
     case epp:parse_file(path_string(Source), [IncludeDir], []) of
         {ok, Forms} ->
-            {ok, #{
-                doc => join_docs(doc_binaries(Forms)),
-                functions => public_functions(Forms),
-                types => public_types(Forms)
-            }};
+            case first_form_error(Forms) of
+                none ->
+                    {ok, #{
+                        doc => join_docs(doc_binaries(Forms)),
+                        functions => public_functions(Forms),
+                        types => public_types(Forms)
+                    }};
+                {error, Reason} ->
+                    {error, {module_doc, Source, Reason}}
+            end;
         {error, Reason} ->
             {error, {module_doc, Source, Reason}}
     end.
+
+%% @private
+-spec first_form_error(Forms) -> none | {error, dynamic()} when Forms :: [parsed_form()].
+first_form_error([{error, Reason} | _Forms]) ->
+    {error, Reason};
+first_form_error([_Form | Forms]) ->
+    first_form_error(Forms);
+first_form_error([]) ->
+    none.
 
 %% @private
 -spec module_markdown(Module, Model) -> Markdown when
