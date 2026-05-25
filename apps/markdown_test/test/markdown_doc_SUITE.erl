@@ -570,8 +570,8 @@ test_self_docs_renders_module_summary(Config) ->
 -spec test_self_docs_renders_public_functions(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_self_docs_renders_public_functions(Config) ->
-    {Root, OutputDir} = fixture_project(Config),
-    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    {Root, OutputDir} = fixture_project(Config, [markdown_doc_fixture, markdown_doc_nested_fixture]),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir),
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     assert_contains(
@@ -639,8 +639,25 @@ test_self_docs_renders_public_functions(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"-spec documented(binary()) -&gt; {ok, binary()}.">>,
-        "documented exported functions should include their source spec"
+        <<"<pre translate=\"no\"><span class=\"attribute\">-spec</span> documented(",
+            "<a href=\"https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0\">binary</a>()) ->">>,
+        "documented exported functions should render ExDoc-style spec markup"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"#t:public_type/0\">public_type</a>()">>,
+        "function specs should link local public types"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"markdown_doc_nested_fixture.html#t:public_type/0\">",
+            "markdown_doc_nested_fixture:public_type</a>()">>,
+        "function specs should link cross-module public types"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<pre><code class=\"language-erlang\">-spec">>),
+        "function specs should not retain old code block wrappers"
     ),
     assert_contains(
         ModuleHtml,
@@ -726,8 +743,20 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"-type public_type() :: #{label := binary()}.">>,
-        "exported types should include their source type declaration"
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> public_label() :: ",
+            "<a href=\"https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0\">binary</a>().</pre>">>,
+        "exported type declarations should link OTP built-in types"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> public_type() :: ",
+            "#{label := <a href=\"#t:public_label/0\">public_label</a>()}.</pre>">>,
+        "exported type declarations should link local public types"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<pre><code class=\"language-erlang\">-type">>),
+        "type declarations should not retain old code block wrappers"
     ),
     assert_contains(
         ModuleHtml,
@@ -1158,11 +1187,11 @@ module_fixture(Module) ->
         "## Module Reference\n",
         "\"\"\".\n",
         "-export([documented/1, undocumented/0]).\n",
-        "-export_type([public_type/0]).\n",
+        "-export_type([public_label/0, public_type/0]).\n",
         "-doc \"\"\"\n",
         "Documented function docs for `Input`.\n",
         "\"\"\".\n",
-        "-spec documented(binary()) -> {ok, binary()}.\n",
+        (documented_spec(Module))/bytes,
         "documented(Input) -> {ok, Input}.\n",
         "-spec undocumented() -> ok.\n",
         "undocumented() -> ok.\n",
@@ -1172,14 +1201,25 @@ module_fixture(Module) ->
         "-spec private_function() -> private.\n",
         "private_function() -> private.\n",
         "-doc \"\"\"\n",
+        "Public label docs.\n",
+        "\"\"\".\n",
+        "-type public_label() :: binary().\n",
+        "-doc \"\"\"\n",
         "Public type docs.\n",
         "\"\"\".\n",
-        "-type public_type() :: #{label := binary()}.\n",
+        "-type public_type() :: #{label := public_label()}.\n",
         "-doc \"\"\"\n",
         "private_type docs should not render.\n",
         "\"\"\".\n",
         "-type private_type() :: atom().\n"
     >>.
+
+%% @private
+-spec documented_spec(Module) -> Source when Module :: module(), Source :: binary().
+documented_spec(markdown_doc_fixture) ->
+    <<"-spec documented(binary()) -> {ok, public_type(), markdown_doc_nested_fixture:public_type()}.\n">>;
+documented_spec(_Module) ->
+    <<"-spec documented(binary()) -> {ok, public_type()}.\n">>.
 
 %% @private
 -spec module_navigation_html(Modules) -> Html when Modules :: [module()], Html :: binary().

@@ -62,22 +62,39 @@ Generate static documentation pages with this markdown renderer.
 }.
 -type function_id() :: {atom(), arity()}.
 -type type_id() :: {atom(), arity()}.
+-type spec_kind() :: spec | type | opaque.
+-type api_spec() :: #{
+    kind := spec_kind(),
+    source := binary()
+}.
 -type api_function() :: #{
     name := atom(),
     arity := arity(),
     doc := binary(),
-    specs := [binary()]
+    specs := [api_spec()]
 }.
 -type api_type() :: #{
     name := atom(),
     arity := arity(),
     doc := binary(),
-    declaration := binary()
+    declaration := api_spec()
 }.
 -type module_model() :: #{
     doc := binary(),
     functions := [api_function()],
     types := [api_type()]
+}.
+-type module_page_input() :: #{
+    module := module(),
+    source := file:filename_all(),
+    output := file:filename_all(),
+    title := binary(),
+    model := module_model()
+}.
+-type type_index() :: #{module() => #{type_id() => true}}.
+-type spec_link_context() :: #{
+    module := module(),
+    types := type_index()
 }.
 -type rendered_page() :: #{
     kind := page_kind(),
@@ -347,14 +364,28 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
     RenderOptions :: markdown_options:t() | markdown_options:castable().
-render_module_pages([], _SourceDir, _OutputDir, _RenderOptions) ->
+render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) ->
+    case module_page_inputs(Modules, SourceDir, OutputDir) of
+        {ok, Inputs} ->
+            TypeIndex = type_index(Inputs),
+            render_module_page_inputs(Inputs, RenderOptions, TypeIndex, []);
+        Error = {error, _Reason} ->
+            Error
+    end.
+
+%% @private
+-spec module_page_inputs(Modules, SourceDir, OutputDir) -> result([module_page_input()]) when
+    Modules :: [module()],
+    SourceDir :: file:filename_all(),
+    OutputDir :: file:filename_all().
+module_page_inputs([], _SourceDir, _OutputDir) ->
     {ok, []};
-render_module_pages([Module | Rest], SourceDir, OutputDir, RenderOptions) ->
-    case render_module_page(Module, SourceDir, OutputDir, RenderOptions) of
-        {ok, Page} ->
-            case render_module_pages(Rest, SourceDir, OutputDir, RenderOptions) of
-                {ok, Pages} ->
-                    {ok, [Page | Pages]};
+module_page_inputs([Module | Rest], SourceDir, OutputDir) ->
+    case module_page_input(Module, SourceDir, OutputDir) of
+        {ok, Input} ->
+            case module_page_inputs(Rest, SourceDir, OutputDir) of
+                {ok, Inputs} ->
+                    {ok, [Input | Inputs]};
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -363,23 +394,22 @@ render_module_pages([Module | Rest], SourceDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec render_module_page(Module, SourceDir, OutputDir, RenderOptions) -> result(rendered_page()) when
+-spec module_page_input(Module, SourceDir, OutputDir) -> result(module_page_input()) when
     Module :: module(),
     SourceDir :: file:filename_all(),
-    OutputDir :: file:filename_all(),
-    RenderOptions :: markdown_options:t() | markdown_options:castable().
-render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
+    OutputDir :: file:filename_all().
+module_page_input(Module, SourceDir, OutputDir) ->
     case source_file(SourceDir, Module) of
         {ok, Source} ->
             case module_model(Source, SourceDir) of
                 {ok, Model} ->
                     ModuleName = atom_to_binary(Module),
-                    Markdown = module_markdown(Module, Model, RenderOptions),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
-                    {ok, Page} = render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions),
-                    {ok, Page#{
-                        search_entries => module_search_entries(Module, Model, Output),
+                    {ok, #{
                         module => Module,
+                        source => Source,
+                        output => Output,
+                        title => ModuleName,
                         model => Model
                     }};
                 Error = {error, _Reason} ->
@@ -388,6 +418,47 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
         Error = {error, _Reason} ->
             Error
     end.
+
+%% @private
+-spec render_module_page_inputs(Inputs, RenderOptions, TypeIndex, Acc) -> result([rendered_page()]) when
+    Inputs :: [module_page_input()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    TypeIndex :: type_index(),
+    Acc :: [rendered_page()].
+render_module_page_inputs(
+    [#{module := Module, source := Source, output := Output, title := ModuleName, model := Model} | Inputs],
+    RenderOptions,
+    TypeIndex,
+    Acc
+) ->
+    LinkContext = #{module => Module, types => TypeIndex},
+    Markdown = module_markdown(Module, Model, RenderOptions, LinkContext),
+    {ok, Page} = render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions),
+    render_module_page_inputs(
+        Inputs,
+        RenderOptions,
+        TypeIndex,
+        [
+            Page#{
+                search_entries => module_search_entries(Module, Model, Output),
+                module => Module,
+                model => Model
+            }
+            | Acc
+        ]
+    );
+render_module_page_inputs([], _RenderOptions, _TypeIndex, Acc) ->
+    {ok, lists:reverse(Acc)}.
+
+%% @private
+-spec type_index(Inputs) -> Index when Inputs :: [module_page_input()], Index :: type_index().
+type_index(Inputs) ->
+    maps:from_list([{Module, public_type_index(Types)} || #{module := Module, model := #{types := Types}} <- Inputs]).
+
+%% @private
+-spec public_type_index(Types) -> Index when Types :: [api_type()], Index :: #{type_id() => true}.
+public_type_index(Types) ->
+    maps:from_list([{{Name, Arity}, true} || #{name := Name, arity := Arity} <- Types]).
 
 %% @private
 -spec render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> {ok, rendered_page()} when
@@ -883,12 +954,13 @@ first_form_error([]) ->
     none.
 
 %% @private
--spec module_markdown(Module, Model, RenderOptions) -> Markdown when
+-spec module_markdown(Module, Model, RenderOptions, LinkContext) -> Markdown when
     Module :: module(),
     Model :: module_model(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    LinkContext :: spec_link_context(),
     Markdown :: binary().
-module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, RenderOptions) ->
+module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, RenderOptions, LinkContext) ->
     ModuleName = atom_to_binary(Module),
     iolist_to_binary([
         "# ",
@@ -897,11 +969,11 @@ module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, R
         markdown_doc_section(Doc),
         api_summary(Functions, Types, RenderOptions),
         api_section(<<"types">>, <<"Types">>, <<"types-list">>, [
-            api_type_markdown(Type, RenderOptions)
+            api_type_markdown(Type, RenderOptions, LinkContext)
          || Type <- Types
         ]),
         api_section(<<"functions">>, <<"Functions">>, <<"functions-list">>, [
-            api_function_markdown(Function, RenderOptions)
+            api_function_markdown(Function, RenderOptions, LinkContext)
          || Function <- Functions
         ])
     ]).
@@ -1012,15 +1084,16 @@ type_anchor(Name, Arity) ->
 
 %% @private
 -spec function_summary_signature(Name, Arity, Specs) -> Signature when
-    Name :: atom(), Arity :: arity(), Specs :: [binary()], Signature :: binary().
+    Name :: atom(), Arity :: arity(), Specs :: [api_spec()], Signature :: binary().
 function_summary_signature(Name, Arity, [Spec | _Specs]) ->
     spec_signature(Spec, api_label(Name, Arity));
 function_summary_signature(Name, Arity, []) ->
     api_label(Name, Arity).
 
 %% @private
--spec spec_signature(Spec, Fallback) -> Signature when Spec :: binary(), Fallback :: binary(), Signature :: binary().
-spec_signature(<<"-spec ", Rest/binary>>, Fallback) ->
+-spec spec_signature(Spec, Fallback) -> Signature when
+    Spec :: api_spec(), Fallback :: binary(), Signature :: binary().
+spec_signature(#{source := <<"-spec ", Rest/binary>>}, Fallback) ->
     case binary:match(Rest, <<" ->">>) of
         {End, _Length} when End > 0 ->
             normalize_inline_whitespace(binary:part(Rest, 0, End));
@@ -1104,45 +1177,54 @@ api_section(Anchor, Title, ListClass, Items) ->
     ].
 
 %% @private
--spec api_function_markdown(Function, RenderOptions) -> Markdown when
+-spec api_function_markdown(Function, RenderOptions, LinkContext) -> Markdown when
     Function :: api_function(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    LinkContext :: spec_link_context(),
     Markdown :: iodata().
-api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions) ->
+api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions, LinkContext) ->
     api_detail_markdown(
         <<"function">>,
         function_anchor(Name, Arity),
         function_summary_signature(Name, Arity, Specs),
         Specs,
         Doc,
-        RenderOptions
+        RenderOptions,
+        LinkContext
     ).
 
 %% @private
--spec api_type_markdown(Type, RenderOptions) -> Markdown when
+-spec api_type_markdown(Type, RenderOptions, LinkContext) -> Markdown when
     Type :: api_type(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    LinkContext :: spec_link_context(),
     Markdown :: iodata().
-api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Declaration}, RenderOptions) ->
+api_type_markdown(
+    #{name := Name, arity := Arity, doc := Doc, declaration := Declaration},
+    RenderOptions,
+    LinkContext
+) ->
     api_detail_markdown(
         <<"type">>,
         type_anchor(Name, Arity),
         type_summary_signature(Name, Arity),
         [Declaration],
         Doc,
-        RenderOptions
+        RenderOptions,
+        LinkContext
     ).
 
 %% @private
--spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions) -> Markdown when
+-spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions, LinkContext) -> Markdown when
     Kind :: binary(),
     Anchor :: binary(),
     Signature :: binary(),
-    Blocks :: [binary()],
+    Blocks :: [api_spec()],
     Doc :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    LinkContext :: spec_link_context(),
     Markdown :: iodata().
-api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions) ->
+api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions, LinkContext) ->
     EscapedKind = markdown_util_encode:encode(Kind, true),
     EscapedAnchor = markdown_util_encode:encode(Anchor, true),
     EscapedSignature = markdown_util_encode:encode(Signature, true),
@@ -1163,7 +1245,7 @@ api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions) ->
         "</div>\n",
         "</div>\n",
         "<section class=\"docstring\">\n",
-        api_detail_specs(Blocks),
+        api_detail_specs(Blocks, LinkContext),
         api_detail_doc(Doc, RenderOptions),
         "</section>\n",
         "</section>\n\n"
@@ -1180,17 +1262,365 @@ normalize_inline_whitespace(Binary) ->
     re:replace(trim_whitespace(Binary), "\\s+", " ", [global, {return, binary}]).
 
 %% @private
--spec api_detail_specs(Blocks) -> Html when Blocks :: [binary()], Html :: iodata().
-api_detail_specs([]) ->
+-spec api_detail_specs(Blocks, LinkContext) -> Html when
+    Blocks :: [api_spec()], LinkContext :: spec_link_context(), Html :: iodata().
+api_detail_specs([], _LinkContext) ->
     [];
-api_detail_specs(Blocks) ->
-    ["<div class=\"specs\">\n", [api_detail_code_block(Block) || Block <- Blocks], "</div>\n"].
+api_detail_specs(Blocks, LinkContext) ->
+    ["<div class=\"specs\">\n", [api_detail_spec_block(Block, LinkContext) || Block <- Blocks], "</div>\n"].
 
 %% @private
--spec api_detail_code_block(Block) -> Html when Block :: binary(), Html :: iodata().
-api_detail_code_block(Block) ->
-    EscapedBlock = markdown_util_encode:encode(Block, true),
-    ["<pre><code class=\"language-erlang\">", EscapedBlock, "\n</code></pre>\n"].
+-spec api_detail_spec_block(Block, LinkContext) -> Html when
+    Block :: api_spec(), LinkContext :: spec_link_context(), Html :: iodata().
+api_detail_spec_block(#{kind := Kind, source := Source}, LinkContext) ->
+    Prefix = spec_attribute_prefix(Kind),
+    Rest = spec_attribute_rest(Prefix, Source),
+    [
+        "<pre translate=\"no\"><span class=\"attribute\">",
+        Prefix,
+        "</span>",
+        spec_attribute_body(Kind, Rest, LinkContext),
+        "</pre>\n"
+    ].
+
+%% @private
+-spec spec_attribute_prefix(Kind) -> Prefix when Kind :: spec_kind(), Prefix :: binary().
+spec_attribute_prefix(spec) ->
+    <<"-spec">>;
+spec_attribute_prefix(type) ->
+    <<"-type">>;
+spec_attribute_prefix(opaque) ->
+    <<"-opaque">>.
+
+%% @private
+-spec spec_attribute_rest(Prefix, Source) -> Rest when Prefix :: binary(), Source :: binary(), Rest :: binary().
+spec_attribute_rest(Prefix, Source) ->
+    PrefixSize = byte_size(Prefix),
+    case Source of
+        <<Prefix:PrefixSize/binary, Rest/binary>> ->
+            Rest;
+        _Other ->
+            <<" ", Source/bytes>>
+    end.
+
+%% @private
+-spec spec_attribute_body(Kind, Source, LinkContext) -> Html when
+    Kind :: spec_kind(), Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
+spec_attribute_body(spec, Source, LinkContext) ->
+    spec_source_html(Source, LinkContext);
+spec_attribute_body(type, Source, LinkContext) ->
+    type_declaration_source_html(Source, LinkContext);
+spec_attribute_body(opaque, Source, LinkContext) ->
+    type_declaration_source_html(Source, LinkContext).
+
+%% @private
+-spec type_declaration_source_html(Source, LinkContext) -> Html when
+    Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
+type_declaration_source_html(Source, LinkContext) ->
+    case binary:match(Source, <<" ::">>) of
+        {TypeEnd, _Length} ->
+            Head = binary:part(Source, 0, TypeEnd),
+            Tail = binary:part(Source, TypeEnd, byte_size(Source) - TypeEnd),
+            [spec_text_html(Head), spec_source_html(Tail, LinkContext)];
+        nomatch ->
+            spec_source_html(Source, LinkContext)
+    end.
+
+%% @private
+-spec spec_source_html(Source, LinkContext) -> Html when
+    Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
+spec_source_html(<<>>, _LinkContext) ->
+    [];
+spec_source_html(Source, LinkContext) ->
+    case spec_type_call(Source) of
+        {ok, Call, Rest} ->
+            [spec_type_call_html(Call, LinkContext), spec_source_html(Rest, LinkContext)];
+        nomatch ->
+            <<Char, Rest/binary>> = Source,
+            [spec_escape_char(Char), spec_source_html(Rest, LinkContext)]
+    end.
+
+%% @private
+-spec spec_type_call(Source) -> {ok, Call, Rest} | nomatch when
+    Source :: binary(), Call :: map(), Rest :: binary().
+spec_type_call(Source) ->
+    case parse_atom(Source) of
+        {ok, First, FirstText, <<$:, AfterColon/binary>>} ->
+            spec_remote_type_call(First, FirstText, AfterColon);
+        {ok, Name, NameText, AfterName = <<$(, _Rest/binary>>} ->
+            spec_local_type_call(Name, NameText, AfterName);
+        _Other ->
+            nomatch
+    end.
+
+%% @private
+-spec spec_remote_type_call(Module, ModuleText, Source) -> {ok, Call, Rest} | nomatch when
+    Module :: atom(), ModuleText :: binary(), Source :: binary(), Call :: map(), Rest :: binary().
+spec_remote_type_call(Module, ModuleText, Source) ->
+    case parse_atom(Source) of
+        {ok, Name, NameText, AfterName = <<$(, _Rest/binary>>} ->
+            case parse_parenthesized(AfterName) of
+                {ok, Args, Rest} ->
+                    Label = <<ModuleText/bytes, ":", NameText/bytes>>,
+                    {ok,
+                        #{
+                            module => Module,
+                            name => Name,
+                            arity => type_args_arity(Args),
+                            label => Label,
+                            args => Args
+                        },
+                        Rest};
+                nomatch ->
+                    nomatch
+            end;
+        _Other ->
+            nomatch
+    end.
+
+%% @private
+-spec spec_local_type_call(Name, NameText, Source) -> {ok, Call, Rest} | nomatch when
+    Name :: atom(), NameText :: binary(), Source :: binary(), Call :: map(), Rest :: binary().
+spec_local_type_call(Name, NameText, Source) ->
+    case parse_parenthesized(Source) of
+        {ok, Args, Rest} ->
+            {ok,
+                #{
+                    name => Name,
+                    arity => type_args_arity(Args),
+                    label => NameText,
+                    args => Args
+                },
+                Rest};
+        nomatch ->
+            nomatch
+    end.
+
+%% @private
+-spec spec_type_call_html(Call, LinkContext) -> Html when
+    Call :: map(), LinkContext :: spec_link_context(), Html :: iodata().
+spec_type_call_html(Call = #{label := Label, args := Args}, LinkContext) ->
+    LabelHtml = spec_text_html(Label),
+    ArgsHtml = spec_source_html(Args, LinkContext),
+    case spec_type_href(Call, LinkContext) of
+        {ok, Href} ->
+            EscapedHref = markdown_util_encode:encode(Href, true),
+            ["<a href=\"", EscapedHref, "\">", LabelHtml, "</a>(", ArgsHtml, ")"];
+        not_found ->
+            [LabelHtml, "(", ArgsHtml, ")"]
+    end.
+
+%% @private
+-spec spec_type_href(Call, LinkContext) -> {ok, Href} | not_found when
+    Call :: map(), LinkContext :: spec_link_context(), Href :: binary().
+spec_type_href(#{module := Module, name := Name, arity := Arity}, LinkContext) ->
+    CurrentModule = maps:get(module, LinkContext),
+    TypeIndex = maps:get(types, LinkContext),
+    case public_type(Module, Name, Arity, TypeIndex) of
+        true when Module =:= CurrentModule ->
+            {ok, local_type_href(Name, Arity)};
+        true ->
+            {ok, module_type_href(Module, Name, Arity)};
+        false ->
+            otp_type_href(Module, Name, Arity)
+    end;
+spec_type_href(#{name := Name, arity := Arity}, LinkContext) ->
+    CurrentModule = maps:get(module, LinkContext),
+    TypeIndex = maps:get(types, LinkContext),
+    case public_type(CurrentModule, Name, Arity, TypeIndex) of
+        true ->
+            {ok, local_type_href(Name, Arity)};
+        false ->
+            otp_type_href(undefined, Name, Arity)
+    end.
+
+%% @private
+-spec public_type(Module, Name, Arity, TypeIndex) -> boolean() when
+    Module :: module(), Name :: atom(), Arity :: arity(), TypeIndex :: type_index().
+public_type(Module, Name, Arity, TypeIndex) ->
+    TypeMap = maps:get(Module, TypeIndex, #{}),
+    maps:is_key({Name, Arity}, TypeMap).
+
+%% @private
+-spec local_type_href(Name, Arity) -> Href when Name :: atom(), Arity :: arity(), Href :: binary().
+local_type_href(Name, Arity) ->
+    Anchor = type_anchor(Name, Arity),
+    <<"#", Anchor/bytes>>.
+
+%% @private
+-spec module_type_href(Module, Name, Arity) -> Href when
+    Module :: module(), Name :: atom(), Arity :: arity(), Href :: binary().
+module_type_href(Module, Name, Arity) ->
+    Anchor = type_anchor(Name, Arity),
+    <<(atom_to_binary(Module))/bytes, ".html#", Anchor/bytes>>.
+
+%% @private
+-spec otp_type_href(Module, Name, Arity) -> {ok, Href} | not_found when
+    Module :: module() | undefined, Name :: atom(), Arity :: arity(), Href :: binary().
+otp_type_href(undefined, Name, 0) ->
+    case erlang_type(Name) of
+        true ->
+            {ok, <<"https://www.erlang.org/doc/apps/erts/erlang.html#t:", (atom_to_binary(Name))/bytes, "/0">>};
+        false ->
+            not_found
+    end;
+otp_type_href(file, filename, 0) ->
+    {ok, <<"https://www.erlang.org/doc/apps/kernel/file.html#t:filename/0">>};
+otp_type_href(file, filename_all, 0) ->
+    {ok, <<"https://www.erlang.org/doc/apps/kernel/file.html#t:filename_all/0">>};
+otp_type_href(_Module, _Name, _Arity) ->
+    not_found.
+
+%% @private
+-spec erlang_type(Name) -> boolean() when Name :: atom().
+erlang_type(any) -> true;
+erlang_type(arity) -> true;
+erlang_type(atom) -> true;
+erlang_type(binary) -> true;
+erlang_type(bitstring) -> true;
+erlang_type(boolean) -> true;
+erlang_type(byte) -> true;
+erlang_type(char) -> true;
+erlang_type(dynamic) -> true;
+erlang_type(float) -> true;
+erlang_type(function) -> true;
+erlang_type(identifier) -> true;
+erlang_type(integer) -> true;
+erlang_type(iodata) -> true;
+erlang_type(iolist) -> true;
+erlang_type(list) -> true;
+erlang_type(map) -> true;
+erlang_type(maybe_improper_list) -> true;
+erlang_type(mfa) -> true;
+erlang_type(module) -> true;
+erlang_type(nil) -> true;
+erlang_type(no_return) -> true;
+erlang_type(node) -> true;
+erlang_type(non_neg_integer) -> true;
+erlang_type(none) -> true;
+erlang_type(number) -> true;
+erlang_type(pid) -> true;
+erlang_type(port) -> true;
+erlang_type(pos_integer) -> true;
+erlang_type(reference) -> true;
+erlang_type(string) -> true;
+erlang_type(term) -> true;
+erlang_type(timeout) -> true;
+erlang_type(tuple) -> true;
+erlang_type(_Name) -> false.
+
+%% @private
+-spec parse_atom(Source) -> {ok, Atom, Text, Rest} | nomatch when
+    Source :: binary(), Atom :: atom(), Text :: binary(), Rest :: binary().
+parse_atom(<<Char, _Rest/binary>> = Source) when Char >= $a, Char =< $z ->
+    {Text, Rest} = take_atom(Source, <<>>),
+    case existing_atom(Text) of
+        {ok, Atom} ->
+            {ok, Atom, Text, Rest};
+        error ->
+            nomatch
+    end;
+parse_atom(_Source) ->
+    nomatch.
+
+%% @private
+-spec take_atom(Source, Acc) -> {Text, Rest} when
+    Source :: binary(), Acc :: binary(), Text :: binary(), Rest :: binary().
+take_atom(<<Char, Rest/binary>>, Acc) when
+    (Char >= $a andalso Char =< $z) orelse
+        (Char >= $A andalso Char =< $Z) orelse
+        (Char >= $0 andalso Char =< $9) orelse
+        Char =:= $_ orelse
+        Char =:= $@
+->
+    take_atom(Rest, <<Acc/bytes, Char>>);
+take_atom(Rest, Acc) ->
+    {Acc, Rest}.
+
+%% @private
+-spec existing_atom(Text) -> {ok, Atom} | error when Text :: binary(), Atom :: atom().
+existing_atom(Text) ->
+    try {ok, binary_to_existing_atom(Text, utf8)} of
+        Result ->
+            Result
+    catch
+        error:badarg ->
+            error
+    end.
+
+%% @private
+-spec parse_parenthesized(Source) -> {ok, Inside, Rest} | nomatch when
+    Source :: binary(), Inside :: binary(), Rest :: binary().
+parse_parenthesized(<<$(, Rest/binary>>) ->
+    parse_parenthesized(Rest, 1, []);
+parse_parenthesized(_Source) ->
+    nomatch.
+
+%% @private
+-spec parse_parenthesized(Source, Depth, Acc) -> {ok, Inside, Rest} | nomatch when
+    Source :: binary(), Depth :: pos_integer(), Acc :: [byte()], Inside :: binary(), Rest :: binary().
+parse_parenthesized(<<>>, _Depth, _Acc) ->
+    nomatch;
+parse_parenthesized(<<$(, Rest/binary>>, Depth, Acc) ->
+    parse_parenthesized(Rest, Depth + 1, [$( | Acc]);
+parse_parenthesized(<<$), Rest/binary>>, 1, Acc) ->
+    {ok, iolist_to_binary(lists:reverse(Acc)), Rest};
+parse_parenthesized(<<$), Rest/binary>>, Depth, Acc) ->
+    parse_parenthesized(Rest, Depth - 1, [$) | Acc]);
+parse_parenthesized(<<Char, Rest/binary>>, Depth, Acc) ->
+    parse_parenthesized(Rest, Depth, [Char | Acc]).
+
+%% @private
+-spec type_args_arity(Args) -> Arity when Args :: binary(), Arity :: arity().
+type_args_arity(Args) ->
+    case trim_whitespace(Args) of
+        <<>> ->
+            0;
+        _NonEmpty ->
+            1 + top_level_commas(Args, 0, 0, 0)
+    end.
+
+%% @private
+-spec top_level_commas(Source, ParenDepth, BracketDepth, BraceDepth) -> Count when
+    Source :: binary(),
+    ParenDepth :: non_neg_integer(),
+    BracketDepth :: non_neg_integer(),
+    BraceDepth :: non_neg_integer(),
+    Count :: non_neg_integer().
+top_level_commas(<<>>, _ParenDepth, _BracketDepth, _BraceDepth) ->
+    0;
+top_level_commas(<<$,, Rest/binary>>, 0, 0, 0) ->
+    1 + top_level_commas(Rest, 0, 0, 0);
+top_level_commas(<<$(, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) ->
+    top_level_commas(Rest, ParenDepth + 1, BracketDepth, BraceDepth);
+top_level_commas(<<$), Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) when ParenDepth > 0 ->
+    top_level_commas(Rest, ParenDepth - 1, BracketDepth, BraceDepth);
+top_level_commas(<<$[, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) ->
+    top_level_commas(Rest, ParenDepth, BracketDepth + 1, BraceDepth);
+top_level_commas(<<$], Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) when BracketDepth > 0 ->
+    top_level_commas(Rest, ParenDepth, BracketDepth - 1, BraceDepth);
+top_level_commas(<<${, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) ->
+    top_level_commas(Rest, ParenDepth, BracketDepth, BraceDepth + 1);
+top_level_commas(<<$}, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) when BraceDepth > 0 ->
+    top_level_commas(Rest, ParenDepth, BracketDepth, BraceDepth - 1);
+top_level_commas(<<_Char, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) ->
+    top_level_commas(Rest, ParenDepth, BracketDepth, BraceDepth).
+
+%% @private
+-spec spec_text_html(Text) -> Html when Text :: binary(), Html :: iodata().
+spec_text_html(<<>>) ->
+    [];
+spec_text_html(<<Char, Rest/binary>>) ->
+    [spec_escape_char(Char), spec_text_html(Rest)].
+
+%% @private
+-spec spec_escape_char(Char) -> Html when Char :: byte(), Html :: iodata().
+spec_escape_char($&) ->
+    "&amp;";
+spec_escape_char($<) ->
+    "&lt;";
+spec_escape_char(Char) ->
+    <<Char>>.
 
 %% @private
 -spec api_detail_doc(Doc, RenderOptions) -> Html when
@@ -1212,7 +1642,7 @@ public_functions(Forms) ->
 -spec public_functions(Forms, Exports, Specs, PendingDocs, Acc) -> Functions when
     Forms :: [parsed_form()],
     Exports :: #{function_id() => true},
-    Specs :: #{function_id() => [binary()]},
+    Specs :: #{function_id() => [api_spec()]},
     PendingDocs :: [binary()],
     Acc :: [api_function()],
     Functions :: [api_function()].
@@ -1260,9 +1690,9 @@ public_types(Forms) ->
 public_types([{attribute, _Anno, doc, Doc} | Forms], Exports, PendingDocs, Acc) ->
     public_types(Forms, Exports, add_pending_doc(Doc, PendingDocs), Acc);
 public_types([Form = {attribute, _Anno, type, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, [], maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc));
+    public_types(Forms, Exports, [], maybe_add_public_type(type, Form, Name, Args, Exports, PendingDocs, Acc));
 public_types([Form = {attribute, _Anno, opaque, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, [], maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc));
+    public_types(Forms, Exports, [], maybe_add_public_type(opaque, Form, Name, Args, Exports, PendingDocs, Acc));
 public_types([{function, _Anno, _Name, _Arity, _Clauses} | Forms], Exports, _PendingDocs, Acc) ->
     public_types(Forms, Exports, [], Acc);
 public_types([_Form | Forms], Exports, PendingDocs, Acc) ->
@@ -1271,7 +1701,8 @@ public_types([], _Exports, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
 %% @private
--spec maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc) -> Types when
+-spec maybe_add_public_type(Kind, Form, Name, Args, Exports, PendingDocs, Acc) -> Types when
+    Kind :: spec_kind(),
     Form :: parsed_form(),
     Name :: atom(),
     Args :: [dynamic()],
@@ -1279,7 +1710,7 @@ public_types([], _Exports, _PendingDocs, Acc) ->
     PendingDocs :: [binary()],
     Acc :: [api_type()],
     Types :: [api_type()].
-maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc) ->
+maybe_add_public_type(Kind, Form, Name, Args, Exports, PendingDocs, Acc) ->
     Arity = length(Args),
     Id = {Name, Arity},
     case maps:is_key(Id, Exports) of
@@ -1289,7 +1720,7 @@ maybe_add_public_type(Form, Name, Args, Exports, PendingDocs, Acc) ->
                     name => Name,
                     arity => Arity,
                     doc => pending_doc(PendingDocs),
-                    declaration => pretty_attribute(Form)
+                    declaration => spec_block(Kind, Form)
                 }
                 | Acc
             ];
@@ -1338,21 +1769,29 @@ add_exports([], Acc) ->
     Acc.
 
 %% @private
--spec function_specs(Forms) -> Specs when Forms :: [parsed_form()], Specs :: #{function_id() => [binary()]}.
+-spec function_specs(Forms) -> Specs when Forms :: [parsed_form()], Specs :: #{function_id() => [api_spec()]}.
 function_specs(Forms) ->
     function_specs(Forms, #{}).
 
 %% @private
 -spec function_specs(Forms, Acc) -> Specs when
-    Forms :: [parsed_form()], Acc :: #{function_id() => [binary()]}, Specs :: #{function_id() => [binary()]}.
+    Forms :: [parsed_form()], Acc :: #{function_id() => [api_spec()]}, Specs :: #{function_id() => [api_spec()]}.
 function_specs([Form = {attribute, _Anno, spec, {{Name, Arity}, _Spec}} | Forms], Acc) ->
     Id = {Name, Arity},
     Specs = maps:get(Id, Acc, []),
-    function_specs(Forms, maps:put(Id, Specs ++ [pretty_attribute(Form)], Acc));
+    function_specs(Forms, maps:put(Id, Specs ++ [spec_block(spec, Form)], Acc));
 function_specs([_Form | Forms], Acc) ->
     function_specs(Forms, Acc);
 function_specs([], Acc) ->
     Acc.
+
+%% @private
+-spec spec_block(Kind, Form) -> Block when Kind :: spec_kind(), Form :: parsed_form(), Block :: api_spec().
+spec_block(Kind, Form) ->
+    #{
+        kind => Kind,
+        source => pretty_attribute(Form)
+    }.
 
 %% @private
 -spec add_pending_doc(Doc, PendingDocs) -> PendingDocs2 when
