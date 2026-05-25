@@ -102,6 +102,7 @@
     walk_func/2,
     walk_result/1,
     xform_action/0,
+    xform_hint/0,
     xform_result/2,
     xform_func/2,
     xform_func/4
@@ -1335,7 +1336,7 @@ xform_normalize(_TypeIn, _AccIn, {Action, TypeOut, AccOut}) when Action =:= 'con
     Index :: pos_integer(),
     TypeOut :: list(ElementOut).
 xform_proper_list([T1 | ProperList], Acc1, Fun, Index, TypeAcc1) ->
-    {T2, Acc2} = xform_with_hint(T1, {improper_list_head, Index}, Acc1, Fun),
+    {T2, Acc2} = xform_with_hint(T1, {proper_list, Index}, Acc1, Fun),
     TypeAcc2 = [T2 | TypeAcc1],
     xform_proper_list(ProperList, Acc2, Fun, Index + 1, TypeAcc2);
 xform_proper_list([], Acc1, _Fun, _Index, TypeAcc1) ->
