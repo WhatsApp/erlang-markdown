@@ -53,7 +53,7 @@ Generate static documentation pages with this markdown renderer.
     render_options => markdown_options:t() | markdown_options:castable(),
     source_dir => file:filename_all()
 }.
--type page_kind() :: extra | index | module.
+-type page_kind() :: extra | index | module | search.
 -type page() :: #{
     kind := page_kind(),
     source := file:filename_all(),
@@ -84,7 +84,14 @@ Generate static documentation pages with this markdown renderer.
     source := file:filename_all(),
     output := file:filename_all(),
     title := binary(),
-    body := binary()
+    body := binary(),
+    search_entries := [search_entry()]
+}.
+-type search_entry() :: #{
+    type := binary(),
+    title := binary(),
+    doc := binary(),
+    ref := binary()
 }.
 -type parsed_form() :: dynamic().
 -type result(T) :: {ok, T} | {error, dynamic()}.
@@ -211,7 +218,8 @@ generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, Rende
         {ok, ExtraPages} ->
             case render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) of
                 {ok, ModulePages} ->
-                    write_pages(maybe_add_index(Config, OutputDir, ExtraPages ++ ModulePages), ProjectRoot, Config);
+                    Pages = maybe_add_index(Config, OutputDir, ExtraPages ++ ModulePages),
+                    write_pages(add_search_page(OutputDir, Pages), ProjectRoot, Config);
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -252,7 +260,8 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
         {ok, Markdown} ->
             Title = title_from_path(Source),
             Output = filename:join(OutputDir, slug_from_path(Source) ++ ".html"),
-            render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions);
+            {ok, Page} = render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions),
+            {ok, Page#{search_entries => [page_search_entry(<<"extras">>, Output, Title, Markdown)]}};
         {error, Reason} ->
             {error, {extra, Source, Reason}}
     end.
@@ -292,7 +301,8 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
                     ModuleName = atom_to_binary(Module),
                     Markdown = module_markdown(Module, Model, RenderOptions),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
-                    render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions);
+                    {ok, Page} = render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions),
+                    {ok, Page#{search_entries => module_search_entries(Module, Model, Output)}};
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -301,7 +311,7 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> result(rendered_page()) when
+-spec render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> {ok, rendered_page()} when
     Kind :: page_kind(),
     Source :: file:filename_all(),
     Output :: file:filename_all(),
@@ -310,7 +320,7 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
     RenderOptions :: markdown_options:t() | markdown_options:castable().
 render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) ->
     {ok, Body} = markdown:to_html_with_options(Markdown, RenderOptions),
-    {ok, #{kind => Kind, source => Source, output => Output, title => Title, body => Body}}.
+    {ok, #{kind => Kind, source => Source, output => Output, title => Title, body => Body, search_entries => []}}.
 
 %% @private
 -spec maybe_add_index(Config, OutputDir, Pages) -> PagesWithIndex when
@@ -322,12 +332,248 @@ maybe_add_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
     case main_page(Main, Pages) of
         {ok, #{source := Source, title := Title, body := Body}} ->
             Output = filename:join(OutputDir, "index.html"),
-            [#{kind => index, source => Source, output => Output, title => Title, body => Body} | Pages];
+            [
+                #{kind => index, source => Source, output => Output, title => Title, body => Body, search_entries => []}
+                | Pages
+            ];
         not_found ->
             Pages
     end;
 maybe_add_index(_Config, _OutputDir, Pages) ->
     Pages.
+
+%% @private
+-spec add_search_page(OutputDir, Pages) -> PagesWithSearch when
+    OutputDir :: file:filename_all(),
+    Pages :: [rendered_page()],
+    PagesWithSearch :: [rendered_page()].
+add_search_page(OutputDir, Pages) ->
+    Output = filename:join(OutputDir, "search.html"),
+    SearchEntries = search_entries(Pages),
+    Pages ++
+        [
+            #{
+                kind => search,
+                source => Output,
+                output => Output,
+                title => <<"Search">>,
+                body => search_page_body(SearchEntries),
+                search_entries => []
+            }
+        ].
+
+%% @private
+-spec search_entries(Pages) -> Entries when Pages :: [rendered_page()], Entries :: [search_entry()].
+search_entries(Pages) ->
+    lists:flatmap(fun search_entries_for_page/1, Pages).
+
+%% @private
+-spec search_entries_for_page(Page) -> Entries when Page :: rendered_page(), Entries :: [search_entry()].
+search_entries_for_page(#{kind := index}) ->
+    [];
+search_entries_for_page(#{kind := search}) ->
+    [];
+search_entries_for_page(#{search_entries := Entries}) ->
+    Entries.
+
+%% @private
+-spec page_search_entry(Type, Output, Title, Doc) -> Entry when
+    Type :: binary(),
+    Output :: file:filename_all(),
+    Title :: binary(),
+    Doc :: binary(),
+    Entry :: search_entry().
+page_search_entry(Type, Output, Title, Doc) ->
+    #{
+        type => Type,
+        title => Title,
+        doc => first_doc_paragraph(Doc),
+        ref => output_ref(Output)
+    }.
+
+%% @private
+-spec module_search_entries(Module, Model, Output) -> Entries when
+    Module :: module(),
+    Model :: module_model(),
+    Output :: file:filename_all(),
+    Entries :: [search_entry()].
+module_search_entries(Module, #{doc := Doc, functions := Functions, types := Types}, Output) ->
+    BaseRef = output_ref(Output),
+    ModuleName = atom_to_binary(Module),
+    ModuleEntry = #{
+        type => <<"module">>,
+        title => ModuleName,
+        doc => first_doc_paragraph(Doc),
+        ref => BaseRef
+    },
+    [ModuleEntry] ++
+        [function_search_entry(BaseRef, Module, Function) || Function <- Functions] ++
+        [type_search_entry(BaseRef, Module, Type) || Type <- Types].
+
+%% @private
+-spec function_search_entry(BaseRef, Module, Function) -> Entry when
+    BaseRef :: binary(),
+    Module :: module(),
+    Function :: api_function(),
+    Entry :: search_entry().
+function_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}) ->
+    Label = api_label(Name, Arity),
+    #{
+        type => <<"function">>,
+        title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
+        doc => first_doc_paragraph(Doc),
+        ref => search_ref(BaseRef, api_anchor(Name, Arity))
+    }.
+
+%% @private
+-spec type_search_entry(BaseRef, Module, Type) -> Entry when
+    BaseRef :: binary(),
+    Module :: module(),
+    Type :: api_type(),
+    Entry :: search_entry().
+type_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}) ->
+    Label = api_label(Name, Arity),
+    #{
+        type => <<"type">>,
+        title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
+        doc => first_doc_paragraph(Doc),
+        ref => search_ref(BaseRef, api_anchor(Name, Arity))
+    }.
+
+%% @private
+-spec output_ref(Output) -> Ref when Output :: file:filename_all(), Ref :: binary().
+output_ref(Output) ->
+    path_binary(filename:basename(path_string(Output))).
+
+%% @private
+-spec search_ref(BaseRef, Anchor) -> Ref when BaseRef :: binary(), Anchor :: binary(), Ref :: binary().
+search_ref(BaseRef, Anchor) ->
+    <<BaseRef/bytes, "#", Anchor/bytes>>.
+
+%% @private
+-spec search_page_body(Entries) -> Html when Entries :: [search_entry()], Html :: binary().
+search_page_body(Entries) ->
+    SearchData = search_data_json(Entries),
+    iolist_to_binary([
+        "<h1>Search</h1>\n",
+        "<div id=\"search\" class=\"search-page\">\n",
+        "<p id=\"search-status\" class=\"search-status\">Enter a search term.</p>\n",
+        "<ul id=\"search-results\" class=\"search-results\"></ul>\n",
+        "</div>\n",
+        "<script>\n",
+        "searchData=",
+        SearchData,
+        ";\n",
+        search_page_script(),
+        "</script>\n"
+    ]).
+
+%% @private
+-spec search_data_json(Entries) -> Json when Entries :: [search_entry()], Json :: binary().
+search_data_json(Entries) ->
+    iolist_to_binary(["{\"items\":[", json_entries(Entries), "]}"]).
+
+%% @private
+-spec json_entries(Entries) -> Json when Entries :: [search_entry()], Json :: iodata().
+json_entries([Entry]) ->
+    json_entry(Entry);
+json_entries([Entry | Entries]) ->
+    [json_entry(Entry), ",", json_entries(Entries)];
+json_entries([]) ->
+    [].
+
+%% @private
+-spec json_entry(Entry) -> Json when Entry :: search_entry(), Json :: iodata().
+json_entry(#{type := Type, title := Title, doc := Doc, ref := Ref}) ->
+    [
+        "{\"type\":",
+        json_string(Type),
+        ",\"title\":",
+        json_string(Title),
+        ",\"doc\":",
+        json_string(Doc),
+        ",\"ref\":",
+        json_string(Ref),
+        "}"
+    ].
+
+%% @private
+-spec json_string(Value) -> Json when Value :: binary(), Json :: iodata().
+json_string(Value) ->
+    [$", json_string_bytes(Value), $"].
+
+%% @private
+-spec json_string_bytes(Value) -> Json when Value :: binary(), Json :: iodata().
+json_string_bytes(<<>>) ->
+    [];
+json_string_bytes(<<$", Rest/binary>>) ->
+    [$\\, $", json_string_bytes(Rest)];
+json_string_bytes(<<$\\, Rest/binary>>) ->
+    [$\\, $\\, json_string_bytes(Rest)];
+json_string_bytes(<<$\b, Rest/binary>>) ->
+    [$\\, $b, json_string_bytes(Rest)];
+json_string_bytes(<<$\f, Rest/binary>>) ->
+    [$\\, $f, json_string_bytes(Rest)];
+json_string_bytes(<<$\n, Rest/binary>>) ->
+    [$\\, $n, json_string_bytes(Rest)];
+json_string_bytes(<<$\r, Rest/binary>>) ->
+    [$\\, $r, json_string_bytes(Rest)];
+json_string_bytes(<<$\t, Rest/binary>>) ->
+    [$\\, $t, json_string_bytes(Rest)];
+json_string_bytes(<<$<, Rest/binary>>) ->
+    ["\\u003C", json_string_bytes(Rest)];
+json_string_bytes(<<$>, Rest/binary>>) ->
+    ["\\u003E", json_string_bytes(Rest)];
+json_string_bytes(<<Char, Rest/binary>>) when Char < 16 ->
+    ["\\u000", hex_digit(Char), json_string_bytes(Rest)];
+json_string_bytes(<<Char, Rest/binary>>) when Char < 32 ->
+    ["\\u00", hex_byte(Char), json_string_bytes(Rest)];
+json_string_bytes(<<Char, Rest/binary>>) ->
+    [Char, json_string_bytes(Rest)].
+
+%% @private
+-spec hex_byte(Byte) -> Hex when Byte :: byte(), Hex :: [byte()].
+hex_byte(Byte) ->
+    [hex_digit(Byte bsr 4), hex_digit(Byte band 15)].
+
+%% @private
+-spec hex_digit(Nibble) -> Hex when Nibble :: 0..15, Hex :: byte().
+hex_digit(Nibble) when Nibble < 10 ->
+    $0 + Nibble;
+hex_digit(Nibble) ->
+    $A + Nibble - 10.
+
+%% @private
+-spec search_page_script() -> Script when Script :: binary().
+search_page_script() ->
+    <<
+        "(function(){\n",
+        "function text(value){return (value || \"\").toString();}\n",
+        "function normalize(value){return text(value).toLowerCase();}\n",
+        "function terms(query){return normalize(query).trim().split(/\\s+/).filter(Boolean);}\n",
+        "function matches(item, queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
+        "return queryTerms.every(function(term){return haystack.indexOf(term)!==-1;});}\n",
+        "function setInputs(query){var inputs=document.querySelectorAll('input[name=\"q\"]');",
+        "for(var i=0;i<inputs.length;i++){inputs[i].value=query;}}\n",
+        "function addResult(results,item){var li=document.createElement(\"li\");li.className=\"search-result\";",
+        "var type=document.createElement(\"span\");type.className=\"search-result-type\";type.textContent=item.type;",
+        "var link=document.createElement(\"a\");link.className=\"search-result-title\";link.href=item.ref;",
+        "link.textContent=item.title;var doc=document.createElement(\"p\");doc.className=\"search-result-doc\";",
+        "doc.textContent=item.doc || \"No documentation available.\";li.appendChild(type);li.appendChild(link);",
+        "li.appendChild(doc);results.appendChild(li);}\n",
+        "function render(){var params=new URLSearchParams(window.location.search);var query=params.get(\"q\") || \"\";",
+        "setInputs(query);var status=document.getElementById(\"search-status\");",
+        "var results=document.getElementById(\"search-results\");if(!status || !results){return;}",
+        "results.textContent=\"\";var queryTerms=terms(query);if(queryTerms.length===0){",
+        "status.textContent=\"Enter a search term.\";return;}var found=searchData.items.filter(function(item){",
+        "return matches(item,queryTerms);}).slice(0,50);if(found.length===0){",
+        "status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
+        "status.textContent=found.length+\" result\"+(found.length===1?\"\":\"s\")+\" for \\\"\"+query+\"\\\".\";",
+        "found.forEach(function(item){addResult(results,item);});}\n",
+        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",render);}",
+        "else{render();}\n",
+        "})();\n"
+    >>.
 
 %% @private
 -spec main_page(Main, Pages) -> {ok, rendered_page()} | not_found when Main :: binary(), Pages :: [rendered_page()].
@@ -1003,6 +1249,8 @@ nav_item(#{output := Output, title := Title}) ->
     ProjectRoot :: file:filename_all(),
     Config :: doc_config(),
     SourceUrl :: binary() | undefined.
+source_link(#{kind := search}, _ProjectRoot, _Config) ->
+    undefined;
 source_link(_Page, _ProjectRoot, #{source_url := undefined}) ->
     undefined;
 source_link(#{source := Source}, ProjectRoot, #{source_url := SourceUrl}) when is_binary(SourceUrl) ->
@@ -1109,6 +1357,8 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
 -spec page_class(Kind) -> Class when Kind :: page_kind(), Class :: binary().
 page_class(module) ->
     <<"page-module">>;
+page_class(search) ->
+    <<"page-search">>;
 page_class(_Kind) ->
     <<"page-extra">>.
 
@@ -1116,6 +1366,8 @@ page_class(_Kind) ->
 -spec page_type(Kind) -> Type when Kind :: page_kind(), Type :: binary().
 page_type(module) ->
     <<"modules">>;
+page_type(search) ->
+    <<"search">>;
 page_type(_Kind) ->
     <<"extras">>.
 
@@ -1215,11 +1467,17 @@ stylesheet_html() ->
         "border-top:1px solid #edf2f7}.summary-signature{font-family:ui-monospace,SFMono-Regular,Menlo,",
         "Consolas,monospace;font-size:.92rem}.summary-signature a{text-decoration:none}.summary-synopsis p{",
         "margin:0;color:var(--muted);font-size:.92rem}",
+        ".search-page{margin-top:.75rem}.search-status{margin:0 0 1rem;color:var(--muted)}",
+        ".search-results{list-style:none;margin:0;padding:0}.search-result{display:grid;grid-template-columns:",
+        "6rem 1fr;gap:.35rem 1rem;padding:1rem 0;border-top:1px solid #edf2f7}.search-result-type{",
+        "text-transform:uppercase;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:.04em}",
+        ".search-result-title{font-weight:600;text-decoration:none}.search-result-doc{grid-column:2;margin:.15rem 0 0;",
+        "color:var(--muted);font-size:.92rem}",
         ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);",
         "white-space:nowrap;border:0}@media(max-width:800px){.sidebar{position:static;width:auto;max-height:none;",
         "border-right:0;border-bottom:1px solid var(--border)}.sidebar-button{display:none}.content{margin-left:0}",
         ".content-inner{padding:0 1rem 3rem}.top-search{position:static}.summary-row{grid-template-columns:1fr;",
-        "gap:.25rem}}\n",
+        "gap:.25rem}.search-result{grid-template-columns:1fr}.search-result-doc{grid-column:1}}\n",
         "</style>\n"
     >>.
 

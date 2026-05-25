@@ -57,6 +57,7 @@
     test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_default_modules/1,
+    test_self_docs_generates_search_page/1,
     test_self_docs_renders_module_summary/1,
     test_self_docs_renders_public_functions/1,
     test_self_docs_renders_public_types/1,
@@ -91,6 +92,7 @@ groups() ->
             test_self_docs_defaults_to_docs_render_options,
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_default_modules,
+            test_self_docs_generates_search_page,
             test_self_docs_renders_module_summary,
             test_self_docs_renders_public_functions,
             test_self_docs_renders_public_types,
@@ -316,6 +318,61 @@ test_self_docs_has_default_modules(_Config) ->
         lists:sort(ExpectedModules),
         ExpectedModules,
         "default module coverage should stay deterministically sorted"
+    ).
+
+-spec test_self_docs_generates_search_page(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_generates_search_page(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    SearchPath = filename:join(OutputDir, "search.html"),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    {ok, SearchHtml} = file:read_file(SearchPath),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    assert_contains(
+        ReadmeHtml,
+        <<"<form class=\"search-bar\" action=\"search.html\">">>,
+        "generated pages should submit top search queries to the search page"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"<main class=\"content page-search\" id=\"main\" data-type=\"search\">">>,
+        "search page should use the ExDoc-like search page shell"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"searchData={\"items\":[">>,
+        "search page should include deterministic inline search data"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"{\"type\":\"module\",\"title\":\"markdown_doc_fixture\"">>,
+        "search data should include generated module pages"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"type\":\"function\",\"title\":\"markdown_doc_fixture.documented/1\"">>,
+        "search data should include public functions"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"ref\":\"markdown_doc_fixture.html#documented-1\"">>,
+        "function search refs should target the current detail anchors"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"type\":\"type\",\"title\":\"markdown_doc_fixture.public_type/0\"">>,
+        "search data should include public types"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"type\":\"extras\",\"title\":\"README\"">>,
+        "search data should include rendered extras"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"No results for \\\"\"+query+\"\\\".">>,
+        "search page should have a stable no-results state"
     ).
 
 -spec test_self_docs_renders_module_summary(Config) -> markdown_test:testcase() when
@@ -599,11 +656,13 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     IndexPath = filename:join(OutputDir, "index.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc.html"),
+    SearchPath = filename:join(OutputDir, "search.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
     ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
-    assert_contains(Output, <<"Generated 14 documentation pages">>, "provider should report generated page count"),
+    assert_contains(Output, <<"Generated 15 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
         <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
