@@ -58,6 +58,7 @@
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_curated_modules/1,
     test_self_docs_generates_search_page/1,
+    test_self_docs_generates_auxiliary_pages/1,
     test_self_docs_respects_module_override/1,
     test_self_docs_renders_module_summary/1,
     test_self_docs_renders_public_functions/1,
@@ -94,6 +95,7 @@ groups() ->
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_curated_modules,
             test_self_docs_generates_search_page,
+            test_self_docs_generates_auxiliary_pages,
             test_self_docs_respects_module_override,
             test_self_docs_renders_module_summary,
             test_self_docs_renders_public_functions,
@@ -372,6 +374,114 @@ test_self_docs_generates_search_page(Config) ->
         SearchHtml,
         <<"No results for \\\"\"+query+\"\\\".">>,
         "search page should have a stable no-results state"
+    ).
+
+-spec test_self_docs_generates_auxiliary_pages(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_generates_auxiliary_pages(Config) ->
+    {Root, OutputDir} = fixture_project(Config, [markdown_doc_fixture, markdown_ial]),
+    ok = file:write_file(filename:join(Root, "CODE_OF_CONDUCT.md"), <<"# Code of Conduct\n\nBe kind.\n">>),
+    {ok, Pages} = markdown_doc:generate(Root, OutputDir, #{
+        extras => [<<"../../README.md">>, <<"../../CODE_OF_CONDUCT.md">>],
+        modules => [markdown_doc_fixture, markdown_ial]
+    }),
+    ApiPath = filename:join(OutputDir, "api-reference.html"),
+    NotFoundPath = filename:join(OutputDir, "404.html"),
+    CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
+    OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
+    ?assert(
+        lists:any(
+            fun
+                (#{kind := api_reference, output := Output}) -> Output =:= ApiPath;
+                (_) -> false
+            end,
+            Pages
+        )
+    ),
+    ?assert(
+        lists:any(
+            fun
+                (#{kind := not_found, output := Output}) -> Output =:= NotFoundPath;
+                (_) -> false
+            end,
+            Pages
+        )
+    ),
+    ?assert(filelib:is_file(ApiPath)),
+    ?assert(filelib:is_file(NotFoundPath)),
+    ?assert(filelib:is_file(CodeOfConductPath)),
+    ?assertNot(filelib:is_file(OldCodeOfConductPath)),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    SearchPath = filename:join(OutputDir, "search.html"),
+    {ok, ApiHtml} = file:read_file(ApiPath),
+    {ok, NotFoundHtml} = file:read_file(NotFoundPath),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, SearchHtml} = file:read_file(SearchPath),
+    assert_contains(
+        ApiHtml,
+        <<"<main class=\"content page-extra\" id=\"main\" data-type=\"extras\">">>,
+        "API Reference should use the ExDoc-like extra page shell"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<h1>API Reference <small class=\"app-vsn\">markdown v#1.0.0</small></h1>">>,
+        "API Reference should use an ExDoc-like heading"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<h2 id=\"modules\" class=\"section-heading\">Modules</h2>">>,
+        "API Reference should expose a Modules details list"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<div class=\"summary-signature\"><a href=\"markdown_doc_fixture.html\" translate=\"no\">",
+            "markdown_doc_fixture</a></div>">>,
+        "API Reference should link root module rows"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<div class=\"summary-synopsis\"><p>Fixture <code>module</code> docs for ",
+            "<code>markdown_doc_fixture</code>.</p></div>">>,
+        "API Reference should render module synopsis text"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<div class=\"summary-signature\"><a href=\"markdown_ial.html\" translate=\"no\">markdown_ial</a></div>">>,
+        "API Reference should link nested module rows"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown\" title=\"View Source\" ",
+            "class=\"icon-action source-link\" rel=\"help\">"
+        >>,
+        "API Reference should link to the project source root"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"api-reference.html\">",
+            "API Reference</a></li>"
+        >>,
+        "Pages navigation should include API Reference"
+    ),
+    assert_contains(NotFoundHtml, <<"<meta name=\"robots\" content=\"noindex\">">>, "404 should be noindexed"),
+    assert_contains(NotFoundHtml, <<"Page not found">>, "404 should explain that the page was not found"),
+    assert_contains(
+        NotFoundHtml,
+        <<"<a href=\"api-reference.html\">API Reference</a>">>,
+        "404 should link back to API Reference"
+    ),
+    ?assertEqual(nomatch, binary:match(NotFoundHtml, <<"source-link">>), "404 should not expose a source link"),
+    assert_contains(
+        SearchHtml,
+        <<"{\"type\":\"extras\",\"title\":\"API Reference\"">>,
+        "search data should include API Reference"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchHtml, <<"Page not found">>),
+        "search data should not include the 404 page"
     ).
 
 -spec test_self_docs_respects_module_override(Config) -> markdown_test:testcase() when
@@ -679,17 +789,27 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ConstructPath = filename:join(OutputDir, "markdown_construct_attention.html"),
     HtmlPath = filename:join(OutputDir, "markdown_html.html"),
     MdastPath = filename:join(OutputDir, "markdown_mdast_blockquote.html"),
+    ApiPath = filename:join(OutputDir, "api-reference.html"),
+    NotFoundPath = filename:join(OutputDir, "404.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
+    CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
+    OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
     ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
     ?assert(filelib:is_file(ConstructPath), binary_to_list(Output)),
     ?assert(filelib:is_file(HtmlPath), binary_to_list(Output)),
     ?assert(filelib:is_file(MdastPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(ApiPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(NotFoundPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
+    ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, ApiHtml} = file:read_file(ApiPath),
+    {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, SearchHtml} = file:read_file(SearchPath),
-    assert_contains(Output, <<"Generated 174 documentation pages">>, "provider should report generated page count"),
+    assert_contains(Output, <<"Generated 176 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
         <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
@@ -700,6 +820,24 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<"<a class=\"sidebar-link\" href=\"markdown_construct_attention.html\">markdown_construct_attention</a>">>,
         "provider sidebar should include discovered nested source modules"
     ),
+    assert_contains(
+        ApiHtml,
+        <<"<div class=\"summary-signature\"><a href=\"markdown_construct_attention.html\" translate=\"no\">",
+            "markdown_construct_attention</a></div>">>,
+        "provider API Reference should include discovered source modules"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<div class=\"summary-signature\"><a href=\"markdown_mdast_blockquote.html\" translate=\"no\">",
+            "markdown_mdast_blockquote</a></div>">>,
+        "provider API Reference should include mdast source modules"
+    ),
+    assert_contains(
+        NotFoundHtml,
+        <<"<a href=\"api-reference.html\">API Reference</a>">>,
+        "provider 404 page should link to API Reference"
+    ),
+    ?assertEqual(nomatch, binary:match(NotFoundHtml, <<"source-link">>), "provider 404 should not expose source"),
     assert_contains(
         SearchHtml,
         <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,

@@ -53,7 +53,7 @@ Generate static documentation pages with this markdown renderer.
     render_options => markdown_options:t() | markdown_options:castable(),
     source_dir => file:filename_all()
 }.
--type page_kind() :: extra | index | module | search.
+-type page_kind() :: api_reference | extra | index | module | not_found | search.
 -type page() :: #{
     kind := page_kind(),
     source := file:filename_all(),
@@ -85,7 +85,9 @@ Generate static documentation pages with this markdown renderer.
     output := file:filename_all(),
     title := binary(),
     body := binary(),
-    search_entries := [search_entry()]
+    search_entries := [search_entry()],
+    module => module(),
+    model => module_model()
 }.
 -type search_entry() :: #{
     type := binary(),
@@ -291,7 +293,8 @@ generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, Rende
             case render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) of
                 {ok, ModulePages} ->
                     Pages = maybe_add_index(Config, OutputDir, ExtraPages ++ ModulePages),
-                    write_pages(add_search_page(OutputDir, Pages), ProjectRoot, Config);
+                    PagesWithAuxiliary = add_auxiliary_pages(OutputDir, Pages, RenderOptions),
+                    write_pages(add_search_page(OutputDir, PagesWithAuxiliary), ProjectRoot, Config);
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -374,7 +377,11 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
                     Markdown = module_markdown(Module, Model, RenderOptions),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
                     {ok, Page} = render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions),
-                    {ok, Page#{search_entries => module_search_entries(Module, Model, Output)}};
+                    {ok, Page#{
+                        search_entries => module_search_entries(Module, Model, Output),
+                        module => Module,
+                        model => Model
+                    }};
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -413,6 +420,96 @@ maybe_add_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
     end;
 maybe_add_index(_Config, _OutputDir, Pages) ->
     Pages.
+
+%% @private
+-spec add_auxiliary_pages(OutputDir, Pages, RenderOptions) -> PagesWithAuxiliary when
+    OutputDir :: file:filename_all(),
+    Pages :: [rendered_page()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    PagesWithAuxiliary :: [rendered_page()].
+add_auxiliary_pages(OutputDir, Pages, RenderOptions) ->
+    Pages ++ [api_reference_page(OutputDir, Pages, RenderOptions), not_found_page(OutputDir)].
+
+%% @private
+-spec api_reference_page(OutputDir, Pages, RenderOptions) -> Page when
+    OutputDir :: file:filename_all(),
+    Pages :: [rendered_page()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Page :: rendered_page().
+api_reference_page(OutputDir, Pages, RenderOptions) ->
+    Output = filename:join(OutputDir, "api-reference.html"),
+    Title = <<"API Reference">>,
+    Doc = <<"List of modules in this documentation.">>,
+    #{
+        kind => api_reference,
+        source => Output,
+        output => Output,
+        title => Title,
+        body => api_reference_body(Pages, RenderOptions),
+        search_entries => [page_search_entry(<<"extras">>, Output, Title, Doc)]
+    }.
+
+%% @private
+-spec api_reference_body(Pages, RenderOptions) -> Html when
+    Pages :: [rendered_page()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Html :: binary().
+api_reference_body(Pages, RenderOptions) ->
+    Rows = [
+        api_reference_module_row(Page, RenderOptions)
+     || Page = #{kind := module} <- Pages
+    ],
+    iolist_to_binary([
+        "<h1>API Reference <small class=\"app-vsn\">markdown v#1.0.0</small></h1>\n",
+        "<section class=\"details-list\">\n",
+        "<h2 id=\"modules\" class=\"section-heading\">Modules</h2>\n",
+        "<div class=\"summary\">\n",
+        Rows,
+        "</div>\n",
+        "</section>\n"
+    ]).
+
+%% @private
+-spec api_reference_module_row(Page, RenderOptions) -> Html when
+    Page :: rendered_page(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Html :: iodata().
+api_reference_module_row(#{title := Title, output := Output, model := #{doc := Doc}}, RenderOptions) ->
+    Href = markdown_util_encode:encode(path_binary(filename:basename(path_string(Output))), true),
+    EscapedTitle = markdown_util_encode:encode(Title, true),
+    [
+        "<div class=\"summary-row\">\n",
+        "<div class=\"summary-signature\"><a href=\"",
+        Href,
+        "\" translate=\"no\">",
+        EscapedTitle,
+        "</a></div>\n",
+        summary_synopsis_html(Doc, RenderOptions),
+        "</div>\n"
+    ].
+
+%% @private
+-spec not_found_page(OutputDir) -> Page when OutputDir :: file:filename_all(), Page :: rendered_page().
+not_found_page(OutputDir) ->
+    Output = filename:join(OutputDir, "404.html"),
+    #{
+        kind => not_found,
+        source => Output,
+        output => Output,
+        title => <<"404">>,
+        body => not_found_body(),
+        search_entries => []
+    }.
+
+%% @private
+-spec not_found_body() -> Html when Html :: binary().
+not_found_body() ->
+    <<
+        "<h1><span>Page not found</span></h1>\n",
+        "<p>Sorry, but the page you were trying to get to does not exist. ",
+        "You may want to try searching this site using the sidebar or using our ",
+        "<a href=\"api-reference.html\">API Reference</a> page to find what you were looking for.</p>\n"
+    >>.
 
 %% @private
 -spec add_search_page(OutputDir, Pages) -> PagesWithSearch when
@@ -1288,7 +1385,9 @@ page_nav_pages(Pages) ->
     [
         Page
      || Page = #{kind := Kind, source := Source} <- Pages,
-        (Kind =:= index) orelse (Kind =:= extra andalso not lists:member(Source, MainSources))
+        (Kind =:= index) orelse
+            (Kind =:= api_reference) orelse
+            (Kind =:= extra andalso not lists:member(Source, MainSources))
     ].
 
 %% @private
@@ -1323,6 +1422,10 @@ nav_item(#{output := Output, title := Title}) ->
     SourceUrl :: binary() | undefined.
 source_link(#{kind := search}, _ProjectRoot, _Config) ->
     undefined;
+source_link(#{kind := not_found}, _ProjectRoot, _Config) ->
+    undefined;
+source_link(#{kind := api_reference}, _ProjectRoot, #{source_url := SourceUrl}) when is_binary(SourceUrl) ->
+    trim_trailing_slashes(SourceUrl);
 source_link(_Page, _ProjectRoot, #{source_url := undefined}) ->
     undefined;
 source_link(#{source := Source}, ProjectRoot, #{source_url := SourceUrl}) when is_binary(SourceUrl) ->
@@ -1391,6 +1494,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
     PageClass = page_class(Kind),
     PageType = page_type(Kind),
     TopContent = top_content_html(Body, SourceLink),
+    ExtraMeta = page_extra_meta(Kind),
     <<
         "<!doctype html>\n",
         "<html lang=\"en\">\n",
@@ -1398,6 +1502,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         "<meta charset=\"utf-8\">\n",
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
         "<meta name=\"project\" content=\"markdown v1.0.0\">\n",
+        ExtraMeta/bytes,
         "<title>",
         EscapedTitle/bytes,
         " - markdown v1.0.0",
@@ -1442,6 +1547,13 @@ page_type(search) ->
     <<"search">>;
 page_type(_Kind) ->
     <<"extras">>.
+
+%% @private
+-spec page_extra_meta(Kind) -> Html when Kind :: page_kind(), Html :: binary().
+page_extra_meta(not_found) ->
+    <<"<meta name=\"robots\" content=\"noindex\">\n">>;
+page_extra_meta(_Kind) ->
+    <<>>.
 
 %% @private
 -spec top_content_html(Body, SourceLink) -> Html when Body :: binary(), SourceLink :: binary(), Html :: binary().
@@ -1523,7 +1635,8 @@ stylesheet_html() ->
         "height:2rem;border:0;background:transparent;color:#64748b;text-decoration:none;font:inherit}",
         ".heading-with-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;",
         "margin-top:1rem}.heading-with-actions h1{margin:0 0 1.35rem;font-size:1.8rem;line-height:1.2}",
-        ".heading-with-actions h1 code{font-size:.86em}.content h2{margin:2.2rem 0 1rem;font-size:1.45rem;",
+        ".heading-with-actions h1 code{font-size:.86em}.app-vsn{font-size:.85rem;color:var(--muted);",
+        "font-weight:400}.content h2{margin:2.2rem 0 1rem;font-size:1.45rem;",
         "line-height:1.25}.content h3{margin:1.75rem 0 .75rem;font-size:1.15rem}.content p{margin:0 0 1.05rem}",
         ".content a{color:var(--link)}.content code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;",
         "font-size:.88em;background:#f3f6fa;border:1px solid #dfe7ef;border-radius:4px;padding:.08rem .25rem}",
@@ -1646,7 +1759,8 @@ slug_loop([Char | Rest], Acc) when Char >= $A andalso Char =< $Z ->
     slug_loop(Rest, [Char + 32 | Acc]);
 slug_loop([Char | Rest], Acc) when
     (Char >= $a andalso Char =< $z) orelse
-        (Char >= $0 andalso Char =< $9)
+        (Char >= $0 andalso Char =< $9) orelse
+        Char =:= $_
 ->
     slug_loop(Rest, [Char | Acc]);
 slug_loop([_Char | Rest], [$- | _] = Acc) ->
