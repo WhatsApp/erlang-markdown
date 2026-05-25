@@ -283,16 +283,16 @@ test_self_docs_generates_default_module_pages(Config) ->
     ),
     assert_contains(
         FixtureHtml,
-        <<"<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\" ">>,
-        "root module pages should link to their source file"
+        <<"<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L1\" ">>,
+        "root module pages should link to their source module line with the version tag"
     ),
     assert_contains(
         NestedHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/nested/",
-            "markdown_doc_nested_fixture.erl\" "
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/nested/",
+            "markdown_doc_nested_fixture.erl#L1\" "
         >>,
-        "nested module pages should link to their source file"
+        "nested module pages should link to their source module line with the version tag"
     ),
     assert_contains(
         FixtureHtml,
@@ -460,7 +460,7 @@ test_self_docs_generates_auxiliary_pages(Config) ->
         ApiHtml,
         <<
             "<a href=\"https://example.invalid/markdown\" title=\"View Source\" ",
-            "class=\"icon-action source-link\" rel=\"help\">"
+            "class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
         >>,
         "API Reference should link to the project source root"
     ),
@@ -661,6 +661,14 @@ test_self_docs_renders_public_functions(Config) ->
     ),
     assert_contains(
         ModuleHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L17\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+        >>,
+        "function details should expose source action links to their function line"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<"<p>Documented function docs for <code>Input</code>.</p>">>,
         "documented exported functions should render their -doc text"
     ),
@@ -786,6 +794,14 @@ test_self_docs_renders_public_types(Config) ->
         nomatch,
         binary:match(ModuleHtml, <<"<pre><code class=\"language-erlang\">-type">>),
         "type declarations should not retain old code block wrappers"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L32\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+        >>,
+        "type details should expose source action links to their type line"
     ),
     assert_contains(
         ModuleHtml,
@@ -963,10 +979,10 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     assert_contains(
         ReadmeHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/README.md\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/README.md\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
         >>,
-        "should link extras to their source file"
+        "should link extras to their source file with the version tag"
     ),
     assert_contains(
         ModuleHtml,
@@ -981,10 +997,10 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L1\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
         >>,
-        "should link modules to their source file"
+        "should link modules to their source line with the version tag"
     ).
 
 -spec test_self_docs_renders_readme_and_module(Config) -> markdown_test:testcase() when
@@ -1097,6 +1113,38 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SearchHtml,
         <<"\"ref\":\"markdown_doc.html#t:doc_config/0\"">>,
         "provider search should deep-link type results to ExDoc-style anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
+            "markdown_doc.erl#L24"
+        >>,
+        "provider module heading should link to the source module line"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
+            "markdown_doc.erl#L44"
+        >>,
+        "provider type details should link to the source type line"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
+            "markdown_doc.erl#L146"
+        >>,
+        "provider function details should link to the source function line"
+    ),
+    assert_contains(
+        OptionsHtml,
+        <<
+            "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
+            "markdown_options.erl#L86"
+        >>,
+        "provider should link type details on other modules to their source lines"
     ),
     assert_contains(
         ModuleHtml,

@@ -71,16 +71,19 @@ Generate static documentation pages with this markdown renderer.
     name := atom(),
     arity := arity(),
     doc := binary(),
+    source_line := pos_integer() | undefined,
     specs := [api_spec()]
 }.
 -type api_type() :: #{
     name := atom(),
     arity := arity(),
     doc := binary(),
+    source_line := pos_integer() | undefined,
     declaration := api_spec()
 }.
 -type module_model() :: #{
     doc := binary(),
+    source_line := pos_integer() | undefined,
     functions := [api_function()],
     types := [api_type()]
 }.
@@ -104,6 +107,7 @@ Generate static documentation pages with this markdown renderer.
 -type type_index() :: #{module() => #{type_id() => true}}.
 -type spec_link_context() :: #{
     module := module(),
+    source_url := binary() | undefined,
     types := type_index()
 }.
 -type rendered_page() :: #{
@@ -317,7 +321,7 @@ when
 generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->
     case render_extra_pages(Extras, AppDir, OutputDir, RenderOptions) of
         {ok, ExtraPages} ->
-            case render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) of
+            case render_module_pages(Modules, SourceDir, OutputDir, RenderOptions, ProjectRoot, Config) of
                 {ok, ModulePages} ->
                     Pages = maybe_add_index(Config, OutputDir, ExtraPages ++ ModulePages),
                     PagesWithAuxiliary = add_auxiliary_pages(OutputDir, Pages, RenderOptions),
@@ -369,16 +373,20 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
     end.
 
 %% @private
--spec render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) -> result([rendered_page()]) when
+-spec render_module_pages(Modules, SourceDir, OutputDir, RenderOptions, ProjectRoot, Config) ->
+    result([rendered_page()])
+when
     Modules :: [module()],
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all(),
-    RenderOptions :: markdown_options:t() | markdown_options:castable().
-render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) ->
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config().
+render_module_pages(Modules, SourceDir, OutputDir, RenderOptions, ProjectRoot, Config) ->
     case module_page_inputs(Modules, SourceDir, OutputDir) of
         {ok, Inputs} ->
             TypeIndex = type_index(Inputs),
-            render_module_page_inputs(Inputs, RenderOptions, TypeIndex, []);
+            render_module_page_inputs(Inputs, RenderOptions, TypeIndex, ProjectRoot, Config, []);
         Error = {error, _Reason} ->
             Error
     end.
@@ -441,24 +449,32 @@ module_page_input(Module, SourceDir, OutputDir, HeaderRecords) ->
     end.
 
 %% @private
--spec render_module_page_inputs(Inputs, RenderOptions, TypeIndex, Acc) -> result([rendered_page()]) when
+-spec render_module_page_inputs(Inputs, RenderOptions, TypeIndex, ProjectRoot, Config, Acc) ->
+    result([rendered_page()])
+when
     Inputs :: [module_page_input()],
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     TypeIndex :: type_index(),
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config(),
     Acc :: [rendered_page()].
 render_module_page_inputs(
     [#{module := Module, source := Source, output := Output, title := ModuleName, model := Model} | Inputs],
     RenderOptions,
     TypeIndex,
+    ProjectRoot,
+    Config,
     Acc
 ) ->
-    LinkContext = #{module => Module, types => TypeIndex},
+    LinkContext = #{module => Module, source_url => source_file_link(Source, ProjectRoot, Config), types => TypeIndex},
     Markdown = module_markdown(Module, Model, RenderOptions, LinkContext),
     {ok, Page} = render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions),
     render_module_page_inputs(
         Inputs,
         RenderOptions,
         TypeIndex,
+        ProjectRoot,
+        Config,
         [
             Page#{
                 search_entries => module_search_entries(Module, Model, Output),
@@ -468,7 +484,7 @@ render_module_page_inputs(
             | Acc
         ]
     );
-render_module_page_inputs([], _RenderOptions, _TypeIndex, Acc) ->
+render_module_page_inputs([], _RenderOptions, _TypeIndex, _ProjectRoot, _Config, Acc) ->
     {ok, lists:reverse(Acc)}.
 
 %% @private
@@ -956,6 +972,7 @@ module_model(Source, SourceDir, HeaderRecords) ->
                     Records = record_declarations(Source, HeaderRecords),
                     {ok, #{
                         doc => join_docs(doc_binaries(Forms)),
+                        source_line => module_source_line(Forms),
                         functions => public_functions(Forms),
                         types => visible_types(Forms, Records)
                     }};
@@ -974,6 +991,36 @@ first_form_error([_Form | Forms]) ->
     first_form_error(Forms);
 first_form_error([]) ->
     none.
+
+%% @private
+-spec module_source_line(Forms) -> SourceLine when
+    Forms :: [parsed_form()], SourceLine :: pos_integer() | undefined.
+module_source_line([{attribute, Anno, module, _Module} | _Forms]) ->
+    anno_source_line(Anno);
+module_source_line([_Form | Forms]) ->
+    module_source_line(Forms);
+module_source_line([]) ->
+    undefined.
+
+%% @private
+-spec form_source_line(Form) -> SourceLine when Form :: parsed_form(), SourceLine :: pos_integer() | undefined.
+form_source_line({attribute, Anno, _Name, _Value}) ->
+    anno_source_line(Anno);
+form_source_line({function, Anno, _Name, _Arity, _Clauses}) ->
+    anno_source_line(Anno).
+
+%% @private
+-spec anno_source_line(Anno) -> SourceLine when Anno :: erl_anno:anno(), SourceLine :: pos_integer() | undefined.
+anno_source_line(Anno) ->
+    try erl_anno:line(Anno) of
+        Line when is_integer(Line), Line > 0 ->
+            Line;
+        _Other ->
+            undefined
+    catch
+        _Class:_Reason ->
+            undefined
+    end.
 
 %% @private
 -spec record_header_declarations(IncludeDir) -> Records when
@@ -1413,13 +1460,18 @@ api_section(Anchor, Title, ListClass, Items) ->
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     LinkContext :: spec_link_context(),
     Markdown :: iodata().
-api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions, LinkContext) ->
+api_function_markdown(
+    #{name := Name, arity := Arity, doc := Doc, source_line := SourceLine, specs := Specs},
+    RenderOptions,
+    LinkContext
+) ->
     api_detail_markdown(
         <<"function">>,
         function_anchor(Name, Arity),
         function_summary_signature(Name, Arity, Specs),
         Specs,
         Doc,
+        SourceLine,
         RenderOptions,
         LinkContext
     ).
@@ -1431,7 +1483,7 @@ api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs
     LinkContext :: spec_link_context(),
     Markdown :: iodata().
 api_type_markdown(
-    #{name := Name, arity := Arity, doc := Doc, declaration := Declaration},
+    #{name := Name, arity := Arity, doc := Doc, source_line := SourceLine, declaration := Declaration},
     RenderOptions,
     LinkContext
 ) ->
@@ -1441,24 +1493,27 @@ api_type_markdown(
         type_summary_signature(Name, Arity),
         [Declaration],
         Doc,
+        SourceLine,
         RenderOptions,
         LinkContext
     ).
 
 %% @private
--spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions, LinkContext) -> Markdown when
+-spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOptions, LinkContext) -> Markdown when
     Kind :: binary(),
     Anchor :: binary(),
     Signature :: binary(),
     Blocks :: [api_spec()],
     Doc :: binary(),
+    SourceLine :: pos_integer() | undefined,
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     LinkContext :: spec_link_context(),
     Markdown :: iodata().
-api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions, LinkContext) ->
+api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOptions, LinkContext) ->
     EscapedKind = markdown_util_encode:encode(Kind, true),
     EscapedAnchor = markdown_util_encode:encode(Anchor, true),
     EscapedSignature = markdown_util_encode:encode(Signature, true),
+    SourceLink = source_link_html(source_action_link(LinkContext, SourceLine)),
     [
         "<section class=\"detail\" id=\"",
         EscapedAnchor,
@@ -1473,6 +1528,7 @@ api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions, LinkCon
         "<h1 class=\"signature\" translate=\"no\">",
         EscapedSignature,
         "</h1>\n",
+        SourceLink,
         "</div>\n",
         "</div>\n",
         "<section class=\"docstring\">\n",
@@ -1879,7 +1935,7 @@ public_functions(Forms) ->
     Functions :: [api_function()].
 public_functions([{attribute, _Anno, doc, Doc} | Forms], Exports, Specs, PendingDocs, Acc) ->
     public_functions(Forms, Exports, Specs, add_pending_doc(Doc, PendingDocs), Acc);
-public_functions([{function, _Anno, Name, Arity, _Clauses} | Forms], Exports, Specs, PendingDocs, Acc) ->
+public_functions([Form = {function, _Anno, Name, Arity, _Clauses} | Forms], Exports, Specs, PendingDocs, Acc) ->
     Id = {Name, Arity},
     Acc2 =
         case maps:is_key(Id, Exports) of
@@ -1889,6 +1945,7 @@ public_functions([{function, _Anno, Name, Arity, _Clauses} | Forms], Exports, Sp
                         name => Name,
                         arity => Arity,
                         doc => pending_doc(PendingDocs),
+                        source_line => form_source_line(Form),
                         specs => maps:get(Id, Specs, [])
                     }
                     | Acc
@@ -1973,6 +2030,7 @@ type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) ->
             name => Name,
             arity => Arity,
             doc => pending_doc(PendingDocs),
+            source_line => form_source_line(Form),
             declaration => type_spec_block(Kind, Form, Records)
         }
     }.
@@ -2550,10 +2608,59 @@ source_link(#{kind := api_reference}, _ProjectRoot, #{source_url := SourceUrl}) 
     trim_trailing_slashes(SourceUrl);
 source_link(_Page, _ProjectRoot, #{source_url := undefined}) ->
     undefined;
-source_link(#{source := Source}, ProjectRoot, #{source_url := SourceUrl}) when is_binary(SourceUrl) ->
+source_link(Page = #{source := Source}, ProjectRoot, Config) ->
+    source_file_link(Source, ProjectRoot, Config, page_source_line(Page)).
+
+%% @private
+-spec page_source_line(Page) -> SourceLine when
+    Page :: rendered_page(), SourceLine :: pos_integer() | undefined.
+page_source_line(#{kind := module, model := #{source_line := SourceLine}}) ->
+    SourceLine;
+page_source_line(_Page) ->
+    undefined.
+
+%% @private
+-spec source_file_link(Source, ProjectRoot, Config) -> SourceUrl when
+    Source :: file:filename_all(),
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config(),
+    SourceUrl :: binary() | undefined.
+source_file_link(Source, ProjectRoot, Config) ->
+    source_file_link(Source, ProjectRoot, Config, undefined).
+
+%% @private
+-spec source_file_link(Source, ProjectRoot, Config, SourceLine) -> SourceUrl when
+    Source :: file:filename_all(),
+    ProjectRoot :: file:filename_all(),
+    Config :: doc_config(),
+    SourceLine :: pos_integer() | undefined,
+    SourceUrl :: binary() | undefined.
+source_file_link(_Source, _ProjectRoot, #{source_url := undefined}, _SourceLine) ->
+    undefined;
+source_file_link(Source, ProjectRoot, #{source_url := SourceUrl}, SourceLine) when is_binary(SourceUrl) ->
     BaseUrl = trim_trailing_slashes(SourceUrl),
     RelativeSource = path_binary(relative_source(ProjectRoot, Source)),
-    <<BaseUrl/bytes, "/blob/main/", RelativeSource/bytes>>.
+    source_line_link(<<BaseUrl/bytes, "/blob/v1.0.0/", RelativeSource/bytes>>, SourceLine).
+
+%% @private
+-spec source_action_link(LinkContext, SourceLine) -> SourceUrl when
+    LinkContext :: spec_link_context(),
+    SourceLine :: pos_integer() | undefined,
+    SourceUrl :: binary() | undefined.
+source_action_link(#{source_url := SourceUrl}, SourceLine) ->
+    source_line_link(SourceUrl, SourceLine).
+
+%% @private
+-spec source_line_link(SourceUrl, SourceLine) -> SourceUrl2 when
+    SourceUrl :: binary() | undefined,
+    SourceLine :: pos_integer() | undefined,
+    SourceUrl2 :: binary() | undefined.
+source_line_link(undefined, _SourceLine) ->
+    undefined;
+source_line_link(SourceUrl, undefined) ->
+    SourceUrl;
+source_line_link(SourceUrl, SourceLine) ->
+    <<SourceUrl/bytes, "#L", (integer_to_binary(SourceLine))/bytes>>.
 
 %% @private
 -spec source_link_html(SourceUrl) -> Html when SourceUrl :: binary() | undefined, Html :: binary().
@@ -2564,7 +2671,7 @@ source_link_html(SourceUrl) ->
     <<
         "<a href=\"",
         EscapedUrl/bytes,
-        "\" title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">",
+        "\" title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">",
         "<span aria-hidden=\"true\">&lt;/&gt;</span><span class=\"sr-only\">View Source</span></a>\n"
     >>.
 
