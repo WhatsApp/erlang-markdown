@@ -178,7 +178,7 @@ relative_to_absolute(_Stops, _Relative, _Index = 0, none) ->
     %% There are no points: that only occurs if there was an empty string.
     none.
 
-% TODO: binary search here over a `tuple()`
+%% TODO: binary search here over a tuple.
 %% @private
 -spec to_point_index(Indices, Index, Size, Offset) -> Index when
     Indices :: array:array(markdown_unist_point:offset()),
