@@ -179,7 +179,10 @@ Return the markdown render options used by generated documentation.
 """.
 -spec render_options() -> markdown_options:t().
 render_options() ->
-    markdown_options:gfm(#{extensions => [markdown_ial, markdown_doc_heading_anchor]}).
+    markdown_options:gfm(#{
+        compile => #{allow_dangerous_html => true},
+        extensions => [markdown_ial, markdown_doc_heading_anchor]
+    }).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
@@ -287,7 +290,7 @@ render_module_page(Module, SourceDir, OutputDir, RenderOptions) ->
             case module_model(Source, SourceDir) of
                 {ok, Model} ->
                     ModuleName = atom_to_binary(Module),
-                    Markdown = module_markdown(Module, Model),
+                    Markdown = module_markdown(Module, Model, RenderOptions),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
                     render_markdown_page(module, Source, Output, ModuleName, Markdown, RenderOptions);
                 Error = {error, _Reason} ->
@@ -465,15 +468,19 @@ first_form_error([]) ->
     none.
 
 %% @private
--spec module_markdown(Module, Model) -> Markdown when
-    Module :: module(), Model :: module_model(), Markdown :: binary().
-module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}) ->
+-spec module_markdown(Module, Model, RenderOptions) -> Markdown when
+    Module :: module(),
+    Model :: module_model(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: binary().
+module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, RenderOptions) ->
     ModuleName = atom_to_binary(Module),
     iolist_to_binary([
         "# ",
         ModuleName,
         "\n\n",
         markdown_doc_section(Doc),
+        api_summary(Functions, Types, RenderOptions),
         api_section(<<"Functions">>, [api_function_markdown(Function) || Function <- Functions]),
         api_section(<<"Types">>, [api_type_markdown(Type) || Type <- Types])
     ]).
@@ -484,6 +491,159 @@ markdown_doc_section(<<>>) ->
     [];
 markdown_doc_section(Doc) ->
     [Doc, "\n\n"].
+
+%% @private
+-spec api_summary(Functions, Types, RenderOptions) -> Markdown when
+    Functions :: [api_function()],
+    Types :: [api_type()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_summary(Functions, Types, RenderOptions) ->
+    TypesSummary = api_summary_block(
+        <<"summary-types">>,
+        <<"Types">>,
+        <<"types">>,
+        [api_type_summary_row(Type) || Type <- Types]
+    ),
+    FunctionsSummary = api_summary_block(
+        <<"summary-functions">>,
+        <<"Functions">>,
+        <<"functions">>,
+        [api_function_summary_row(Function, RenderOptions) || Function <- Functions]
+    ),
+    case [Block || Block <- [TypesSummary, FunctionsSummary], Block =/= []] of
+        [] ->
+            [];
+        Blocks ->
+            [
+                "<section id=\"summary\" class=\"details-list\">\n",
+                "<h2 class=\"section-heading\"><a href=\"#summary\" class=\"heading-anchor\" ",
+                "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+                "<span class=\"heading-text\">Summary</span></h2>\n",
+                Blocks,
+                "</section>\n\n"
+            ]
+    end.
+
+%% @private
+-spec api_summary_block(Class, Title, Anchor, Rows) -> Markdown when
+    Class :: binary(), Title :: binary(), Anchor :: binary(), Rows :: [iodata()], Markdown :: iodata().
+api_summary_block(_Class, _Title, _Anchor, []) ->
+    [];
+api_summary_block(Class, Title, Anchor, Rows) ->
+    [
+        "<div class=\"",
+        Class,
+        " summary\">\n",
+        "<h3><a href=\"#",
+        Anchor,
+        "\">",
+        Title,
+        "</a></h3>\n",
+        Rows,
+        "</div>\n"
+    ].
+
+%% @private
+-spec api_function_summary_row(Function, RenderOptions) -> Markdown when
+    Function :: api_function(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_function_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions) ->
+    api_summary_row(
+        api_anchor(Name, Arity),
+        function_summary_signature(Name, Arity, Specs),
+        summary_synopsis_html(Doc, RenderOptions)
+    ).
+
+%% @private
+-spec api_type_summary_row(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
+api_type_summary_row(#{name := Name, arity := Arity}) ->
+    api_summary_row(api_anchor(Name, Arity), type_summary_signature(Name, Arity), []).
+
+%% @private
+-spec api_summary_row(Anchor, Signature, Synopsis) -> Markdown when
+    Anchor :: binary(), Signature :: binary(), Synopsis :: iodata(), Markdown :: iodata().
+api_summary_row(Anchor, Signature, Synopsis) ->
+    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
+    EscapedSignature = markdown_util_encode:encode(Signature, true),
+    [
+        "<div class=\"summary-row\">\n",
+        "<div class=\"summary-signature\"><a href=\"#",
+        EscapedAnchor,
+        "\" data-no-tooltip=\"\" translate=\"no\">",
+        EscapedSignature,
+        "</a></div>\n",
+        Synopsis,
+        "</div>\n"
+    ].
+
+%% @private
+-spec api_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
+api_anchor(Name, Arity) ->
+    <<(atom_to_binary(Name))/bytes, "-", (integer_to_binary(Arity))/bytes>>.
+
+%% @private
+-spec function_summary_signature(Name, Arity, Specs) -> Signature when
+    Name :: atom(), Arity :: arity(), Specs :: [binary()], Signature :: binary().
+function_summary_signature(Name, Arity, [Spec | _Specs]) ->
+    spec_signature(Spec, api_label(Name, Arity));
+function_summary_signature(Name, Arity, []) ->
+    api_label(Name, Arity).
+
+%% @private
+-spec spec_signature(Spec, Fallback) -> Signature when Spec :: binary(), Fallback :: binary(), Signature :: binary().
+spec_signature(<<"-spec ", Rest/binary>>, Fallback) ->
+    case binary:match(Rest, <<" ->">>) of
+        {End, _Length} when End > 0 ->
+            normalize_inline_whitespace(binary:part(Rest, 0, End));
+        _Other ->
+            Fallback
+    end;
+spec_signature(_Spec, Fallback) ->
+    Fallback.
+
+%% @private
+-spec type_summary_signature(Name, Arity) -> Signature when Name :: atom(), Arity :: arity(), Signature :: binary().
+type_summary_signature(Name, 0) ->
+    <<(atom_to_binary(Name))/bytes, "()">>;
+type_summary_signature(Name, 1) ->
+    <<(atom_to_binary(Name))/bytes, "(T)">>;
+type_summary_signature(Name, Arity) ->
+    <<(atom_to_binary(Name))/bytes, "(", (type_variables(Arity))/bytes, ")">>.
+
+%% @private
+-spec type_variables(Arity) -> Variables when Arity :: arity(), Variables :: binary().
+type_variables(Arity) ->
+    iolist_to_binary(lists:join(<<", ">>, [type_variable(Index) || Index <- lists:seq(1, Arity)])).
+
+%% @private
+-spec type_variable(Index) -> Variable when Index :: pos_integer(), Variable :: binary().
+type_variable(Index) ->
+    <<"T", (integer_to_binary(Index))/bytes>>.
+
+%% @private
+-spec summary_synopsis_html(Doc, RenderOptions) -> Html when
+    Doc :: binary(), RenderOptions :: markdown_options:t() | markdown_options:castable(), Html :: iodata().
+summary_synopsis_html(Doc, RenderOptions) ->
+    case first_doc_paragraph(Doc) of
+        <<>> ->
+            [];
+        Paragraph ->
+            {ok, Html} = markdown:to_html_with_options(Paragraph, RenderOptions),
+            ["<div class=\"summary-synopsis\">", Html, "</div>\n"]
+    end.
+
+%% @private
+-spec first_doc_paragraph(Doc) -> Paragraph when Doc :: binary(), Paragraph :: binary().
+first_doc_paragraph(Doc) ->
+    Trimmed = trim_whitespace(Doc),
+    case binary:match(Trimmed, <<"\n\n">>) of
+        {End, _Length} ->
+            trim_whitespace(binary:part(Trimmed, 0, End));
+        nomatch ->
+            Trimmed
+    end.
 
 %% @private
 -spec api_section(Title, Items) -> Markdown when Title :: binary(), Items :: [iodata()], Markdown :: iodata().
@@ -506,6 +666,11 @@ api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Dec
 -spec api_label(Name, Arity) -> Label when Name :: atom(), Arity :: arity(), Label :: binary().
 api_label(Name, Arity) ->
     <<(atom_to_binary(Name))/bytes, "/", (integer_to_binary(Arity))/bytes>>.
+
+%% @private
+-spec normalize_inline_whitespace(Binary) -> Normalized when Binary :: binary(), Normalized :: binary().
+normalize_inline_whitespace(Binary) ->
+    re:replace(trim_whitespace(Binary), "\\s+", " ", [global, {return, binary}]).
 
 %% @private
 -spec code_blocks(Blocks) -> Markdown when Blocks :: [binary()], Markdown :: [iodata()].
@@ -699,6 +864,33 @@ trim_trailing_newlines(Binary) ->
     case binary:last(Binary) of
         $\n ->
             trim_trailing_newlines(binary:part(Binary, 0, byte_size(Binary) - 1));
+        _Other ->
+            Binary
+    end.
+
+%% @private
+-spec trim_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
+trim_whitespace(Binary) ->
+    trim_trailing_whitespace(trim_leading_whitespace(Binary)).
+
+%% @private
+-spec trim_leading_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
+trim_leading_whitespace(<<Char, Rest/binary>>) when
+    Char =:= $\s orelse Char =:= $\n orelse Char =:= $\r orelse Char =:= $\t
+->
+    trim_leading_whitespace(Rest);
+trim_leading_whitespace(Binary) ->
+    Binary.
+
+%% @private
+-spec trim_trailing_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
+trim_trailing_whitespace(<<>>) ->
+    <<>>;
+trim_trailing_whitespace(Binary) ->
+    Size = byte_size(Binary) - 1,
+    case binary:at(Binary, Size) of
+        Char when Char =:= $\s orelse Char =:= $\n orelse Char =:= $\r orelse Char =:= $\t ->
+            trim_trailing_whitespace(binary:part(Binary, 0, Size));
         _Other ->
             Binary
     end.
@@ -1017,10 +1209,17 @@ stylesheet_html() ->
         ".heading-anchor{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}.section-heading:hover ",
         ".heading-anchor{opacity:1;width:auto;overflow:visible}.heading-anchor span{font-size:.95rem;",
         "color:var(--link)}",
+        ".details-list{margin:2.2rem 0}.summary{border-top:1px solid var(--border)}.summary h3{margin:0;",
+        "padding:.8rem 0 .45rem;font-size:1rem}.summary h3 a{text-decoration:none;color:var(--text)}",
+        ".summary-row{display:grid;grid-template-columns:minmax(14rem,1fr) 2fr;gap:1rem;padding:.72rem 0;",
+        "border-top:1px solid #edf2f7}.summary-signature{font-family:ui-monospace,SFMono-Regular,Menlo,",
+        "Consolas,monospace;font-size:.92rem}.summary-signature a{text-decoration:none}.summary-synopsis p{",
+        "margin:0;color:var(--muted);font-size:.92rem}",
         ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);",
         "white-space:nowrap;border:0}@media(max-width:800px){.sidebar{position:static;width:auto;max-height:none;",
         "border-right:0;border-bottom:1px solid var(--border)}.sidebar-button{display:none}.content{margin-left:0}",
-        ".content-inner{padding:0 1rem 3rem}.top-search{position:static}}\n",
+        ".content-inner{padding:0 1rem 3rem}.top-search{position:static}.summary-row{grid-template-columns:1fr;",
+        "gap:.25rem}}\n",
         "</style>\n"
     >>.
 

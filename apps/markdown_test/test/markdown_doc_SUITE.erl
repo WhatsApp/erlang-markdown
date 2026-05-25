@@ -57,6 +57,7 @@
     test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_default_modules/1,
+    test_self_docs_renders_module_summary/1,
     test_self_docs_renders_public_functions/1,
     test_self_docs_renders_public_types/1,
     test_self_docs_reads_existing_metadata/1,
@@ -90,6 +91,7 @@ groups() ->
             test_self_docs_defaults_to_docs_render_options,
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_default_modules,
+            test_self_docs_renders_module_summary,
             test_self_docs_renders_public_functions,
             test_self_docs_renders_public_types,
             test_self_docs_reads_existing_metadata,
@@ -314,6 +316,56 @@ test_self_docs_has_default_modules(_Config) ->
         lists:sort(ExpectedModules),
         ExpectedModules,
         "default module coverage should stay deterministically sorted"
+    ).
+
+-spec test_self_docs_renders_module_summary(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_renders_module_summary(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(
+        ModuleHtml,
+        <<"<section id=\"summary\" class=\"details-list\">">>,
+        "module pages should render an ExDoc-like summary section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"summary-types summary\">">>,
+        "summary should include a types block when public types exist"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"#public_type-0\" data-no-tooltip=\"\" translate=\"no\">public_type()</a>">>,
+        "type summary rows should link to the current type detail anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"summary-functions summary\">">>,
+        "summary should include a functions block when public functions exist"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"#documented-1\" data-no-tooltip=\"\" translate=\"no\">documented(binary())</a>">>,
+        "function summary rows should prefer readable signatures from specs"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"summary-synopsis\"><p>Documented function docs for <code>Input</code>.</p></div>">>,
+        "function summary rows should include the first documentation paragraph"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<p>Fixture <code>module</code> docs for <code>markdown_doc_fixture</code>.</p>">>,
+        <<"<section id=\"summary\" class=\"details-list\">">>,
+        "summary should follow moduledoc content"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<section id=\"summary\" class=\"details-list\">">>,
+        <<"<span class=\"heading-text\">Functions</span>">>,
+        "summary should appear before detail sections"
     ).
 
 -spec test_self_docs_renders_public_functions(Config) -> markdown_test:testcase() when
