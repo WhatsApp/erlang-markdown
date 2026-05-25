@@ -206,7 +206,7 @@ test_self_docs_accepts_render_options_override(Config) ->
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     ?assertEqual(
         nomatch,
-        binary:match(ReadmeHtml, <<"heading-anchor">>),
+        binary:match(ReadmeHtml, <<"class=\"heading-anchor\"">>),
         "explicit render options should override the default docs anchor policy"
     ),
     assert_contains(ReadmeHtml, <<"<h2>Reference</h2>">>, "plain GFM should keep the default heading shape").
@@ -268,22 +268,22 @@ test_self_docs_generates_default_module_pages(Config) ->
     ),
     assert_contains(
         OptionsHtml,
-        <<"<title>markdown_options</title>">>,
+        <<"<title>markdown_options - markdown v1.0.0</title>">>,
         "module pages should use stable module-name titles"
     ),
     assert_contains(
         OptionsHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_options.erl\">",
-            "View source</a>"
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_options.erl\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
         >>,
         "root module pages should link to their source file"
     ),
     assert_contains(
         IalHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/mdast/markdown_ial.erl\">",
-            "View source</a>"
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/mdast/markdown_ial.erl\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
         >>,
         "nested module pages should link to their source file"
     ),
@@ -435,37 +435,78 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
-    assert_contains(ReadmeHtml, <<"<title>README</title>">>, "should use a stable page title"),
+    assert_contains(ReadmeHtml, <<"<title>README - markdown v1.0.0</title>">>, "should use a stable page title"),
     assert_contains(
         ReadmeHtml,
-        <<"<nav aria-label=\"Documentation\">">>,
-        "should add cross-page documentation navigation"
+        <<"<div class=\"body-wrapper\">">>,
+        "should wrap pages in the documentation shell"
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<li><a href=\"index.html\">README</a></li>">>,
+        <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
+        "should add ExDoc-like sidebar navigation"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"index.html\" class=\"sidebar-projectName\" translate=\"no\">markdown</a>">>,
+        "should show the project name in the sidebar"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<div class=\"top-search\">">>,
+        "should add the top search row shell"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<main class=\"content page-extra\" id=\"main\" data-type=\"extras\">">>,
+        "extras should use the ExDoc extra page class"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<div id=\"content\" class=\"content-inner\">">>,
+        "should constrain page content inside the ExDoc content wrapper"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<div class=\"heading-with-actions top-heading\">">>,
+        "should place source actions beside the top heading"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"index.html\">README</a></li>">>,
         "should link the configured main page through index.html"
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<li><a href=\"markdown_doc_fixture.html\">markdown_doc_fixture</a></li>">>,
+        <<
+            "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"markdown_doc_fixture.html\">",
+            "markdown_doc_fixture</a></li>"
+        >>,
         "should list generated module pages"
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<a href=\"https://example.invalid/markdown/blob/main/README.md\">View source</a>">>,
+        <<
+            "<a href=\"https://example.invalid/markdown/blob/main/README.md\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
+        >>,
         "should link extras to their source file"
     ),
     assert_contains(
         ModuleHtml,
-        <<"<title>markdown_doc_fixture</title>">>,
+        <<"<title>markdown_doc_fixture - markdown v1.0.0</title>">>,
         "should use the module name as the module page title"
     ),
     assert_contains(
         ModuleHtml,
+        <<"<main class=\"content page-module\" id=\"main\" data-type=\"modules\">">>,
+        "modules should use the ExDoc module page class"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\">",
-            "View source</a>"
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\" ",
+            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
         >>,
         "should link modules to their source file"
     ).
@@ -513,7 +554,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     assert_contains(Output, <<"Generated 14 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
-        <<"<nav aria-label=\"Documentation\">">>,
+        <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
         "provider command should generate navigable HTML"
     ).
 
@@ -663,13 +704,19 @@ module_fixture(Module) ->
 -spec module_navigation_html(Modules) -> Html when Modules :: [module()], Html :: binary().
 module_navigation_html(Modules) ->
     Items = iolist_to_binary([module_navigation_item(Module) || Module <- Modules]),
-    <<"<h2>Modules</h2>\n<ul>\n", Items/bytes, "</ul>\n">>.
+    <<"<h2 class=\"sidebar-sectionTitle\">Modules</h2>\n<ul class=\"sidebar-list\">\n", Items/bytes, "</ul>\n">>.
 
 %% @private
 -spec module_navigation_item(Module) -> Html when Module :: module(), Html :: binary().
 module_navigation_item(Module) ->
     ModuleName = atom_to_binary(Module),
-    <<"<li><a href=\"", ModuleName/bytes, ".html\">", ModuleName/bytes, "</a></li>\n">>.
+    <<
+        "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"",
+        ModuleName/bytes,
+        ".html\">",
+        ModuleName/bytes,
+        "</a></li>\n"
+    >>.
 
 %% @private
 -spec project_root() -> file:filename().

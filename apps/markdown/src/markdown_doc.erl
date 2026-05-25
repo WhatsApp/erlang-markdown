@@ -375,10 +375,10 @@ write_pages_loop([], _AllPages, _ProjectRoot, _Config, Acc) ->
     AllPages :: [rendered_page()],
     ProjectRoot :: file:filename_all(),
     Config :: doc_config().
-write_page(Page = #{output := Output, title := Title, body := Body}, AllPages, ProjectRoot, Config) ->
+write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config) ->
     Navigation = navigation_html(AllPages),
     SourceLink = source_link(Page, ProjectRoot, Config),
-    case file:write_file(Output, html_page(Title, Body, Navigation, source_link_html(SourceLink))) of
+    case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink))) of
         ok ->
             ok;
         {error, Reason} ->
@@ -470,9 +470,9 @@ first_form_error([]) ->
 module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}) ->
     ModuleName = atom_to_binary(Module),
     iolist_to_binary([
-        "# `",
+        "# ",
         ModuleName,
-        "`\n\n",
+        "\n\n",
         markdown_doc_section(Doc),
         api_section(<<"Functions">>, [api_function_markdown(Function) || Function <- Functions]),
         api_section(<<"Types">>, [api_type_markdown(Type) || Type <- Types])
@@ -741,19 +741,33 @@ navigation_html(Pages) ->
     PageItems = nav_items(page_nav_pages(Pages)),
     ModuleItems = nav_items(kind_pages(module, Pages)),
     <<
-        "<nav aria-label=\"Documentation\">\n",
-        "<section>\n",
-        "<h2>Pages</h2>\n",
-        "<ul>\n",
+        "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">\n",
+        "<div class=\"sidebar-header\">\n",
+        "<div class=\"sidebar-projectInfo\">\n",
+        "<div>\n",
+        "<a href=\"index.html\" class=\"sidebar-projectName\" translate=\"no\">markdown</a>\n",
+        "<div class=\"sidebar-projectVersion\" translate=\"no\">v1.0.0</div>\n",
+        "</div>\n",
+        "</div>\n",
+        "<div class=\"sidebar-list-nav\" role=\"tablist\">\n",
+        "<span class=\"sidebar-list-nav-item active\">Pages</span>\n",
+        "<span class=\"sidebar-list-nav-item\">Modules</span>\n",
+        "</div>\n",
+        "</div>\n",
+        "<div class=\"sidebar-scroll\">\n",
+        "<section class=\"sidebar-section\">\n",
+        "<h2 class=\"sidebar-sectionTitle\">Pages</h2>\n",
+        "<ul class=\"sidebar-list\">\n",
         PageItems/bytes,
         "</ul>\n",
         "</section>\n",
-        "<section>\n",
-        "<h2>Modules</h2>\n",
-        "<ul>\n",
+        "<section class=\"sidebar-section\">\n",
+        "<h2 class=\"sidebar-sectionTitle\">Modules</h2>\n",
+        "<ul class=\"sidebar-list\">\n",
         ModuleItems/bytes,
         "</ul>\n",
         "</section>\n",
+        "</div>\n",
         "</nav>\n"
     >>.
 
@@ -783,7 +797,13 @@ nav_items(Pages) ->
 nav_item(#{output := Output, title := Title}) ->
     Href = markdown_util_encode:encode(path_binary(filename:basename(path_string(Output))), true),
     EscapedTitle = markdown_util_encode:encode(Title, true),
-    <<"<li><a href=\"", Href/bytes, "\">", EscapedTitle/bytes, "</a></li>\n">>.
+    <<
+        "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"",
+        Href/bytes,
+        "\">",
+        EscapedTitle/bytes,
+        "</a></li>\n"
+    >>.
 
 %% @private
 -spec source_link(Page, ProjectRoot, Config) -> SourceUrl when
@@ -804,7 +824,12 @@ source_link_html(undefined) ->
     <<>>;
 source_link_html(SourceUrl) ->
     EscapedUrl = markdown_util_encode:encode(SourceUrl, true),
-    <<"<p class=\"source-link\"><a href=\"", EscapedUrl/bytes, "\">View source</a></p>\n">>.
+    <<
+        "<a href=\"",
+        EscapedUrl/bytes,
+        "\" title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">",
+        "<span aria-hidden=\"true\">&lt;/&gt;</span><span class=\"sr-only\">View Source</span></a>\n"
+    >>.
 
 %% @private
 -spec trim_trailing_slashes(SourceUrl) -> Trimmed when SourceUrl :: binary(), Trimmed :: binary().
@@ -844,32 +869,159 @@ ensure_trailing_separator(Path) ->
     end.
 
 %% @private
--spec html_page(Title, Body, Navigation, SourceLink) -> Html when
-    Title :: binary(),
-    Body :: binary(),
+-spec html_page(Page, Navigation, SourceLink) -> Html when
+    Page :: rendered_page(),
     Navigation :: binary(),
     SourceLink :: binary(),
     Html :: binary().
-html_page(Title, Body, Navigation, SourceLink) ->
+html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink) ->
     EscapedTitle = markdown_util_encode:encode(Title, true),
+    PageClass = page_class(Kind),
+    PageType = page_type(Kind),
+    TopContent = top_content_html(Body, SourceLink),
     <<
         "<!doctype html>\n",
         "<html lang=\"en\">\n",
         "<head>\n",
         "<meta charset=\"utf-8\">\n",
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
+        "<meta name=\"project\" content=\"markdown v1.0.0\">\n",
         "<title>",
         EscapedTitle/bytes,
+        " - markdown v1.0.0",
         "</title>\n",
+        (stylesheet_html())/bytes,
         "</head>\n",
         "<body>\n",
+        "<div class=\"body-wrapper\">\n",
+        "<button id=\"sidebar-menu\" class=\"sidebar-button sidebar-toggle\" aria-label=\"toggle sidebar\" ",
+        "aria-controls=\"sidebar\">&#9776;</button>\n",
         Navigation/bytes,
-        SourceLink/bytes,
-        "<main>\n",
-        Body/bytes,
+        "<output role=\"status\" id=\"toast\"></output>\n",
+        "<main class=\"content ",
+        PageClass/bytes,
+        "\" id=\"main\" data-type=\"",
+        PageType/bytes,
+        "\">\n",
+        "<div id=\"content\" class=\"content-inner\">\n",
+        (top_search_html())/bytes,
+        TopContent/bytes,
+        "</div>\n",
         "</main>\n",
+        "</div>\n",
         "</body>\n",
         "</html>\n"
+    >>.
+
+%% @private
+-spec page_class(Kind) -> Class when Kind :: page_kind(), Class :: binary().
+page_class(module) ->
+    <<"page-module">>;
+page_class(_Kind) ->
+    <<"page-extra">>.
+
+%% @private
+-spec page_type(Kind) -> Type when Kind :: page_kind(), Type :: binary().
+page_type(module) ->
+    <<"modules">>;
+page_type(_Kind) ->
+    <<"extras">>.
+
+%% @private
+-spec top_content_html(Body, SourceLink) -> Html when Body :: binary(), SourceLink :: binary(), Html :: binary().
+top_content_html(Body, SourceLink) ->
+    case binary:match(Body, <<"</h1>">>) of
+        {CloseAt, CloseSize} ->
+            HeadingEnd = CloseAt + CloseSize,
+            Heading = binary:part(Body, 0, HeadingEnd),
+            Rest = binary:part(Body, HeadingEnd, byte_size(Body) - HeadingEnd),
+            <<
+                "<div id=\"top-content\">\n",
+                "<div class=\"heading-with-actions top-heading\">\n",
+                Heading/bytes,
+                SourceLink/bytes,
+                "</div>\n",
+                Rest/bytes,
+                "</div>\n"
+            >>;
+        nomatch ->
+            <<
+                "<div id=\"top-content\">\n",
+                "<div class=\"heading-with-actions top-heading\">",
+                SourceLink/bytes,
+                "</div>\n",
+                Body/bytes,
+                "</div>\n"
+            >>
+    end.
+
+%% @private
+-spec top_search_html() -> binary().
+top_search_html() ->
+    <<
+        "<div class=\"top-search\">\n",
+        "<div class=\"search-settings\">\n",
+        "<form class=\"search-bar\" action=\"search.html\">\n",
+        "<label class=\"search-label\">\n",
+        "<span class=\"sr-only\">Search documentation of markdown</span>\n",
+        "<div class=\"search-input-wrapper\">\n",
+        "<input name=\"q\" type=\"text\" class=\"search-input\" placeholder=\"Press / to search\" ",
+        "autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\">\n",
+        "</div>\n",
+        "</label>\n",
+        "</form>\n",
+        "<button class=\"icon-settings display-settings\" type=\"button\" aria-label=\"Settings\">&#9881;</button>\n",
+        "</div>\n",
+        "</div>\n"
+    >>.
+
+%% @private
+-spec stylesheet_html() -> binary().
+stylesheet_html() ->
+    <<
+        "<style>\n",
+        ":root{--sidebarWidth:16rem;--bg:#fff;--sidebar:#eef3f8;--text:#1f2933;--muted:#687789;",
+        "--border:#d7e0ea;--link:#0969da;--code:#f6f8fa;--accent:#d32f2f;}\n",
+        "*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--text);",
+        "font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;",
+        "line-height:1.55}.body-wrapper{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;",
+        "width:var(--sidebarWidth);background:var(--sidebar);border-right:1px solid var(--border);",
+        "overflow:auto}.sidebar-header{padding:.65rem .75rem 0}.sidebar-projectName{display:block;",
+        "color:#111827;text-decoration:none;font-size:1.15rem;font-weight:700;line-height:1.15}",
+        ".sidebar-projectVersion{font-size:.8rem;color:#243447}.sidebar-list-nav{display:flex;gap:1rem;",
+        "margin-top:1.1rem;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:.75rem;",
+        "letter-spacing:.04em;color:#5a6b7d}.sidebar-list-nav-item{padding:.55rem 0}.sidebar-list-nav-item.active{",
+        "color:#111827;border-bottom:2px solid var(--accent)}.sidebar-scroll{padding:.6rem .75rem 2rem}",
+        ".sidebar-section{margin-bottom:.9rem}.sidebar-sectionTitle{margin:.35rem 0 .45rem;font-size:.82rem;",
+        "font-weight:700;text-transform:none;color:#111827}.sidebar-list{list-style:none;margin:0;padding:0}",
+        ".sidebar-listItem{margin:0}.sidebar-link{display:block;padding:.18rem 0 .18rem 1.1rem;color:#1f2933;",
+        "text-decoration:none;font-size:.88rem;line-height:1.35}.sidebar-link:hover{color:var(--link)}",
+        ".sidebar-button{position:fixed;top:.75rem;left:13.9rem;z-index:2;border:0;background:transparent;",
+        "font-size:1.35rem;color:#263645}.content{margin-left:var(--sidebarWidth);min-height:100vh}",
+        ".content-inner{max-width:55rem;margin:0 auto;padding:0 2rem 4rem}.top-search{position:sticky;top:0;",
+        "z-index:1;background:rgba(255,255,255,.95);padding:.55rem 0 1.5rem}.search-settings{display:flex;",
+        "align-items:center;gap:.75rem}.search-bar{flex:1}.search-label{display:block}.search-input-wrapper{",
+        "width:100%}.search-input{width:100%;height:2.15rem;border:1px solid var(--border);border-radius:6px;",
+        "padding:0 .85rem;font:inherit;color:var(--text);background:#fff}.search-input::placeholder{color:#9aa7b4}",
+        ".icon-settings,.icon-action{display:inline-flex;align-items:center;justify-content:center;width:2rem;",
+        "height:2rem;border:0;background:transparent;color:#64748b;text-decoration:none;font:inherit}",
+        ".heading-with-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;",
+        "margin-top:1rem}.heading-with-actions h1{margin:0 0 1.35rem;font-size:1.8rem;line-height:1.2}",
+        ".heading-with-actions h1 code{font-size:.86em}.content h2{margin:2.2rem 0 1rem;font-size:1.45rem;",
+        "line-height:1.25}.content h3{margin:1.75rem 0 .75rem;font-size:1.15rem}.content p{margin:0 0 1.05rem}",
+        ".content a{color:var(--link)}.content code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;",
+        "font-size:.88em;background:#f3f6fa;border:1px solid #dfe7ef;border-radius:4px;padding:.08rem .25rem}",
+        ".content pre{margin:1.25rem 0 1.6rem;padding:1rem;border:1px solid #dfe7ef;border-radius:4px;",
+        "background:var(--code);overflow:auto}.content pre code{display:block;border:0;background:transparent;",
+        "padding:0;color:#223047;line-height:1.55}.section-heading{display:flex;align-items:center;gap:.35rem}",
+        ".heading-anchor{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}.section-heading:hover ",
+        ".heading-anchor{opacity:1;width:auto;overflow:visible}.heading-anchor span{font-size:.95rem;",
+        "color:var(--link)}",
+        ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);",
+        "white-space:nowrap;border:0}@media(max-width:800px){.sidebar{position:static;width:auto;max-height:none;",
+        "border-right:0;border-bottom:1px solid var(--border)}.sidebar-button{display:none}.content{margin-left:0}",
+        ".content-inner{padding:0 1rem 3rem}.top-search{position:static}}\n",
+        "</style>\n"
     >>.
 
 %% @private
