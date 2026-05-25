@@ -357,8 +357,13 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         SearchHtml,
-        <<"\"ref\":\"markdown_doc_fixture.html#documented-1\"">>,
-        "function search refs should target the current detail anchors"
+        <<"\"ref\":\"markdown_doc_fixture.html#documented/1\"">>,
+        "function search refs should target ExDoc-style detail anchors"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"ref\":\"markdown_doc_fixture.html#t:public_type/0\"">>,
+        "type search refs should target ExDoc-style detail anchors"
     ),
     assert_contains(
         SearchHtml,
@@ -524,8 +529,8 @@ test_self_docs_renders_module_summary(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"<a href=\"#public_type-0\" data-no-tooltip=\"\" translate=\"no\">public_type()</a>">>,
-        "type summary rows should link to the current type detail anchors"
+        <<"<a href=\"#t:public_type/0\" data-no-tooltip=\"\" translate=\"no\">public_type()</a>">>,
+        "type summary rows should link to ExDoc-style type detail anchors"
     ),
     assert_contains(
         ModuleHtml,
@@ -534,8 +539,13 @@ test_self_docs_renders_module_summary(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"<a href=\"#documented-1\" data-no-tooltip=\"\" translate=\"no\">documented(binary())</a>">>,
+        <<"<a href=\"#documented/1\" data-no-tooltip=\"\" translate=\"no\">documented(binary())</a>">>,
         "function summary rows should prefer readable signatures from specs"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"#documented-1">>),
+        "function summary rows should not retain old generated heading anchors"
     ),
     assert_contains(
         ModuleHtml,
@@ -574,11 +584,11 @@ test_self_docs_renders_public_functions(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<h3 id=\"documented-1\" class=\"section-heading\"><a href=\"#documented-1\" ",
+            "<h3 id=\"documented/1\" class=\"section-heading\"><a href=\"#documented/1\" ",
             "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
             "<span class=\"heading-text\"><code>documented/1</code></span></h3>"
         >>,
-        "documented exported functions should get stable headings and anchors"
+        "documented exported functions should get ExDoc-style headings and anchors"
     ),
     assert_contains(
         ModuleHtml,
@@ -625,8 +635,12 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"<code>public_type/0</code>">>,
-        "exported types should get public API headings"
+        <<
+            "<h3 id=\"t:public_type/0\" class=\"section-heading\"><a href=\"#t:public_type/0\" ",
+            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"heading-text\"><code>public_type/0</code></span></h3>"
+        >>,
+        "exported types should get ExDoc-style public API headings"
     ),
     assert_contains(
         ModuleHtml,
@@ -842,6 +856,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SearchHtml,
         <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,
         "provider search should include discovered source modules"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"ref\":\"markdown_doc.html#generate/2\"">>,
+        "provider search should deep-link function results to ExDoc-style anchors"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"\"ref\":\"markdown_doc.html#t:doc_config/0\"">>,
+        "provider search should deep-link type results to ExDoc-style anchors"
     ).
 
 %%%-----------------------------------------------------------------------------

@@ -591,7 +591,7 @@ function_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Do
         type => <<"function">>,
         title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
         doc => first_doc_paragraph(Doc),
-        ref => search_ref(BaseRef, api_anchor(Name, Arity))
+        ref => search_ref(BaseRef, function_anchor(Name, Arity))
     }.
 
 %% @private
@@ -606,7 +606,7 @@ type_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}) 
         type => <<"type">>,
         title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
         doc => first_doc_paragraph(Doc),
-        ref => search_ref(BaseRef, api_anchor(Name, Arity))
+        ref => search_ref(BaseRef, type_anchor(Name, Arity))
     }.
 
 %% @private
@@ -966,7 +966,7 @@ api_summary_block(Class, Title, Anchor, Rows) ->
     Markdown :: iodata().
 api_function_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions) ->
     api_summary_row(
-        api_anchor(Name, Arity),
+        function_anchor(Name, Arity),
         function_summary_signature(Name, Arity, Specs),
         summary_synopsis_html(Doc, RenderOptions)
     ).
@@ -974,7 +974,7 @@ api_function_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Sp
 %% @private
 -spec api_type_summary_row(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
 api_type_summary_row(#{name := Name, arity := Arity}) ->
-    api_summary_row(api_anchor(Name, Arity), type_summary_signature(Name, Arity), []).
+    api_summary_row(type_anchor(Name, Arity), type_summary_signature(Name, Arity), []).
 
 %% @private
 -spec api_summary_row(Anchor, Signature, Synopsis) -> Markdown when
@@ -994,9 +994,15 @@ api_summary_row(Anchor, Signature, Synopsis) ->
     ].
 
 %% @private
--spec api_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
-api_anchor(Name, Arity) ->
-    <<(atom_to_binary(Name))/bytes, "-", (integer_to_binary(Arity))/bytes>>.
+-spec function_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
+function_anchor(Name, Arity) ->
+    api_label(Name, Arity).
+
+%% @private
+-spec type_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
+type_anchor(Name, Arity) ->
+    Label = api_label(Name, Arity),
+    <<"t:", Label/bytes>>.
 
 %% @private
 -spec function_summary_signature(Name, Arity, Specs) -> Signature when
@@ -1070,12 +1076,31 @@ api_section(Title, Items) ->
 %% @private
 -spec api_function_markdown(Function) -> Markdown when Function :: api_function(), Markdown :: iodata().
 api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}) ->
-    ["### `", api_label(Name, Arity), "`\n\n", code_blocks(Specs), markdown_doc_section(Doc)].
+    Label = api_label(Name, Arity),
+    [api_detail_heading(function_anchor(Name, Arity), Label), code_blocks(Specs), markdown_doc_section(Doc)].
 
 %% @private
 -spec api_type_markdown(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
 api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Declaration}) ->
-    ["### `", api_label(Name, Arity), "`\n\n", code_block(Declaration), markdown_doc_section(Doc)].
+    Label = api_label(Name, Arity),
+    [api_detail_heading(type_anchor(Name, Arity), Label), code_block(Declaration), markdown_doc_section(Doc)].
+
+%% @private
+-spec api_detail_heading(Anchor, Label) -> Markdown when
+    Anchor :: binary(), Label :: binary(), Markdown :: iodata().
+api_detail_heading(Anchor, Label) ->
+    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
+    EscapedLabel = markdown_util_encode:encode(Label, true),
+    [
+        "<h3 id=\"",
+        EscapedAnchor,
+        "\" class=\"section-heading\"><a href=\"#",
+        EscapedAnchor,
+        "\" class=\"heading-anchor\" aria-label=\"Link to this section\">",
+        "<span aria-hidden=\"true\">#</span></a><span class=\"heading-text\"><code>",
+        EscapedLabel,
+        "</code></span></h3>\n\n"
+    ].
 
 %% @private
 -spec api_label(Name, Arity) -> Label when Name :: atom(), Arity :: arity(), Label :: binary().
