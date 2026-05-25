@@ -42,8 +42,8 @@ Heading anchors and fenced-code highlighting for generated documentation.
 
 %% Macros
 -define(section_heading_class, <<"section-heading">>).
--define(heading_anchor_class, <<"heading-anchor">>).
--define(heading_text_class, <<"heading-text">>).
+-define(hover_link_class, <<"hover-link">>).
+-define(heading_text_class, <<"text">>).
 
 %% Types
 -type highlight_class() :: binary().
@@ -534,9 +534,9 @@ add_heading_anchor(Context, Id) ->
     Attributes = anchored_attributes(markdown_extension_html:heading_attributes(Context), Id),
     Content = markdown_extension_html:heading_content(Context),
     Html =
-        <<"<h", Rank/bytes, Attributes/bytes, "><a href=\"#", Id/bytes, "\" class=\"", ?heading_anchor_class/bytes,
-            "\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>", "<span class=\"",
-            ?heading_text_class/bytes, "\">", Content/bytes, "</span></h", Rank/bytes, ">">>,
+        <<"<h", Rank/bytes, Attributes/bytes, "><a href=\"#", Id/bytes, "\" class=\"", ?hover_link_class/bytes,
+            "\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>", "<span class=\"", ?heading_text_class/bytes,
+            "\">", Content/bytes, "</span></h", Rank/bytes, ">">>,
     markdown_extension_html:replace_heading(Context, Html).
 
 %% @private

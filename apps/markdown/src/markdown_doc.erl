@@ -1288,9 +1288,9 @@ api_summary(Functions, Types, RenderOptions) ->
         Blocks ->
             [
                 "<section id=\"summary\" class=\"details-list\">\n",
-                "<h2 class=\"section-heading\"><a href=\"#summary\" class=\"heading-anchor\" ",
-                "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-                "<span class=\"heading-text\">Summary</span></h2>\n",
+                "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#summary\">",
+                "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+                "<span class=\"text\">Summary</span></h1>\n",
                 Blocks,
                 "</section>\n\n"
             ]
@@ -1442,7 +1442,7 @@ api_section(Anchor, Title, ListClass, Items) ->
         "\" class=\"details-list\">\n",
         "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#",
         EscapedAnchor,
-        "\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+        "\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
         "<span class=\"text\">",
         EscapedTitle,
         "</span></h1>\n",
@@ -1523,7 +1523,7 @@ api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOpti
         EscapedAnchor,
         "\" class=\"detail-link\" data-no-tooltip=\"\" aria-label=\"Link to this ",
         EscapedKind,
-        "\"><span aria-hidden=\"true\">#</span></a>\n",
+        "\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>\n",
         "<div class=\"heading-with-actions\">\n",
         "<h1 class=\"signature\" translate=\"no\">",
         EscapedSignature,
@@ -2671,8 +2671,8 @@ source_link_html(SourceUrl) ->
     <<
         "<a href=\"",
         EscapedUrl/bytes,
-        "\" title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">",
-        "<span aria-hidden=\"true\">&lt;/&gt;</span><span class=\"sr-only\">View Source</span></a>\n"
+        "\" title=\"View Source\" class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+        "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i><span class=\"sr-only\">View Source</span></a>\n"
     >>.
 
 %% @private
@@ -2880,9 +2880,10 @@ stylesheet_html() ->
         ".makeup .c{color:#6a737d}.makeup .k,.makeup .na{color:#d73a49}.makeup .nc{color:#6f42c1}",
         ".makeup .nf{color:#005cc5}.makeup .n{color:#24292e}.makeup .ss{color:#032f62}",
         ".makeup .s{color:#22863a}.makeup .o{color:#d73a49}.makeup .mi,.makeup .mf{color:#005cc5}",
-        ".heading-anchor,.hover-link{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}",
-        ".section-heading:hover .heading-anchor,.section-heading:hover .hover-link{opacity:1;width:auto;",
-        "overflow:visible}.heading-anchor span,.hover-link span{font-size:.95rem;color:var(--link)}",
+        ".hover-link{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden;color:var(--link)}",
+        ".section-heading:hover .hover-link{opacity:1;width:auto;overflow:visible}",
+        ".ri-link-m::before{content:\"#\"}.ri-code-s-slash-line::before{content:\"</>\"}",
+        ".ri-link-m,.ri-code-s-slash-line{font-style:normal;font-size:.95rem;line-height:1}",
         ".detail{border-top:1px solid #edf2f7;padding:1.15rem 0 1.35rem}.detail-header{display:flex;",
         "align-items:flex-start;gap:.45rem}.detail-link{flex:0 0 auto;margin-top:.16rem;text-decoration:none;",
         "opacity:0;color:var(--link)}.detail:hover .detail-link{opacity:1}.detail .heading-with-actions{",

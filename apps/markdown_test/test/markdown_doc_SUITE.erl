@@ -233,18 +233,18 @@ test_self_docs_defaults_to_docs_render_options(Config) ->
     assert_contains(
         ReadmeHtml,
         <<
-            "<h2 id=\"reference\" class=\"section-heading\"><a href=\"#reference\" class=\"heading-anchor\" ",
-            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Reference</span></h2>"
+            "<h2 id=\"reference\" class=\"section-heading\"><a href=\"#reference\" class=\"hover-link\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\">Reference</span></h2>"
         >>,
         "default docs render options should add anchors to h2 headings"
     ),
     assert_contains(
         ReadmeHtml,
         <<
-            "<h3 id=\"reference-1\" class=\"section-heading\"><a href=\"#reference-1\" class=\"heading-anchor\" ",
-            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Reference</span></h3>"
+            "<h3 id=\"reference-1\" class=\"section-heading\"><a href=\"#reference-1\" class=\"hover-link\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\">Reference</span></h3>"
         >>,
         "default docs render options should make duplicate heading ids stable"
     ),
@@ -252,8 +252,8 @@ test_self_docs_defaults_to_docs_render_options(Config) ->
         ReadmeHtml,
         <<
             "<h2 id=\"manual\" class=\"topic section-heading\" title=\"Guide\"><a href=\"#manual\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Manual</span></h2>"
+            "class=\"hover-link\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\">Manual</span></h2>"
         >>,
         "default docs render options should preserve explicit IAL ids and attributes"
     ).
@@ -337,8 +337,8 @@ test_self_docs_generates_default_module_pages(Config) ->
         FixtureHtml,
         <<
             "<h2 id=\"module-reference\" class=\"section-heading\"><a href=\"#module-reference\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Module Reference</span></h2>"
+            "class=\"hover-link\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
+            "<span class=\"text\">Module Reference</span></h2>"
         >>,
         "default module pages should use production heading anchors"
     ).
@@ -499,7 +499,8 @@ test_self_docs_generates_auxiliary_pages(Config) ->
         ApiHtml,
         <<
             "<a href=\"https://example.invalid/markdown\" title=\"View Source\" ",
-            "class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+            "class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+            "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i>"
         >>,
         "API Reference should link to the project source root"
     ),
@@ -518,7 +519,11 @@ test_self_docs_generates_auxiliary_pages(Config) ->
         <<"<a href=\"api-reference.html\">API Reference</a>">>,
         "404 should link back to API Reference"
     ),
-    ?assertEqual(nomatch, binary:match(NotFoundHtml, <<"source-link">>), "404 should not expose a source link"),
+    ?assertEqual(
+        nomatch,
+        binary:match(NotFoundHtml, <<"class=\"icon-action\"">>),
+        "404 should not expose a source link"
+    ),
     assert_contains(
         SearchHtml,
         <<"{\"type\":\"extras\",\"title\":\"API Reference\"">>,
@@ -621,8 +626,8 @@ test_self_docs_renders_public_functions(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#functions\" ",
-            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#functions\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
             "<span class=\"text\">Functions</span></h1>"
         >>,
         "function sections should use an ExDoc-like details-list heading"
@@ -647,7 +652,7 @@ test_self_docs_renders_public_functions(Config) ->
         ModuleHtml,
         <<
             "<a href=\"#documented/1\" class=\"detail-link\" data-no-tooltip=\"\" ",
-            "aria-label=\"Link to this function\"><span aria-hidden=\"true\">#</span></a>"
+            "aria-label=\"Link to this function\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>"
         >>,
         "function details should expose ExDoc-style self links"
     ),
@@ -702,7 +707,8 @@ test_self_docs_renders_public_functions(Config) ->
         ModuleHtml,
         <<
             "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L21\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+            "title=\"View Source\" class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+            "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i>"
         >>,
         "function details should expose source action links to their function line"
     ),
@@ -743,8 +749,8 @@ test_self_docs_renders_public_types(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#types\" ",
-            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#types\">",
+            "<i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
             "<span class=\"text\">Types</span></h1>"
         >>,
         "type sections should use an ExDoc-like details-list heading"
@@ -769,7 +775,7 @@ test_self_docs_renders_public_types(Config) ->
         ModuleHtml,
         <<
             "<a href=\"#t:public_type/0\" class=\"detail-link\" data-no-tooltip=\"\" ",
-            "aria-label=\"Link to this type\"><span aria-hidden=\"true\">#</span></a>"
+            "aria-label=\"Link to this type\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>"
         >>,
         "type details should expose ExDoc-style self links"
     ),
@@ -838,7 +844,8 @@ test_self_docs_renders_public_types(Config) ->
         ModuleHtml,
         <<
             "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L36\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+            "title=\"View Source\" class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+            "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i>"
         >>,
         "type details should expose source action links to their type line"
     ),
@@ -1019,7 +1026,8 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
         ReadmeHtml,
         <<
             "<a href=\"https://example.invalid/markdown/blob/v1.0.0/README.md\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+            "title=\"View Source\" class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+            "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i>"
         >>,
         "should link extras to their source file with the version tag"
     ),
@@ -1037,7 +1045,8 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
         ModuleHtml,
         <<
             "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L1\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
+            "title=\"View Source\" class=\"icon-action\" rel=\"help\" aria-label=\"View Source\">",
+            "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i>"
         >>,
         "should link modules to their source line with the version tag"
     ).
@@ -1137,7 +1146,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<"<a href=\"api-reference.html\">API Reference</a>">>,
         "provider 404 page should link to API Reference"
     ),
-    ?assertEqual(nomatch, binary:match(NotFoundHtml, <<"source-link">>), "provider 404 should not expose source"),
+    ?assertEqual(
+        nomatch,
+        binary:match(NotFoundHtml, <<"class=\"icon-action\"">>),
+        "provider 404 should not expose source"
+    ),
     assert_contains(
         SearchHtml,
         <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,
