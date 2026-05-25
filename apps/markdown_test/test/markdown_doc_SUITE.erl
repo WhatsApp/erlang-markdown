@@ -750,8 +750,31 @@ test_self_docs_renders_public_types(Config) ->
     assert_contains(
         ModuleHtml,
         <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> public_type() :: ",
-            "#{label := <a href=\"#t:public_label/0\">public_label</a>()}.</pre>">>,
+            "#{label := <a href=\"#t:public_label/0\">public_label</a>(), ",
+            "kind := <a href=\"#t:helper_kind/0\">helper_kind</a>()}.</pre>">>,
         "exported type declarations should link local public types"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<section class=\"detail\" id=\"t:helper_kind/0\">">>,
+        "private helper types reachable from exported types should render"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<section class=\"detail\" id=\"t:helper_result/0\">">>,
+        "private helper types reachable from public function specs should render"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"#t:helper_result/0\">helper_result</a>()">>,
+        "function specs should link rendered helper types"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> record_type() :: ",
+            "#markdown_doc_fixture_options{\n", "    label :: <a href=\"#t:public_label/0\">public_label</a>(),\n",
+            "    kind :: <a href=\"#t:helper_kind/0\">helper_kind</a>()\n", "}.</pre>">>,
+        "record-backed type declarations should expand known record fields"
     ),
     ?assertEqual(
         nomatch,
@@ -998,6 +1021,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     IndexPath = filename:join(OutputDir, "index.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc.html"),
+    OptionsPath = filename:join(OutputDir, "markdown_options.html"),
     ConstructPath = filename:join(OutputDir, "markdown_construct_attention.html"),
     HtmlPath = filename:join(OutputDir, "markdown_html.html"),
     MdastPath = filename:join(OutputDir, "markdown_mdast_blockquote.html"),
@@ -1009,6 +1033,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
     ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(OptionsPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ConstructPath), binary_to_list(Output)),
     ?assert(filelib:is_file(HtmlPath), binary_to_list(Output)),
     ?assert(filelib:is_file(MdastPath), binary_to_list(Output)),
@@ -1018,6 +1043,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    {ok, OptionsHtml} = file:read_file(OptionsPath),
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, SearchHtml} = file:read_file(SearchPath),
@@ -1064,6 +1091,28 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SearchHtml,
         <<"\"ref\":\"markdown_doc.html#t:doc_config/0\"">>,
         "provider search should deep-link type results to ExDoc-style anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<section class=\"detail\" id=\"t:page_kind/0\">">>,
+        "provider should render helper types reachable from exported type declarations"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<section class=\"detail\" id=\"t:result/1\">">>,
+        "provider should render helper types reachable from public function specs"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a href=\"#t:result/1\">result</a>(">>,
+        "provider should link public specs to rendered helper types"
+    ),
+    assert_contains(
+        OptionsHtml,
+        <<"#markdown_options{\n    parse :: <a href=\"markdown_parse_options.html#t:t/0\">",
+            "markdown_parse_options:t</a>(),\n    compile :: ",
+            "<a href=\"markdown_compile_options.html#t:t/0\">markdown_compile_options:t</a>()\n}">>,
+        "provider should expand record-backed type declarations with linked fields"
     ).
 
 %%%-----------------------------------------------------------------------------
@@ -1187,7 +1236,11 @@ module_fixture(Module) ->
         "## Module Reference\n",
         "\"\"\".\n",
         "-export([documented/1, undocumented/0]).\n",
-        "-export_type([public_label/0, public_type/0]).\n",
+        "-export_type([public_label/0, public_type/0, record_type/0]).\n",
+        "-record(markdown_doc_fixture_options, {\n",
+        "    label :: public_label(),\n",
+        "    kind :: helper_kind()\n",
+        "}).\n",
         "-doc \"\"\"\n",
         "Documented function docs for `Input`.\n",
         "\"\"\".\n",
@@ -1207,7 +1260,19 @@ module_fixture(Module) ->
         "-doc \"\"\"\n",
         "Public type docs.\n",
         "\"\"\".\n",
-        "-type public_type() :: #{label := public_label()}.\n",
+        "-type public_type() :: #{label := public_label(), kind := helper_kind()}.\n",
+        "-doc \"\"\"\n",
+        "Record type docs.\n",
+        "\"\"\".\n",
+        "-type record_type() :: #markdown_doc_fixture_options{}.\n",
+        "-doc \"\"\"\n",
+        "Helper kind docs should render when referenced.\n",
+        "\"\"\".\n",
+        "-type helper_kind() :: alpha | beta.\n",
+        "-doc \"\"\"\n",
+        "Helper result docs should render when referenced.\n",
+        "\"\"\".\n",
+        "-type helper_result() :: {ok, helper_kind()}.\n",
         "-doc \"\"\"\n",
         "private_type docs should not render.\n",
         "\"\"\".\n",
@@ -1217,7 +1282,10 @@ module_fixture(Module) ->
 %% @private
 -spec documented_spec(Module) -> Source when Module :: module(), Source :: binary().
 documented_spec(markdown_doc_fixture) ->
-    <<"-spec documented(binary()) -> {ok, public_type(), markdown_doc_nested_fixture:public_type()}.\n">>;
+    <<
+        "-spec documented(binary()) -> ",
+        "{ok, public_type(), helper_result(), markdown_doc_nested_fixture:public_type()}.\n"
+    >>;
 documented_spec(_Module) ->
     <<"-spec documented(binary()) -> {ok, public_type()}.\n">>.
 

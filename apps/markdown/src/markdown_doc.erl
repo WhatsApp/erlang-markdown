@@ -91,6 +91,16 @@ Generate static documentation pages with this markdown renderer.
     title := binary(),
     model := module_model()
 }.
+-type type_declaration() :: #{
+    id := type_id(),
+    refs := [type_id()],
+    api := api_type()
+}.
+-type record_field() :: #{
+    name := atom(),
+    type => parsed_form()
+}.
+-type record_index() :: #{atom() => [record_field()]}.
 -type type_index() :: #{module() => #{type_id() => true}}.
 -type spec_link_context() :: #{
     module := module(),
@@ -378,12 +388,23 @@ render_module_pages(Modules, SourceDir, OutputDir, RenderOptions) ->
     Modules :: [module()],
     SourceDir :: file:filename_all(),
     OutputDir :: file:filename_all().
-module_page_inputs([], _SourceDir, _OutputDir) ->
+module_page_inputs(Modules, SourceDir, OutputDir) ->
+    IncludeDir = filename:join(filename:dirname(path_string(SourceDir)), "include"),
+    HeaderRecords = record_header_declarations(IncludeDir),
+    module_page_inputs(Modules, SourceDir, OutputDir, HeaderRecords).
+
+%% @private
+-spec module_page_inputs(Modules, SourceDir, OutputDir, HeaderRecords) -> result([module_page_input()]) when
+    Modules :: [module()],
+    SourceDir :: file:filename_all(),
+    OutputDir :: file:filename_all(),
+    HeaderRecords :: record_index().
+module_page_inputs([], _SourceDir, _OutputDir, _HeaderRecords) ->
     {ok, []};
-module_page_inputs([Module | Rest], SourceDir, OutputDir) ->
-    case module_page_input(Module, SourceDir, OutputDir) of
+module_page_inputs([Module | Rest], SourceDir, OutputDir, HeaderRecords) ->
+    case module_page_input(Module, SourceDir, OutputDir, HeaderRecords) of
         {ok, Input} ->
-            case module_page_inputs(Rest, SourceDir, OutputDir) of
+            case module_page_inputs(Rest, SourceDir, OutputDir, HeaderRecords) of
                 {ok, Inputs} ->
                     {ok, [Input | Inputs]};
                 Error = {error, _Reason} ->
@@ -393,15 +414,15 @@ module_page_inputs([Module | Rest], SourceDir, OutputDir) ->
             Error
     end.
 
-%% @private
--spec module_page_input(Module, SourceDir, OutputDir) -> result(module_page_input()) when
+-spec module_page_input(Module, SourceDir, OutputDir, HeaderRecords) -> result(module_page_input()) when
     Module :: module(),
     SourceDir :: file:filename_all(),
-    OutputDir :: file:filename_all().
-module_page_input(Module, SourceDir, OutputDir) ->
+    OutputDir :: file:filename_all(),
+    HeaderRecords :: record_index().
+module_page_input(Module, SourceDir, OutputDir, HeaderRecords) ->
     case source_file(SourceDir, Module) of
         {ok, Source} ->
-            case module_model(Source, SourceDir) of
+            case module_model(Source, SourceDir, HeaderRecords) of
                 {ok, Model} ->
                     ModuleName = atom_to_binary(Module),
                     Output = filename:join(OutputDir, atom_to_list(Module) ++ ".html"),
@@ -924,18 +945,19 @@ subdirs(Dir) ->
     end.
 
 %% @private
--spec module_model(Source, SourceDir) -> result(module_model()) when
-    Source :: file:filename_all(), SourceDir :: file:filename_all().
-module_model(Source, SourceDir) ->
+-spec module_model(Source, SourceDir, HeaderRecords) -> result(module_model()) when
+    Source :: file:filename_all(), SourceDir :: file:filename_all(), HeaderRecords :: record_index().
+module_model(Source, SourceDir, HeaderRecords) ->
     IncludeDir = filename:join(filename:dirname(path_string(SourceDir)), "include"),
     case epp:parse_file(path_string(Source), [IncludeDir], []) of
         {ok, Forms} ->
             case first_form_error(Forms) of
                 none ->
+                    Records = record_declarations(Source, HeaderRecords),
                     {ok, #{
                         doc => join_docs(doc_binaries(Forms)),
                         functions => public_functions(Forms),
-                        types => public_types(Forms)
+                        types => visible_types(Forms, Records)
                     }};
                 {error, Reason} ->
                     {error, {module_doc, Source, Reason}}
@@ -952,6 +974,215 @@ first_form_error([_Form | Forms]) ->
     first_form_error(Forms);
 first_form_error([]) ->
     none.
+
+%% @private
+-spec record_header_declarations(IncludeDir) -> Records when
+    IncludeDir :: file:filename_all(), Records :: record_index().
+record_header_declarations(IncludeDir) ->
+    case record_header_files(path_string(IncludeDir)) of
+        {ok, Headers} ->
+            lists:foldl(
+                fun(Header, Acc) -> record_declarations_from_header(Header, IncludeDir, Acc) end,
+                #{},
+                Headers
+            );
+        {error, _Reason} ->
+            #{}
+    end.
+
+%% @private
+-spec record_declarations(Source, HeaderRecords) -> Records when
+    Source :: file:filename_all(), HeaderRecords :: record_index(), Records :: record_index().
+record_declarations(Source, HeaderRecords) ->
+    record_declarations_from_source(Source, HeaderRecords).
+
+%% @private
+-spec record_header_files(Dir) -> result([file:filename()]) when Dir :: file:filename().
+record_header_files(Dir) ->
+    case file:list_dir(Dir) of
+        {ok, Entries} ->
+            record_header_entries(Dir, lists:sort(Entries), []);
+        {error, Reason} ->
+            {error, {include_dir, Dir, Reason}}
+    end.
+
+%% @private
+-spec record_header_entries(Dir, Entries, Acc) -> result([file:filename()]) when
+    Dir :: file:filename(), Entries :: [file:filename()], Acc :: [file:filename()].
+record_header_entries(Dir, [Entry | Entries], Acc) ->
+    Path = filename:join(Dir, Entry),
+    case filelib:is_dir(Path) of
+        true ->
+            case record_header_files(Path) of
+                {ok, Files} ->
+                    record_header_entries(Dir, Entries, Files ++ Acc);
+                Error = {error, _Reason} ->
+                    Error
+            end;
+        false ->
+            record_header_entries(Dir, Entries, maybe_add_record_header_file(Entry, Path, Acc))
+    end;
+record_header_entries(_Dir, [], Acc) ->
+    {ok, Acc}.
+
+%% @private
+-spec maybe_add_record_header_file(Entry, Path, Acc) -> Acc2 when
+    Entry :: file:filename(), Path :: file:filename(), Acc :: [file:filename()], Acc2 :: [file:filename()].
+maybe_add_record_header_file(Entry, Path, Acc) ->
+    case filename:extension(Entry) of
+        ".hrl" ->
+            [Path | Acc];
+        _Other ->
+            Acc
+    end.
+
+%% @private
+-spec record_declarations_from_header(Header, IncludeDir, Acc) -> Records when
+    Header :: file:filename_all(),
+    IncludeDir :: file:filename_all(),
+    Acc :: record_index(),
+    Records :: record_index().
+record_declarations_from_header(Header, IncludeDir, Acc) ->
+    case epp:parse_file(path_string(Header), [path_string(IncludeDir)], []) of
+        {ok, Forms} ->
+            add_record_forms(Forms, Acc);
+        {error, _Reason} ->
+            Acc
+    end.
+
+%% @private
+-spec record_declarations_from_source(Source, Acc) -> Records when
+    Source :: file:filename_all(), Acc :: record_index(), Records :: record_index().
+record_declarations_from_source(Source, Acc) ->
+    case source_has_record_declaration(Source) of
+        true ->
+            add_source_record_forms(Source, Acc);
+        false ->
+            Acc
+    end.
+
+%% @private
+-spec source_has_record_declaration(Source) -> boolean() when Source :: file:filename_all().
+source_has_record_declaration(Source) ->
+    case file:read_file(path_string(Source)) of
+        {ok, Contents} ->
+            binary:match(Contents, <<"-record(">>) =/= nomatch;
+        {error, _Reason} ->
+            false
+    end.
+
+%% @private
+-spec add_source_record_forms(Source, Acc) -> Records when
+    Source :: file:filename_all(), Acc :: record_index(), Records :: record_index().
+add_source_record_forms(Source, Acc) ->
+    case file:read_file(path_string(Source)) of
+        {ok, Contents} ->
+            case unicode:characters_to_list(Contents) of
+                SourceText when is_list(SourceText) ->
+                    add_source_record_forms_from_text(SourceText, Acc);
+                _Other ->
+                    Acc
+            end;
+        {error, _Reason} ->
+            Acc
+    end.
+
+%% @private
+-spec add_source_record_forms_from_text(SourceText, Acc) -> Records when
+    SourceText :: string(), Acc :: record_index(), Records :: record_index().
+add_source_record_forms_from_text(SourceText, Acc) ->
+    case erl_scan:string(SourceText, {1, 1}, []) of
+        {ok, Tokens, _EndLocation} ->
+            add_source_record_token_forms(Tokens, Acc);
+        {error, _ErrorInfo, _ErrorLocation} ->
+            Acc
+    end.
+
+%% @private
+-spec add_source_record_token_forms(Tokens, Acc) -> Records when
+    Tokens :: [dynamic()], Acc :: record_index(), Records :: record_index().
+add_source_record_token_forms(Tokens, Acc) ->
+    case take_form_tokens(Tokens, []) of
+        {ok, FormTokens, Rest} ->
+            Acc2 =
+                case erl_parse:parse_form(FormTokens) of
+                    {ok, Form} ->
+                        add_record_form(Form, Acc);
+                    {error, _ErrorInfo} ->
+                        Acc
+                end,
+            add_source_record_token_forms(Rest, Acc2);
+        done ->
+            Acc
+    end.
+
+%% @private
+-spec take_form_tokens(Tokens, Acc) -> {ok, FormTokens, Rest} | done when
+    Tokens :: [dynamic()],
+    Acc :: [dynamic()],
+    FormTokens :: [dynamic()],
+    Rest :: [dynamic()].
+take_form_tokens([{dot, _Anno} = Dot | Tokens], Acc) ->
+    {ok, lists:reverse([Dot | Acc]), Tokens};
+take_form_tokens([Token | Tokens], Acc) ->
+    take_form_tokens(Tokens, [Token | Acc]);
+take_form_tokens([], _Acc) ->
+    done.
+
+%% @private
+-spec add_record_forms(Forms, Acc) -> Records when
+    Forms :: [parsed_form()], Acc :: record_index(), Records :: record_index().
+add_record_forms([Form | Forms], Acc) ->
+    add_record_forms(Forms, add_record_form(Form, Acc));
+add_record_forms([], Acc) ->
+    Acc.
+
+%% @private
+-spec add_record_form(Form, Acc) -> Records when
+    Form :: parsed_form(), Acc :: record_index(), Records :: record_index().
+add_record_form({attribute, _Anno, record, {Name, Fields}}, Acc) ->
+    maps:put(Name, record_fields(Fields), Acc);
+add_record_form(_Form, Acc) ->
+    Acc.
+
+%% @private
+-spec record_fields(Fields) -> RecordFields when Fields :: [parsed_form()], RecordFields :: [record_field()].
+record_fields([Field | Fields]) ->
+    case record_field(Field) of
+        {ok, RecordField} ->
+            [RecordField | record_fields(Fields)];
+        skip ->
+            record_fields(Fields)
+    end;
+record_fields([]) ->
+    [].
+
+%% @private
+-spec record_field(Field) -> {ok, RecordField} | skip when
+    Field :: parsed_form(), RecordField :: record_field().
+record_field({typed_record_field, Field, Type}) ->
+    case record_field_name(Field) of
+        {ok, Name} ->
+            {ok, #{name => Name, type => Type}};
+        skip ->
+            skip
+    end;
+record_field(Field) ->
+    case record_field_name(Field) of
+        {ok, Name} ->
+            {ok, #{name => Name}};
+        skip ->
+            skip
+    end.
+
+%% @private
+-spec record_field_name(Field) -> {ok, Name} | skip when Field :: parsed_form(), Name :: atom().
+record_field_name({record_field, _Anno, {atom, _AtomAnno, Name}}) ->
+    {ok, Name};
+record_field_name({record_field, _Anno, {atom, _AtomAnno, Name}, _Default}) ->
+    {ok, Name};
+record_field_name(_Field) ->
+    skip.
 
 %% @private
 -spec module_markdown(Module, Model, RenderOptions, LinkContext) -> Markdown when
@@ -1676,57 +1907,163 @@ public_functions([], _Exports, _Specs, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
 %% @private
--spec public_types(Forms) -> Types when Forms :: [parsed_form()], Types :: [api_type()].
-public_types(Forms) ->
-    public_types(Forms, exported_types(Forms), [], []).
+-spec visible_types(Forms, Records) -> Types when
+    Forms :: [parsed_form()], Records :: record_index(), Types :: [api_type()].
+visible_types(Forms, Records) ->
+    Exports = exported_types(Forms),
+    Declarations = type_declarations(Forms, Records),
+    DeclarationIndex = type_declaration_index(Declarations),
+    Seeds = maps:keys(Exports) ++ exported_function_type_refs(Forms) ++ exported_type_refs(Declarations, Exports),
+    Visible = reachable_type_ids(Seeds, DeclarationIndex),
+    ExportedTypes = [Api || #{id := Id, api := Api} <- Declarations, maps:is_key(Id, Exports)],
+    HelperTypes = [
+        Api
+     || #{id := Id, api := Api} <- Declarations,
+        not maps:is_key(Id, Exports),
+        maps:is_key(Id, Visible)
+    ],
+    ExportedTypes ++ HelperTypes.
 
 %% @private
--spec public_types(Forms, Exports, PendingDocs, Acc) -> Types when
+-spec type_declarations(Forms, Records) -> Declarations when
+    Forms :: [parsed_form()], Records :: record_index(), Declarations :: [type_declaration()].
+type_declarations(Forms, Records) ->
+    type_declarations(Forms, Records, [], []).
+
+%% @private
+-spec type_declarations(Forms, Records, PendingDocs, Acc) -> Declarations when
     Forms :: [parsed_form()],
-    Exports :: #{type_id() => true},
+    Records :: record_index(),
     PendingDocs :: [binary()],
-    Acc :: [api_type()],
-    Types :: [api_type()].
-public_types([{attribute, _Anno, doc, Doc} | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, add_pending_doc(Doc, PendingDocs), Acc);
-public_types([Form = {attribute, _Anno, type, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, [], maybe_add_public_type(type, Form, Name, Args, Exports, PendingDocs, Acc));
-public_types([Form = {attribute, _Anno, opaque, {Name, _Type, Args}} | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, [], maybe_add_public_type(opaque, Form, Name, Args, Exports, PendingDocs, Acc));
-public_types([{function, _Anno, _Name, _Arity, _Clauses} | Forms], Exports, _PendingDocs, Acc) ->
-    public_types(Forms, Exports, [], Acc);
-public_types([_Form | Forms], Exports, PendingDocs, Acc) ->
-    public_types(Forms, Exports, PendingDocs, Acc);
-public_types([], _Exports, _PendingDocs, Acc) ->
+    Acc :: [type_declaration()],
+    Declarations :: [type_declaration()].
+type_declarations([{attribute, _Anno, doc, Doc} | Forms], Records, PendingDocs, Acc) ->
+    type_declarations(Forms, Records, add_pending_doc(Doc, PendingDocs), Acc);
+type_declarations([Form = {attribute, _Anno, type, {Name, Type, Args}} | Forms], Records, PendingDocs, Acc) ->
+    type_declarations(Forms, Records, [], [
+        type_declaration(type, Form, Name, Type, Args, Records, PendingDocs) | Acc
+    ]);
+type_declarations([Form = {attribute, _Anno, opaque, {Name, Type, Args}} | Forms], Records, PendingDocs, Acc) ->
+    type_declarations(Forms, Records, [], [
+        type_declaration(opaque, Form, Name, Type, Args, Records, PendingDocs) | Acc
+    ]);
+type_declarations([{function, _Anno, _Name, _Arity, _Clauses} | Forms], Records, _PendingDocs, Acc) ->
+    type_declarations(Forms, Records, [], Acc);
+type_declarations([_Form | Forms], Records, PendingDocs, Acc) ->
+    type_declarations(Forms, Records, PendingDocs, Acc);
+type_declarations([], _Records, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
 %% @private
--spec maybe_add_public_type(Kind, Form, Name, Args, Exports, PendingDocs, Acc) -> Types when
+-spec type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) -> Declaration when
     Kind :: spec_kind(),
     Form :: parsed_form(),
     Name :: atom(),
+    Type :: parsed_form(),
     Args :: [dynamic()],
-    Exports :: #{type_id() => true},
+    Records :: record_index(),
     PendingDocs :: [binary()],
-    Acc :: [api_type()],
-    Types :: [api_type()].
-maybe_add_public_type(Kind, Form, Name, Args, Exports, PendingDocs, Acc) ->
+    Declaration :: type_declaration().
+type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) ->
     Arity = length(Args),
-    Id = {Name, Arity},
-    case maps:is_key(Id, Exports) of
+    #{
+        id => {Name, Arity},
+        refs => local_type_refs(Type),
+        api => #{
+            name => Name,
+            arity => Arity,
+            doc => pending_doc(PendingDocs),
+            declaration => type_spec_block(Kind, Form, Records)
+        }
+    }.
+
+%% @private
+-spec type_declaration_index(Declarations) -> Index when
+    Declarations :: [type_declaration()], Index :: #{type_id() => type_declaration()}.
+type_declaration_index(Declarations) ->
+    maps:from_list([{Id, Declaration} || Declaration = #{id := Id} <- Declarations]).
+
+%% @private
+-spec exported_function_type_refs(Forms) -> Refs when Forms :: [parsed_form()], Refs :: [type_id()].
+exported_function_type_refs(Forms) ->
+    exported_function_type_refs(Forms, exported_functions(Forms), []).
+
+%% @private
+-spec exported_function_type_refs(Forms, Exports, Acc) -> Refs when
+    Forms :: [parsed_form()],
+    Exports :: #{function_id() => true},
+    Acc :: [type_id()],
+    Refs :: [type_id()].
+exported_function_type_refs([Form = {attribute, _Anno, spec, {{Name, Arity}, _Spec}} | Forms], Exports, Acc) ->
+    case maps:is_key({Name, Arity}, Exports) of
         true ->
-            [
-                #{
-                    name => Name,
-                    arity => Arity,
-                    doc => pending_doc(PendingDocs),
-                    declaration => spec_block(Kind, Form)
-                }
-                | Acc
-            ];
+            exported_function_type_refs(Forms, Exports, local_type_refs(Form) ++ Acc);
         false ->
-            Acc
-    end.
+            exported_function_type_refs(Forms, Exports, Acc)
+    end;
+exported_function_type_refs([_Form | Forms], Exports, Acc) ->
+    exported_function_type_refs(Forms, Exports, Acc);
+exported_function_type_refs([], _Exports, Acc) ->
+    lists:usort(Acc).
+
+%% @private
+-spec exported_type_refs(Declarations, Exports) -> Refs when
+    Declarations :: [type_declaration()],
+    Exports :: #{type_id() => true},
+    Refs :: [type_id()].
+exported_type_refs(Declarations, Exports) ->
+    lists:usort([Ref || #{id := Id, refs := Refs} <- Declarations, maps:is_key(Id, Exports), Ref <- Refs]).
+
+%% @private
+-spec reachable_type_ids(Seeds, Declarations) -> Visible when
+    Seeds :: [type_id()],
+    Declarations :: #{type_id() => type_declaration()},
+    Visible :: #{type_id() => true}.
+reachable_type_ids(Seeds, Declarations) ->
+    reachable_type_ids(Seeds, Declarations, #{}).
+
+%% @private
+-spec reachable_type_ids(Seeds, Declarations, Visible) -> Visible2 when
+    Seeds :: [type_id()],
+    Declarations :: #{type_id() => type_declaration()},
+    Visible :: #{type_id() => true},
+    Visible2 :: #{type_id() => true}.
+reachable_type_ids([Id | Seeds], Declarations, Visible) ->
+    case maps:is_key(Id, Visible) of
+        true ->
+            reachable_type_ids(Seeds, Declarations, Visible);
+        false ->
+            Refs =
+                case maps:find(Id, Declarations) of
+                    {ok, #{refs := DeclarationRefs}} ->
+                        DeclarationRefs;
+                    error ->
+                        []
+                end,
+            reachable_type_ids(Refs ++ Seeds, Declarations, maps:put(Id, true, Visible))
+    end;
+reachable_type_ids([], _Declarations, Visible) ->
+    Visible.
+
+%% @private
+-spec local_type_refs(Term) -> Refs when Term :: dynamic(), Refs :: [type_id()].
+local_type_refs(Term) ->
+    lists:usort(local_type_refs(Term, [])).
+
+%% @private
+-spec local_type_refs(Term, Acc) -> Refs when Term :: dynamic(), Acc :: [type_id()], Refs :: [type_id()].
+local_type_refs({user_type, _Anno, Name, Args}, Acc) ->
+    local_type_refs(Args, [{Name, length(Args)} | Acc]);
+local_type_refs({remote_type, _Anno, [_Module, _Name, Args]}, Acc) ->
+    local_type_refs(Args, Acc);
+local_type_refs(Tuple, Acc) when is_tuple(Tuple) ->
+    local_type_refs(tuple_to_list(Tuple), Acc);
+local_type_refs([Term | Terms], Acc) ->
+    local_type_refs(Terms, local_type_refs(Term, Acc));
+local_type_refs([], Acc) ->
+    Acc;
+local_type_refs(_Term, Acc) ->
+    Acc.
 
 %% @private
 -spec exported_functions(Forms) -> Exports when Forms :: [parsed_form()], Exports :: #{function_id() => true}.
@@ -1794,6 +2131,15 @@ spec_block(Kind, Form) ->
     }.
 
 %% @private
+-spec type_spec_block(Kind, Form, Records) -> Block when
+    Kind :: spec_kind(), Form :: parsed_form(), Records :: record_index(), Block :: api_spec().
+type_spec_block(Kind, Form, Records) ->
+    #{
+        kind => Kind,
+        source => pretty_type_attribute(Form, Records)
+    }.
+
+%% @private
 -spec add_pending_doc(Doc, PendingDocs) -> PendingDocs2 when
     Doc :: dynamic(), PendingDocs :: [binary()], PendingDocs2 :: [binary()].
 add_pending_doc(Doc, PendingDocs) ->
@@ -1813,6 +2159,81 @@ pending_doc(PendingDocs) ->
 -spec pretty_attribute(Form) -> Source when Form :: parsed_form(), Source :: binary().
 pretty_attribute(Form) ->
     trim_trailing_newlines(unicode_binary(erl_pp:attribute(Form))).
+
+%% @private
+-spec pretty_type_attribute(Form, Records) -> Source when
+    Form :: parsed_form(), Records :: record_index(), Source :: binary().
+pretty_type_attribute(Form = {attribute, _Anno, _Kind, {_Name, Type, _Args}}, Records) ->
+    Source = pretty_attribute(Form),
+    case record_type_name(Type) of
+        {ok, RecordName} ->
+            case maps:find(RecordName, Records) of
+                {ok, Fields} when Fields =/= [] ->
+                    expand_record_type_source(Source, RecordName, Fields);
+                _Other ->
+                    Source
+            end;
+        not_found ->
+            Source
+    end.
+
+%% @private
+-spec record_type_name(Type) -> {ok, Name} | not_found when Type :: parsed_form(), Name :: atom().
+record_type_name({type, _Anno, record, [{atom, _AtomAnno, Name}]}) ->
+    {ok, Name};
+record_type_name(_Type) ->
+    not_found.
+
+%% @private
+-spec expand_record_type_source(Source, RecordName, Fields) -> Expanded when
+    Source :: binary(), RecordName :: atom(), Fields :: [record_field()], Expanded :: binary().
+expand_record_type_source(Source, RecordName, Fields) ->
+    ShortRecord = <<"#", (atom_to_binary(RecordName))/bytes, "{}">>,
+    ExpandedRecord = expanded_record_type_source(RecordName, Fields),
+    binary:replace(Source, ShortRecord, ExpandedRecord).
+
+%% @private
+-spec expanded_record_type_source(RecordName, Fields) -> Source when
+    RecordName :: atom(), Fields :: [record_field()], Source :: binary().
+expanded_record_type_source(RecordName, Fields) ->
+    iolist_to_binary([
+        "#",
+        atom_to_binary(RecordName),
+        "{\n",
+        lists:join(",\n", [record_type_field_source(Field) || Field <- Fields]),
+        "\n}"
+    ]).
+
+%% @private
+-spec record_type_field_source(Field) -> Source when Field :: record_field(), Source :: iodata().
+record_type_field_source(#{name := Name, type := Type}) ->
+    ["    ", atom_to_binary(Name), " :: ", type_ast_source(Type)];
+record_type_field_source(#{name := Name}) ->
+    ["    ", atom_to_binary(Name)].
+
+%% @private
+-spec type_ast_source(Type) -> Source when Type :: parsed_form(), Source :: binary().
+type_ast_source(Type) ->
+    Attribute = {attribute, erl_anno:new(1), type, {field_type, Type, []}},
+    Source = trim_trailing_newlines(unicode_binary(erlang:apply(erl_pp, attribute, [Attribute]))),
+    Prefix = <<"-type field_type() :: ">>,
+    PrefixSize = byte_size(Prefix),
+    case Source of
+        <<Prefix:PrefixSize/binary, Rest/binary>> ->
+            strip_trailing_period(Rest);
+        _Other ->
+            Source
+    end.
+
+%% @private
+-spec strip_trailing_period(Source) -> Trimmed when Source :: binary(), Trimmed :: binary().
+strip_trailing_period(Source) ->
+    case binary:last(Source) of
+        $. ->
+            binary:part(Source, 0, byte_size(Source) - 1);
+        _Other ->
+            Source
+    end.
 
 %% @private
 -spec trim_trailing_newlines(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
