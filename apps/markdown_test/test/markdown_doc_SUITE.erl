@@ -563,7 +563,7 @@ test_self_docs_renders_module_summary(Config) ->
     assert_order(
         ModuleHtml,
         <<"<section id=\"summary\" class=\"details-list\">">>,
-        <<"<span class=\"heading-text\">Functions</span>">>,
+        <<"<span class=\"heading-text\">Types</span>">>,
         "summary should appear before detail sections"
     ).
 
@@ -585,12 +585,36 @@ test_self_docs_renders_public_functions(Config) ->
     ),
     assert_contains(
         ModuleHtml,
+        <<"<section class=\"detail\" id=\"documented/1\">">>,
+        "documented exported functions should render as ExDoc-style detail sections"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<
-            "<h3 id=\"documented/1\" class=\"section-heading\"><a href=\"#documented/1\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\"><code>documented/1</code></span></h3>"
+            "<a href=\"#documented/1\" class=\"detail-link\" data-no-tooltip=\"\" ",
+            "aria-label=\"Link to this function\"><span aria-hidden=\"true\">#</span></a>"
         >>,
-        "documented exported functions should get ExDoc-style headings and anchors"
+        "function details should expose ExDoc-style self links"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<h1 class=\"signature\" translate=\"no\">documented(binary())</h1>">>,
+        "function details should render ExDoc-style signatures"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<section class=\"docstring\">">>,
+        "function details should wrap documentation in a docstring section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"specs\">">>,
+        "function details should wrap specs in a specs block"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<h3 id=\"documented/1\"">>),
+        "function details should not retain old plain h3 detail headings"
     ),
     assert_contains(
         ModuleHtml,
@@ -604,7 +628,7 @@ test_self_docs_renders_public_functions(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"<code>undocumented/0</code>">>,
+        <<"<section class=\"detail\" id=\"undocumented/0\">">>,
         "undocumented exported functions should still appear in the public API"
     ),
     ?assertEqual(
@@ -614,8 +638,8 @@ test_self_docs_renders_public_functions(Config) ->
     ),
     assert_order(
         ModuleHtml,
-        <<"<code>documented/1</code>">>,
-        <<"<code>undocumented/0</code>">>,
+        <<"<section class=\"detail\" id=\"documented/1\">">>,
+        <<"<section class=\"detail\" id=\"undocumented/0\">">>,
         "functions should follow deterministic source order"
     ).
 
@@ -637,12 +661,26 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_contains(
         ModuleHtml,
+        <<"<section class=\"detail\" id=\"t:public_type/0\">">>,
+        "exported types should render as ExDoc-style detail sections"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<
-            "<h3 id=\"t:public_type/0\" class=\"section-heading\"><a href=\"#t:public_type/0\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\"><code>public_type/0</code></span></h3>"
+            "<a href=\"#t:public_type/0\" class=\"detail-link\" data-no-tooltip=\"\" ",
+            "aria-label=\"Link to this type\"><span aria-hidden=\"true\">#</span></a>"
         >>,
-        "exported types should get ExDoc-style public API headings"
+        "type details should expose ExDoc-style self links"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<h1 class=\"signature\" translate=\"no\">public_type()</h1>">>,
+        "type details should render ExDoc-style signatures"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<h3 id=\"t:public_type/0\"">>),
+        "type details should not retain old plain h3 detail headings"
     ),
     assert_contains(
         ModuleHtml,
@@ -661,9 +699,9 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_order(
         ModuleHtml,
-        <<"<span class=\"heading-text\">Functions</span>">>,
         <<"<span class=\"heading-text\">Types</span>">>,
-        "API sections should be deterministic"
+        <<"<span class=\"heading-text\">Functions</span>">>,
+        "type details should appear before function details like ExDoc"
     ).
 
 -spec test_self_docs_reads_existing_metadata(Config) -> markdown_test:testcase() when

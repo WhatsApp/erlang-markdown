@@ -896,8 +896,8 @@ module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, R
         "\n\n",
         markdown_doc_section(Doc),
         api_summary(Functions, Types, RenderOptions),
-        api_section(<<"Functions">>, [api_function_markdown(Function) || Function <- Functions]),
-        api_section(<<"Types">>, [api_type_markdown(Type) || Type <- Types])
+        api_section(<<"Types">>, [api_type_markdown(Type, RenderOptions) || Type <- Types]),
+        api_section(<<"Functions">>, [api_function_markdown(Function, RenderOptions) || Function <- Functions])
     ]).
 
 %% @private
@@ -1074,32 +1074,69 @@ api_section(Title, Items) ->
     ["## ", Title, "\n\n", Items].
 
 %% @private
--spec api_function_markdown(Function) -> Markdown when Function :: api_function(), Markdown :: iodata().
-api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}) ->
-    Label = api_label(Name, Arity),
-    [api_detail_heading(function_anchor(Name, Arity), Label), code_blocks(Specs), markdown_doc_section(Doc)].
+-spec api_function_markdown(Function, RenderOptions) -> Markdown when
+    Function :: api_function(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_function_markdown(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions) ->
+    api_detail_markdown(
+        <<"function">>,
+        function_anchor(Name, Arity),
+        function_summary_signature(Name, Arity, Specs),
+        Specs,
+        Doc,
+        RenderOptions
+    ).
 
 %% @private
--spec api_type_markdown(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
-api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Declaration}) ->
-    Label = api_label(Name, Arity),
-    [api_detail_heading(type_anchor(Name, Arity), Label), code_block(Declaration), markdown_doc_section(Doc)].
+-spec api_type_markdown(Type, RenderOptions) -> Markdown when
+    Type :: api_type(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_type_markdown(#{name := Name, arity := Arity, doc := Doc, declaration := Declaration}, RenderOptions) ->
+    api_detail_markdown(
+        <<"type">>,
+        type_anchor(Name, Arity),
+        type_summary_signature(Name, Arity),
+        [Declaration],
+        Doc,
+        RenderOptions
+    ).
 
 %% @private
--spec api_detail_heading(Anchor, Label) -> Markdown when
-    Anchor :: binary(), Label :: binary(), Markdown :: iodata().
-api_detail_heading(Anchor, Label) ->
+-spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions) -> Markdown when
+    Kind :: binary(),
+    Anchor :: binary(),
+    Signature :: binary(),
+    Blocks :: [binary()],
+    Doc :: binary(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, RenderOptions) ->
+    EscapedKind = markdown_util_encode:encode(Kind, true),
     EscapedAnchor = markdown_util_encode:encode(Anchor, true),
-    EscapedLabel = markdown_util_encode:encode(Label, true),
+    EscapedSignature = markdown_util_encode:encode(Signature, true),
     [
-        "<h3 id=\"",
+        "<section class=\"detail\" id=\"",
         EscapedAnchor,
-        "\" class=\"section-heading\"><a href=\"#",
+        "\">\n",
+        "<div class=\"detail-header\">\n",
+        "<a href=\"#",
         EscapedAnchor,
-        "\" class=\"heading-anchor\" aria-label=\"Link to this section\">",
-        "<span aria-hidden=\"true\">#</span></a><span class=\"heading-text\"><code>",
-        EscapedLabel,
-        "</code></span></h3>\n\n"
+        "\" class=\"detail-link\" data-no-tooltip=\"\" aria-label=\"Link to this ",
+        EscapedKind,
+        "\"><span aria-hidden=\"true\">#</span></a>\n",
+        "<div class=\"heading-with-actions\">\n",
+        "<h1 class=\"signature\" translate=\"no\">",
+        EscapedSignature,
+        "</h1>\n",
+        "</div>\n",
+        "</div>\n",
+        "<section class=\"docstring\">\n",
+        api_detail_specs(Blocks),
+        api_detail_doc(Doc, RenderOptions),
+        "</section>\n",
+        "</section>\n\n"
     ].
 
 %% @private
@@ -1113,16 +1150,28 @@ normalize_inline_whitespace(Binary) ->
     re:replace(trim_whitespace(Binary), "\\s+", " ", [global, {return, binary}]).
 
 %% @private
--spec code_blocks(Blocks) -> Markdown when Blocks :: [binary()], Markdown :: [iodata()].
-code_blocks([Block | Blocks]) ->
-    [code_block(Block) | code_blocks(Blocks)];
-code_blocks([]) ->
-    [].
+-spec api_detail_specs(Blocks) -> Html when Blocks :: [binary()], Html :: iodata().
+api_detail_specs([]) ->
+    [];
+api_detail_specs(Blocks) ->
+    ["<div class=\"specs\">\n", [api_detail_code_block(Block) || Block <- Blocks], "</div>\n"].
 
 %% @private
--spec code_block(Block) -> Markdown when Block :: binary(), Markdown :: iodata().
-code_block(Block) ->
-    ["```erlang\n", Block, "\n```\n\n"].
+-spec api_detail_code_block(Block) -> Html when Block :: binary(), Html :: iodata().
+api_detail_code_block(Block) ->
+    EscapedBlock = markdown_util_encode:encode(Block, true),
+    ["<pre><code class=\"language-erlang\">", EscapedBlock, "\n</code></pre>\n"].
+
+%% @private
+-spec api_detail_doc(Doc, RenderOptions) -> Html when
+    Doc :: binary(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Html :: iodata().
+api_detail_doc(<<>>, _RenderOptions) ->
+    [];
+api_detail_doc(Doc, RenderOptions) ->
+    {ok, Html} = markdown:to_html_with_options(Doc, RenderOptions),
+    Html.
 
 %% @private
 -spec public_functions(Forms) -> Functions when Forms :: [parsed_form()], Functions :: [api_function()].
@@ -1821,6 +1870,12 @@ stylesheet_html() ->
         ".heading-anchor{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}.section-heading:hover ",
         ".heading-anchor{opacity:1;width:auto;overflow:visible}.heading-anchor span{font-size:.95rem;",
         "color:var(--link)}",
+        ".detail{border-top:1px solid #edf2f7;padding:1.15rem 0 1.35rem}.detail-header{display:flex;",
+        "align-items:flex-start;gap:.45rem}.detail-link{flex:0 0 auto;margin-top:.16rem;text-decoration:none;",
+        "opacity:0;color:var(--link)}.detail:hover .detail-link{opacity:1}.detail .heading-with-actions{",
+        "flex:1;margin:0;align-items:center}.detail .signature{margin:0;font-family:ui-monospace,",
+        "SFMono-Regular,Menlo,Consolas,monospace;font-size:1.08rem;line-height:1.35;font-weight:600}",
+        ".docstring{margin:.7rem 0 0 1.45rem}.specs{margin:.2rem 0 1rem}.specs pre{margin:.65rem 0 1rem}",
         ".details-list{margin:2.2rem 0}.summary{border-top:1px solid var(--border)}.summary h3{margin:0;",
         "padding:.8rem 0 .45rem;font-size:1rem}.summary h3 a{text-decoration:none;color:var(--text)}",
         ".summary-row{display:grid;grid-template-columns:minmax(14rem,1fr) 2fr;gap:1rem;padding:.72rem 0;",
