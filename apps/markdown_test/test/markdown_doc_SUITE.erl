@@ -370,8 +370,12 @@ test_self_docs_generates_search_page(Config) ->
     {Root, OutputDir} = fixture_project(Config),
     {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
     SearchPath = filename:join(OutputDir, "search.html"),
+    SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
+    SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     {ok, SearchHtml} = file:read_file(SearchPath),
+    {ok, SearchData} = file:read_file(SearchDataPath),
+    {ok, SidebarData} = file:read_file(SidebarDataPath),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     assert_contains(
         ReadmeHtml,
@@ -385,36 +389,46 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         SearchHtml,
-        <<"searchData={\"items\":[">>,
-        "search page should include deterministic inline search data"
+        <<"<script src=\"dist/search_data.js\"></script>">>,
+        "search page should load external search data"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchHtml, <<"searchData={\"items\":[">>),
+        "search page should not duplicate the search data payload inline"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
+        <<"searchData={\"items\":[">>,
+        "search data asset should include deterministic search data"
+    ),
+    assert_contains(
+        SearchData,
         <<"{\"type\":\"module\",\"title\":\"markdown_doc_fixture\"">>,
         "search data should include generated module pages"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"type\":\"function\",\"title\":\"markdown_doc_fixture.documented/1\"">>,
         "search data should include public functions"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"ref\":\"markdown_doc_fixture.html#documented/1\"">>,
         "function search refs should target ExDoc-style detail anchors"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"ref\":\"markdown_doc_fixture.html#t:public_type/0\"">>,
         "type search refs should target ExDoc-style detail anchors"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"type\":\"type\",\"title\":\"markdown_doc_fixture.public_type/0\"">>,
         "search data should include public types"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"type\":\"extras\",\"title\":\"README\"">>,
         "search data should include rendered extras"
     ),
@@ -422,6 +436,41 @@ test_self_docs_generates_search_page(Config) ->
         SearchHtml,
         <<"No results for \\\"\"+query+\"\\\".">>,
         "search page should have a stable no-results state"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<script defer src=\"dist/sidebar_items.js\"></script>">>,
+        "generated pages should link external sidebar data"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"sidebarNodes={\"modules\":[">>,
+        "sidebar data asset should expose ExDoc-shaped sidebar nodes"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"id\":\"markdown_doc_fixture\"">>,
+        "sidebar data should include generated module pages"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"id\":\"readme\"">>,
+        "sidebar data should include rendered extras"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"summary\"">>,
+        "sidebar data should include module section anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"t:public_type/0\"">>,
+        "sidebar data should include type anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"documented/1\"">>,
+        "sidebar data should include function anchors"
     ).
 
 -spec test_self_docs_generates_auxiliary_pages(Config) -> markdown_test:testcase() when
@@ -461,10 +510,12 @@ test_self_docs_generates_auxiliary_pages(Config) ->
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
+    SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
-    {ok, SearchHtml} = file:read_file(SearchPath),
+    {ok, _SearchHtml} = file:read_file(SearchPath),
+    {ok, SearchData} = file:read_file(SearchDataPath),
     assert_contains(
         ApiHtml,
         <<"<main class=\"content page-extra\" id=\"main\" data-type=\"extras\">">>,
@@ -527,13 +578,13 @@ test_self_docs_generates_auxiliary_pages(Config) ->
         "404 should not expose a source link"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"{\"type\":\"extras\",\"title\":\"API Reference\"">>,
         "search data should include API Reference"
     ),
     ?assertEqual(
         nomatch,
-        binary:match(SearchHtml, <<"Page not found">>),
+        binary:match(SearchData, <<"Page not found">>),
         "search data should not include the 404 page"
     ).
 
@@ -546,15 +597,15 @@ test_self_docs_respects_module_override(Config) ->
     ?assertEqual(["markdown_doc_fixture.html"], ModuleOutputs, "explicit modules should limit generated modules"),
     ?assert(filelib:is_file(filename:join(OutputDir, "markdown_doc_fixture.html"))),
     ?assertNot(filelib:is_file(filename:join(OutputDir, "markdown_doc_nested_fixture.html"))),
-    {ok, SearchHtml} = file:read_file(filename:join(OutputDir, "search.html")),
+    {ok, SearchData} = file:read_file(filename:join([OutputDir, "dist", "search_data.js"])),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"{\"type\":\"module\",\"title\":\"markdown_doc_fixture\"">>,
         "search should include explicitly rendered modules"
     ),
     ?assertEqual(
         nomatch,
-        binary:match(SearchHtml, <<"markdown_doc_nested_fixture">>),
+        binary:match(SearchData, <<"markdown_doc_nested_fixture">>),
         "search should not include modules filtered out by the explicit override"
     ).
 
@@ -1164,6 +1215,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ApiPath = filename:join(OutputDir, "api-reference.html"),
     NotFoundPath = filename:join(OutputDir, "404.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
+    SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
+    SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
     OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
@@ -1176,6 +1229,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(ApiPath), binary_to_list(Output)),
     ?assert(filelib:is_file(NotFoundPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
@@ -1184,6 +1239,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, SearchHtml} = file:read_file(SearchPath),
+    {ok, SearchData} = file:read_file(SearchDataPath),
+    {ok, SidebarData} = file:read_file(SidebarDataPath),
     assert_contains(Output, <<"Generated 176 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
@@ -1219,18 +1276,53 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         SearchHtml,
+        <<"<script src=\"dist/search_data.js\"></script>">>,
+        "provider search page should load external search data"
+    ),
+    assert_contains(
+        SearchData,
         <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,
         "provider search should include discovered source modules"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"ref\":\"markdown_doc.html#generate/2\"">>,
         "provider search should deep-link function results to ExDoc-style anchors"
     ),
     assert_contains(
-        SearchHtml,
+        SearchData,
         <<"\"ref\":\"markdown_doc.html#t:doc_config/0\"">>,
         "provider search should deep-link type results to ExDoc-style anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"sidebarNodes={\"modules\":[">>,
+        "provider should emit external sidebar nodes"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"id\":\"markdown_doc\"">>,
+        "provider sidebar data should include module nodes"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"id\":\"readme\"">>,
+        "provider sidebar data should include extra nodes"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"summary\"">>,
+        "provider sidebar data should include module section anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"generate/2\"">>,
+        "provider sidebar data should include function anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"t:doc_config/0\"">>,
+        "provider sidebar data should include type anchors"
     ),
     assert_contains(
         ModuleHtml,

@@ -626,7 +626,6 @@ not_found_body() ->
     PagesWithSearch :: [rendered_page()].
 add_search_page(OutputDir, Pages) ->
     Output = filename:join(OutputDir, "search.html"),
-    SearchEntries = search_entries(Pages),
     Pages ++
         [
             #{
@@ -634,7 +633,7 @@ add_search_page(OutputDir, Pages) ->
                 source => Output,
                 output => Output,
                 title => <<"Search">>,
-                body => search_page_body(SearchEntries),
+                body => search_page_body(),
                 search_entries => []
             }
         ].
@@ -723,24 +722,26 @@ output_ref(Output) ->
     path_binary(filename:basename(path_string(Output))).
 
 %% @private
+-spec output_id(Output) -> Id when Output :: file:filename_all(), Id :: binary().
+output_id(Output) ->
+    path_binary(filename:basename(path_string(Output), ".html")).
+
+%% @private
 -spec search_ref(BaseRef, Anchor) -> Ref when BaseRef :: binary(), Anchor :: binary(), Ref :: binary().
 search_ref(BaseRef, Anchor) ->
     <<BaseRef/bytes, "#", Anchor/bytes>>.
 
 %% @private
--spec search_page_body(Entries) -> Html when Entries :: [search_entry()], Html :: binary().
-search_page_body(Entries) ->
-    SearchData = search_data_json(Entries),
+-spec search_page_body() -> Html when Html :: binary().
+search_page_body() ->
     iolist_to_binary([
         "<h1>Search</h1>\n",
         "<div id=\"search\" class=\"search-page\">\n",
         "<p id=\"search-status\" class=\"search-status\">Enter a search term.</p>\n",
         "<ul id=\"search-results\" class=\"search-results\"></ul>\n",
         "</div>\n",
+        "<script src=\"dist/search_data.js\"></script>\n",
         "<script>\n",
-        "searchData=",
-        SearchData,
-        ";\n",
         search_page_script(),
         "</script>\n"
     ]).
@@ -751,12 +752,254 @@ search_data_json(Entries) ->
     iolist_to_binary(["{\"items\":[", json_entries(Entries), "]}"]).
 
 %% @private
+-spec sidebar_nodes_json(Pages) -> Json when Pages :: [rendered_page()], Json :: binary().
+sidebar_nodes_json(Pages) ->
+    iolist_to_binary([
+        "{\"modules\":[",
+        json_items([sidebar_module_node_json(Page) || Page <- kind_pages(module, Pages)]),
+        "],\"extras\":[",
+        json_items([sidebar_extra_node_json(Page) || Page <- sidebar_extra_pages(Pages)]),
+        "],\"tasks\":[]}"
+    ]).
+
+%% @private
+-spec sidebar_module_node_json(Page) -> Json when Page :: rendered_page(), Json :: iodata().
+sidebar_module_node_json(#{
+    module := Module,
+    title := Title,
+    model := #{functions := Functions, types := Types}
+}) ->
+    Id = atom_to_binary(Module),
+    [
+        "{\"id\":",
+        json_string(Id),
+        ",\"deprecated\":false,\"group\":\"\",\"title\":",
+        json_string(Title),
+        ",\"sections\":[",
+        json_items(module_sidebar_sections(Functions, Types)),
+        "],\"nodeGroups\":[",
+        json_items(module_sidebar_node_groups(Functions, Types)),
+        "]}"
+    ].
+
+%% @private
+-spec module_sidebar_sections(Functions, Types) -> Sections when
+    Functions :: [api_function()], Types :: [api_type()], Sections :: [iodata()].
+module_sidebar_sections([], []) ->
+    [];
+module_sidebar_sections(Functions, Types) ->
+    [sidebar_section_json(<<"Summary">>, <<"summary">>)] ++
+        module_sidebar_section(Types, <<"Types">>, <<"types">>) ++
+        module_sidebar_section(Functions, <<"Functions">>, <<"functions">>).
+
+%% @private
+-spec module_sidebar_section(Items, Title, Anchor) -> Sections when
+    Items :: [dynamic()], Title :: binary(), Anchor :: binary(), Sections :: [iodata()].
+module_sidebar_section([], _Title, _Anchor) ->
+    [];
+module_sidebar_section(_Items, Title, Anchor) ->
+    [sidebar_section_json(Title, Anchor)].
+
+%% @private
+-spec sidebar_section_json(Title, Anchor) -> Json when Title :: binary(), Anchor :: binary(), Json :: iodata().
+sidebar_section_json(Title, Anchor) ->
+    ["{\"id\":", json_string(Title), ",\"anchor\":", json_string(Anchor), "}"].
+
+%% @private
+-spec module_sidebar_node_groups(Functions, Types) -> Groups when
+    Functions :: [api_function()], Types :: [api_type()], Groups :: [iodata()].
+module_sidebar_node_groups(Functions, Types) ->
+    module_sidebar_type_group(Types) ++ module_sidebar_function_group(Functions).
+
+%% @private
+-spec module_sidebar_type_group(Types) -> Groups when Types :: [api_type()], Groups :: [iodata()].
+module_sidebar_type_group([]) ->
+    [];
+module_sidebar_type_group(Types) ->
+    [sidebar_node_group_json(<<"Types">>, <<"types">>, [sidebar_type_node_json(Type) || Type <- Types])].
+
+%% @private
+-spec module_sidebar_function_group(Functions) -> Groups when
+    Functions :: [api_function()], Groups :: [iodata()].
+module_sidebar_function_group([]) ->
+    [];
+module_sidebar_function_group(Functions) ->
+    [
+        sidebar_node_group_json(
+            <<"Functions">>, <<"functions">>, [sidebar_function_node_json(Function) || Function <- Functions]
+        )
+    ].
+
+%% @private
+-spec sidebar_node_group_json(Name, Key, Nodes) -> Json when
+    Name :: binary(), Key :: binary(), Nodes :: [iodata()], Json :: iodata().
+sidebar_node_group_json(Name, Key, Nodes) ->
+    [
+        "{\"name\":",
+        json_string(Name),
+        ",\"nodes\":[",
+        json_items(Nodes),
+        "],\"key\":",
+        json_string(Key),
+        "}"
+    ].
+
+%% @private
+-spec sidebar_type_node_json(Type) -> Json when Type :: api_type(), Json :: iodata().
+sidebar_type_node_json(#{name := Name, arity := Arity}) ->
+    sidebar_api_node_json(api_label(Name, Arity), type_summary_signature(Name, Arity), type_anchor(Name, Arity)).
+
+%% @private
+-spec sidebar_function_node_json(Function) -> Json when Function :: api_function(), Json :: iodata().
+sidebar_function_node_json(#{name := Name, arity := Arity, specs := Specs}) ->
+    sidebar_api_node_json(
+        api_label(Name, Arity), function_summary_signature(Name, Arity, Specs), function_anchor(Name, Arity)
+    ).
+
+%% @private
+-spec sidebar_api_node_json(Id, Title, Anchor) -> Json when
+    Id :: binary(), Title :: binary(), Anchor :: binary(), Json :: iodata().
+sidebar_api_node_json(Id, Title, Anchor) ->
+    [
+        "{\"id\":",
+        json_string(Id),
+        ",\"deprecated\":false,\"title\":",
+        json_string(Title),
+        ",\"anchor\":",
+        json_string(Anchor),
+        "}"
+    ].
+
+%% @private
+-spec sidebar_extra_pages(Pages) -> Extras when Pages :: [rendered_page()], Extras :: [rendered_page()].
+sidebar_extra_pages(Pages) ->
+    [Page || Page = #{kind := api_reference} <- Pages] ++ [Page || Page = #{kind := extra} <- Pages].
+
+%% @private
+-spec sidebar_extra_node_json(Page) -> Json when Page :: rendered_page(), Json :: iodata().
+sidebar_extra_node_json(#{output := Output, title := Title, body := Body} = Page) ->
+    Id = output_id(Output),
+    [
+        "{\"id\":",
+        json_string(Id),
+        ",\"group\":\"\",\"title\":",
+        json_string(Title),
+        ",\"headers\":[",
+        json_items(sidebar_extra_headers(Page, Body)),
+        "]}"
+    ].
+
+%% @private
+-spec sidebar_extra_headers(Page, Body) -> Headers when
+    Page :: rendered_page(), Body :: binary(), Headers :: [iodata()].
+sidebar_extra_headers(#{kind := api_reference}, _Body) ->
+    [sidebar_section_json(<<"Modules">>, <<"modules">>)];
+sidebar_extra_headers(_Page, Body) ->
+    html_heading_headers(Body).
+
+%% @private
+-spec html_heading_headers(Body) -> Headers when Body :: binary(), Headers :: [iodata()].
+html_heading_headers(Body) ->
+    html_heading_headers(Body, []).
+
+%% @private
+-spec html_heading_headers(Body, Acc) -> Headers when Body :: binary(), Acc :: [iodata()], Headers :: [iodata()].
+html_heading_headers(Body, Acc) ->
+    case first_heading_body(Body) of
+        {ok, Anchor, Rest} ->
+            Title = heading_title(Rest, Anchor),
+            html_heading_headers(Rest, [sidebar_section_json(Title, Anchor) | Acc]);
+        not_found ->
+            lists:reverse(Acc)
+    end.
+
+%% @private
+-spec first_heading_body(Body) -> {ok, Anchor, Rest} | not_found when
+    Body :: binary(), Anchor :: binary(), Rest :: binary().
+first_heading_body(Body) ->
+    H2 = binary:match(Body, <<"<h2 id=\"">>),
+    H3 = binary:match(Body, <<"<h3 id=\"">>),
+    case first_heading_match(H2, H3) of
+        {Pos, PrefixLength} ->
+            AfterPrefix = binary_part(Body, Pos + PrefixLength, byte_size(Body) - Pos - PrefixLength),
+            case binary:split(AfterPrefix, <<"\"">>) of
+                [Anchor, Rest] ->
+                    {ok, Anchor, Rest};
+                [_Unclosed] ->
+                    not_found
+            end;
+        not_found ->
+            not_found
+    end.
+
+%% @private
+-spec first_heading_match(H2, H3) -> {Pos, Length} | not_found when
+    H2 :: nomatch | {non_neg_integer(), pos_integer()},
+    H3 :: nomatch | {non_neg_integer(), pos_integer()},
+    Pos :: non_neg_integer(),
+    Length :: pos_integer().
+first_heading_match(nomatch, nomatch) ->
+    not_found;
+first_heading_match({Pos, Length}, nomatch) ->
+    {Pos, Length};
+first_heading_match(nomatch, {Pos, Length}) ->
+    {Pos, Length};
+first_heading_match({H2Pos, H2Length}, {H3Pos, _H3Length}) when H2Pos =< H3Pos ->
+    {H2Pos, H2Length};
+first_heading_match({_H2Pos, _H2Length}, {H3Pos, H3Length}) ->
+    {H3Pos, H3Length}.
+
+%% @private
+-spec heading_title(Rest, Anchor) -> Title when Rest :: binary(), Anchor :: binary(), Title :: binary().
+heading_title(Rest, Anchor) ->
+    case binary:split(Rest, <<"<span class=\"text\">">>) of
+        [_Before, SpanRest] ->
+            case binary:split(SpanRest, <<"</span>">>) of
+                [TitleHtml, _After] ->
+                    strip_html_tags(TitleHtml);
+                [_Unclosed] ->
+                    Anchor
+            end;
+        [_NoSpan] ->
+            Anchor
+    end.
+
+%% @private
+-spec strip_html_tags(Html) -> Text when Html :: binary(), Text :: binary().
+strip_html_tags(Html) ->
+    iolist_to_binary(strip_html_tags(Html, [])).
+
+%% @private
+-spec strip_html_tags(Html, Acc) -> Text when Html :: binary(), Acc :: [byte()], Text :: [byte()].
+strip_html_tags(<<>>, Acc) ->
+    lists:reverse(Acc);
+strip_html_tags(<<$<, Rest/binary>>, Acc) ->
+    case binary:match(Rest, <<">">>) of
+        {Pos, 1} ->
+            AfterTag = binary_part(Rest, Pos + 1, byte_size(Rest) - Pos - 1),
+            strip_html_tags(AfterTag, Acc);
+        nomatch ->
+            lists:reverse(Acc)
+    end;
+strip_html_tags(<<Char, Rest/binary>>, Acc) ->
+    strip_html_tags(Rest, [Char | Acc]).
+
+%% @private
 -spec json_entries(Entries) -> Json when Entries :: [search_entry()], Json :: iodata().
 json_entries([Entry]) ->
     json_entry(Entry);
 json_entries([Entry | Entries]) ->
     [json_entry(Entry), ",", json_entries(Entries)];
 json_entries([]) ->
+    [].
+
+%% @private
+-spec json_items(Items) -> Json when Items :: [iodata()], Json :: iodata().
+json_items([Item]) ->
+    Item;
+json_items([Item | Items]) ->
+    [Item, ",", json_items(Items)];
+json_items([]) ->
     [].
 
 %% @private
@@ -841,8 +1084,9 @@ search_page_script() ->
         "function render(){var params=new URLSearchParams(window.location.search);var query=params.get(\"q\") || \"\";",
         "setInputs(query);var status=document.getElementById(\"search-status\");",
         "var results=document.getElementById(\"search-results\");if(!status || !results){return;}",
+        "var data=window.searchData||{items:[]};",
         "results.textContent=\"\";var queryTerms=terms(query);if(queryTerms.length===0){",
-        "status.textContent=\"Enter a search term.\";return;}var found=searchData.items.filter(function(item){",
+        "status.textContent=\"Enter a search term.\";return;}var found=data.items.filter(function(item){",
         "return matches(item,queryTerms);}).slice(0,50);if(found.length===0){",
         "status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
         "status.textContent=found.length+\" result\"+(found.length===1?\"\":\"s\")+\" for \\\"\"+query+\"\\\".\";",
@@ -876,7 +1120,48 @@ main_page_loop(_Main, []) ->
     ProjectRoot :: file:filename_all(),
     Config :: doc_config().
 write_pages(Pages, ProjectRoot, Config) ->
-    write_pages_loop(Pages, Pages, ProjectRoot, Config, []).
+    case write_runtime_assets(Pages) of
+        ok ->
+            write_pages_loop(Pages, Pages, ProjectRoot, Config, []);
+        Error = {error, _Reason} ->
+            Error
+    end.
+
+%% @private
+-spec write_runtime_assets(Pages) -> ok | {error, dynamic()} when Pages :: [rendered_page(), ...].
+write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
+    DistDir = filename:join(filename:dirname(path_string(Output)), "dist"),
+    case filelib:ensure_dir(filename:join(DistDir, ".keep")) of
+        ok ->
+            write_runtime_asset_files(DistDir, Pages);
+        {error, Reason} ->
+            {error, {dist_dir, DistDir, Reason}}
+    end.
+
+%% @private
+-spec write_runtime_asset_files(DistDir, Pages) -> ok | {error, dynamic()} when
+    DistDir :: file:filename_all(), Pages :: [rendered_page()].
+write_runtime_asset_files(DistDir, Pages) ->
+    SearchDataPath = filename:join(DistDir, "search_data.js"),
+    SearchData = ["searchData=", search_data_json(search_entries(Pages)), ";\n"],
+    case write_runtime_asset(SearchDataPath, SearchData) of
+        ok ->
+            SidebarPath = filename:join(DistDir, "sidebar_items.js"),
+            write_runtime_asset(SidebarPath, ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]);
+        Error = {error, _Reason} ->
+            Error
+    end.
+
+%% @private
+-spec write_runtime_asset(Path, Body) -> ok | {error, dynamic()} when
+    Path :: file:filename_all(), Body :: iodata().
+write_runtime_asset(Path, Body) ->
+    case file:write_file(Path, Body) of
+        ok ->
+            ok;
+        {error, Reason} ->
+            {error, {write, Path, Reason}}
+    end.
 
 %% @private
 -spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, Acc) -> result([page()]) when
@@ -2737,6 +3022,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         " - markdown v1.0.0",
         "</title>\n",
         (stylesheet_html())/bytes,
+        (asset_links_html())/bytes,
         "</head>\n",
         "<body>\n",
         (runtime_script_html())/bytes,
@@ -2760,6 +3046,11 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         "</body>\n",
         "</html>\n"
     >>.
+
+%% @private
+-spec asset_links_html() -> Html when Html :: binary().
+asset_links_html() ->
+    <<"<script defer src=\"dist/sidebar_items.js\"></script>\n">>.
 
 %% @private
 -spec runtime_script_html() -> Html when Html :: binary().
