@@ -61,7 +61,8 @@
     test_self_docs_renders_public_types/1,
     test_self_docs_reads_existing_metadata/1,
     test_self_docs_writes_navigation_and_source_links/1,
-    test_self_docs_renders_readme_and_module/1
+    test_self_docs_renders_readme_and_module/1,
+    test_rebar3_markdown_doc_command_generates_docs/1
 ]).
 
 %%%=============================================================================
@@ -71,7 +72,8 @@
 -spec all() -> markdown_test:all().
 all() ->
     [
-        {group, static}
+        {group, static},
+        {group, provider}
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -93,6 +95,9 @@ groups() ->
             test_self_docs_reads_existing_metadata,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
+        ]},
+        {provider, [], [
+            test_rebar3_markdown_doc_command_generates_docs
         ]}
     ].
 
@@ -489,6 +494,29 @@ test_self_docs_renders_readme_and_module(Config) ->
     ),
     ?assert(lists:any(fun(#{output := Output}) -> Output =:= ModulePath end, Pages)).
 
+-spec test_rebar3_markdown_doc_command_generates_docs(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_rebar3_markdown_doc_command_generates_docs(Config) ->
+    Root = project_root(),
+    PrivDir = proplists:get_value(priv_dir, Config),
+    Suffix = integer_to_list(erlang:unique_integer([positive])),
+    OutputDir = filename:join(PrivDir, "provider-docs-" ++ Suffix),
+    {Status, Output} = run_command("rebar3 markdown_doc --output " ++ shell_quote(OutputDir), Root),
+    ?assertEqual(0, Status, binary_to_list(Output)),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    IndexPath = filename:join(OutputDir, "index.html"),
+    ModulePath = filename:join(OutputDir, "markdown_doc.html"),
+    ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    assert_contains(Output, <<"Generated 14 documentation pages">>, "provider should report generated page count"),
+    assert_contains(
+        ReadmeHtml,
+        <<"<nav aria-label=\"Documentation\">">>,
+        "provider command should generate navigable HTML"
+    ).
+
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
@@ -642,3 +670,69 @@ module_navigation_html(Modules) ->
 module_navigation_item(Module) ->
     ModuleName = atom_to_binary(Module),
     <<"<li><a href=\"", ModuleName/bytes, ".html\">", ModuleName/bytes, "</a></li>\n">>.
+
+%% @private
+-spec project_root() -> file:filename().
+project_root() ->
+    {ok, Cwd} = file:get_cwd(),
+    find_project_root(Cwd).
+
+%% @private
+-spec find_project_root(Dir) -> file:filename() when Dir :: file:filename().
+find_project_root(Dir) ->
+    case is_project_root(Dir) of
+        true ->
+            Dir;
+        false ->
+            Parent = filename:dirname(Dir),
+            case Parent =:= Dir of
+                true ->
+                    error({project_root_not_found, Dir});
+                false ->
+                    find_project_root(Parent)
+            end
+    end.
+
+%% @private
+-spec is_project_root(Dir) -> boolean() when Dir :: file:filename().
+is_project_root(Dir) ->
+    filelib:is_file(filename:join(Dir, "rebar.config")) andalso
+        filelib:is_file(filename:join([Dir, "apps", "markdown", "rebar.config"])).
+
+%% @private
+-spec run_command(Command, Cwd) -> {Status, Output} when
+    Command :: string(), Cwd :: file:filename(), Status :: non_neg_integer(), Output :: binary().
+run_command(Command, Cwd) ->
+    Port = open_port({spawn, Command}, [
+        binary,
+        exit_status,
+        stderr_to_stdout,
+        use_stdio,
+        {cd, Cwd}
+    ]),
+    collect_port(Port, []).
+
+%% @private
+-spec collect_port(Port, Acc) -> {Status, Output} when
+    Port :: port(), Acc :: [binary()], Status :: non_neg_integer(), Output :: binary().
+collect_port(Port, Acc) ->
+    receive
+        {Port, {data, Data}} ->
+            collect_port(Port, [Data | Acc]);
+        {Port, {exit_status, Status}} ->
+            {Status, iolist_to_binary(lists:reverse(Acc))}
+    end.
+
+%% @private
+-spec shell_quote(Value) -> string() when Value :: string().
+shell_quote(Value) ->
+    [$' | shell_quote_chars(Value)] ++ [$'].
+
+%% @private
+-spec shell_quote_chars(Value) -> string() when Value :: string().
+shell_quote_chars([$' | Rest]) ->
+    [$', $\\, $', $' | shell_quote_chars(Rest)];
+shell_quote_chars([Char | Rest]) ->
+    [Char | shell_quote_chars(Rest)];
+shell_quote_chars([]) ->
+    [].

@@ -74,8 +74,7 @@ help::
 		"  eqwalizer    Run 'elp eqwalize-all' on the current project"
 
 self-docs:
-	$(verbose) rebar3 compile
-	$(verbose) erl -pa _build/default/lib/*/ebin -noshell -eval 'case markdown_doc:generate(".", "_build/docs") of {ok, Pages} -> io:format("Generated ~B documentation pages in _build/docs~n", [length(Pages)]), halt(0); Error -> io:format("~p~n", [Error]), halt(1) end.'
+	$(verbose) rebar3 markdown_doc
 
 cover:
 	$(verbose) rebar3 ct --cover
@@ -158,6 +157,8 @@ erlfmt: $(ERLFMT)
 		'apps/{markdown,markdown_test}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'apps/{markdown,markdown_test}/{rebar.config,rebar.config.script}' \
 		'apps/{markdown,markdown_test}/test/**/*.config' \
+		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'
 
 erlfmt-check: $(ERLFMT)
@@ -165,6 +166,8 @@ erlfmt-check: $(ERLFMT)
 		'apps/{markdown,markdown_test}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'apps/{markdown,markdown_test}/{rebar.config,rebar.config.script}' \
 		'apps/{markdown,markdown_test}/test/**/*.config' \
+		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'
 
 distclean-erlfmt:
