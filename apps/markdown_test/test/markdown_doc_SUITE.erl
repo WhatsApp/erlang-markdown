@@ -55,6 +55,7 @@
     test_self_docs_reports_missing_rebar_config/1,
     test_self_docs_accepts_render_options_override/1,
     test_self_docs_defaults_to_docs_render_options/1,
+    test_self_docs_highlights_erlang_fences/1,
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_curated_modules/1,
     test_self_docs_generates_search_page/1,
@@ -93,6 +94,7 @@ groups() ->
             test_self_docs_reports_missing_rebar_config,
             test_self_docs_accepts_render_options_override,
             test_self_docs_defaults_to_docs_render_options,
+            test_self_docs_highlights_erlang_fences,
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_curated_modules,
             test_self_docs_generates_search_page,
@@ -254,6 +256,43 @@ test_self_docs_defaults_to_docs_render_options(Config) ->
             "<span class=\"heading-text\">Manual</span></h2>"
         >>,
         "default docs render options should preserve explicit IAL ids and attributes"
+    ).
+
+-spec test_self_docs_highlights_erlang_fences(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_highlights_erlang_fences(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ReadmePath = filename:join(OutputDir, "readme.html"),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    assert_contains(
+        ReadmeHtml,
+        <<
+            "<code class=\"makeup erlang\" translate=\"no\"><span class=\"nf\">fixture_fun</span>",
+            "<span class=\"p\">(</span><span class=\"p\">)</span><span class=\"w\"> </span>",
+            "<span class=\"p\">-&gt;</span><span class=\"w\"> </span><span class=\"ss\">ok</span>"
+        >>,
+        "valid Erlang fences should render ExDoc-shaped Makeup token spans"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<code class=\"language-text\">plain fallback">>,
+        "non-Erlang fences should stay on the default code-block path"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<code class=\"language-erlang\">broken &quot;unterminated">>,
+        "invalid Erlang fences should stay on the default code-block path"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<code class=\"makeup erlang\" translate=\"no\"><span class=\"nc\">markdown_doc_fixture</span>",
+            "<span class=\"p\">:</span><span class=\"nf\">documented</span>"
+        >>,
+        "module documentation examples should use the same Erlang highlighter"
     ).
 
 -spec test_self_docs_generates_default_module_pages(Config) -> markdown_test:testcase() when
@@ -662,7 +701,7 @@ test_self_docs_renders_public_functions(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L17\" ",
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L21\" ",
             "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
         >>,
         "function details should expose source action links to their function line"
@@ -798,7 +837,7 @@ test_self_docs_renders_public_types(Config) ->
     assert_contains(
         ModuleHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L32\" ",
+            "<a href=\"https://example.invalid/markdown/blob/v1.0.0/apps/markdown/src/markdown_doc_fixture.erl#L36\" ",
             "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\" aria-label=\"View Source\">"
         >>,
         "type details should expose source action links to their type line"
@@ -1272,6 +1311,15 @@ readme_fixture() ->
     <<
         "# Fixture\n\n",
         "These are **self-rendered** docs.\n\n",
+        "```erlang\n",
+        "fixture_fun() -> ok.\n",
+        "```\n\n",
+        "```text\n",
+        "plain fallback\n",
+        "```\n\n",
+        "```erlang\n",
+        "broken \"unterminated\n",
+        "```\n\n",
         "## Reference\n\n",
         "### Reference\n\n",
         "## Manual{: #manual .topic title=\"Guide\"}\n"
@@ -1300,6 +1348,10 @@ module_fixture(Module) ->
         "Fixture `module` docs for `",
         ModuleName/bytes,
         "`.\n\n",
+        "```erlang\n",
+        ModuleName/bytes,
+        ":documented(<<\"ok\">>).\n",
+        "```\n\n",
         "## Module Reference\n",
         "\"\"\".\n",
         "-export([documented/1, undocumented/0]).\n",
