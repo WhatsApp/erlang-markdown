@@ -339,10 +339,15 @@ test_tokenize_state_default_contract(_Config) ->
 -spec test_unicode_conversion_contracts(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_unicode_conversion_contracts(_Config) ->
+    ?assertEqual(#{ok => true}, markdown_types:dynamic_cast(#{ok => true})),
+
     Chardata = [<<"A"/utf8>>, [16#03B1], <<"z"/utf8>>],
     ?assertEqual(<<"Aαz"/utf8>>, markdown_types:unicode_binary(Chardata)),
     ?assertEqual([65, 16#03B1, 122], markdown_types:unicode_string(Chardata)),
     ?assertEqual(<<"ok�tail"/utf8>>, markdown_types:unicode_binary_lossy(<<"ok", 16#C2, "tail">>)),
+    ?assertEqual(<<"ok�"/utf8>>, markdown_types:unicode_binary_lossy([<<"ok"/utf8>>, 16#110000])),
+    ?assertEqual([$o, $k, 16#FFFD], markdown_types:unicode_string_lossy(<<"ok", 16#C2>>)),
+    ?assertEqual([$o, $k, 16#FFFD], markdown_types:unicode_string_lossy(["ok", 16#110000])),
     ?assertEqual(
         [$o, $k, 16#FFFD, $t, $a, $i, $l],
         markdown_types:unicode_string_lossy(["ok", 16#110000, "tail"])
@@ -360,6 +365,16 @@ test_unicode_conversion_error_messages(_Config) ->
     end),
     assert_error_message_prefix(<<"invalid Unicode chardata at position 2:">>, BinaryError),
 
+    BinaryIncomplete = format_badarg(fun() ->
+        markdown_types:unicode_binary(<<"ab", 16#C2>>)
+    end),
+    assert_error_message_prefix(<<"incomplete Unicode chardata at position 2:">>, BinaryIncomplete),
+
+    StringInvalid = format_badarg(fun() ->
+        markdown_types:unicode_string([<<"ab"/utf8>>, 16#110000])
+    end),
+    assert_error_message_prefix(<<"invalid Unicode chardata at position 2:">>, StringInvalid),
+
     StringError = format_badarg(fun() ->
         markdown_types:unicode_string(<<"ab", 16#C2>>)
     end),
@@ -369,6 +384,17 @@ test_unicode_conversion_error_messages(_Config) ->
         markdown_types:unicode_length(<<"ab", 16#C2>>)
     end),
     assert_error_message_prefix(<<"invalid length calculation of Unicode chardata at position 2:">>, LengthError),
+
+    ListLengthError = format_badarg(fun() ->
+        markdown_types:unicode_length([$a, 16#110000])
+    end),
+    assert_error_message_prefix(<<"invalid length calculation of Unicode chardata at position 1:">>, ListLengthError),
+
+    ?assertEqual(
+        #{1 => unchanged},
+        markdown_types:format_error(badarg, [{module, function, [], [{error_info, #{cause => #{1 => unchanged}}}]}]),
+        "format_error/2 should leave unknown error descriptions unchanged"
+    ),
     ok.
 
 -spec test_unicode_identifier_contracts(Config) -> markdown_test:testcase() when
@@ -393,6 +419,17 @@ test_unicode_next_contracts(_Config) ->
     ?assertEqual({<<>>, {ok, none}}, markdown_types:unicode_next(<<>>)),
     ?assertEqual({[], {ok, none}}, markdown_types:unicode_next([])),
     ?assertEqual({<<"z"/utf8>>, {ok, {some, 16#03B1}}}, markdown_types:unicode_next(<<"αz"/utf8>>)),
+    ?assertEqual({<<"x"/utf8>>, {ok, {some, 16#00A2}}}, markdown_types:unicode_next(<<16#C2, 16#A2, $x>>)),
+    ?assertEqual({<<"x"/utf8>>, {error, {invalid_codepoint, 0}}}, markdown_types:unicode_next(<<16#C0, 16#80, $x>>)),
+    ?assertEqual({<<"x"/utf8>>, {ok, {some, 16#20AC}}}, markdown_types:unicode_next(<<16#E2, 16#82, 16#AC, $x>>)),
+    ?assertEqual(
+        {<<"x"/utf8>>, {ok, {some, 16#1F600}}},
+        markdown_types:unicode_next(<<16#F0, 16#9F, 16#98, 16#80, $x>>)
+    ),
+    ?assertEqual(
+        {<<"x"/utf8>>, {error, {invalid_codepoint, 16#110000}}},
+        markdown_types:unicode_next(<<16#F4, 16#90, 16#80, 16#80, $x>>)
+    ),
     ?assertEqual(
         {[[16#03B1], <<"z"/utf8>>], {ok, {some, $A}}},
         markdown_types:unicode_next([<<"A"/utf8>>, [16#03B1], <<"z"/utf8>>])
@@ -414,8 +451,22 @@ test_unicode_next_contracts(_Config) ->
     ),
     ?assertEqual({<<>>, {error, {incomplete_sequence, 2}}}, markdown_types:unicode_next(<<16#C2>>)),
     ?assertEqual({<<>>, {error, {incomplete_sequence, 3}}}, markdown_types:unicode_next(<<16#E2, 16#82>>)),
+    ?assertEqual({<<>>, {error, {incomplete_sequence, 4}}}, markdown_types:unicode_next(<<16#F0>>)),
+    ?assertEqual({<<>>, {error, {incomplete_sequence, 4}}}, markdown_types:unicode_next(<<16#F0, 16#9F>>)),
     ?assertEqual({<<>>, {error, {incomplete_sequence, 4}}}, markdown_types:unicode_next(<<16#F0, 16#9F, 16#98>>)),
     ?assertEqual({<<"x"/utf8>>, {error, {malformed_utf8_byte, 16#F8}}}, markdown_types:unicode_next(<<16#F8, $x>>)),
+    ?assertEqual({[], {ok, {some, $A}}}, markdown_types:unicode_next([<<>>, $A])),
+    ?assertEqual({[], {ok, {some, $A}}}, markdown_types:unicode_next([[], $A])),
+    BinaryTail = [<<"A"/utf8>> | markdown_test:dynamic_cast(<<"tail"/utf8>>)],
+    ?assertEqual({<<"tail"/utf8>>, {ok, {some, $A}}}, markdown_types:unicode_next(BinaryTail)),
+    ?assertEqual(
+        {[<<"B"/utf8>>, <<"tail"/utf8>>], {ok, {some, $A}}},
+        markdown_types:unicode_next([<<"AB"/utf8>>, <<"tail"/utf8>>])
+    ),
+    ?assertEqual({[<<"tail"/utf8>>], {ok, {some, $A}}}, markdown_types:unicode_next([[$A], <<"tail"/utf8>>])),
+    ?assertEqual({["B", <<"tail"/utf8>>], {ok, {some, $A}}}, markdown_types:unicode_next([[$A, $B], <<"tail"/utf8>>])),
+    ?assertEqual({[$B], {ok, {some, $A}}}, markdown_types:unicode_next([$A, <<>>, $B])),
+    ?assertEqual({[$B], {ok, {some, $A}}}, markdown_types:unicode_next([$A, [], $B])),
     ok.
 
 -spec test_unicode_punctuation_and_whitespace_contracts(Config) -> markdown_test:testcase() when
