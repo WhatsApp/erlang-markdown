@@ -735,15 +735,11 @@ search_ref(BaseRef, Anchor) ->
 -spec search_page_body() -> Html when Html :: binary().
 search_page_body() ->
     iolist_to_binary([
-        "<h1>Search</h1>\n",
-        "<div id=\"search\" class=\"search-page\">\n",
-        "<p id=\"search-status\" class=\"search-status\">Enter a search term.</p>\n",
-        "<ul id=\"search-results\" class=\"search-results\"></ul>\n",
+        "<div id=\"search\">\n",
+        "<h1><span></span></h1>\n",
+        "<div class=\"loading\"><div></div><div></div><div></div><div></div></div>\n",
         "</div>\n",
-        "<script src=\"dist/search_data.js\"></script>\n",
-        "<script>\n",
-        search_page_script(),
-        "</script>\n"
+        "<script src=\"dist/search_data.js\"></script>\n"
     ]).
 
 %% @private
@@ -1064,35 +1060,72 @@ hex_digit(Nibble) ->
     $A + Nibble - 10.
 
 %% @private
--spec search_page_script() -> Script when Script :: binary().
-search_page_script() ->
+-spec search_runtime_script() -> Script when Script :: binary().
+search_runtime_script() ->
     <<
         "(function(){\n",
         "function text(value){return (value || \"\").toString();}\n",
         "function normalize(value){return text(value).toLowerCase();}\n",
         "function terms(query){return normalize(query).trim().split(/\\s+/).filter(Boolean);}\n",
-        "function matches(item, queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
+        "function data(){return window.searchData&&Array.isArray(window.searchData.items)?",
+        "window.searchData:{items:[]};}\n",
+        "function matches(item,queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
         "return queryTerms.every(function(term){return haystack.indexOf(term)!==-1;});}\n",
+        "function rank(item,query){return normalize(item.title).indexOf(normalize(query))!==-1?0:1;}\n",
+        "function findItems(query,limit){var queryTerms=terms(query);if(queryTerms.length===0){return [];}",
+        "return data().items.filter(function(item){return matches(item,queryTerms);}).sort(function(left,right){",
+        "return rank(left,query)-rank(right,query);}).slice(0,limit);}\n",
+        "var loading=false;var callbacks=[];\n",
+        "function flush(){var pending=callbacks;callbacks=[];loading=false;",
+        "pending.forEach(function(callback){callback(data());});}\n",
+        "function load(callback){if(data().items.length>0){callback(data());return;}callbacks.push(callback);",
+        "if(loading){return;}loading=true;var script=document.createElement(\"script\");",
+        "script.src=\"dist/search_data.js\";script.dataset.markdownSearchData=\"true\";",
+        "script.onload=flush;script.onerror=flush;document.head.appendChild(script);}\n",
         "function setInputs(query){var inputs=document.querySelectorAll('input[name=\"q\"]');",
         "for(var i=0;i<inputs.length;i++){inputs[i].value=query;}}\n",
+        "function hideAutocomplete(box){if(box){box.classList.remove(\"open\");box.textContent=\"\";}}\n",
+        "function addSuggestion(box,item){var link=document.createElement(\"a\");",
+        "link.className=\"autocomplete-item\";link.href=item.ref;",
+        "var title=document.createElement(\"span\");title.className=\"autocomplete-title\";",
+        "title.textContent=item.title;var type=document.createElement(\"span\");",
+        "type.className=\"autocomplete-type\";type.textContent=item.type;",
+        "link.appendChild(title);link.appendChild(type);box.appendChild(link);}\n",
+        "function renderAutocomplete(input,box){var query=input.value;if(terms(query).length===0){",
+        "hideAutocomplete(box);return;}load(function(){var found=findItems(query,8);box.textContent=\"\";",
+        "found.forEach(function(item){addSuggestion(box,item);});box.classList.toggle(\"open\",found.length>0);});}\n",
+        "function initTopSearch(){var search=document.querySelector(\".top-search\");if(!search){return;}",
+        "var input=search.querySelector(\".search-input\");var box=search.querySelector(\".autocomplete\");",
+        "var close=search.querySelector(\".search-close-button\");if(!input||!box){return;}",
+        "input.addEventListener(\"input\",function(){renderAutocomplete(input,box);});",
+        "input.addEventListener(\"focus\",function(){renderAutocomplete(input,box);});",
+        "if(close){close.addEventListener(\"click\",function(){input.value=\"\";",
+        "hideAutocomplete(box);input.focus();});}",
+        "document.addEventListener(\"click\",function(event){if(!search.contains(event.target)){",
+        "hideAutocomplete(box);}});}\n",
         "function addResult(results,item){var li=document.createElement(\"li\");li.className=\"search-result\";",
         "var type=document.createElement(\"span\");type.className=\"search-result-type\";type.textContent=item.type;",
         "var link=document.createElement(\"a\");link.className=\"search-result-title\";link.href=item.ref;",
         "link.textContent=item.title;var doc=document.createElement(\"p\");doc.className=\"search-result-doc\";",
         "doc.textContent=item.doc || \"No documentation available.\";li.appendChild(type);li.appendChild(link);",
         "li.appendChild(doc);results.appendChild(li);}\n",
-        "function render(){var params=new URLSearchParams(window.location.search);var query=params.get(\"q\") || \"\";",
-        "setInputs(query);var status=document.getElementById(\"search-status\");",
-        "var results=document.getElementById(\"search-results\");if(!status || !results){return;}",
-        "var data=window.searchData||{items:[]};",
-        "results.textContent=\"\";var queryTerms=terms(query);if(queryTerms.length===0){",
-        "status.textContent=\"Enter a search term.\";return;}var found=data.items.filter(function(item){",
-        "return matches(item,queryTerms);}).slice(0,50);if(found.length===0){",
-        "status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
+        "function renderSearchPage(){var root=document.getElementById(\"search\");if(!root){return;}",
+        "var params=new URLSearchParams(window.location.search);var query=params.get(\"q\") || \"\";setInputs(query);",
+        "load(function(){var found=findItems(query,50);root.textContent=\"\";",
+        "var heading=document.createElement(\"h1\");",
+        "var span=document.createElement(\"span\");",
+        "span.textContent=query?\"Search results for \\\"\"+query+\"\\\"\":\"Search\";",
+        "heading.appendChild(span);root.appendChild(heading);var status=document.createElement(\"p\");",
+        "status.id=\"search-status\";status.className=\"search-status\";root.appendChild(status);",
+        "var results=document.createElement(\"ul\");results.id=\"search-results\";",
+        "results.className=\"search-results\";",
+        "root.appendChild(results);if(terms(query).length===0){status.textContent=\"Enter a search term.\";return;}",
+        "if(found.length===0){status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
         "status.textContent=found.length+\" result\"+(found.length===1?\"\":\"s\")+\" for \\\"\"+query+\"\\\".\";",
-        "found.forEach(function(item){addResult(results,item);});}\n",
-        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",render);}",
-        "else{render();}\n",
+        "found.forEach(function(item){addResult(results,item);});});}\n",
+        "function init(){initTopSearch();renderSearchPage();}\n",
+        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",init);}",
+        "else{init();}\n",
         "})();\n"
     >>.
 
@@ -1147,7 +1180,13 @@ write_runtime_asset_files(DistDir, Pages) ->
     case write_runtime_asset(SearchDataPath, SearchData) of
         ok ->
             SidebarPath = filename:join(DistDir, "sidebar_items.js"),
-            write_runtime_asset(SidebarPath, ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]);
+            case write_runtime_asset(SidebarPath, ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]) of
+                ok ->
+                    SearchScriptPath = filename:join(DistDir, "search.js"),
+                    write_runtime_asset(SearchScriptPath, search_runtime_script());
+                Error = {error, _Reason} ->
+                    Error
+            end;
         Error = {error, _Reason} ->
             Error
     end.
@@ -3007,7 +3046,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
     EscapedTitle = markdown_util_encode:encode(Title, true),
     PageClass = page_class(Kind),
     PageType = page_type(Kind),
-    TopContent = top_content_html(Body, SourceLink),
+    TopContent = top_content_html(Kind, Body, SourceLink),
     ExtraMeta = page_extra_meta(Kind),
     <<
         "<!doctype html>\n",
@@ -3050,7 +3089,10 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
 %% @private
 -spec asset_links_html() -> Html when Html :: binary().
 asset_links_html() ->
-    <<"<script defer src=\"dist/sidebar_items.js\"></script>\n">>.
+    <<
+        "<script defer src=\"dist/sidebar_items.js\"></script>\n",
+        "<script defer src=\"dist/search.js\"></script>\n"
+    >>.
 
 %% @private
 -spec runtime_script_html() -> Html when Html :: binary().
@@ -3126,8 +3168,11 @@ page_extra_meta(_Kind) ->
     <<>>.
 
 %% @private
--spec top_content_html(Body, SourceLink) -> Html when Body :: binary(), SourceLink :: binary(), Html :: binary().
-top_content_html(Body, SourceLink) ->
+-spec top_content_html(Kind, Body, SourceLink) -> Html when
+    Kind :: page_kind(), Body :: binary(), SourceLink :: binary(), Html :: binary().
+top_content_html(search, Body, _SourceLink) ->
+    Body;
+top_content_html(_Kind, Body, SourceLink) ->
     case binary:match(Body, <<"</h1>">>) of
         {CloseAt, CloseSize} ->
             HeadingEnd = CloseAt + CloseSize,
@@ -3165,9 +3210,23 @@ top_search_html() ->
         "<div class=\"search-input-wrapper\">\n",
         "<input name=\"q\" type=\"text\" class=\"search-input\" placeholder=\"Press / to search\" ",
         "autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\">\n",
+        "<button type=\"button\" tabindex=\"-1\" class=\"search-close-button\" aria-hidden=\"true\">",
+        "<i class=\"ri-close-line ri-lg\" title=\"Cancel search\"></i></button>\n",
         "</div>\n",
         "</label>\n",
         "</form>\n",
+        "<div class=\"autocomplete\"></div>\n",
+        "<div class=\"engine-selector\" data-multiple=\"false\">\n",
+        "<button type=\"button\" class=\"engine-button\" aria-label=\"Select search engine\" ",
+        "aria-haspopup=\"true\" aria-expanded=\"false\"><i class=\"ri-search-2-line\" aria-hidden=\"true\"></i>",
+        "<span class=\"engine-name\">Default</span><i class=\"ri-arrow-down-s-line\" aria-hidden=\"true\"></i>",
+        "</button>\n",
+        "<div class=\"engine-dropdown\" hidden role=\"menu\">\n",
+        "<button type=\"button\" class=\"engine-option\" data-engine-url=\"search.html?q=\" ",
+        "role=\"menuitemradio\" aria-checked=\"true\"><span class=\"name\">Default</span>",
+        "<span class=\"help\">In-browser search</span></button>\n",
+        "</div>\n",
+        "</div>\n",
         "<button class=\"icon-settings display-settings\" type=\"button\" aria-label=\"Settings\">",
         "<i class=\"ri-settings-3-line\" aria-hidden=\"true\"></i><span class=\"sr-only\">Settings</span></button>\n",
         "</div>\n",
@@ -3224,11 +3283,23 @@ stylesheet_html() ->
         ".sidebar-button{left:.75rem}.content{margin-left:var(--sidebarWidth);min-height:100vh}",
         ".runtime-ready:not(.sidebar-open) .content{margin-left:0}",
         ".content-inner{max-width:55rem;margin:0 auto;padding:0 2rem 4rem}.top-search{position:sticky;top:0;",
-        "z-index:1;background:var(--top-search-bg);padding:.55rem 0 1.5rem}.search-settings{display:flex;",
-        "align-items:center;gap:.75rem}.search-bar{flex:1}.search-label{display:block}.search-input-wrapper{",
-        "width:100%}.search-input{width:100%;height:2.15rem;border:1px solid var(--border);border-radius:6px;",
-        "padding:0 .85rem;font:inherit;color:var(--text);background:var(--input-bg)}",
-        ".search-input::placeholder{color:var(--input-placeholder)}",
+        "z-index:1;background:var(--top-search-bg);padding:.55rem 0 1.5rem}.search-settings{position:relative;",
+        "display:flex;align-items:center;gap:.75rem}.search-bar{flex:1}.search-label{display:block}",
+        ".search-input-wrapper{position:relative;width:100%}.search-input{width:100%;height:2.15rem;",
+        "border:1px solid var(--border);border-radius:6px;padding:0 2.25rem 0 .85rem;font:inherit;",
+        "color:var(--text);background:var(--input-bg)}.search-input::placeholder{color:var(--input-placeholder)}",
+        ".search-close-button{position:absolute;right:.35rem;top:.25rem;width:1.65rem;height:1.65rem;border:0;",
+        "background:transparent;color:var(--icon)}.autocomplete{display:none;position:absolute;left:0;right:8.5rem;",
+        "top:2.55rem;z-index:3;background:var(--bg);border:1px solid var(--border);border-radius:6px;",
+        "box-shadow:0 .75rem 1.5rem rgba(15,23,42,.14);overflow:hidden}.autocomplete.open{display:block}",
+        ".autocomplete-item{display:flex;justify-content:space-between;gap:1rem;padding:.5rem .7rem;",
+        "text-decoration:none;color:var(--text);border-top:1px solid var(--detail-border)}",
+        ".autocomplete-item:first-child{border-top:0}.autocomplete-item:hover{background:var(--code)}",
+        ".autocomplete-title{font-weight:600}.autocomplete-type{text-transform:uppercase;color:var(--muted);",
+        "font-size:.7rem;letter-spacing:.04em}.engine-selector{position:relative}.engine-button{height:2rem;",
+        "display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--border);border-radius:6px;",
+        "background:var(--input-bg);color:var(--text);font:inherit;padding:0 .55rem}",
+        ".engine-dropdown[hidden]{display:none}",
         ".icon-settings,.icon-action{display:inline-flex;align-items:center;justify-content:center;width:2rem;",
         "height:2rem;border:0;background:transparent;color:var(--icon);text-decoration:none;font:inherit}",
         ".heading-with-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;",
@@ -3252,8 +3323,10 @@ stylesheet_html() ->
         ".section-heading:hover .hover-link{opacity:1;width:auto;overflow:visible}",
         ".ri-link-m::before{content:\"#\"}.ri-code-s-slash-line::before{content:\"</>\"}",
         ".ri-menu-line::before{content:\"\\2630\"}.ri-settings-3-line::before{content:\"\\2699\"}",
-        ".ri-link-m,.ri-code-s-slash-line,.ri-menu-line,.ri-settings-3-line{font-style:normal;font-size:.95rem;",
-        "line-height:1}",
+        ".ri-close-line::before{content:\"\\00D7\"}.ri-search-2-line::before{content:\"\\2315\"}",
+        ".ri-arrow-down-s-line::before{content:\"\\25BE\"}.ri-link-m,.ri-code-s-slash-line,.ri-menu-line,",
+        ".ri-settings-3-line,.ri-close-line,.ri-search-2-line,.ri-arrow-down-s-line{font-style:normal;",
+        "font-size:.95rem;line-height:1}",
         ".detail{border-top:1px solid var(--detail-border);padding:1.15rem 0 1.35rem}.detail-header{display:flex;",
         "align-items:flex-start;gap:.45rem}.detail-link{flex:0 0 auto;margin-top:.16rem;text-decoration:none;",
         "opacity:0;color:var(--link)}.detail:hover .detail-link{opacity:1}.detail .heading-with-actions{",
@@ -3268,7 +3341,8 @@ stylesheet_html() ->
         "border-top:1px solid var(--detail-border)}.summary-signature{font-family:ui-monospace,SFMono-Regular,Menlo,",
         "Consolas,monospace;font-size:.92rem}.summary-signature a{text-decoration:none}.summary-synopsis p{",
         "margin:0;color:var(--muted);font-size:.92rem}",
-        ".search-page{margin-top:.75rem}.search-status{margin:0 0 1rem;color:var(--muted)}",
+        "#search{margin-top:1rem}.loading{display:flex;gap:.35rem;margin:1rem 0}.loading div{width:.45rem;",
+        "height:.45rem;border-radius:50%;background:var(--muted)}.search-status{margin:0 0 1rem;color:var(--muted)}",
         ".search-results{list-style:none;margin:0;padding:0}.search-result{display:grid;grid-template-columns:",
         "6rem 1fr;gap:.35rem 1rem;padding:1rem 0;border-top:1px solid var(--detail-border)}.search-result-type{",
         "text-transform:uppercase;color:var(--muted);font-size:.75rem;font-weight:700;letter-spacing:.04em}",
@@ -3278,8 +3352,9 @@ stylesheet_html() ->
         "white-space:nowrap;border:0}@media(max-width:800px){.sidebar{position:static;width:auto;max-height:none;",
         "border-right:0;border-bottom:1px solid var(--border);transform:none!important;visibility:visible!important}",
         ".sidebar-button{display:none}.content{margin-left:0!important}",
-        ".content-inner{padding:0 1rem 3rem}.top-search{position:static}.summary-row{grid-template-columns:1fr;",
-        "gap:.25rem}.search-result{grid-template-columns:1fr}.search-result-doc{grid-column:1}}\n",
+        ".content-inner{padding:0 1rem 3rem}.top-search{position:static}.autocomplete{right:0}",
+        ".engine-name{display:none}.summary-row{grid-template-columns:1fr;gap:.25rem}",
+        ".search-result{grid-template-columns:1fr}.search-result-doc{grid-column:1}}\n",
         "</style>\n"
     >>.
 

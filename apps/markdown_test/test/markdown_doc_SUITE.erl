@@ -372,10 +372,12 @@ test_self_docs_generates_search_page(Config) ->
     SearchPath = filename:join(OutputDir, "search.html"),
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
+    SearchRuntimePath = filename:join([OutputDir, "dist", "search.js"]),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     {ok, SearchHtml} = file:read_file(SearchPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
+    {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     assert_contains(
         ReadmeHtml,
@@ -388,9 +390,29 @@ test_self_docs_generates_search_page(Config) ->
         "search page should use the ExDoc-like search page shell"
     ),
     assert_contains(
+        ReadmeHtml,
+        <<"<button type=\"button\" tabindex=\"-1\" class=\"search-close-button\" aria-hidden=\"true\">">>,
+        "top search should expose the ExDoc-shaped close button shell"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<div class=\"autocomplete\"></div>">>,
+        "top search should expose an autocomplete container"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<div class=\"engine-selector\" data-multiple=\"false\">">>,
+        "top search should expose the ExDoc-shaped engine selector shell"
+    ),
+    assert_contains(
         SearchHtml,
         <<"<script src=\"dist/search_data.js\"></script>">>,
         "search page should load external search data"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<script defer src=\"dist/search.js\"></script>">>,
+        "generated pages should load the search runtime asset"
     ),
     ?assertEqual(
         nomatch,
@@ -433,9 +455,19 @@ test_self_docs_generates_search_page(Config) ->
         "search data should include rendered extras"
     ),
     assert_contains(
-        SearchHtml,
+        SearchRuntime,
         <<"No results for \\\"\"+query+\"\\\".">>,
-        "search page should have a stable no-results state"
+        "search runtime should have a stable no-results state"
+    ),
+    assert_contains(
+        SearchRuntime,
+        <<"function renderAutocomplete(input,box)">>,
+        "search runtime should populate the top-search autocomplete"
+    ),
+    assert_contains(
+        SearchRuntime,
+        <<"link.className=\"autocomplete-item\"">>,
+        "search runtime should render clickable autocomplete suggestions"
     ),
     assert_contains(
         ReadmeHtml,
@@ -1217,6 +1249,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     SearchPath = filename:join(OutputDir, "search.html"),
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
+    SearchRuntimePath = filename:join([OutputDir, "dist", "search.js"]),
     CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
     OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
@@ -1231,6 +1264,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(SearchRuntimePath), binary_to_list(Output)),
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
@@ -1241,6 +1275,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, SearchHtml} = file:read_file(SearchPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
+    {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
     assert_contains(Output, <<"Generated 176 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
@@ -1278,6 +1313,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SearchHtml,
         <<"<script src=\"dist/search_data.js\"></script>">>,
         "provider search page should load external search data"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<script defer src=\"dist/search.js\"></script>">>,
+        "provider pages should load the search runtime asset"
+    ),
+    assert_contains(
+        SearchRuntime,
+        <<"function renderSearchPage()">>,
+        "provider should emit the browser search-page runtime"
     ),
     assert_contains(
         SearchData,
