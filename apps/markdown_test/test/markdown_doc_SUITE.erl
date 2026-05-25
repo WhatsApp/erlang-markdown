@@ -64,6 +64,7 @@
     test_self_docs_renders_public_functions/1,
     test_self_docs_renders_public_types/1,
     test_self_docs_reads_existing_metadata/1,
+    test_self_docs_writes_current_sidebar_navigation/1,
     test_self_docs_writes_navigation_and_source_links/1,
     test_self_docs_renders_readme_and_module/1,
     test_rebar3_markdown_doc_command_generates_docs/1
@@ -101,6 +102,7 @@ groups() ->
             test_self_docs_renders_public_functions,
             test_self_docs_renders_public_types,
             test_self_docs_reads_existing_metadata,
+            test_self_docs_writes_current_sidebar_navigation,
             test_self_docs_writes_navigation_and_source_links,
             test_self_docs_renders_readme_and_module
         ]},
@@ -679,6 +681,89 @@ test_self_docs_reads_existing_metadata(Config) ->
         "should reuse docs metadata from the application rebar config"
     ).
 
+-spec test_self_docs_writes_current_sidebar_navigation(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_writes_current_sidebar_navigation(Config) ->
+    {Root, OutputDir} = fixture_project(Config, [markdown_doc_fixture, markdown_doc_nested_fixture]),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir),
+    ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    NestedModulePath = filename:join(OutputDir, "markdown_doc_nested_fixture.html"),
+    ApiPath = filename:join(OutputDir, "api-reference.html"),
+    {ok, ModuleHtml} = file:read_file(ModulePath),
+    {ok, NestedModuleHtml} = file:read_file(NestedModulePath),
+    {ok, ApiHtml} = file:read_file(ApiPath),
+    assert_contains(
+        ModuleHtml,
+        <<
+            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" ",
+            "href=\"markdown_doc_fixture.html\" aria-current=\"page\">markdown_doc_fixture</a>"
+        >>,
+        "module pages should mark the current module in the sidebar"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<ul class=\"sidebar-sublist sidebar-local\">">>,
+        "current module pages should expand with local sidebar navigation"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#summary\">Summary</a>">>,
+        "current module sidebar should link to the summary section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#types\">Types</a>">>,
+        "current module sidebar should link to the type section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#t:public_type/0\" title=\"public_type()\" ",
+            "translate=\"no\">public_type()</a>">>,
+        "current module sidebar should link to public type anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#functions\">Functions</a>">>,
+        "current module sidebar should link to the function section"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#documented/1\" title=\"documented(binary())\" ",
+            "translate=\"no\">documented(binary())</a>">>,
+        "current module sidebar should link to public function anchors"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<a class=\"sidebar-link\" href=\"markdown_doc_nested_fixture.html\">markdown_doc_nested_fixture</a></li>">>,
+        "non-current modules should stay collapsed in the sidebar"
+    ),
+    ?assertEqual(
+        1,
+        length(binary:matches(ModuleHtml, <<"<ul class=\"sidebar-sublist sidebar-local\">">>)),
+        "only the current page should render a local sidebar list"
+    ),
+    assert_contains(
+        NestedModuleHtml,
+        <<
+            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" ",
+            "href=\"markdown_doc_nested_fixture.html\" aria-current=\"page\">markdown_doc_nested_fixture</a>"
+        >>,
+        "the active marker should follow the rendered module page"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<
+            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" href=\"api-reference.html\" ",
+            "aria-current=\"page\">API Reference</a>"
+        >>,
+        "API Reference should mark its page sidebar link as current"
+    ),
+    assert_contains(
+        ApiHtml,
+        <<"<a class=\"sidebar-local-link\" href=\"#modules\">Modules</a>">>,
+        "API Reference should expose its Modules section in the current-page sidebar"
+    ).
+
 -spec test_self_docs_writes_navigation_and_source_links(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_self_docs_writes_navigation_and_source_links(Config) ->
@@ -775,11 +860,15 @@ test_self_docs_renders_readme_and_module(Config) ->
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, IndexHtml} = file:read_file(IndexPath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
-    ?assertEqual(ReadmeHtml, IndexHtml, "should copy the configured main extra to index.html"),
     ?assertNotEqual(
         nomatch,
         binary:match(ReadmeHtml, <<"<strong>self-rendered</strong>">>),
         "should render README markdown through markdown:to_html_with_options/2"
+    ),
+    ?assertNotEqual(
+        nomatch,
+        binary:match(IndexHtml, <<"<strong>self-rendered</strong>">>),
+        "should render the configured main extra at index.html"
     ),
     ?assertNotEqual(
         nomatch,

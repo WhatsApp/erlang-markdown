@@ -794,7 +794,7 @@ write_pages_loop([], _AllPages, _ProjectRoot, _Config, Acc) ->
     ProjectRoot :: file:filename_all(),
     Config :: doc_config().
 write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config) ->
-    Navigation = navigation_html(AllPages),
+    Navigation = navigation_html(Page, AllPages),
     SourceLink = source_link(Page, ProjectRoot, Config),
     case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink))) of
         ok ->
@@ -1368,10 +1368,11 @@ join_docs([Doc | Docs]) ->
     <<Doc/bytes, "\n\n", (join_docs(Docs))/bytes>>.
 
 %% @private
--spec navigation_html(Pages) -> Html when Pages :: [rendered_page()], Html :: binary().
-navigation_html(Pages) ->
-    PageItems = nav_items(page_nav_pages(Pages)),
-    ModuleItems = nav_items(kind_pages(module, Pages)),
+-spec navigation_html(CurrentPage, Pages) -> Html when
+    CurrentPage :: rendered_page(), Pages :: [rendered_page()], Html :: binary().
+navigation_html(CurrentPage, Pages) ->
+    PageItems = nav_items(CurrentPage, page_nav_pages(Pages)),
+    ModuleItems = nav_items(CurrentPage, kind_pages(module, Pages)),
     <<
         "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">\n",
         "<div class=\"sidebar-header\">\n",
@@ -1422,22 +1423,166 @@ kind_pages(Kind, Pages) ->
     [Page || Page = #{kind := PageKind} <- Pages, PageKind =:= Kind].
 
 %% @private
--spec nav_items(Pages) -> Html when Pages :: [rendered_page()], Html :: binary().
-nav_items(Pages) ->
-    iolist_to_binary([nav_item(Page) || Page <- Pages]).
+-spec nav_items(CurrentPage, Pages) -> Html when
+    CurrentPage :: rendered_page(), Pages :: [rendered_page()], Html :: binary().
+nav_items(CurrentPage, Pages) ->
+    iolist_to_binary([nav_item(CurrentPage, Page) || Page <- Pages]).
 
 %% @private
--spec nav_item(Page) -> Html when Page :: rendered_page(), Html :: binary().
-nav_item(#{output := Output, title := Title}) ->
+-spec nav_item(CurrentPage, Page) -> Html when
+    CurrentPage :: rendered_page(), Page :: rendered_page(), Html :: binary().
+nav_item(CurrentPage, Page = #{output := Output, title := Title}) ->
     Href = markdown_util_encode:encode(path_binary(filename:basename(path_string(Output))), true),
     EscapedTitle = markdown_util_encode:encode(Title, true),
+    Current = same_output(CurrentPage, Page),
+    ItemClass = nav_item_class(Current),
+    LinkClass = nav_link_class(Current),
+    CurrentAttr = nav_current_attr(Current),
+    LocalNav = current_page_nav(Current, Page),
     <<
-        "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"",
+        "<li class=\"",
+        ItemClass/bytes,
+        "\"><a class=\"",
+        LinkClass/bytes,
+        "\" href=\"",
         Href/bytes,
-        "\">",
+        "\"",
+        CurrentAttr/bytes,
+        ">",
         EscapedTitle/bytes,
-        "</a></li>\n"
+        "</a>",
+        LocalNav/bytes,
+        "</li>\n"
     >>.
+
+%% @private
+-spec same_output(PageA, PageB) -> boolean() when PageA :: rendered_page(), PageB :: rendered_page().
+same_output(#{output := Output}, #{output := Output}) ->
+    true;
+same_output(_PageA, _PageB) ->
+    false.
+
+%% @private
+-spec nav_item_class(Current) -> Class when Current :: boolean(), Class :: binary().
+nav_item_class(true) ->
+    <<"sidebar-listItem current">>;
+nav_item_class(false) ->
+    <<"sidebar-listItem">>.
+
+%% @private
+-spec nav_link_class(Current) -> Class when Current :: boolean(), Class :: binary().
+nav_link_class(true) ->
+    <<"sidebar-link active">>;
+nav_link_class(false) ->
+    <<"sidebar-link">>.
+
+%% @private
+-spec nav_current_attr(Current) -> Attr when Current :: boolean(), Attr :: binary().
+nav_current_attr(true) ->
+    <<" aria-current=\"page\"">>;
+nav_current_attr(false) ->
+    <<>>.
+
+%% @private
+-spec current_page_nav(Current, Page) -> Html when
+    Current :: boolean(), Page :: rendered_page(), Html :: binary().
+current_page_nav(false, _Page) ->
+    <<>>;
+current_page_nav(true, Page) ->
+    Items = current_page_nav_items(Page),
+    case Items of
+        [] ->
+            <<>>;
+        _Items ->
+            iolist_to_binary(["\n<ul class=\"sidebar-sublist sidebar-local\">\n", Items, "</ul>\n"])
+    end.
+
+%% @private
+-spec current_page_nav_items(Page) -> Items when Page :: rendered_page(), Items :: [iodata()].
+current_page_nav_items(#{kind := api_reference}) ->
+    [local_nav_item(<<"modules">>, <<"Modules">>)];
+current_page_nav_items(#{kind := module, model := #{functions := Functions, types := Types}}) ->
+    Summary = current_page_summary_nav(Functions, Types),
+    TypeItems = current_page_type_nav(Types),
+    FunctionItems = current_page_function_nav(Functions),
+    Summary ++ TypeItems ++ FunctionItems;
+current_page_nav_items(_Page) ->
+    [].
+
+%% @private
+-spec current_page_summary_nav(Functions, Types) -> Items when
+    Functions :: [api_function()], Types :: [api_type()], Items :: [iodata()].
+current_page_summary_nav([], []) ->
+    [];
+current_page_summary_nav(_Functions, _Types) ->
+    [local_nav_item(<<"summary">>, <<"Summary">>)].
+
+%% @private
+-spec current_page_type_nav(Types) -> Items when Types :: [api_type()], Items :: [iodata()].
+current_page_type_nav([]) ->
+    [];
+current_page_type_nav(Types) ->
+    [
+        local_nav_item(<<"types">>, <<"Types">>, [
+            local_api_nav_item(type_anchor(Name, Arity), type_summary_signature(Name, Arity))
+         || #{name := Name, arity := Arity} <- Types
+        ])
+    ].
+
+%% @private
+-spec current_page_function_nav(Functions) -> Items when Functions :: [api_function()], Items :: [iodata()].
+current_page_function_nav([]) ->
+    [];
+current_page_function_nav(Functions) ->
+    [
+        local_nav_item(<<"functions">>, <<"Functions">>, [
+            local_api_nav_item(function_anchor(Name, Arity), function_summary_signature(Name, Arity, Specs))
+         || #{name := Name, arity := Arity, specs := Specs} <- Functions
+        ])
+    ].
+
+%% @private
+-spec local_nav_item(Anchor, Label) -> Html when Anchor :: binary(), Label :: binary(), Html :: iodata().
+local_nav_item(Anchor, Label) ->
+    local_nav_item(Anchor, Label, []).
+
+%% @private
+-spec local_nav_item(Anchor, Label, Children) -> Html when
+    Anchor :: binary(), Label :: binary(), Children :: [iodata()], Html :: iodata().
+local_nav_item(Anchor, Label, Children) ->
+    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
+    EscapedLabel = markdown_util_encode:encode(Label, true),
+    [
+        "<li class=\"sidebar-subitem\"><a class=\"sidebar-local-link\" href=\"#",
+        EscapedAnchor,
+        "\">",
+        EscapedLabel,
+        "</a>",
+        local_nav_children(Children),
+        "</li>\n"
+    ].
+
+%% @private
+-spec local_api_nav_item(Anchor, Label) -> Html when Anchor :: binary(), Label :: binary(), Html :: iodata().
+local_api_nav_item(Anchor, Label) ->
+    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
+    EscapedLabel = markdown_util_encode:encode(Label, true),
+    [
+        "<li class=\"sidebar-subitem\"><a class=\"sidebar-local-link\" href=\"#",
+        EscapedAnchor,
+        "\" title=\"",
+        EscapedLabel,
+        "\" translate=\"no\">",
+        EscapedLabel,
+        "</a></li>\n"
+    ].
+
+%% @private
+-spec local_nav_children(Children) -> Html when Children :: [iodata()], Html :: iodata().
+local_nav_children([]) ->
+    [];
+local_nav_children(Children) ->
+    ["\n<ul class=\"sidebar-sublist\">\n", Children, "</ul>\n"].
 
 %% @private
 -spec source_link(Page, ProjectRoot, Config) -> SourceUrl when
@@ -1649,6 +1794,11 @@ stylesheet_html() ->
         "font-weight:700;text-transform:none;color:#111827}.sidebar-list{list-style:none;margin:0;padding:0}",
         ".sidebar-listItem{margin:0}.sidebar-link{display:block;padding:.18rem 0 .18rem 1.1rem;color:#1f2933;",
         "text-decoration:none;font-size:.88rem;line-height:1.35}.sidebar-link:hover{color:var(--link)}",
+        ".sidebar-link.active{color:var(--link);font-weight:600;border-left:2px solid var(--accent);",
+        "padding-left:.95rem}.sidebar-sublist{list-style:none;margin:.18rem 0 .45rem .8rem;padding:0}",
+        ".sidebar-subitem{margin:0}.sidebar-local-link{display:block;padding:.12rem 0 .12rem 1.1rem;",
+        "color:#475569;text-decoration:none;font-size:.82rem;line-height:1.3;white-space:nowrap;overflow:hidden;",
+        "text-overflow:ellipsis}.sidebar-local-link:hover{color:var(--link)}",
         ".sidebar-button{position:fixed;top:.75rem;left:13.9rem;z-index:2;border:0;background:transparent;",
         "font-size:1.35rem;color:#263645}.content{margin-left:var(--sidebarWidth);min-height:100vh}",
         ".content-inner{max-width:55rem;margin:0 auto;padding:0 2rem 4rem}.top-search{position:sticky;top:0;",
