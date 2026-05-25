@@ -60,6 +60,14 @@
     test_earmark_block_ial_standalone_mdast_verbatim/1,
     test_earmark_block_ial_standalone_spaced_verbatim/1,
     test_earmark_block_ial_between_paragraphs/1,
+    test_earmark_block_ial_indented_literal/1,
+    test_earmark_block_ial_trailing_spaces/1,
+    test_earmark_block_ial_consecutive_unassociated/1,
+    test_earmark_block_ial_trailing_text_literal/1,
+    test_earmark_block_ial_empty_literal/1,
+    test_earmark_block_ial_without_colon_literal/1,
+    test_earmark_block_ial_newline_before_data_literal/1,
+    test_earmark_block_ial_multiline_data/1,
     test_earmark_block_ial_invalid_ignored/1,
     test_earmark_block_ial_partly_invalid_keeps_valid/1,
     test_earmark_ial_paragraph_classes/1,
@@ -181,6 +189,14 @@ groups() ->
             test_earmark_block_ial_standalone_mdast_verbatim,
             test_earmark_block_ial_standalone_spaced_verbatim,
             test_earmark_block_ial_between_paragraphs,
+            test_earmark_block_ial_indented_literal,
+            test_earmark_block_ial_trailing_spaces,
+            test_earmark_block_ial_consecutive_unassociated,
+            test_earmark_block_ial_trailing_text_literal,
+            test_earmark_block_ial_empty_literal,
+            test_earmark_block_ial_without_colon_literal,
+            test_earmark_block_ial_newline_before_data_literal,
+            test_earmark_block_ial_multiline_data,
             test_earmark_block_ial_invalid_ignored,
             test_earmark_block_ial_partly_invalid_keeps_valid,
             test_earmark_ial_paragraph_classes,
@@ -421,6 +437,100 @@ test_earmark_block_ial_between_paragraphs(_Config) ->
         {ok, <<"<p hello=\"world\">Before</p>\n<p>After</p>\n"/utf8>>},
         markdown:to_html_with_options(<<"Before\n{:hello=world}\nAfter\n"/utf8>>, ?ial),
         "should associate a block IAL only with the preceding paragraph"
+    ).
+
+-spec test_earmark_block_ial_indented_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_indented_literal(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p>Before\n{: #id .class}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n  {: #id .class}\n"/utf8>>, ?ial),
+        "should keep an indented IAL-looking line inside the paragraph"
+    ),
+    NoIndentedCode = markdown_options:default(#{
+        parse => #{constructs => #{attribute_list_flow => true, code_indented => false}}
+    }),
+    ?assertMatch(
+        {ok, <<"<p>Before\n{: #id}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n    {: #id}\n"/utf8>>, NoIndentedCode),
+        "should keep a deeply indented IAL-looking line literal when indented code is disabled"
+    ).
+
+-spec test_earmark_block_ial_trailing_spaces(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_trailing_spaces(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    Markdown = <<"Before\n{: #id .class}   \n"/utf8>>,
+    ?assertMatch(
+        {ok, <<"<p id=\"id\" class=\"class\">Before</p>\n"/utf8>>},
+        markdown:to_html_with_options(Markdown, ?ial),
+        "should allow trailing whitespace after a block IAL"
+    ),
+    ?assertMatch(
+        {ok, <<"<p>Before\n{: #id .class}</p>\n"/utf8>>},
+        markdown:to_html(Markdown),
+        "should leave the same line literal when block IALs are disabled"
+    ).
+
+-spec test_earmark_block_ial_consecutive_unassociated(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_consecutive_unassociated(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p id=\"one\">Before</p>\n<p>{: #two}\nAfter</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{: #one}\n{: #two}\nAfter\n"/utf8>>, ?ial),
+        "should not associate a second consecutive block IAL"
+    ).
+
+-spec test_earmark_block_ial_trailing_text_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_trailing_text_literal(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p>Before\n{: #one} trailing</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{: #one} trailing\n"/utf8>>, ?ial),
+        "should reject a block IAL followed by non-whitespace trailing text"
+    ).
+
+-spec test_earmark_block_ial_empty_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_empty_literal(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>Before\n{}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{}\n"/utf8>>, ?ial),
+        "should keep an empty block IAL-looking line literal"
+    ).
+
+-spec test_earmark_block_ial_without_colon_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_without_colon_literal(_Config) ->
+    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/block_ial_test.exs
+    ?assertMatch(
+        {ok, <<"<p>Before\n{#id}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{#id}\n"/utf8>>, ?ial),
+        "should keep a block IAL-looking line without a colon literal"
+    ).
+
+-spec test_earmark_block_ial_newline_before_data_literal(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_newline_before_data_literal(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p>Before\n{\n: #id}</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{\n: #id}\n"/utf8>>, ?ial),
+        "should keep a block IAL-looking list literal when data starts on the next line"
+    ).
+
+-spec test_earmark_block_ial_multiline_data(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_multiline_data(_Config) ->
+    %% Source: https://kramdown.gettalong.org/syntax.html#block-ials
+    ?assertMatch(
+        {ok, <<"<p id=\"id\" class=\"class\">Before</p>\n\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n{: #id\n .class}\n"/utf8>>, ?ial),
+        "should continue block IAL data across a line ending"
     ).
 
 -spec test_earmark_block_ial_invalid_ignored(Config) -> markdown_test:testcase() when
