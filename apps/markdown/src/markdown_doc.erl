@@ -896,8 +896,14 @@ module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, R
         "\n\n",
         markdown_doc_section(Doc),
         api_summary(Functions, Types, RenderOptions),
-        api_section(<<"Types">>, [api_type_markdown(Type, RenderOptions) || Type <- Types]),
-        api_section(<<"Functions">>, [api_function_markdown(Function, RenderOptions) || Function <- Functions])
+        api_section(<<"types">>, <<"Types">>, <<"types-list">>, [
+            api_type_markdown(Type, RenderOptions)
+         || Type <- Types
+        ]),
+        api_section(<<"functions">>, <<"Functions">>, <<"functions-list">>, [
+            api_function_markdown(Function, RenderOptions)
+         || Function <- Functions
+        ])
     ]).
 
 %% @private
@@ -1067,11 +1073,35 @@ first_doc_paragraph(Doc) ->
     end.
 
 %% @private
--spec api_section(Title, Items) -> Markdown when Title :: binary(), Items :: [iodata()], Markdown :: iodata().
-api_section(_Title, []) ->
+-spec api_section(Anchor, Title, ListClass, Items) -> Markdown when
+    Anchor :: binary(),
+    Title :: binary(),
+    ListClass :: binary(),
+    Items :: [iodata()],
+    Markdown :: iodata().
+api_section(_Anchor, _Title, _ListClass, []) ->
     [];
-api_section(Title, Items) ->
-    ["## ", Title, "\n\n", Items].
+api_section(Anchor, Title, ListClass, Items) ->
+    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
+    EscapedTitle = markdown_util_encode:encode(Title, true),
+    EscapedListClass = markdown_util_encode:encode(ListClass, true),
+    [
+        "<section id=\"",
+        EscapedAnchor,
+        "\" class=\"details-list\">\n",
+        "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#",
+        EscapedAnchor,
+        "\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+        "<span class=\"text\">",
+        EscapedTitle,
+        "</span></h1>\n",
+        "<div class=\"",
+        EscapedListClass,
+        "\">\n",
+        Items,
+        "</div>\n",
+        "</section>\n\n"
+    ].
 
 %% @private
 -spec api_function_markdown(Function, RenderOptions) -> Markdown when
@@ -1867,16 +1897,18 @@ stylesheet_html() ->
         ".content pre{margin:1.25rem 0 1.6rem;padding:1rem;border:1px solid #dfe7ef;border-radius:4px;",
         "background:var(--code);overflow:auto}.content pre code{display:block;border:0;background:transparent;",
         "padding:0;color:#223047;line-height:1.55}.section-heading{display:flex;align-items:center;gap:.35rem}",
-        ".heading-anchor{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}.section-heading:hover ",
-        ".heading-anchor{opacity:1;width:auto;overflow:visible}.heading-anchor span{font-size:.95rem;",
-        "color:var(--link)}",
+        ".heading-anchor,.hover-link{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden}",
+        ".section-heading:hover .heading-anchor,.section-heading:hover .hover-link{opacity:1;width:auto;",
+        "overflow:visible}.heading-anchor span,.hover-link span{font-size:.95rem;color:var(--link)}",
         ".detail{border-top:1px solid #edf2f7;padding:1.15rem 0 1.35rem}.detail-header{display:flex;",
         "align-items:flex-start;gap:.45rem}.detail-link{flex:0 0 auto;margin-top:.16rem;text-decoration:none;",
         "opacity:0;color:var(--link)}.detail:hover .detail-link{opacity:1}.detail .heading-with-actions{",
         "flex:1;margin:0;align-items:center}.detail .signature{margin:0;font-family:ui-monospace,",
         "SFMono-Regular,Menlo,Consolas,monospace;font-size:1.08rem;line-height:1.35;font-weight:600}",
         ".docstring{margin:.7rem 0 0 1.45rem}.specs{margin:.2rem 0 1rem}.specs pre{margin:.65rem 0 1rem}",
-        ".details-list{margin:2.2rem 0}.summary{border-top:1px solid var(--border)}.summary h3{margin:0;",
+        ".details-list{margin:2.2rem 0}.details-list>h1.section-heading{margin:0 0 1rem;font-size:1.45rem;",
+        "line-height:1.25}.types-list,.functions-list{margin:0}.summary{border-top:1px solid var(--border)}",
+        ".summary h3{margin:0;",
         "padding:.8rem 0 .45rem;font-size:1rem}.summary h3 a{text-decoration:none;color:var(--text)}",
         ".summary-row{display:grid;grid-template-columns:minmax(14rem,1fr) 2fr;gap:1rem;padding:.72rem 0;",
         "border-top:1px solid #edf2f7}.summary-signature{font-family:ui-monospace,SFMono-Regular,Menlo,",

@@ -563,7 +563,7 @@ test_self_docs_renders_module_summary(Config) ->
     assert_order(
         ModuleHtml,
         <<"<section id=\"summary\" class=\"details-list\">">>,
-        <<"<span class=\"heading-text\">Types</span>">>,
+        <<"<section id=\"types\" class=\"details-list\">">>,
         "summary should appear before detail sections"
     ).
 
@@ -576,12 +576,28 @@ test_self_docs_renders_public_functions(Config) ->
     {ok, ModuleHtml} = file:read_file(ModulePath),
     assert_contains(
         ModuleHtml,
+        <<"<section id=\"functions\" class=\"details-list\">">>,
+        "module pages should render a public function details-list section"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<
-            "<h2 id=\"functions\" class=\"section-heading\"><a href=\"#functions\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Functions</span></h2>"
+            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#functions\" ",
+            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"text\">Functions</span></h1>"
         >>,
-        "module pages should render a public function section"
+        "function sections should use an ExDoc-like details-list heading"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"functions-list\">">>,
+        "function details should be wrapped in a functions-list container"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<div class=\"functions-list\">">>,
+        <<"<section class=\"detail\" id=\"documented/1\">">>,
+        "function details should render inside the functions-list container"
     ),
     assert_contains(
         ModuleHtml,
@@ -615,6 +631,11 @@ test_self_docs_renders_public_functions(Config) ->
         nomatch,
         binary:match(ModuleHtml, <<"<h3 id=\"documented/1\"">>),
         "function details should not retain old plain h3 detail headings"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<h2 id=\"functions\"">>),
+        "function sections should not retain old plain h2 wrappers"
     ),
     assert_contains(
         ModuleHtml,
@@ -652,12 +673,28 @@ test_self_docs_renders_public_types(Config) ->
     {ok, ModuleHtml} = file:read_file(ModulePath),
     assert_contains(
         ModuleHtml,
+        <<"<section id=\"types\" class=\"details-list\">">>,
+        "module pages should render a public type details-list section"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<
-            "<h2 id=\"types\" class=\"section-heading\"><a href=\"#types\" ",
-            "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
-            "<span class=\"heading-text\">Types</span></h2>"
+            "<h1 class=\"section-heading\"><a class=\"hover-link\" href=\"#types\" ",
+            "aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
+            "<span class=\"text\">Types</span></h1>"
         >>,
-        "module pages should render a public type section"
+        "type sections should use an ExDoc-like details-list heading"
+    ),
+    assert_contains(
+        ModuleHtml,
+        <<"<div class=\"types-list\">">>,
+        "type details should be wrapped in a types-list container"
+    ),
+    assert_order(
+        ModuleHtml,
+        <<"<div class=\"types-list\">">>,
+        <<"<section class=\"detail\" id=\"t:public_type/0\">">>,
+        "type details should render inside the types-list container"
     ),
     assert_contains(
         ModuleHtml,
@@ -682,6 +719,11 @@ test_self_docs_renders_public_types(Config) ->
         binary:match(ModuleHtml, <<"<h3 id=\"t:public_type/0\"">>),
         "type details should not retain old plain h3 detail headings"
     ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ModuleHtml, <<"<h2 id=\"types\"">>),
+        "type sections should not retain old plain h2 wrappers"
+    ),
     assert_contains(
         ModuleHtml,
         <<"-type public_type() :: #{label := binary()}.">>,
@@ -699,8 +741,8 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_order(
         ModuleHtml,
-        <<"<span class=\"heading-text\">Types</span>">>,
-        <<"<span class=\"heading-text\">Functions</span>">>,
+        <<"<section id=\"types\" class=\"details-list\">">>,
+        <<"<section id=\"functions\" class=\"details-list\">">>,
         "type details should appear before function details like ExDoc"
     ).
 
