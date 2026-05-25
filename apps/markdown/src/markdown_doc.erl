@@ -131,7 +131,7 @@ Generate static documentation for this project into `OutputDir`.
     ProjectRoot :: file:filename_all(),
     OutputDir :: file:filename_all().
 generate(ProjectRoot, OutputDir) ->
-    generate(ProjectRoot, OutputDir, #{modules => modules()}).
+    generate(ProjectRoot, OutputDir, #{}).
 
 -doc """
 Generate static documentation for this project with explicit options.
@@ -153,20 +153,26 @@ generate(ProjectRoot0, OutputDir0, Options) when is_map(Options) ->
     RenderOptions = maps:get(render_options, Options, render_options()),
     case config(AppDir) of
         {ok, Config} ->
-            Extras = maps:get(extras, Options, maps:get(extras, Config)),
-            Modules = maps:get(modules, Options, []),
-            case ensure_output_dir(OutputDir) of
-                ok ->
-                    generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config);
-                {error, Reason} ->
-                    {error, {output_dir, OutputDir, Reason}}
+            case modules_for_options(Options, SourceDir) of
+                {ok, Modules} ->
+                    Extras = maps:get(extras, Options, maps:get(extras, Config)),
+                    case ensure_output_dir(OutputDir) of
+                        ok ->
+                            generate_pages(
+                                Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config
+                            );
+                        {error, Reason} ->
+                            {error, {output_dir, OutputDir, Reason}}
+                    end;
+                Error = {error, _Reason} ->
+                    Error
             end;
         Error = {error, _Reason} ->
             Error
     end.
 
 -doc """
-Return the explicit module list used by self-rendered documentation.
+Return a small curated module list for targeted documentation renders.
 """.
 -spec modules() -> [module()].
 modules() ->
@@ -200,6 +206,72 @@ render_options() ->
     ProjectRoot :: file:filename_all(), Options :: options(), AppDir :: string().
 app_dir(ProjectRoot, Options) ->
     normalize_path(maps:get(app_dir, Options, filename:join([ProjectRoot, "apps", "markdown"]))).
+
+%% @private
+-spec modules_for_options(Options, SourceDir) -> result([module()]) when
+    Options :: options(), SourceDir :: file:filename_all().
+modules_for_options(Options, SourceDir) ->
+    case maps:find(modules, Options) of
+        {ok, Modules} ->
+            {ok, Modules};
+        error ->
+            source_modules(SourceDir)
+    end.
+
+%% @private
+-spec source_modules(SourceDir) -> result([module()]) when SourceDir :: file:filename_all().
+source_modules(SourceDir) ->
+    case source_module_files(path_string(SourceDir)) of
+        {ok, Files} ->
+            {ok, lists:sort([source_module(File) || File <- Files])};
+        Error = {error, _Reason} ->
+            Error
+    end.
+
+%% @private
+-spec source_module(ModuleFile) -> Module when ModuleFile :: file:filename(), Module :: module().
+source_module(ModuleFile) ->
+    list_to_atom(path_string(filename:basename(ModuleFile, ".erl"))).
+
+%% @private
+-spec source_module_files(Dir) -> result([file:filename()]) when Dir :: file:filename().
+source_module_files(Dir) ->
+    case file:list_dir(Dir) of
+        {ok, Entries} ->
+            source_module_entries(Dir, lists:sort(Entries), []);
+        {error, Reason} ->
+            {error, {source_dir, Dir, Reason}}
+    end.
+
+%% @private
+-spec source_module_entries(Dir, Entries, Acc) -> result([file:filename()]) when
+    Dir :: file:filename(), Entries :: [file:filename()], Acc :: [file:filename()].
+source_module_entries(Dir, [Entry | Entries], Acc) ->
+    Path = filename:join(Dir, Entry),
+    case filelib:is_dir(Path) of
+        true ->
+            case source_module_files(Path) of
+                {ok, Files} ->
+                    source_module_entries(Dir, Entries, Files ++ Acc);
+                Error = {error, _Reason} ->
+                    Error
+            end;
+        false ->
+            source_module_entries(Dir, Entries, maybe_add_source_module_file(Entry, Path, Acc))
+    end;
+source_module_entries(_Dir, [], Acc) ->
+    {ok, Acc}.
+
+%% @private
+-spec maybe_add_source_module_file(Entry, Path, Acc) -> Acc2 when
+    Entry :: file:filename(), Path :: file:filename(), Acc :: [file:filename()], Acc2 :: [file:filename()].
+maybe_add_source_module_file(Entry, Path, Acc) ->
+    case filename:extension(Entry) of
+        ".erl" ->
+            [Path | Acc];
+        _Other ->
+            Acc
+    end.
 
 %% @private
 -spec generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->

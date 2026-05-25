@@ -56,8 +56,9 @@
     test_self_docs_accepts_render_options_override/1,
     test_self_docs_defaults_to_docs_render_options/1,
     test_self_docs_generates_default_module_pages/1,
-    test_self_docs_has_default_modules/1,
+    test_self_docs_has_curated_modules/1,
     test_self_docs_generates_search_page/1,
+    test_self_docs_respects_module_override/1,
     test_self_docs_renders_module_summary/1,
     test_self_docs_renders_public_functions/1,
     test_self_docs_renders_public_types/1,
@@ -91,8 +92,9 @@ groups() ->
             test_self_docs_accepts_render_options_override,
             test_self_docs_defaults_to_docs_render_options,
             test_self_docs_generates_default_module_pages,
-            test_self_docs_has_default_modules,
+            test_self_docs_has_curated_modules,
             test_self_docs_generates_search_page,
+            test_self_docs_respects_module_override,
             test_self_docs_renders_module_summary,
             test_self_docs_renders_public_functions,
             test_self_docs_renders_public_types,
@@ -253,46 +255,43 @@ test_self_docs_defaults_to_docs_render_options(Config) ->
 -spec test_self_docs_generates_default_module_pages(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_self_docs_generates_default_module_pages(Config) ->
-    Modules = markdown_doc:modules(),
+    Modules = [markdown_doc_fixture, markdown_doc_nested_fixture],
     {Root, OutputDir} = fixture_project(Config, Modules),
     {ok, Pages} = markdown_doc:generate(Root, OutputDir),
     ExpectedOutputs = [filename:join(OutputDir, atom_to_list(Module) ++ ".html") || Module <- Modules],
     ModuleOutputs = [Output || #{kind := module, output := Output} <- Pages],
     ?assertEqual(ExpectedOutputs, ModuleOutputs, "module pages should follow the default module order"),
     ReadmePath = filename:join(OutputDir, "readme.html"),
-    OptionsPath = filename:join(OutputDir, "markdown_options.html"),
-    IalPath = filename:join(OutputDir, "markdown_ial.html"),
+    FixturePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    NestedPath = filename:join(OutputDir, "markdown_doc_nested_fixture.html"),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
-    {ok, OptionsHtml} = file:read_file(OptionsPath),
-    {ok, IalHtml} = file:read_file(IalPath),
+    {ok, FixtureHtml} = file:read_file(FixturePath),
+    {ok, NestedHtml} = file:read_file(NestedPath),
     assert_contains(
         ReadmeHtml,
         module_navigation_html(Modules),
         "module navigation should list every default module in order"
     ),
     assert_contains(
-        OptionsHtml,
-        <<"<title>markdown_options - markdown v1.0.0</title>">>,
+        FixtureHtml,
+        <<"<title>markdown_doc_fixture - markdown v1.0.0</title>">>,
         "module pages should use stable module-name titles"
     ),
     assert_contains(
-        OptionsHtml,
-        <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_options.erl\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
-        >>,
+        FixtureHtml,
+        <<"<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/markdown_doc_fixture.erl\" ">>,
         "root module pages should link to their source file"
     ),
     assert_contains(
-        IalHtml,
+        NestedHtml,
         <<
-            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/mdast/markdown_ial.erl\" ",
-            "title=\"View Source\" class=\"icon-action source-link\" rel=\"help\">"
+            "<a href=\"https://example.invalid/markdown/blob/main/apps/markdown/src/nested/",
+            "markdown_doc_nested_fixture.erl\" "
         >>,
         "nested module pages should link to their source file"
     ),
     assert_contains(
-        OptionsHtml,
+        FixtureHtml,
         <<
             "<h2 id=\"module-reference\" class=\"section-heading\"><a href=\"#module-reference\" ",
             "class=\"heading-anchor\" aria-label=\"Link to this section\"><span aria-hidden=\"true\">#</span></a>",
@@ -301,8 +300,8 @@ test_self_docs_generates_default_module_pages(Config) ->
         "default module pages should use production heading anchors"
     ).
 
--spec test_self_docs_has_default_modules(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
-test_self_docs_has_default_modules(_Config) ->
+-spec test_self_docs_has_curated_modules(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
+test_self_docs_has_curated_modules(_Config) ->
     ExpectedModules = [
         markdown_doc,
         markdown_doc_heading_anchor,
@@ -313,11 +312,11 @@ test_self_docs_has_default_modules(_Config) ->
         markdown_ial,
         markdown_options
     ],
-    ?assertEqual(ExpectedModules, markdown_doc:modules(), "default module coverage should stay explicit"),
+    ?assertEqual(ExpectedModules, markdown_doc:modules(), "curated module coverage should stay explicit"),
     ?assertEqual(
         lists:sort(ExpectedModules),
         ExpectedModules,
-        "default module coverage should stay deterministically sorted"
+        "curated module coverage should stay deterministically sorted"
     ).
 
 -spec test_self_docs_generates_search_page(Config) -> markdown_test:testcase() when
@@ -373,6 +372,27 @@ test_self_docs_generates_search_page(Config) ->
         SearchHtml,
         <<"No results for \\\"\"+query+\"\\\".">>,
         "search page should have a stable no-results state"
+    ).
+
+-spec test_self_docs_respects_module_override(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_respects_module_override(Config) ->
+    {Root, OutputDir} = fixture_project(Config, [markdown_doc_fixture, markdown_doc_nested_fixture]),
+    {ok, Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    ModuleOutputs = [filename:basename(Output) || #{kind := module, output := Output} <- Pages],
+    ?assertEqual(["markdown_doc_fixture.html"], ModuleOutputs, "explicit modules should limit generated modules"),
+    ?assert(filelib:is_file(filename:join(OutputDir, "markdown_doc_fixture.html"))),
+    ?assertNot(filelib:is_file(filename:join(OutputDir, "markdown_doc_nested_fixture.html"))),
+    {ok, SearchHtml} = file:read_file(filename:join(OutputDir, "search.html")),
+    assert_contains(
+        SearchHtml,
+        <<"{\"type\":\"module\",\"title\":\"markdown_doc_fixture\"">>,
+        "search should include explicitly rendered modules"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchHtml, <<"markdown_doc_nested_fixture">>),
+        "search should not include modules filtered out by the explicit override"
     ).
 
 -spec test_self_docs_renders_module_summary(Config) -> markdown_test:testcase() when
@@ -656,17 +676,34 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     IndexPath = filename:join(OutputDir, "index.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc.html"),
+    ConstructPath = filename:join(OutputDir, "markdown_construct_attention.html"),
+    HtmlPath = filename:join(OutputDir, "markdown_html.html"),
+    MdastPath = filename:join(OutputDir, "markdown_mdast_blockquote.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
     ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(ConstructPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(HtmlPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(MdastPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
-    assert_contains(Output, <<"Generated 15 documentation pages">>, "provider should report generated page count"),
+    {ok, SearchHtml} = file:read_file(SearchPath),
+    assert_contains(Output, <<"Generated 174 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
         <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
         "provider command should generate navigable HTML"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a class=\"sidebar-link\" href=\"markdown_construct_attention.html\">markdown_construct_attention</a>">>,
+        "provider sidebar should include discovered nested source modules"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,
+        "provider search should include discovered source modules"
     ).
 
 %%%-----------------------------------------------------------------------------
@@ -748,6 +785,8 @@ write_module_fixture(SrcDir, Module) ->
     SrcDir :: file:filename(), Module :: module(), Path :: file:filename().
 module_fixture_path(SrcDir, markdown_ial) ->
     filename:join([SrcDir, "mdast", "markdown_ial.erl"]);
+module_fixture_path(SrcDir, markdown_doc_nested_fixture) ->
+    filename:join([SrcDir, "nested", "markdown_doc_nested_fixture.erl"]);
 module_fixture_path(SrcDir, Module) ->
     filename:join(SrcDir, atom_to_list(Module) ++ ".erl").
 
