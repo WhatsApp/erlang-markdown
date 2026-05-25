@@ -761,6 +761,11 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_contains(
         ModuleHtml,
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> helper_kind() :: alpha | beta.</pre>">>,
+        "simple helper union type declarations should stay compact"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<"<section class=\"detail\" id=\"t:helper_result/0\">">>,
         "private helper types reachable from public function specs should render"
     ),
@@ -771,10 +776,11 @@ test_self_docs_renders_public_types(Config) ->
     ),
     assert_contains(
         ModuleHtml,
-        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> record_type() :: ",
-            "#markdown_doc_fixture_options{\n", "    label :: <a href=\"#t:public_label/0\">public_label</a>(),\n",
-            "    kind :: <a href=\"#t:helper_kind/0\">helper_kind</a>()\n", "}.</pre>">>,
-        "record-backed type declarations should expand known record fields"
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> record_type() ::\n",
+            "          #markdown_doc_fixture_options{label :: ", "<a href=\"#t:public_label/0\">public_label</a>(),\n",
+            "                                        kind :: ",
+            "<a href=\"#t:helper_kind/0\">helper_kind</a>()}.</pre>">>,
+        "record-backed type declarations should expand with ExDoc-like field alignment"
     ),
     ?assertEqual(
         nomatch,
@@ -1099,6 +1105,12 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         ModuleHtml,
+        <<"<pre translate=\"no\"><span class=\"attribute\">-type</span> page_kind() :: ",
+            "api_reference | extra | index | module | not_found | search.</pre>">>,
+        "provider should keep simple helper unions compact"
+    ),
+    assert_contains(
+        ModuleHtml,
         <<"<section class=\"detail\" id=\"t:result/1\">">>,
         "provider should render helper types reachable from public function specs"
     ),
@@ -1108,11 +1120,18 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         "provider should link public specs to rendered helper types"
     ),
     assert_contains(
+        ModuleHtml,
+        <<"<span class=\"attribute\">-spec</span> generate(ProjectRoot, OutputDir) -> ",
+            "<a href=\"#t:result/1\">result</a>([<a href=\"#t:page/0\">page</a>()])\n",
+            "                  when ProjectRoot :: ">>,
+        "provider should keep generate/2 when clauses compact"
+    ),
+    assert_contains(
         OptionsHtml,
-        <<"#markdown_options{\n    parse :: <a href=\"markdown_parse_options.html#t:t/0\">",
-            "markdown_parse_options:t</a>(),\n    compile :: ",
-            "<a href=\"markdown_compile_options.html#t:t/0\">markdown_compile_options:t</a>()\n}">>,
-        "provider should expand record-backed type declarations with linked fields"
+        <<"#markdown_options{parse :: <a href=\"markdown_parse_options.html#t:t/0\">",
+            "markdown_parse_options:t</a>(),\n                            compile :: ",
+            "<a href=\"markdown_compile_options.html#t:t/0\">markdown_compile_options:t</a>()}">>,
+        "provider should expand record-backed type declarations with ExDoc-like field alignment"
     ).
 
 %%%-----------------------------------------------------------------------------

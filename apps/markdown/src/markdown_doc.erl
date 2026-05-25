@@ -2158,7 +2158,12 @@ pending_doc(PendingDocs) ->
 %% @private
 -spec pretty_attribute(Form) -> Source when Form :: parsed_form(), Source :: binary().
 pretty_attribute(Form) ->
-    trim_trailing_newlines(unicode_binary(erl_pp:attribute(Form))).
+    trim_trailing_newlines(unicode_binary(erl_pp:attribute(Form, pretty_attribute_options()))).
+
+%% @private
+-spec pretty_attribute_options() -> Options when Options :: [{encoding, unicode} | {linewidth, pos_integer()}].
+pretty_attribute_options() ->
+    [{encoding, unicode}, {linewidth, 100}].
 
 %% @private
 -spec pretty_type_attribute(Form, Records) -> Source when
@@ -2190,32 +2195,40 @@ record_type_name(_Type) ->
 expand_record_type_source(Source, RecordName, Fields) ->
     ShortRecord = <<"#", (atom_to_binary(RecordName))/bytes, "{}">>,
     ExpandedRecord = expanded_record_type_source(RecordName, Fields),
-    binary:replace(Source, ShortRecord, ExpandedRecord).
+    case binary:replace(Source, <<" :: ", ShortRecord/bytes>>, <<" ::\n          ", ExpandedRecord/bytes>>) of
+        Source ->
+            binary:replace(Source, ShortRecord, ExpandedRecord);
+        Expanded ->
+            Expanded
+    end.
 
 %% @private
 -spec expanded_record_type_source(RecordName, Fields) -> Source when
     RecordName :: atom(), Fields :: [record_field()], Source :: binary().
 expanded_record_type_source(RecordName, Fields) ->
+    RecordOpen = <<"#", (atom_to_binary(RecordName))/bytes, "{">>,
+    FieldIndent = binary:copy(<<" ">>, 10 + byte_size(RecordOpen)),
     iolist_to_binary([
-        "#",
-        atom_to_binary(RecordName),
-        "{\n",
-        lists:join(",\n", [record_type_field_source(Field) || Field <- Fields]),
-        "\n}"
+        RecordOpen,
+        lists:join([",\n", FieldIndent], [record_type_field_source(Field) || Field <- Fields]),
+        "}"
     ]).
 
 %% @private
 -spec record_type_field_source(Field) -> Source when Field :: record_field(), Source :: iodata().
 record_type_field_source(#{name := Name, type := Type}) ->
-    ["    ", atom_to_binary(Name), " :: ", type_ast_source(Type)];
+    [atom_to_binary(Name), " :: ", type_ast_source(Type)];
 record_type_field_source(#{name := Name}) ->
-    ["    ", atom_to_binary(Name)].
+    [atom_to_binary(Name)].
 
 %% @private
 -spec type_ast_source(Type) -> Source when Type :: parsed_form(), Source :: binary().
 type_ast_source(Type) ->
     Attribute = {attribute, erl_anno:new(1), type, {field_type, Type, []}},
-    Source = trim_trailing_newlines(unicode_binary(erlang:apply(erl_pp, attribute, [Attribute]))),
+    Source =
+        trim_trailing_newlines(
+            unicode_binary(erlang:apply(erl_pp, attribute, [Attribute, pretty_attribute_options()]))
+        ),
     Prefix = <<"-type field_type() :: ">>,
     PrefixSize = byte_size(Prefix),
     case Source of
