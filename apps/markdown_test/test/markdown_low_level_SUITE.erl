@@ -54,6 +54,7 @@
     test_diagnostics_position_contracts/1,
     test_diagnostics_unist_and_place_formatting_contracts/1,
     test_attempt_constructor_preserves_public_fields/1,
+    test_subresult_default_contract/1,
     test_event_core_names_preserve_fields/1,
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
@@ -85,6 +86,7 @@ groups() ->
             test_diagnostics_position_contracts,
             test_diagnostics_unist_and_place_formatting_contracts,
             test_attempt_constructor_preserves_public_fields,
+            test_subresult_default_contract,
             test_event_core_names_preserve_fields,
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
@@ -258,6 +260,23 @@ test_attempt_constructor_preserves_public_fields(_Config) ->
         #markdown_attempt{ok = Ok, nok = Nok, kind = attempt, progress = {some, Progress}},
         markdown_attempt:new(Ok, Nok, attempt, {some, Progress}),
         "should preserve the public attempt constructor fields"
+    ),
+    ok.
+
+-spec test_subresult_default_contract(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_subresult_default_contract(_Config) ->
+    Subresult = markdown_subresult:default(),
+    ?assertEqual(false, Subresult#markdown_subresult.done, "default subresults should not stop subtokenizing"),
+    ?assertEqual(
+        [],
+        markdown_vec:to_list(Subresult#markdown_subresult.gfm_footnote_definitions),
+        "default subresults should not carry GFM footnote definitions"
+    ),
+    ?assertEqual(
+        [],
+        markdown_vec:to_list(Subresult#markdown_subresult.definitions),
+        "default subresults should not carry link definitions"
     ),
     ok.
 
