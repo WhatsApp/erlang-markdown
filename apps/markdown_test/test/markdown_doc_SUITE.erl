@@ -393,6 +393,43 @@ test_self_docs_generates_search_page(Config) ->
         <<"<main class=\"content page-search\" id=\"main\" data-type=\"search\">">>,
         "search page should use the ExDoc-like search page shell"
     ),
+    assert_contains(ReadmeHtml, <<"<footer class=\"footer\">">>, "generated pages should include a footer"),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://hex.pm/packages/markdown/1.0.0\" class=\"footer-hex-package\">Hex Package</a>">>,
+        "footer should link to the package release"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://preview.hex.pm/preview/markdown/1.0.0\">Hex Preview</a>">>,
+        "footer should link to the package preview"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://preview.hex.pm/preview/markdown/1.0.0/show/../../README.md\">current file</a>">>,
+        "extra-page footers should link to the package preview current file"
+    ),
+    assert_contains(
+        SearchHtml,
+        <<"<button class=\"a-main footer-button display-quick-switch\" title=\"Search HexDocs packages\">",
+            "Search HexDocs</button>">>,
+        "search-page footer should expose the quick-switch entry point"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"Built using <span translate=\"no\">markdown_doc</span> for the ">>,
+        "footer should keep built-with text truthful"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchHtml, <<"current file</a>">>),
+        "search-page footer should not expose an unreliable current-file link"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"markdown.epub">>),
+        "footer should not link a missing ePub file"
+    ),
     assert_contains(
         ReadmeHtml,
         <<"<button type=\"button\" tabindex=\"-1\" class=\"search-close-button\" aria-hidden=\"true\">">>,
@@ -631,6 +668,31 @@ test_self_docs_generates_search_page(Config) ->
         HtmlRuntime,
         <<"script.src=\"", SearchDataHref/bytes, "\";">>,
         "combined HTML runtime should lazy-load the hashed search data asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initQuickSwitch()">>,
+        "combined HTML runtime should initialize the quick-switch modal"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"key!==\"g\"">>,
+        "combined HTML runtime should open quick switch from the g shortcut"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"https://www.erlang.org/doc/apps/">>,
+        "combined HTML runtime should know static OTP documentation targets"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"\"kernel\"">>,
+        "combined HTML runtime should include static OTP suggestions"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"https://hexdocs.pm/">>,
+        "combined HTML runtime should know package documentation targets"
     ),
     assert_contains(
         ReadmeHtml,
@@ -1275,6 +1337,26 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<".content-inner .footer{margin:4em auto 1em;text-align:center;">>,
+        "stylesheet should include the ExDoc-shaped footer layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".modal{animation-duration:.15s;">>,
+        "stylesheet should include modal layout for quick switch"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"#quick-switch-modal-body{width:100%;position:relative}">>,
+        "stylesheet should include quick-switch modal body layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".quick-switch-result:is(:hover,.selected)">>,
+        "stylesheet should include quick-switch selection styling"
+    ),
+    assert_contains(
+        Stylesheet,
         <<"resize:horizontal;">>,
         "stylesheet should expose the browser sidebar resize affordance"
     ),
@@ -1594,6 +1676,42 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<"<link rel=\"stylesheet\" href=\"", StylesheetHref/bytes, "\">">>,
         "provider pages should load the generated stylesheet asset"
     ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<footer class=\"footer\">">>,
+        "provider pages should include the documentation footer"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://hex.pm/packages/markdown/1.0.0\" class=\"footer-hex-package\">Hex Package</a>">>,
+        "provider footer should link to the package release"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://preview.hex.pm/preview/markdown/1.0.0\">Hex Preview</a>">>,
+        "provider footer should link to the package preview"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"https://preview.hex.pm/preview/markdown/1.0.0/show/../../README.md\">current file</a>">>,
+        "provider extra-page footers should link to the package preview current file"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<button class=\"a-main footer-button display-quick-switch\" title=\"Search HexDocs packages\">",
+            "Search HexDocs</button>">>,
+        "provider footer should expose the quick-switch entry point"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"Built using <span translate=\"no\">markdown_doc</span> for the ">>,
+        "provider footer should keep built-with text truthful"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"markdown.epub">>),
+        "provider footer should not link a missing ePub file"
+    ),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "html-erlang.css"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "search_data.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "sidebar_items.js"]))),
@@ -1657,6 +1775,21 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         Stylesheet,
         <<".autocomplete{display:none;">>,
         "provider stylesheet should retain autocomplete layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".content-inner .footer{margin:4em auto 1em;text-align:center;">>,
+        "provider stylesheet should include the footer layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".modal{animation-duration:.15s;">>,
+        "provider stylesheet should include quick-switch modal layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"#quick-switch-modal-body{width:100%;position:relative}">>,
+        "provider stylesheet should include quick-switch body layout"
     ),
     assert_contains(
         Stylesheet,
@@ -1749,6 +1882,21 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function renderSearchPage()">>,
         "provider should emit the browser search-page runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initQuickSwitch()">>,
+        "provider should emit quick-switch runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"https://www.erlang.org/doc/apps/">>,
+        "provider quick switch should know OTP documentation targets"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"https://hexdocs.pm/">>,
+        "provider quick switch should know package documentation targets"
     ),
     assert_contains(
         HtmlRuntime,
@@ -1930,7 +2078,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L192"
+            "markdown_doc.erl#L193"
         >>,
         "provider function details should link to the source function line"
     ),

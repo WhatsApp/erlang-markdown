@@ -127,6 +127,7 @@ Generate static documentation pages with this markdown renderer.
     title := binary(),
     body := binary(),
     search_entries := [search_entry()],
+    source_path => binary(),
     module => module(),
     model => module_model()
 }.
@@ -396,6 +397,7 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
             Body = maps:get(body, Page),
             PageDoc = source_or_rendered_doc(source_doc_intro(Markdown), page_search_doc(Page)),
             {ok, Page#{
+                source_path => Extra,
                 search_entries =>
                     [page_search_entry(<<"extras">>, Output, Title, PageDoc)] ++
                     source_section_search_entries(
@@ -553,17 +555,33 @@ render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) ->
     PagesWithIndex :: [rendered_page()].
 maybe_add_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
     case main_page(Main, Pages) of
-        {ok, #{source := Source, title := Title, body := Body}} ->
+        {ok, MainPage = #{source := Source, title := Title, body := Body}} ->
             Output = filename:join(OutputDir, "index.html"),
-            [
-                #{kind => index, source => Source, output => Output, title => Title, body => Body, search_entries => []}
-                | Pages
-            ];
+            IndexPage = #{
+                kind => index,
+                source => Source,
+                output => Output,
+                title => Title,
+                body => Body,
+                search_entries => []
+            },
+            [maybe_copy_source_path(MainPage, IndexPage) | Pages];
         not_found ->
             Pages
     end;
 maybe_add_index(_Config, _OutputDir, Pages) ->
     Pages.
+
+%% @private
+-spec maybe_copy_source_path(SourcePage, TargetPage) -> Page when
+    SourcePage :: rendered_page(), TargetPage :: rendered_page(), Page :: rendered_page().
+maybe_copy_source_path(SourcePage, TargetPage) ->
+    case maps:find(source_path, SourcePage) of
+        {ok, SourcePath} ->
+            TargetPage#{source_path => SourcePath};
+        error ->
+            TargetPage
+    end.
 
 %% @private
 -spec add_auxiliary_pages(OutputDir, Pages, RenderOptions) -> PagesWithAuxiliary when
@@ -1764,7 +1782,13 @@ hex_digit(Nibble) ->
 %% @private
 -spec html_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
 html_runtime_script(SearchDataHref) ->
-    iolist_to_binary([sidebar_runtime_script(), <<"\n">>, search_runtime_script(SearchDataHref)]).
+    iolist_to_binary([
+        sidebar_runtime_script(),
+        <<"\n">>,
+        search_runtime_script(SearchDataHref),
+        <<"\n">>,
+        quick_switch_runtime_script()
+    ]).
 
 %% @private
 -spec search_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
@@ -1954,6 +1978,81 @@ search_runtime_script(SearchDataHref) ->
             "})();\n"
         >>
     ]).
+
+%% @private
+-spec quick_switch_runtime_script() -> Script when Script :: binary().
+quick_switch_runtime_script() ->
+    <<
+        "(function(){\n",
+        "var HEX_DOCS_ENDPOINT=\"https://hexdocs.pm/\";",
+        "var OTP_DOCS_ENDPOINT=\"https://www.erlang.org/doc/apps/\";",
+        "var OTP_APPS=[\"erts\",\"asn1\",\"common_test\",\"compiler\",\"crypto\",\"debugger\",\"dialyzer\",",
+        "\"diameter\",\"edoc\",\"eldap\",\"erl_interface\",\"et\",\"eunit\",\"ftp\",\"inets\",\"jinterface\",",
+        "\"kernel\",\"megaco\",\"mnesia\",\"observer\",\"odbc\",\"os_mon\",\"parsetools\",\"public_key\",",
+        "\"reltool\",\"runtime_tools\",\"sasl\",\"snmp\",\"ssh\",\"ssl\",\"stdlib\",\"syntax_tools\",\"tftp\",",
+        "\"tools\",\"wx\",\"xmerl\"];\n",
+        "var STATIC_RESULTS=[\"elixir\",\"eex\",\"ex_unit\",\"hex\",\"iex\",\"logger\",\"mix\"].concat(OTP_APPS);",
+        "var modal=null;var previousFocus=null;var results=[];var selected=null;\n",
+        "function text(value){return (value||\"\").toString();}\n",
+        "function typingTarget(target){return target&&target.matches&&",
+        "target.matches(\"input, select, textarea\");}\n",
+        "function renderModal(){if(modal){return;}var wrapper=document.createElement(\"div\");",
+        "wrapper.innerHTML=\"<div class=\\\"modal\\\" tabindex=\\\"-1\\\"><div class=\\\"modal-contents\\\">\"+",
+        "\"<div class=\\\"modal-header\\\"><div class=\\\"modal-title\\\"></div>\"+",
+        "\"<button class=\\\"modal-close\\\" aria-label=\\\"close\\\">&times;</button></div>\"+",
+        "\"<div class=\\\"modal-body\\\"></div></div></div>\";",
+        "modal=wrapper.firstChild;document.body.appendChild(modal);",
+        "modal.querySelector(\".modal-close\").addEventListener(\"click\",closeModal);",
+        "modal.addEventListener(\"click\",function(event){if(event.target===modal){closeModal();}});",
+        "modal.addEventListener(\"keydown\",function(event){if(event.key===\"Escape\"){closeModal();}});}\n",
+        "function quickSwitchBody(){return \"<div id=\\\"quick-switch-modal-body\\\">\"+",
+        "\"<i class=\\\"ri-search-2-line\\\" aria-hidden=\\\"true\\\"></i>\"+",
+        "\"<input type=\\\"text\\\" id=\\\"quick-switch-input\\\" class=\\\"search-input\\\" ",
+        "placeholder=\\\"Jump to...\\\" autocomplete=\\\"off\\\" spellcheck=\\\"false\\\">\"+",
+        "\"<div id=\\\"quick-switch-results\\\"></div></div>\";}\n",
+        "function openModal(title,body){renderModal();previousFocus=document.activeElement;",
+        "modal.querySelector(\".modal-title\").textContent=title;",
+        "modal.querySelector(\".modal-body\").innerHTML=body;modal.classList.add(\"shown\");modal.focus();}\n",
+        "function closeModal(){if(!modal){return;}modal.classList.remove(\"shown\");",
+        "if(previousFocus&&previousFocus.focus){previousFocus.focus();}previousFocus=null;}\n",
+        "function modalShown(){return !!(modal&&modal.classList.contains(\"shown\"));}\n",
+        "function resultHref(name){var app=text(name).trim().toLowerCase();if(!app){return \"#\";}",
+        "if(OTP_APPS.indexOf(app)!==-1){return OTP_DOCS_ENDPOINT+encodeURIComponent(app);}",
+        "return HEX_DOCS_ENDPOINT+encodeURIComponent(app);}\n",
+        "function resultMatches(query){var needle=query.toLowerCase();return STATIC_RESULTS.filter(function(name){",
+        "return name.toLowerCase().indexOf(needle)!==-1;}).slice(0,9).map(function(name){return {name:name};});}\n",
+        "function renderResults(query){var box=document.getElementById(\"quick-switch-results\");",
+        "if(!box){return;}box.textContent=\"\";results=[];selected=null;",
+        "if(query.trim().length<2){return;}results=resultMatches(query);",
+        "results.forEach(function(result,index){var link=document.createElement(\"a\");",
+        "link.className=\"quick-switch-result\";link.dataset.index=index;link.href=resultHref(result.name);",
+        "link.textContent=result.name;box.appendChild(link);});}\n",
+        "function selectResult(index){if(results.length===0){return;}selected=(index+results.length)%results.length;",
+        "var active=document.querySelector(\".quick-switch-result.selected\");",
+        "if(active){active.classList.remove(\"selected\");}",
+        "var next=document.querySelector(\".quick-switch-result[data-index=\\\"\"+selected+\"\\\"]\");",
+        "if(next){next.classList.add(\"selected\");}}\n",
+        "function navigateTo(name){var href=resultHref(name);if(href!==\"#\"){window.location.href=href;}}\n",
+        "function handleInput(event){renderResults(event.target.value);}\n",
+        "function handleKeyDown(event){if(event.key===\"Enter\"){",
+        "var item=selected===null?null:results[selected];navigateTo(item?item.name:event.target.value);",
+        "event.preventDefault();}else if(event.key===\"ArrowDown\"){selectResult(selected===null?0:selected+1);",
+        "event.preventDefault();}else if(event.key===\"ArrowUp\"){",
+        "selectResult(selected===null?results.length-1:selected-1);event.preventDefault();}}\n",
+        "function openQuickSwitch(event){if(event&&event.preventDefault){event.preventDefault();}",
+        "openModal(\"Go to package docs\",quickSwitchBody());results=[];selected=null;",
+        "var input=document.getElementById(\"quick-switch-input\");if(!input){return;}",
+        "input.focus();input.addEventListener(\"input\",handleInput);",
+        "input.addEventListener(\"keydown\",handleKeyDown);}\n",
+        "function initQuickSwitch(){var links=document.querySelectorAll(\".display-quick-switch\");",
+        "for(var i=0;i<links.length;i++){links[i].addEventListener(\"click\",openQuickSwitch);}",
+        "document.addEventListener(\"keydown\",function(event){var key=(event.key||\"\").toLowerCase();",
+        "if(key!==\"g\"||event.ctrlKey||event.metaKey||event.altKey||typingTarget(event.target)||modalShown()){",
+        "return;}event.preventDefault();openQuickSwitch(event);});}\n",
+        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",initQuickSwitch);}",
+        "else{initQuickSwitch();}\n",
+        "})();\n"
+    >>.
 
 %% @private
 -spec sidebar_runtime_script() -> Script when Script :: binary().
@@ -2237,7 +2336,8 @@ write_pages_loop([], _AllPages, _ProjectRoot, _Config, _AssetPaths, Acc) ->
 write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config, AssetPaths) ->
     Navigation = navigation_html(Page, AllPages),
     SourceLink = source_link(Page, ProjectRoot, Config),
-    case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink), AssetPaths)) of
+    Footer = footer_html(Page),
+    case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink), Footer, AssetPaths)) of
         ok ->
             ok;
         {error, Reason} ->
@@ -3969,6 +4069,56 @@ source_link_html(SourceUrl) ->
     >>.
 
 %% @private
+-spec footer_html(Page) -> Html when Page :: rendered_page(), Html :: binary().
+footer_html(Page) ->
+    Package = <<"markdown">>,
+    Version = <<"1.0.0">>,
+    CurrentFile = footer_current_file_html(Page, Package, Version),
+    <<
+        "<footer class=\"footer\">\n",
+        "<p>\n",
+        "<span class=\"line\">\n",
+        "<a href=\"https://hex.pm/packages/",
+        Package/bytes,
+        "/",
+        Version/bytes,
+        "\" class=\"footer-hex-package\">Hex Package</a>\n",
+        "<a href=\"https://preview.hex.pm/preview/",
+        Package/bytes,
+        "/",
+        Version/bytes,
+        "\">Hex Preview</a>\n",
+        CurrentFile/bytes,
+        "</span>\n",
+        "<span class=\"line\">\n",
+        "<button class=\"a-main footer-button display-quick-switch\" title=\"Search HexDocs packages\">",
+        "Search HexDocs</button>\n",
+        "</span>\n",
+        "</p>\n",
+        "<p class=\"built-using\">Built using <span translate=\"no\">markdown_doc</span> for the ",
+        "<a href=\"https://erlang.org\" title=\"Erlang\" target=\"_blank\" translate=\"no\">",
+        "Erlang programming language</a></p>\n",
+        "</footer>\n"
+    >>.
+
+%% @private
+-spec footer_current_file_html(Page, Package, Version) -> Html when
+    Page :: rendered_page(), Package :: binary(), Version :: binary(), Html :: binary().
+footer_current_file_html(#{source_path := SourcePath}, Package, Version) when is_binary(SourcePath) ->
+    EscapedSourcePath = markdown_util_encode:encode(SourcePath, true),
+    <<
+        "(<a href=\"https://preview.hex.pm/preview/",
+        Package/bytes,
+        "/",
+        Version/bytes,
+        "/show/",
+        EscapedSourcePath/bytes,
+        "\">current file</a>)\n"
+    >>;
+footer_current_file_html(_Page, _Package, _Version) ->
+    <<>>.
+
+%% @private
 -spec trim_trailing_slashes(SourceUrl) -> Trimmed when SourceUrl :: binary(), Trimmed :: binary().
 trim_trailing_slashes(<<>>) ->
     <<>>;
@@ -4006,13 +4156,14 @@ ensure_trailing_separator(Path) ->
     end.
 
 %% @private
--spec html_page(Page, Navigation, SourceLink, AssetPaths) -> Html when
+-spec html_page(Page, Navigation, SourceLink, Footer, AssetPaths) -> Html when
     Page :: rendered_page(),
     Navigation :: binary(),
     SourceLink :: binary(),
+    Footer :: binary(),
     AssetPaths :: asset_paths(),
     Html :: binary().
-html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink, AssetPaths) ->
+html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink, Footer, AssetPaths) ->
     EscapedTitle = markdown_util_encode:encode(Title, true),
     PageClass = page_class(Kind),
     PageType = page_type(Kind),
@@ -4050,6 +4201,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink,
         (top_search_html())/bytes,
         TopContent/bytes,
         SearchDataScript/bytes,
+        Footer/bytes,
         "</div>\n",
         "</main>\n",
         "</div>\n",
@@ -4284,7 +4436,8 @@ stylesheet_css(FontAssets) ->
         "--icon:#64748b;--inline-code-bg:#f3f6fa;--inline-code-border:#dfe7ef;--pre-border:#dfe7ef;",
         "--code-text:#223047;--detail-border:#edf2f7;--token-comment:#6a737d;--token-keyword:#d73a49;",
         "--token-module:#6f42c1;--token-function:#005cc5;--token-name:#24292e;--token-atom:#032f62;",
-        "--token-string:#22863a;--token-number:#005cc5;}\n",
+        "--token-string:#22863a;--token-number:#005cc5;--main:var(--accent);--codeBackground:var(--code);",
+        "--modalBackground:var(--bg);--quickSwitchInput:var(--text);--quickSwitchContour:var(--border);}\n",
         "body.dark{--bg:#111827;--sidebar:#0f172a;--text:#e5e7eb;--muted:#9ca3af;",
         "--border:#334155;--link:#7dd3fc;--code:#0b1120;--accent:#f87171;--heading:#f8fafc;",
         "--sidebar-text:#dbeafe;--sidebar-muted:#94a3b8;--sidebar-version:#cbd5e1;--local-link:#cbd5e1;",
@@ -4292,7 +4445,8 @@ stylesheet_css(FontAssets) ->
         "--icon:#cbd5e1;--inline-code-bg:#1f2937;--inline-code-border:#475569;--pre-border:#334155;",
         "--code-text:#e2e8f0;--detail-border:#334155;--token-comment:#94a3b8;--token-keyword:#fca5a5;",
         "--token-module:#c4b5fd;--token-function:#93c5fd;--token-name:#e5e7eb;--token-atom:#bfdbfe;",
-        "--token-string:#86efac;--token-number:#93c5fd;}\n",
+        "--token-string:#86efac;--token-number:#93c5fd;--main:var(--accent);--codeBackground:var(--code);",
+        "--modalBackground:var(--code);--quickSwitchInput:var(--text);--quickSwitchContour:var(--border);}\n",
         "*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--text);",
         "font-family:var(--sansFontFamily);",
         "line-height:1.55}.body-wrapper{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;",
@@ -4395,6 +4549,32 @@ stylesheet_css(FontAssets) ->
         "#search .result-id a:hover,#search .result-id a:focus{color:var(--link)}",
         "#search :is(.result-id,.result-elem) em{font-style:normal;color:var(--accent)}",
         "#search .result-id small{font-weight:400}.result-elem{color:var(--muted);font-size:.95rem}",
+        ".content-inner .footer{margin:4em auto 1em;text-align:center;font-size:.875rem}",
+        ".content-inner .footer .line{display:inline-block}",
+        ".content-inner .footer .line :is(a,button){padding:0 4px}",
+        ".content-inner .footer button{background-color:transparent;border:0;cursor:pointer;color:var(--link);",
+        "font:inherit}.content-inner .footer .built-using{color:var(--muted)}",
+        ".modal{animation-duration:.15s;animation-name:keyboard-shortcuts-show;animation-iteration-count:1;",
+        "animation-timing-function:ease-in-out;display:none;background-color:rgba(0,0,0,.75);",
+        "position:fixed;inset:0;z-index:300}.modal.shown{display:block}",
+        ".modal .modal-contents{margin:75px auto 0;max-width:500px;background-color:var(--modalBackground);",
+        "border-radius:4px;box-shadow:2px 2px 8px rgba(0,0,0,.2);padding:25px 35px 35px}",
+        ".modal .modal-header{display:flex;align-items:start}.modal .modal-title{display:inline-block;",
+        "flex-grow:1;font-size:1.2rem;font-weight:700;margin-bottom:20px}.modal .modal-close{cursor:pointer;",
+        "display:block;font-size:1.5rem;margin:-8px -8px 0 0;padding:8px;opacity:.7;background-color:transparent;",
+        "color:var(--heading);border:0}.modal .modal-close:hover{opacity:1}",
+        "#quick-switch-modal-body{width:100%;position:relative}#quick-switch-modal-body .ri-search-2-line{",
+        "position:absolute;left:0;top:0;padding:4px 10px;color:var(--quickSwitchContour);font-weight:700}",
+        "#quick-switch-modal-body #quick-switch-input{width:100%;padding:8px 6px 8px 38px;border:0;",
+        "color:var(--quickSwitchInput);background-color:transparent;border-bottom:1px solid var(--quickSwitchContour);",
+        "box-sizing:border-box;transition:all .12s ease-out}",
+        "#quick-switch-modal-body #quick-switch-results{margin:0}",
+        "#quick-switch-modal-body .quick-switch-result{display:block;padding:2px 5px;border-bottom:1px dotted ",
+        "var(--quickSwitchContour);transition:all .12s ease-out;text-decoration:none;color:var(--text)}",
+        "#quick-switch-modal-body .quick-switch-result:last-child{border-bottom:0}",
+        "#quick-switch-modal-body .quick-switch-result:hover{cursor:pointer}",
+        "#quick-switch-modal-body .quick-switch-result:is(:hover,.selected){border-left:4px solid var(--main);",
+        "background-color:var(--codeBackground)}@keyframes keyboard-shortcuts-show{from{opacity:0}to{opacity:1}}",
         ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);",
         "white-space:nowrap;border:0}@media(max-width:800px){.sidebar{position:static;width:auto;max-height:none;",
         "border-right:0;border-bottom:1px solid var(--border);transform:none!important;visibility:visible!important}",
