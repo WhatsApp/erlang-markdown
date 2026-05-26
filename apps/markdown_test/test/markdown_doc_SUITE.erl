@@ -755,6 +755,36 @@ test_self_docs_generates_search_page(Config) ->
         "combined HTML runtime should know package documentation targets"
     ),
     assert_contains(
+        HtmlRuntime,
+        <<"function initSwupNavigation()">>,
+        "combined HTML runtime should initialize same-origin page navigation"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"window.location.protocol!==\"file:\"">>,
+        "combined HTML runtime should leave file-protocol navigation untouched"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"current.replaceWith(document.importNode(next,true));">>,
+        "combined HTML runtime should replace the main content on page navigation"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function emitLoaded(){window.dispatchEvent(new Event(\"exdoc:loaded\"));}">>,
+        "combined HTML runtime should notify listeners after dynamic page navigation"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"history.pushState({markdownDocSwup:true}">>,
+        "combined HTML runtime should update browser history after page navigation"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"updateSidebar(doc);">>,
+        "combined HTML runtime should refresh sidebar current-page state after navigation"
+    ),
+    assert_contains(
         ReadmeHtml,
         <<"<script defer src=\"", SidebarDataHref/bytes, "\"></script>">>,
         "generated pages should link external sidebar data"
@@ -1453,6 +1483,11 @@ test_self_docs_writes_runtime_shell(Config) ->
         "stylesheet should include quick-switch selection styling"
     ),
     assert_contains(
+        Stylesheet,
+        <<".swup-progress-bar{height:2px;">>,
+        "stylesheet should include ExDoc-like page navigation progress styling"
+    ),
+    assert_contains(
         HtmlRuntime,
         <<"var selector=\".content a:not([data-no-tooltip=\\\"\\\"])\";">>,
         "combined HTML runtime should attach tooltips to eligible content links"
@@ -1523,6 +1558,7 @@ test_self_docs_writes_runtime_shell(Config) ->
         "combined HTML runtime should filter shell prompts from copied code"
     ),
     ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "copy-*.js"]))),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "swup-*.js"]))),
     ?assertEqual(
         nomatch,
         binary:match(ReadmeHtml, <<"copy-button">>),
@@ -1820,6 +1856,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "copy-*.js"]))),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "swup-*.js"]))),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, MarkdownHtml} = file:read_file(MarkdownPath),
@@ -1984,6 +2021,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         Stylesheet,
         <<"#keyboard-shortcuts-content dl.shortcut-row{display:flex;">>,
         "provider stylesheet should include keyboard shortcut row layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".swup-progress-bar{height:2px;">>,
+        "provider stylesheet should include page navigation progress styling"
     ),
     assert_contains(
         Stylesheet,
@@ -2176,6 +2218,36 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"https://hexdocs.pm/">>,
         "provider quick switch should know package documentation targets"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initSwupNavigation()">>,
+        "provider should emit same-origin page navigation in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"window.location.protocol!==\"file:\"">>,
+        "provider page navigation should stay disabled on file protocol"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"current.replaceWith(document.importNode(next,true));">>,
+        "provider page navigation should replace the main content"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function emitLoaded(){window.dispatchEvent(new Event(\"exdoc:loaded\"));}">>,
+        "provider page navigation should notify dynamic-content listeners"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"history.pushState({markdownDocSwup:true}">>,
+        "provider page navigation should update browser history"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"updateSidebar(doc);">>,
+        "provider page navigation should refresh sidebar state"
     ),
     assert_contains(
         HtmlRuntime,
