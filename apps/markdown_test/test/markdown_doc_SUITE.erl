@@ -691,6 +691,26 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"var HEX_SEARCH_ENDPOINT=\"https://hex.pm/api/packages?search=name:\";">>,
+        "combined HTML runtime should know the Hex package search endpoint"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function scheduleLiveResults(query)">>,
+        "combined HTML runtime should debounce live quick-switch lookup"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"fetch(HEX_SEARCH_ENDPOINT+encodeURIComponent(query)+\"*\")">>,
+        "combined HTML runtime should fetch live quick-switch results"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<".filter(docsPublished)">>,
+        "combined HTML runtime should filter quick-switch packages without docs"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"function initSettingsModal()">>,
         "combined HTML runtime should initialize the settings modal"
     ),
@@ -2081,6 +2101,21 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function initQuickSwitch()">>,
         "provider should emit quick-switch runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function scheduleLiveResults(query)">>,
+        "provider quick-switch runtime should debounce live package lookup"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"fetch(HEX_SEARCH_ENDPOINT+encodeURIComponent(query)+\"*\")">>,
+        "provider quick-switch runtime should fetch live package results"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<".filter(docsPublished)">>,
+        "provider quick-switch runtime should keep only packages with docs"
     ),
     assert_contains(
         HtmlRuntime,
