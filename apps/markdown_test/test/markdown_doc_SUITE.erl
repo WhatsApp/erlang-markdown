@@ -469,6 +469,26 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         SearchData,
+        <<"\"type\":\"module\",\"title\":\"Module Reference - markdown_doc_fixture\"">>,
+        "search data should include module documentation sections"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"ref\":\"markdown_doc_fixture.html#module-reference\"">>,
+        "module documentation section search refs should target rendered heading anchors"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"type\":\"extras\",\"title\":\"Manual - Fixture\"">>,
+        "search data should include extra page documentation sections"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"ref\":\"readme.html#manual\"">>,
+        "extra documentation section search refs should target rendered heading anchors"
+    ),
+    assert_contains(
+        SearchData,
         <<"\"type\":\"extras\",\"title\":\"README\"">>,
         "search data should include rendered extras"
     ),
@@ -491,6 +511,21 @@ test_self_docs_generates_search_page(Config) ->
         HtmlRuntime,
         <<"function renderAutocomplete(input,box)">>,
         "combined HTML runtime should populate the top-search autocomplete"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function tokenParts(token)">>,
+        "combined HTML runtime should split ExDoc-like search tokens"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function stemTerm(term)">>,
+        "combined HTML runtime should stem search tokens for generated/generator matches"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function scoreItem(item,queryTerms,query)">>,
+        "combined HTML runtime should score search results by indexed fields"
     ),
     assert_contains(
         HtmlRuntime,
@@ -1656,6 +1691,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"function stemTerm(term)">>,
+        "provider combined HTML runtime should stem search terms"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function scoreItem(item,queryTerms,query)">>,
+        "provider combined HTML runtime should score search results"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"row.className=\"result\"">>,
         "provider combined HTML runtime should render ExDoc-like search result rows"
     ),
@@ -1683,6 +1728,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SearchData,
         <<"\"ref\":\"markdown_doc.html#generate/2\"">>,
         "provider search should deep-link function results to ExDoc-style anchors"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"ref\":\"readme.html#documentation\"">>,
+        "provider search should include extra page section entries"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"ref\":\"markdown_construct_autolink.html#html\"">>,
+        "provider search should include module documentation section entries"
     ),
     assert_contains(
         SearchData,

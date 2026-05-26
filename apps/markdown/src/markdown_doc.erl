@@ -382,7 +382,11 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
             Title = title_from_path(Source),
             Output = filename:join(OutputDir, slug_from_path(Source) ++ ".html"),
             {ok, Page} = render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions),
-            {ok, Page#{search_entries => [page_search_entry(<<"extras">>, Output, Title, Markdown)]}};
+            {ok, Page#{
+                search_entries =>
+                    [page_search_entry(<<"extras">>, Output, Title, Markdown)] ++
+                    page_section_search_entries(Page, <<"extras">>)
+            }};
         {error, Reason} ->
             {error, {extra, Source, Reason}}
     end.
@@ -492,7 +496,7 @@ render_module_page_inputs(
         Config,
         [
             Page#{
-                search_entries => module_search_entries(Module, Model, Output),
+                search_entries => module_search_entries(Module, Model, Output, module_doc_search_body(Page)),
                 module => Module,
                 model => Model
             }
@@ -656,7 +660,8 @@ add_search_page(OutputDir, Pages) ->
 %% @private
 -spec search_entries(Pages) -> Entries when Pages :: [rendered_page()], Entries :: [search_entry()].
 search_entries(Pages) ->
-    lists:flatmap(fun search_entries_for_page/1, Pages).
+    lists:flatmap(fun search_entries_for_page/1, kind_pages(module, Pages)) ++
+        lists:flatmap(fun search_entries_for_page/1, [Page || Page = #{kind := Kind} <- Pages, Kind =/= module]).
 
 %% @private
 -spec search_entries_for_page(Page) -> Entries when Page :: rendered_page(), Entries :: [search_entry()].
@@ -683,12 +688,13 @@ page_search_entry(Type, Output, Title, Doc) ->
     }.
 
 %% @private
--spec module_search_entries(Module, Model, Output) -> Entries when
+-spec module_search_entries(Module, Model, Output, Body) -> Entries when
     Module :: module(),
     Model :: module_model(),
     Output :: file:filename_all(),
+    Body :: binary(),
     Entries :: [search_entry()].
-module_search_entries(Module, #{doc := Doc, functions := Functions, types := Types}, Output) ->
+module_search_entries(Module, #{doc := Doc, functions := Functions, types := Types}, Output, Body) ->
     BaseRef = output_ref(Output),
     ModuleName = atom_to_binary(Module),
     ModuleEntry = #{
@@ -698,8 +704,191 @@ module_search_entries(Module, #{doc := Doc, functions := Functions, types := Typ
         ref => BaseRef
     },
     [ModuleEntry] ++
+        html_section_search_entries(BaseRef, ModuleName, <<"module">>, Body) ++
         [function_search_entry(BaseRef, Module, Function) || Function <- Functions] ++
         [type_search_entry(BaseRef, Module, Type) || Type <- Types].
+
+%% @private
+-spec page_section_search_entries(Page, Type) -> Entries when
+    Page :: rendered_page(), Type :: binary(), Entries :: [search_entry()].
+page_section_search_entries(#{output := Output, title := Title, body := Body}, Type) ->
+    html_section_search_entries(output_ref(Output), page_section_title(Title, Body), Type, Body).
+
+%% @private
+-spec module_doc_search_body(Page) -> Body when Page :: rendered_page(), Body :: binary().
+module_doc_search_body(#{body := Body}) ->
+    case first_generated_api_section(Body) of
+        {Pos, _Length} ->
+            binary:part(Body, 0, Pos);
+        nomatch ->
+            Body
+    end.
+
+%% @private
+-spec first_generated_api_section(Body) -> Match when
+    Body :: binary(), Match :: {non_neg_integer(), pos_integer()} | nomatch.
+first_generated_api_section(Body) ->
+    first_binary_match(
+        [
+            binary:match(Body, <<"<section id=\"summary\"">>),
+            binary:match(Body, <<"<section id=\"types\"">>),
+            binary:match(Body, <<"<section id=\"functions\"">>)
+        ]
+    ).
+
+%% @private
+-spec first_binary_match(Matches) -> Match when
+    Matches :: [{non_neg_integer(), pos_integer()} | nomatch],
+    Match :: {non_neg_integer(), pos_integer()} | nomatch.
+first_binary_match(Matches) ->
+    case [Match || Match = {_Pos, _Length} <- Matches] of
+        [] ->
+            nomatch;
+        [First | Rest] ->
+            lists:foldl(fun earlier_binary_match/2, First, Rest)
+    end.
+
+%% @private
+-spec earlier_binary_match(Left, Right) -> Match when
+    Left :: {non_neg_integer(), pos_integer()},
+    Right :: {non_neg_integer(), pos_integer()},
+    Match :: {non_neg_integer(), pos_integer()}.
+earlier_binary_match({LeftPos, _LeftLength} = Left, {RightPos, _RightLength}) when LeftPos < RightPos ->
+    Left;
+earlier_binary_match(_Left, Right) ->
+    Right.
+
+%% @private
+-spec page_section_title(Fallback, Body) -> Title when Fallback :: binary(), Body :: binary(), Title :: binary().
+page_section_title(Fallback, Body) ->
+    case first_h1_title(Body) of
+        <<>> ->
+            Fallback;
+        Title ->
+            Title
+    end.
+
+%% @private
+-spec first_h1_title(Body) -> Title when Body :: binary(), Title :: binary().
+first_h1_title(Body) ->
+    case binary:match(Body, <<"<h1">>) of
+        {Start, _StartLength} ->
+            AfterStart = binary:part(Body, Start, byte_size(Body) - Start),
+            case binary:match(AfterStart, <<"</h1>">>) of
+                {End, CloseLength} ->
+                    Heading = binary:part(AfterStart, 0, End + CloseLength),
+                    clean_search_html(Heading);
+                nomatch ->
+                    <<>>
+            end;
+        nomatch ->
+            <<>>
+    end.
+
+%% @private
+-spec html_section_search_entries(BaseRef, ParentTitle, Type, Body) -> Entries when
+    BaseRef :: binary(),
+    ParentTitle :: binary(),
+    Type :: binary(),
+    Body :: binary(),
+    Entries :: [search_entry()].
+html_section_search_entries(BaseRef, ParentTitle, Type, Body) ->
+    html_section_search_entries(BaseRef, ParentTitle, Type, Body, []).
+
+%% @private
+-spec html_section_search_entries(BaseRef, ParentTitle, Type, Body, Acc) -> Entries when
+    BaseRef :: binary(),
+    ParentTitle :: binary(),
+    Type :: binary(),
+    Body :: binary(),
+    Acc :: [search_entry()],
+    Entries :: [search_entry()].
+html_section_search_entries(BaseRef, ParentTitle, Type, Body, Acc) ->
+    case first_section_heading(Body) of
+        {ok, Anchor, Title, AfterHeading} ->
+            {SectionHtml, Rest} = section_html_until_next_heading(AfterHeading),
+            Entry = #{
+                type => Type,
+                title => <<Title/bytes, " - ", ParentTitle/bytes>>,
+                doc => clean_search_html(SectionHtml),
+                ref => search_ref(BaseRef, Anchor)
+            },
+            html_section_search_entries(BaseRef, ParentTitle, Type, Rest, [Entry | Acc]);
+        not_found ->
+            lists:reverse(Acc)
+    end.
+
+%% @private
+-spec first_section_heading(Body) -> Result when
+    Body :: binary(),
+    Result :: {ok, Anchor :: binary(), Title :: binary(), AfterHeading :: binary()} | not_found.
+first_section_heading(Body) ->
+    case first_section_heading_match(Body) of
+        {Pos, Prefix, CloseTag} ->
+            AfterPrefix = binary:part(Body, Pos + byte_size(Prefix), byte_size(Body) - Pos - byte_size(Prefix)),
+            case binary:split(AfterPrefix, <<"\"">>) of
+                [Anchor, AfterId] ->
+                    case binary:match(AfterId, CloseTag) of
+                        {End, CloseLength} ->
+                            Title = heading_title(AfterId, Anchor),
+                            AfterHeading = binary:part(
+                                AfterId, End + CloseLength, byte_size(AfterId) - End - CloseLength
+                            ),
+                            {ok, Anchor, Title, AfterHeading};
+                        nomatch ->
+                            not_found
+                    end;
+                [_Unclosed] ->
+                    not_found
+            end;
+        not_found ->
+            not_found
+    end.
+
+%% @private
+-spec first_section_heading_match(Body) -> Match when
+    Body :: binary(),
+    Match :: {non_neg_integer(), binary(), binary()} | not_found.
+first_section_heading_match(Body) ->
+    H2 = section_heading_match(Body, <<"<h2 id=\"">>, <<"</h2>">>),
+    H3 = section_heading_match(Body, <<"<h3 id=\"">>, <<"</h3>">>),
+    case {H2, H3} of
+        {not_found, not_found} ->
+            not_found;
+        {{H2Pos, _H2Prefix, _H2Close} = Match, not_found} when is_integer(H2Pos) ->
+            Match;
+        {not_found, {H3Pos, _H3Prefix, _H3Close} = Match} when is_integer(H3Pos) ->
+            Match;
+        {{H2Pos, _H2Prefix, _H2Close} = Match, {H3Pos, _H3Prefix, _H3Close}} when H2Pos =< H3Pos ->
+            Match;
+        {_H2, Match} ->
+            Match
+    end.
+
+%% @private
+-spec section_heading_match(Body, Prefix, CloseTag) -> Match when
+    Body :: binary(),
+    Prefix :: binary(),
+    CloseTag :: binary(),
+    Match :: {non_neg_integer(), binary(), binary()} | not_found.
+section_heading_match(Body, Prefix, CloseTag) ->
+    case binary:match(Body, Prefix) of
+        {Pos, _Length} ->
+            {Pos, Prefix, CloseTag};
+        nomatch ->
+            not_found
+    end.
+
+%% @private
+-spec section_html_until_next_heading(Body) -> {SectionHtml, Rest} when
+    Body :: binary(), SectionHtml :: binary(), Rest :: binary().
+section_html_until_next_heading(Body) ->
+    case first_section_heading_match(Body) of
+        {Pos, _Prefix, _CloseTag} ->
+            {binary:part(Body, 0, Pos), binary:part(Body, Pos, byte_size(Body) - Pos)};
+        not_found ->
+            {Body, <<>>}
+    end.
 
 %% @private
 -spec function_search_entry(BaseRef, Module, Function) -> Entry when
@@ -995,6 +1184,37 @@ strip_html_tags(<<Char, Rest/binary>>, Acc) ->
     strip_html_tags(Rest, [Char | Acc]).
 
 %% @private
+-spec clean_search_html(Html) -> Text when Html :: binary(), Text :: binary().
+clean_search_html(Html) ->
+    normalize_search_whitespace(strip_html_tags_with_spaces(Html)).
+
+%% @private
+-spec strip_html_tags_with_spaces(Html) -> Text when Html :: binary(), Text :: binary().
+strip_html_tags_with_spaces(Html) ->
+    iolist_to_binary(strip_html_tags_with_spaces(Html, [])).
+
+%% @private
+-spec strip_html_tags_with_spaces(Html, Acc) -> Text when
+    Html :: binary(), Acc :: [byte()], Text :: [byte()].
+strip_html_tags_with_spaces(<<>>, Acc) ->
+    lists:reverse(Acc);
+strip_html_tags_with_spaces(<<$<, Rest/binary>>, Acc) ->
+    case binary:match(Rest, <<">">>) of
+        {Pos, 1} ->
+            AfterTag = binary_part(Rest, Pos + 1, byte_size(Rest) - Pos - 1),
+            strip_html_tags_with_spaces(AfterTag, [$\s | Acc]);
+        nomatch ->
+            lists:reverse(Acc)
+    end;
+strip_html_tags_with_spaces(<<Char, Rest/binary>>, Acc) ->
+    strip_html_tags_with_spaces(Rest, [Char | Acc]).
+
+%% @private
+-spec normalize_search_whitespace(Text) -> Normalized when Text :: binary(), Normalized :: binary().
+normalize_search_whitespace(Text) ->
+    trim_whitespace(re:replace(Text, <<"\\s+">>, <<" ">>, [global, unicode, {return, binary}])).
+
+%% @private
 -spec json_entries(Entries) -> Json when Entries :: [search_entry()], Json :: iodata().
 json_entries([Entry]) ->
     json_entry(Entry);
@@ -1086,15 +1306,54 @@ search_runtime_script(SearchDataHref) ->
             "(function(){\n",
             "function text(value){return (value || \"\").toString();}\n",
             "function normalize(value){return text(value).toLowerCase();}\n",
-            "function terms(query){return normalize(query).trim().split(/\\s+/).filter(Boolean);}\n",
+            "function rawTerms(value){return normalize(value).trim().split(/\\s+/).filter(Boolean);}\n",
+            "function docTrim(term){return term.replace(/^[^@:\\w]+/,\"\").replace(/[^\\?\\!\\w]+$/,\n",
+            "\"\");}\n",
+            "function stemTerm(term){var rules=[[\"ational\",\"ate\"],[\"tional\",\"tion\"],[\"ization\",\"ize\"],",
+            "[\"iveness\",\"ive\"],[\"fulness\",\"ful\"],[\"ousness\",\"ous\"],[\"ating\",\"\"],[\"ated\",\"\"],",
+            "[\"ator\",\"\"],[\"ates\",\"\"],[\"ate\",\"\"]];",
+            "for(var i=0;i<rules.length;i++){var suffix=rules[i][0];if(term.length>suffix.length+2&&",
+            "term.endsWith(suffix)){return term.slice(0,-suffix.length)+rules[i][1];}}",
+            "if(term.length>4&&term.endsWith(\"ing\")){return term.slice(0,-3);}",
+            "if(term.length>3&&term.endsWith(\"ed\")){return term.slice(0,-2);}",
+            "return term;}\n",
+            "function tokenParts(token){var parts=[token];var arity=/\\/\\d+$/.test(token);",
+            "var splitOn=/[:.]/;var value=token.replace(/^[.,;?!]+|[.,;]+$/g,\"\");",
+            "if(value.charAt(0)===\"`\"&&value.charAt(value.length-1)===\"`\"){value=value.slice(1,-1);}",
+            "if(arity){var withoutArity=token.replace(/\\/\\d+$/,\n",
+            "\"\");parts.push(withoutArity);var names=withoutArity.split(splitOn);",
+            "if(names.length>1){names.forEach(function(part){parts.push(part);});",
+            "var withArity=token.split(splitOn);parts.push(withArity[withArity.length-1]);}",
+            "value=names[names.length-1];}else if(value.charAt(0)===\"@\"||value.charAt(0)===\":\"){",
+            "value=value.slice(1);parts.push(value);}value.split(/_|-/).forEach(function(part){",
+            "if(part!==value){parts.push(part);}});return parts;}\n",
+            "function addToken(tokens,seen,token){var trimmed=docTrim(token);if(!trimmed){return;}",
+            "var stemmed=stemTerm(trimmed);[trimmed,stemmed].forEach(function(value){",
+            "if(value&&!seen[value]){seen[value]=true;tokens.push(value);}});}\n",
+            "function addSearchTerm(tokens,seen,token){var trimmed=docTrim(token);if(!trimmed){return;}",
+            "var stemmed=stemTerm(trimmed);if(stemmed&&!seen[stemmed]){seen[stemmed]=true;tokens.push(stemmed);}}\n",
+            "function tokens(value){var found=[];var seen={};rawTerms(value).forEach(function(term){",
+            "tokenParts(term).forEach(function(part){addToken(found,seen,part);});});return found;}\n",
+            "function terms(query){var found=[];var seen={};rawTerms(query).forEach(function(term){",
+            "addSearchTerm(found,seen,term);});return found;}\n",
             "function data(){return window.searchData&&Array.isArray(window.searchData.items)?",
             "window.searchData:{items:[]};}\n",
-            "function matches(item,queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
-            "return queryTerms.every(function(term){return haystack.indexOf(term)!==-1;});}\n",
-            "function rank(item,query){return normalize(item.title).indexOf(normalize(query))!==-1?0:1;}\n",
+            "function itemIndex(item){if(item._markdownSearchIndex){return item._markdownSearchIndex;}",
+            "return item._markdownSearchIndex={title:tokens(item.title),doc:tokens(item.doc),",
+            "type:tokens(item.type)};}\n",
+            "function hasTerm(tokens,term){return tokens.indexOf(term)!==-1;}\n",
+            "function scoreItem(item,queryTerms,query){var index=itemIndex(item);var score=0;",
+            "var exact=normalize(query).trim();if(exact&&normalize(item.title).indexOf(exact)!==-1){score+=6;}",
+            "if(exact&&normalize(item.doc).indexOf(exact)!==-1){score+=2;}",
+            "queryTerms.forEach(function(term){if(hasTerm(index.title,term)){score+=3;}",
+            "if(hasTerm(index.doc,term)){score+=1;}if(hasTerm(index.type,term)){score+=1;}});",
+            "if(score>0&&item.title.indexOf(\" - \")!==-1){score-=0.5;}return score;}\n",
             "function findItems(query,limit){var queryTerms=terms(query);if(queryTerms.length===0){return [];}",
-            "return data().items.filter(function(item){return matches(item,queryTerms);}).sort(function(left,right){",
-            "return rank(left,query)-rank(right,query);}).slice(0,limit);}\n",
+            "return data().items.map(function(item,index){return {item:item,index:index,",
+            "score:scoreItem(item,queryTerms,query)};})",
+            ".filter(function(result){return result.score>0;}).sort(function(left,right){",
+            "return right.score-left.score||left.index-right.index;}).slice(0,limit).map(function(result){",
+            "return result.item;});}\n",
             "var loading=false;var callbacks=[];\n",
             "function flush(){var pending=callbacks;callbacks=[];loading=false;",
             "pending.forEach(function(callback){callback(data());});}\n",
