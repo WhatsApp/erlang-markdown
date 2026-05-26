@@ -1236,6 +1236,7 @@ test_self_docs_writes_runtime_shell(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     StylesheetPath = hashed_asset_path(OutputDir, "html-erlang", ".css"),
+    HtmlRuntimePath = hashed_asset_path(OutputDir, "html", ".js"),
     LatoLatin400Path = hashed_asset_path(OutputDir, "lato-latin-400-normal", ".woff2"),
     LatoLatinExt400Path = hashed_asset_path(OutputDir, "lato-latin-ext-400-normal", ".woff2"),
     LatoLatin700Path = hashed_asset_path(OutputDir, "lato-latin-700-normal", ".woff2"),
@@ -1244,6 +1245,7 @@ test_self_docs_writes_runtime_shell(Config) ->
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, Stylesheet} = file:read_file(StylesheetPath),
+    {ok, HtmlRuntime} = file:read_file(HtmlRuntimePath),
     StylesheetHref = asset_href(StylesheetPath),
     LatoLatin400Name = list_to_binary(filename:basename(LatoLatin400Path)),
     LatoLatinExt400Name = list_to_binary(filename:basename(LatoLatinExt400Path)),
@@ -1392,8 +1394,48 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<".tooltip{box-shadow:0 0 10px">>,
+        "stylesheet should include ExDoc-like tooltip layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".tooltip.tooltip-shown{visibility:visible;">>,
+        "stylesheet should include visible tooltip state"
+    ),
+    assert_contains(
+        Stylesheet,
         <<".quick-switch-result:is(:hover,.selected)">>,
         "stylesheet should include quick-switch selection styling"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"var selector=\".content a:not([data-no-tooltip=\\\"\\\"])\";">>,
+        "combined HTML runtime should attach tooltips to eligible content links"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"settings().tooltips===false">>,
+        "combined HTML runtime should respect persisted tooltip settings"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"next.search=\"?hint=true\";">>,
+        "combined HTML runtime should request local tooltip hint pages"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"window.parent.postMessage({href:window.location.href,">>,
+        "combined HTML runtime should post extracted hints to the parent page"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function extractDetailHint(element)">>,
+        "combined HTML runtime should extract API detail hints"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function extractModuleHint()">>,
+        "combined HTML runtime should extract module hints"
     ),
     assert_contains(
         Stylesheet,
@@ -1843,6 +1885,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<".tooltip{box-shadow:0 0 10px">>,
+        "provider stylesheet should include tooltip layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".tooltip .tooltip-body .version-info{float:right;">>,
+        "provider stylesheet should include tooltip version layout"
+    ),
+    assert_contains(
+        Stylesheet,
         <<".makeup .nc{color:var(--token-module)}">>,
         "provider stylesheet should retain Makeup token colors"
     ),
@@ -1942,6 +1994,21 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function initSettingsModal()">>,
         "provider should emit settings modal runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function validHintTarget(href)">>,
+        "provider should emit local tooltip target validation in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function maybePostHint()">>,
+        "provider should emit tooltip hint-page extraction in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"settings().tooltips===false">>,
+        "provider tooltip runtime should respect the persisted settings checkbox"
     ),
     assert_contains(
         HtmlRuntime,
