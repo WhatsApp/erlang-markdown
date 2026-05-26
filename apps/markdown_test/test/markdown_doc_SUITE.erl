@@ -539,6 +539,11 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"function docScoreNormalizer(item)">>,
+        "combined HTML runtime should length-normalize documentation field scores"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"link.className=\"autocomplete-item\"">>,
         "combined HTML runtime should render clickable autocomplete suggestions"
     ),
@@ -1719,6 +1724,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function scoreItem(item,queryTerms,query)">>,
         "provider combined HTML runtime should score search results"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function docScoreNormalizer(item)">>,
+        "provider combined HTML runtime should length-normalize documentation field scores"
     ),
     assert_contains(
         HtmlRuntime,
