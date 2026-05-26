@@ -998,16 +998,68 @@ test_self_docs_writes_runtime_shell(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     StylesheetPath = hashed_asset_path(OutputDir, "html-erlang", ".css"),
+    LatoLatin400Path = hashed_asset_path(OutputDir, "lato-latin-400-normal", ".woff2"),
+    LatoLatinExt400Path = hashed_asset_path(OutputDir, "lato-latin-ext-400-normal", ".woff2"),
+    LatoLatin700Path = hashed_asset_path(OutputDir, "lato-latin-700-normal", ".woff2"),
+    LatoLatinExt700Path = hashed_asset_path(OutputDir, "lato-latin-ext-700-normal", ".woff2"),
+    RemixIconPath = hashed_asset_path(OutputDir, "remixicon", ".woff2"),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, Stylesheet} = file:read_file(StylesheetPath),
     StylesheetHref = asset_href(StylesheetPath),
+    LatoLatin400Name = list_to_binary(filename:basename(LatoLatin400Path)),
+    LatoLatinExt400Name = list_to_binary(filename:basename(LatoLatinExt400Path)),
+    LatoLatin700Name = list_to_binary(filename:basename(LatoLatin700Path)),
+    LatoLatinExt700Name = list_to_binary(filename:basename(LatoLatinExt700Path)),
+    RemixIconName = list_to_binary(filename:basename(RemixIconPath)),
     assert_contains(
         ReadmeHtml,
         <<"<link rel=\"stylesheet\" href=\"", StylesheetHref/bytes, "\">">>,
         "pages should load generated stylesheet asset"
     ),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "html-erlang.css"]))),
+    ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "lato-latin-400-normal.woff2"]))),
+    ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "remixicon.woff2"]))),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatin400Name/bytes, ") format(\"woff2\")">>,
+        "stylesheet should reference the hashed Lato latin regular asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatinExt400Name/bytes, ") format(\"woff2\")">>,
+        "stylesheet should reference the hashed Lato latin-ext regular asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatin700Name/bytes, ") format(\"woff2\")">>,
+        "stylesheet should reference the hashed Lato latin bold asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatinExt700Name/bytes, ") format(\"woff2\")">>,
+        "stylesheet should reference the hashed Lato latin-ext bold asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"@font-face{font-family:remixicon;src:url(./", RemixIconName/bytes, ") format(\"woff2\")">>,
+        "stylesheet should reference the hashed Remix Icon asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"[class^=ri-],[class*=\" ri-\"],.remix-icon{font-family:remixicon">>,
+        "stylesheet should use the Remix icon font for ri-* classes"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".ri-link-m:before{content:var(--icon-link-m)}">>,
+        "stylesheet should use Remix icon variables instead of text fallbacks"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(Stylesheet, <<".ri-link-m::before{content:\"#\"}">>),
+        "stylesheet should not keep the temporary link icon text fallback"
+    ),
     assert_contains(
         ReadmeHtml,
         <<"<script defer src=\"docs_config.js\"></script>">>,
@@ -1326,6 +1378,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     NotFoundPath = filename:join(OutputDir, "404.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
     StylesheetPath = hashed_asset_path(OutputDir, "html-erlang", ".css"),
+    LatoLatin400Path = hashed_asset_path(OutputDir, "lato-latin-400-normal", ".woff2"),
+    LatoLatinExt400Path = hashed_asset_path(OutputDir, "lato-latin-ext-400-normal", ".woff2"),
+    LatoLatin700Path = hashed_asset_path(OutputDir, "lato-latin-700-normal", ".woff2"),
+    LatoLatinExt700Path = hashed_asset_path(OutputDir, "lato-latin-ext-700-normal", ".woff2"),
+    RemixIconPath = hashed_asset_path(OutputDir, "remixicon", ".woff2"),
     SearchDataPath = hashed_asset_path(OutputDir, "search_data", ".js"),
     SidebarDataPath = hashed_asset_path(OutputDir, "sidebar_items", ".js"),
     SearchRuntimePath = hashed_asset_path(OutputDir, "search", ".js"),
@@ -1343,6 +1400,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(NotFoundPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
     ?assert(filelib:is_file(StylesheetPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(LatoLatin400Path), binary_to_list(Output)),
+    ?assert(filelib:is_file(LatoLatinExt400Path), binary_to_list(Output)),
+    ?assert(filelib:is_file(LatoLatin700Path), binary_to_list(Output)),
+    ?assert(filelib:is_file(LatoLatinExt700Path), binary_to_list(Output)),
+    ?assert(filelib:is_file(RemixIconPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchRuntimePath), binary_to_list(Output)),
@@ -1361,6 +1423,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
     {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
     StylesheetHref = asset_href(StylesheetPath),
+    LatoLatin400Name = list_to_binary(filename:basename(LatoLatin400Path)),
+    LatoLatinExt400Name = list_to_binary(filename:basename(LatoLatinExt400Path)),
+    LatoLatin700Name = list_to_binary(filename:basename(LatoLatin700Path)),
+    LatoLatinExt700Name = list_to_binary(filename:basename(LatoLatinExt700Path)),
+    RemixIconName = list_to_binary(filename:basename(RemixIconPath)),
     SearchDataHref = asset_href(SearchDataPath),
     SidebarDataHref = asset_href(SidebarDataPath),
     SearchRuntimeHref = asset_href(SearchRuntimePath),
@@ -1384,6 +1451,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "sidebar_items.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "search.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "sidebar.js"]))),
+    ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "lato-latin-400-normal.woff2"]))),
+    ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "remixicon.woff2"]))),
     assert_contains(
         ReadmeHtml,
         <<"<script defer src=\"", SidebarDataHref/bytes, "\"></script>">>,
@@ -1400,6 +1469,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         Stylesheet,
         <<"--sidebarWidth:16rem">>,
         "provider stylesheet should retain sidebar width variables"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"--sansFontFamily:\"Lato\",system-ui">>,
+        "provider stylesheet should prefer the vendored Lato font"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"font-family:var(--sansFontFamily)">>,
+        "provider stylesheet should use the documentation sans font variable"
     ),
     assert_contains(
         Stylesheet,
@@ -1423,8 +1502,43 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         Stylesheet,
-        <<".ri-link-m::before{content:\"#\"}">>,
-        "provider stylesheet should retain temporary Remix icon fallback"
+        <<"url(./", LatoLatin400Name/bytes, ") format(\"woff2\")">>,
+        "provider stylesheet should reference the hashed Lato latin regular asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatinExt400Name/bytes, ") format(\"woff2\")">>,
+        "provider stylesheet should reference the hashed Lato latin-ext regular asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatin700Name/bytes, ") format(\"woff2\")">>,
+        "provider stylesheet should reference the hashed Lato latin bold asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"url(./", LatoLatinExt700Name/bytes, ") format(\"woff2\")">>,
+        "provider stylesheet should reference the hashed Lato latin-ext bold asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"@font-face{font-family:remixicon;src:url(./", RemixIconName/bytes, ") format(\"woff2\")">>,
+        "provider stylesheet should reference the hashed Remix Icon asset"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"[class^=ri-],[class*=\" ri-\"],.remix-icon{font-family:remixicon">>,
+        "provider stylesheet should use the Remix icon font for ri-* classes"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".ri-code-s-slash-line:before{content:var(--icon-code-s-slash-line)}">>,
+        "provider stylesheet should use Remix icon variables for source actions"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(Stylesheet, <<".ri-link-m::before{content:\"#\"}">>),
+        "provider stylesheet should not keep temporary Remix text fallbacks"
     ),
     assert_contains(
         ReadmeHtml,
@@ -1548,7 +1662,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L153"
+            "markdown_doc.erl#L162"
         >>,
         "provider function details should link to the source function line"
     ),

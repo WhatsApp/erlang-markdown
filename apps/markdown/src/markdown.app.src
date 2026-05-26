@@ -61,6 +61,7 @@
         "include",
         "LICENSE*",
         "mix.exs",
+        "priv",
         "README*",
         "rebar.config",
         "rebar.lock",

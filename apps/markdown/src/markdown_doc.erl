@@ -133,6 +133,15 @@ Generate static documentation pages with this markdown renderer.
     search_runtime := binary(),
     sidebar_runtime := binary()
 }.
+-type font_asset_key() ::
+    lato_latin_400_normal
+    | lato_latin_ext_400_normal
+    | lato_latin_700_normal
+    | lato_latin_ext_700_normal
+    | remixicon.
+-type font_asset_spec() :: {font_asset_key(), binary(), file:filename_all()}.
+-type font_asset() :: {font_asset_key(), binary(), binary()}.
+-type font_asset_names() :: #{font_asset_key() => binary()}.
 -type parsed_form() :: dynamic().
 -type result(T) :: {ok, T} | {error, dynamic()}.
 
@@ -1270,36 +1279,97 @@ write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
 -spec write_runtime_asset_files(DistDir, Pages) -> {ok, asset_paths()} | {error, dynamic()} when
     DistDir :: file:filename_all(), Pages :: [rendered_page()].
 write_runtime_asset_files(DistDir, Pages) ->
-    Stylesheet = stylesheet_css(),
-    SearchData = iolist_to_binary(["searchData=", search_data_json(search_entries(Pages)), ";\n"]),
-    SidebarData = iolist_to_binary(["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]),
-    StylesheetName = content_hashed_filename(<<"html-erlang">>, <<".css">>, Stylesheet),
-    SearchDataName = content_hashed_filename(<<"search_data">>, <<".js">>, SearchData),
-    SidebarDataName = content_hashed_filename(<<"sidebar_items">>, <<".js">>, SidebarData),
-    SearchDataHref = dist_href(SearchDataName),
-    SearchRuntime = search_runtime_script(SearchDataHref),
-    SidebarRuntime = sidebar_runtime_script(),
-    SearchRuntimeName = content_hashed_filename(<<"search">>, <<".js">>, SearchRuntime),
-    SidebarRuntimeName = content_hashed_filename(<<"sidebar">>, <<".js">>, SidebarRuntime),
-    Assets = [
-        {StylesheetName, Stylesheet},
-        {SearchDataName, SearchData},
-        {SidebarDataName, SidebarData},
-        {SearchRuntimeName, SearchRuntime},
-        {SidebarRuntimeName, SidebarRuntime}
-    ],
-    case write_runtime_asset_list([{filename:join(DistDir, binary_to_list(Name)), Body} || {Name, Body} <- Assets]) of
-        ok ->
-            {ok, #{
-                stylesheet => dist_href(StylesheetName),
-                search_data => SearchDataHref,
-                sidebar_data => dist_href(SidebarDataName),
-                search_runtime => dist_href(SearchRuntimeName),
-                sidebar_runtime => dist_href(SidebarRuntimeName)
-            }};
+    case font_assets() of
+        {ok, FontAssets} ->
+            FontNames = font_asset_names(FontAssets),
+            Stylesheet = stylesheet_css(FontNames),
+            SearchData = iolist_to_binary(["searchData=", search_data_json(search_entries(Pages)), ";\n"]),
+            SidebarData = iolist_to_binary(["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]),
+            StylesheetName = content_hashed_filename(<<"html-erlang">>, <<".css">>, Stylesheet),
+            SearchDataName = content_hashed_filename(<<"search_data">>, <<".js">>, SearchData),
+            SidebarDataName = content_hashed_filename(<<"sidebar_items">>, <<".js">>, SidebarData),
+            SearchDataHref = dist_href(SearchDataName),
+            SearchRuntime = search_runtime_script(SearchDataHref),
+            SidebarRuntime = sidebar_runtime_script(),
+            SearchRuntimeName = content_hashed_filename(<<"search">>, <<".js">>, SearchRuntime),
+            SidebarRuntimeName = content_hashed_filename(<<"sidebar">>, <<".js">>, SidebarRuntime),
+            FontAssetFiles = [{Name, Body} || {_Key, Name, Body} <- FontAssets],
+            Assets =
+                FontAssetFiles ++
+                    [
+                        {StylesheetName, Stylesheet},
+                        {SearchDataName, SearchData},
+                        {SidebarDataName, SidebarData},
+                        {SearchRuntimeName, SearchRuntime},
+                        {SidebarRuntimeName, SidebarRuntime}
+                    ],
+            case
+                write_runtime_asset_list([
+                    {filename:join(DistDir, binary_to_list(Name)), Body}
+                 || {Name, Body} <- Assets
+                ])
+            of
+                ok ->
+                    {ok, #{
+                        stylesheet => dist_href(StylesheetName),
+                        search_data => SearchDataHref,
+                        sidebar_data => dist_href(SidebarDataName),
+                        search_runtime => dist_href(SearchRuntimeName),
+                        sidebar_runtime => dist_href(SidebarRuntimeName)
+                    }};
+                Error = {error, _Reason} ->
+                    Error
+            end;
         Error = {error, _Reason} ->
             Error
     end.
+
+%% @private
+-spec font_assets() -> {ok, [font_asset()]} | {error, dynamic()}.
+font_assets() ->
+    case code:priv_dir(markdown) of
+        {error, Reason} ->
+            {error, {priv_dir, markdown, Reason}};
+        PrivDir ->
+            FontDir = filename:join(PrivDir, "doc_assets"),
+            read_font_assets(FontDir, font_asset_specs(), [])
+    end.
+
+%% @private
+-spec font_asset_specs() -> [font_asset_spec()].
+font_asset_specs() ->
+    [
+        {lato_latin_400_normal, <<"lato-latin-400-normal">>, "lato-latin-400-normal.woff2"},
+        {lato_latin_ext_400_normal, <<"lato-latin-ext-400-normal">>, "lato-latin-ext-400-normal.woff2"},
+        {lato_latin_700_normal, <<"lato-latin-700-normal">>, "lato-latin-700-normal.woff2"},
+        {lato_latin_ext_700_normal, <<"lato-latin-ext-700-normal">>, "lato-latin-ext-700-normal.woff2"},
+        {remixicon, <<"remixicon">>, "remixicon.woff2"}
+    ].
+
+%% @private
+-spec read_font_assets(Dir, Specs, Acc) -> {ok, [font_asset()]} | {error, dynamic()} when
+    Dir :: file:filename_all(), Specs :: [font_asset_spec()], Acc :: [font_asset()].
+read_font_assets(Dir, [{Key, Prefix, Filename} | Specs], Acc) ->
+    Path = filename:join(Dir, Filename),
+    case file:read_file(Path) of
+        {ok, Body} ->
+            Name = content_hashed_filename(Prefix, <<".woff2">>, Body),
+            read_font_assets(Dir, Specs, [{Key, Name, Body} | Acc]);
+        {error, Reason} ->
+            {error, {font_asset, Path, Reason}}
+    end;
+read_font_assets(_Dir, [], Acc) ->
+    {ok, lists:reverse(Acc)}.
+
+%% @private
+-spec font_asset_names(Assets) -> Names when Assets :: [font_asset()], Names :: font_asset_names().
+font_asset_names(Assets) ->
+    maps:from_list([{Key, Name} || {Key, Name, _Body} <- Assets]).
+
+%% @private
+-spec font_asset_name(Names, Key) -> Name when Names :: font_asset_names(), Key :: font_asset_key(), Name :: binary().
+font_asset_name(Names, Key) ->
+    maps:get(Key, Names).
 
 %% @private
 -spec content_hashed_filename(Prefix, Extension, Body) -> Filename when
@@ -3252,10 +3322,41 @@ top_search_html() ->
     >>.
 
 %% @private
--spec stylesheet_css() -> binary().
-stylesheet_css() ->
+-spec stylesheet_css(FontAssets) -> Css when FontAssets :: font_asset_names(), Css :: binary().
+stylesheet_css(FontAssets) ->
+    LatoLatin400 = font_asset_name(FontAssets, lato_latin_400_normal),
+    LatoLatinExt400 = font_asset_name(FontAssets, lato_latin_ext_400_normal),
+    LatoLatin700 = font_asset_name(FontAssets, lato_latin_700_normal),
+    LatoLatinExt700 = font_asset_name(FontAssets, lato_latin_ext_700_normal),
+    RemixIcon = font_asset_name(FontAssets, remixicon),
     <<
+        "@font-face{font-family:Lato;font-style:normal;font-display:swap;font-weight:400;src:url(./",
+        LatoLatinExt400/bytes,
+        ") format(\"woff2\");unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,",
+        "U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}",
+        "@font-face{font-family:Lato;font-style:normal;font-display:swap;font-weight:400;src:url(./",
+        LatoLatin400/bytes,
+        ") format(\"woff2\");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,",
+        "U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}",
+        "@font-face{font-family:Lato;font-style:normal;font-display:swap;font-weight:700;src:url(./",
+        LatoLatinExt700/bytes,
+        ") format(\"woff2\");unicode-range:U+0100-024F,U+0259,U+1E00-1EFF,U+2020,U+20A0-20AB,",
+        "U+20AD-20CF,U+2113,U+2C60-2C7F,U+A720-A7FF}",
+        "@font-face{font-family:Lato;font-style:normal;font-display:swap;font-weight:700;src:url(./",
+        LatoLatin700/bytes,
+        ") format(\"woff2\");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,",
+        "U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}",
+        "@font-face{font-family:remixicon;src:url(./",
+        RemixIcon/bytes,
+        ") format(\"woff2\");font-display:swap}",
+        "[class^=ri-],[class*=\" ri-\"],.remix-icon{font-family:remixicon;font-style:normal;",
+        "-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}",
         ":root{--sidebarWidth:16rem;--sidebarMinWidth:15rem;--sidebarMaxWidth:50vw;",
+        "--sansFontFamily:\"Lato\",system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;",
+        "--monoFontFamily:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;",
+        "--icon-link-m:\"\\eeaf\";--icon-code-s-slash-line:\"\\ebad\";--icon-menu-line:\"\\ef3e\";",
+        "--icon-settings-3-line:\"\\f0e6\";--icon-close-line:\"\\eb99\";--icon-search-2-line:\"\\f0cd\";",
+        "--icon-arrow-down-s:\"\\ea4e\";",
         "--bg:#fff;--sidebar:#eef3f8;--text:#1f2933;--muted:#687789;",
         "--border:#d7e0ea;--link:#0969da;--code:#f6f8fa;--accent:#d32f2f;--heading:#111827;",
         "--sidebar-text:#1f2933;--sidebar-muted:#5a6b7d;--sidebar-version:#243447;--local-link:#475569;",
@@ -3273,7 +3374,7 @@ stylesheet_css() ->
         "--token-module:#c4b5fd;--token-function:#93c5fd;--token-name:#e5e7eb;--token-atom:#bfdbfe;",
         "--token-string:#86efac;--token-number:#93c5fd;}\n",
         "*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--text);",
-        "font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;",
+        "font-family:var(--sansFontFamily);",
         "line-height:1.55}.body-wrapper{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;",
         "width:var(--sidebarWidth);background:var(--sidebar);border-right:1px solid var(--border);",
         "min-width:var(--sidebarMinWidth);max-width:var(--sidebarMaxWidth);overflow:auto;resize:horizontal;",
@@ -3330,7 +3431,7 @@ stylesheet_css() ->
         ".heading-with-actions h1 code{font-size:.86em}.app-vsn{font-size:.85rem;color:var(--muted);",
         "font-weight:400}.content h2{margin:2.2rem 0 1rem;font-size:1.45rem;",
         "line-height:1.25}.content h3{margin:1.75rem 0 .75rem;font-size:1.15rem}.content p{margin:0 0 1.05rem}",
-        ".content a{color:var(--link)}.content code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;",
+        ".content a{color:var(--link)}.content code{font-family:var(--monoFontFamily);",
         "font-size:.88em;background:var(--inline-code-bg);border:1px solid var(--inline-code-border);",
         "border-radius:4px;padding:.08rem .25rem}.content pre{margin:1.25rem 0 1.6rem;padding:1rem;",
         "border:1px solid var(--pre-border);border-radius:4px;",
@@ -3344,25 +3445,27 @@ stylesheet_css() ->
         ".makeup .mi,.makeup .mf{color:var(--token-number)}",
         ".hover-link{order:-1;text-decoration:none;opacity:0;width:0;overflow:hidden;color:var(--link)}",
         ".section-heading:hover .hover-link{opacity:1;width:auto;overflow:visible}",
-        ".ri-link-m::before{content:\"#\"}.ri-code-s-slash-line::before{content:\"</>\"}",
-        ".ri-menu-line::before{content:\"\\2630\"}.ri-settings-3-line::before{content:\"\\2699\"}",
-        ".ri-close-line::before{content:\"\\00D7\"}.ri-search-2-line::before{content:\"\\2315\"}",
-        ".ri-arrow-down-s-line::before{content:\"\\25BE\"}.ri-link-m,.ri-code-s-slash-line,.ri-menu-line,",
-        ".ri-settings-3-line,.ri-close-line,.ri-search-2-line,.ri-arrow-down-s-line{font-style:normal;",
-        "font-size:.95rem;line-height:1}",
+        ".ri-lg{font-size:1.3333em;line-height:.75em;vertical-align:-.0667em}",
+        ".ri-settings-3-line:before{content:var(--icon-settings-3-line)}",
+        ".ri-arrow-down-s-line:before{content:var(--icon-arrow-down-s)}",
+        ".ri-search-2-line:before{content:var(--icon-search-2-line)}",
+        ".ri-menu-line:before{content:var(--icon-menu-line)}",
+        ".ri-close-line:before{content:var(--icon-close-line)}",
+        ".ri-link-m:before{content:var(--icon-link-m)}",
+        ".ri-code-s-slash-line:before{content:var(--icon-code-s-slash-line)}",
         ".detail{border-top:1px solid var(--detail-border);padding:1.15rem 0 1.35rem}.detail-header{display:flex;",
         "align-items:flex-start;gap:.45rem}.detail-link{flex:0 0 auto;margin-top:.16rem;text-decoration:none;",
         "opacity:0;color:var(--link)}.detail:hover .detail-link{opacity:1}.detail .heading-with-actions{",
-        "flex:1;margin:0;align-items:center}.detail .signature{margin:0;font-family:ui-monospace,",
-        "SFMono-Regular,Menlo,Consolas,monospace;font-size:1.08rem;line-height:1.35;font-weight:600}",
+        "flex:1;margin:0;align-items:center}.detail .signature{margin:0;font-family:var(--monoFontFamily);",
+        "font-size:1.08rem;line-height:1.35;font-weight:600}",
         ".docstring{margin:.7rem 0 0 1.45rem}.specs{margin:.2rem 0 1rem}.specs pre{margin:.65rem 0 1rem}",
         ".details-list{margin:2.2rem 0}.details-list>h1.section-heading{margin:0 0 1rem;font-size:1.45rem;",
         "line-height:1.25}.types-list,.functions-list{margin:0}.summary{border-top:1px solid var(--border)}",
         ".summary h3{margin:0;",
         "padding:.8rem 0 .45rem;font-size:1rem}.summary h3 a{text-decoration:none;color:var(--text)}",
         ".summary-row{display:grid;grid-template-columns:minmax(14rem,1fr) 2fr;gap:1rem;padding:.72rem 0;",
-        "border-top:1px solid var(--detail-border)}.summary-signature{font-family:ui-monospace,SFMono-Regular,Menlo,",
-        "Consolas,monospace;font-size:.92rem}.summary-signature a{text-decoration:none}.summary-synopsis p{",
+        "border-top:1px solid var(--detail-border)}.summary-signature{font-family:var(--monoFontFamily);",
+        "font-size:.92rem}.summary-signature a{text-decoration:none}.summary-synopsis p{",
         "margin:0;color:var(--muted);font-size:.92rem}",
         "#search{margin-top:1rem}.loading{display:flex;gap:.35rem;margin:1rem 0}.loading div{width:.45rem;",
         "height:.45rem;border-radius:50%;background:var(--muted)}.search-status{margin:0 0 1rem;color:var(--muted)}",
