@@ -659,6 +659,16 @@ test_self_docs_generates_search_page(Config) ->
         <<"function appendHighlighted(parent,value,queryTerms)">>,
         "combined HTML runtime should highlight matched search excerpt text without raw HTML insertion"
     ),
+    assert_contains(
+        HtmlRuntime,
+        <<"paragraph.push(line);">>,
+        "combined HTML runtime should preserve source indentation in search excerpts"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(HtmlRuntime, <<"paragraph.push(line.trim())">>),
+        "combined HTML runtime should not strip meaningful leading spaces from excerpt lines"
+    ),
     ?assertEqual(
         nomatch,
         binary:match(HtmlRuntime, <<"li.className=\"search-result\"">>),
@@ -2114,6 +2124,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         SearchData,
+        <<"Apache License\\n                           Version 2.0, January 2004">>,
+        "provider search should preserve license indentation in source-backed search data"
+    ),
+    assert_contains(
+        SearchData,
         <<"Generate static documentation for this project into `OutputDir`.">>,
         "provider search should preserve source Markdown markers in API docs"
     ),
@@ -2156,6 +2171,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"excerpt.className=\"result-elem\"">>,
         "provider combined HTML runtime should render highlighted search excerpts"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"paragraph.push(line);">>,
+        "provider combined HTML runtime should preserve source indentation in search excerpts"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(HtmlRuntime, <<"paragraph.push(line.trim())">>),
+        "provider combined HTML runtime should not strip meaningful leading spaces from excerpt lines"
     ),
     assert_contains(
         Stylesheet,
