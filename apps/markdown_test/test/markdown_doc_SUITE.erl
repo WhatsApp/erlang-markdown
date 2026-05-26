@@ -1449,6 +1449,11 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"(?:-[^#]+)?$/.test(target.hash)">>,
+        "combined HTML runtime should treat API child-section hashes as hintable"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"window.parent.postMessage({href:window.location.href,">>,
         "combined HTML runtime should post extracted hints to the parent page"
     ),
@@ -1456,6 +1461,16 @@ test_self_docs_writes_runtime_shell(Config) ->
         HtmlRuntime,
         <<"function extractDetailHint(element)">>,
         "combined HTML runtime should extract API detail hints"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function extractSectionHint(element)">>,
+        "combined HTML runtime should extract API child-section hints"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"window.addEventListener(\"exdoc:loaded\",init);">>,
+        "combined HTML runtime should reattach tooltip handlers after dynamic content loads"
     ),
     assert_contains(
         HtmlRuntime,
@@ -2089,8 +2104,23 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"(?:-[^#]+)?$/.test(target.hash)">>,
+        "provider tooltip target validation should allow API child-section hashes"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"function maybePostHint()">>,
         "provider should emit tooltip hint-page extraction in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function extractSectionHint(element)">>,
+        "provider should emit API child-section tooltip extraction"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function notifyLoaded()">>,
+        "provider search runtime should notify dynamic content loads"
     ),
     assert_contains(
         HtmlRuntime,
