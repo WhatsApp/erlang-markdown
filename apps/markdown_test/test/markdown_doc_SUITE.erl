@@ -514,6 +514,31 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"row.className=\"result\"">>,
+        "combined HTML runtime should render ExDoc-like search result rows"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"heading.className=\"result-id\"">>,
+        "combined HTML runtime should render ExDoc-like search result headings"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"excerpt.className=\"result-elem\"">>,
+        "combined HTML runtime should render ExDoc-like highlighted search excerpts"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function appendHighlighted(parent,value,queryTerms)">>,
+        "combined HTML runtime should highlight matched search excerpt text without raw HTML insertion"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(HtmlRuntime, <<"li.className=\"search-result\"">>),
+        "combined HTML runtime should not keep the old search result list item renderer"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"script.src=\"", SearchDataHref/bytes, "\";">>,
         "combined HTML runtime should lazy-load the hashed search data asset"
     ),
@@ -1628,6 +1653,21 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function renderSearchPage()">>,
         "provider should emit the browser search-page runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"row.className=\"result\"">>,
+        "provider combined HTML runtime should render ExDoc-like search result rows"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"excerpt.className=\"result-elem\"">>,
+        "provider combined HTML runtime should render highlighted search excerpts"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"#search .result-id{font-size:1.4em;">>,
+        "provider stylesheet should include ExDoc-like result heading layout"
     ),
     assert_contains(
         HtmlRuntime,
