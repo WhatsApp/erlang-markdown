@@ -130,8 +130,7 @@ Generate static documentation pages with this markdown renderer.
     stylesheet := binary(),
     search_data := binary(),
     sidebar_data := binary(),
-    search_runtime := binary(),
-    sidebar_runtime := binary()
+    html_runtime := binary()
 }.
 -type font_asset_key() ::
     lato_latin_400_normal
@@ -1075,6 +1074,11 @@ hex_digit(Nibble) ->
     $A + Nibble - 10.
 
 %% @private
+-spec html_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
+html_runtime_script(SearchDataHref) ->
+    iolist_to_binary([sidebar_runtime_script(), <<"\n">>, search_runtime_script(SearchDataHref)]).
+
+%% @private
 -spec search_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
 search_runtime_script(SearchDataHref) ->
     iolist_to_binary([
@@ -1289,10 +1293,8 @@ write_runtime_asset_files(DistDir, Pages) ->
             SearchDataName = content_hashed_filename(<<"search_data">>, <<".js">>, SearchData),
             SidebarDataName = content_hashed_filename(<<"sidebar_items">>, <<".js">>, SidebarData),
             SearchDataHref = dist_href(SearchDataName),
-            SearchRuntime = search_runtime_script(SearchDataHref),
-            SidebarRuntime = sidebar_runtime_script(),
-            SearchRuntimeName = content_hashed_filename(<<"search">>, <<".js">>, SearchRuntime),
-            SidebarRuntimeName = content_hashed_filename(<<"sidebar">>, <<".js">>, SidebarRuntime),
+            HtmlRuntime = html_runtime_script(SearchDataHref),
+            HtmlRuntimeName = content_hashed_filename(<<"html">>, <<".js">>, HtmlRuntime),
             FontAssetFiles = [{Name, Body} || {_Key, Name, Body} <- FontAssets],
             Assets =
                 FontAssetFiles ++
@@ -1300,8 +1302,7 @@ write_runtime_asset_files(DistDir, Pages) ->
                         {StylesheetName, Stylesheet},
                         {SearchDataName, SearchData},
                         {SidebarDataName, SidebarData},
-                        {SearchRuntimeName, SearchRuntime},
-                        {SidebarRuntimeName, SidebarRuntime}
+                        {HtmlRuntimeName, HtmlRuntime}
                     ],
             case
                 write_runtime_asset_list([
@@ -1314,8 +1315,7 @@ write_runtime_asset_files(DistDir, Pages) ->
                         stylesheet => dist_href(StylesheetName),
                         search_data => SearchDataHref,
                         sidebar_data => dist_href(SidebarDataName),
-                        search_runtime => dist_href(SearchRuntimeName),
-                        sidebar_runtime => dist_href(SidebarRuntimeName)
+                        html_runtime => dist_href(HtmlRuntimeName)
                     }};
                 Error = {error, _Reason} ->
                     Error
@@ -3138,8 +3138,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink,
 asset_links_html(#{
     stylesheet := Stylesheet,
     sidebar_data := SidebarData,
-    sidebar_runtime := SidebarRuntime,
-    search_runtime := SearchRuntime
+    html_runtime := HtmlRuntime
 }) ->
     <<
         "<link rel=\"stylesheet\" href=\"",
@@ -3150,10 +3149,7 @@ asset_links_html(#{
         "\"></script>\n",
         "<script defer src=\"docs_config.js\"></script>\n",
         "<script defer src=\"",
-        SidebarRuntime/bytes,
-        "\"></script>\n",
-        "<script defer src=\"",
-        SearchRuntime/bytes,
+        HtmlRuntime/bytes,
         "\"></script>\n"
     >>.
 

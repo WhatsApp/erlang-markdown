@@ -373,19 +373,16 @@ test_self_docs_generates_search_page(Config) ->
     SearchPath = filename:join(OutputDir, "search.html"),
     SearchDataPath = hashed_asset_path(OutputDir, "search_data", ".js"),
     SidebarDataPath = hashed_asset_path(OutputDir, "sidebar_items", ".js"),
-    SearchRuntimePath = hashed_asset_path(OutputDir, "search", ".js"),
-    SidebarRuntimePath = hashed_asset_path(OutputDir, "sidebar", ".js"),
+    HtmlRuntimePath = hashed_asset_path(OutputDir, "html", ".js"),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     {ok, SearchHtml} = file:read_file(SearchPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
-    {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
-    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
+    {ok, HtmlRuntime} = file:read_file(HtmlRuntimePath),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     SearchDataHref = asset_href(SearchDataPath),
     SidebarDataHref = asset_href(SidebarDataPath),
-    SearchRuntimeHref = asset_href(SearchRuntimePath),
-    SidebarRuntimeHref = asset_href(SidebarRuntimePath),
+    HtmlRuntimeHref = asset_href(HtmlRuntimePath),
     assert_contains(
         ReadmeHtml,
         <<"<form class=\"search-bar\" action=\"search.html\">">>,
@@ -418,9 +415,23 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<script defer src=\"", SearchRuntimeHref/bytes, "\"></script>">>,
-        "generated pages should load the search runtime asset"
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "generated pages should load the combined HTML runtime asset"
     ),
+    assert_order(
+        ReadmeHtml,
+        <<"<script defer src=\"", SidebarDataHref/bytes, "\"></script>">>,
+        <<"<script defer src=\"docs_config.js\"></script>">>,
+        "generated pages should load sidebar data before the docs_config hook"
+    ),
+    assert_order(
+        ReadmeHtml,
+        <<"<script defer src=\"docs_config.js\"></script>">>,
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "generated pages should load the combined HTML runtime after the docs_config hook"
+    ),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "search-*.js"]))),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "sidebar-*.js"]))),
     ?assertEqual(
         nomatch,
         binary:match(SearchHtml, <<"searchData={\"items\":[">>),
@@ -462,24 +473,24 @@ test_self_docs_generates_search_page(Config) ->
         "search data should include rendered extras"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"No results for \\\"\"+query+\"\\\".">>,
-        "search runtime should have a stable no-results state"
+        "combined HTML runtime should have a stable no-results state"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"function renderAutocomplete(input,box)">>,
-        "search runtime should populate the top-search autocomplete"
+        "combined HTML runtime should populate the top-search autocomplete"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"link.className=\"autocomplete-item\"">>,
-        "search runtime should render clickable autocomplete suggestions"
+        "combined HTML runtime should render clickable autocomplete suggestions"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"script.src=\"", SearchDataHref/bytes, "\";">>,
-        "search runtime should lazy-load the hashed search data asset"
+        "combined HTML runtime should lazy-load the hashed search data asset"
     ),
     assert_contains(
         ReadmeHtml,
@@ -487,19 +498,14 @@ test_self_docs_generates_search_page(Config) ->
         "generated pages should link external sidebar data"
     ),
     assert_contains(
-        ReadmeHtml,
-        <<"<script defer src=\"", SidebarRuntimeHref/bytes, "\"></script>">>,
-        "generated pages should load the sidebar runtime asset"
-    ),
-    assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"function renderSidebar()">>,
-        "sidebar runtime should render the visible sidebar from the data asset"
+        "combined HTML runtime should render the visible sidebar from the data asset"
     ),
     assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"window.sidebarNodes||{modules:[],extras:[]}">>,
-        "sidebar runtime should read external sidebarNodes"
+        "combined HTML runtime should read external sidebarNodes"
     ),
     assert_contains(
         SidebarData,
@@ -1161,12 +1167,12 @@ test_self_docs_writes_current_sidebar_navigation(Config) ->
     NestedModulePath = filename:join(OutputDir, "markdown_doc_nested_fixture.html"),
     ApiPath = filename:join(OutputDir, "api-reference.html"),
     SidebarDataPath = hashed_asset_path(OutputDir, "sidebar_items", ".js"),
-    SidebarRuntimePath = hashed_asset_path(OutputDir, "sidebar", ".js"),
+    HtmlRuntimePath = hashed_asset_path(OutputDir, "html", ".js"),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, NestedModuleHtml} = file:read_file(NestedModulePath),
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
-    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
+    {ok, HtmlRuntime} = file:read_file(HtmlRuntimePath),
     assert_contains(
         ModuleHtml,
         <<
@@ -1186,19 +1192,19 @@ test_self_docs_writes_current_sidebar_navigation(Config) ->
         "module pages should leave visible sidebar links for the runtime to fill"
     ),
     assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"link.setAttribute(\"aria-current\",\"page\");">>,
-        "sidebar runtime should mark the active page link"
+        "combined HTML runtime should mark the active page link"
     ),
     assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"var list=makeEl(\"ul\",\"sidebar-sublist sidebar-local\");">>,
-        "sidebar runtime should expand current pages with local navigation"
+        "combined HTML runtime should expand current pages with local navigation"
     ),
     assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"link.setAttribute(\"translate\",\"no\");">>,
-        "sidebar runtime should preserve translate markers for API links"
+        "combined HTML runtime should preserve translate markers for API links"
     ),
     assert_contains(
         SidebarData,
@@ -1253,10 +1259,10 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
-    SidebarRuntimePath = hashed_asset_path(OutputDir, "sidebar", ".js"),
+    HtmlRuntimePath = hashed_asset_path(OutputDir, "html", ".js"),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
-    SidebarRuntimeHref = asset_href(SidebarRuntimePath),
+    HtmlRuntimeHref = asset_href(HtmlRuntimePath),
     assert_contains(ReadmeHtml, <<"<title>README - markdown v1.0.0</title>">>, "should use a stable page title"),
     assert_contains(
         ReadmeHtml,
@@ -1298,8 +1304,8 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<script defer src=\"", SidebarRuntimeHref/bytes, "\"></script>">>,
-        "should load sidebar navigation from the runtime asset"
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "should load sidebar navigation from the combined HTML runtime asset"
     ),
     assert_contains(
         ReadmeHtml,
@@ -1385,8 +1391,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     RemixIconPath = hashed_asset_path(OutputDir, "remixicon", ".woff2"),
     SearchDataPath = hashed_asset_path(OutputDir, "search_data", ".js"),
     SidebarDataPath = hashed_asset_path(OutputDir, "sidebar_items", ".js"),
-    SearchRuntimePath = hashed_asset_path(OutputDir, "search", ".js"),
-    SidebarRuntimePath = hashed_asset_path(OutputDir, "sidebar", ".js"),
+    HtmlRuntimePath = hashed_asset_path(OutputDir, "html", ".js"),
     CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
     OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
@@ -1407,8 +1412,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(RemixIconPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
-    ?assert(filelib:is_file(SearchRuntimePath), binary_to_list(Output)),
-    ?assert(filelib:is_file(SidebarRuntimePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(HtmlRuntimePath), binary_to_list(Output)),
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
@@ -1420,8 +1424,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, Stylesheet} = file:read_file(StylesheetPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
-    {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
-    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
+    {ok, HtmlRuntime} = file:read_file(HtmlRuntimePath),
     StylesheetHref = asset_href(StylesheetPath),
     LatoLatin400Name = list_to_binary(filename:basename(LatoLatin400Path)),
     LatoLatinExt400Name = list_to_binary(filename:basename(LatoLatinExt400Path)),
@@ -1430,8 +1433,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     RemixIconName = list_to_binary(filename:basename(RemixIconPath)),
     SearchDataHref = asset_href(SearchDataPath),
     SidebarDataHref = asset_href(SidebarDataPath),
-    SearchRuntimeHref = asset_href(SearchRuntimePath),
-    SidebarRuntimeHref = asset_href(SidebarRuntimePath),
+    HtmlRuntimeHref = asset_href(HtmlRuntimePath),
     assert_contains(Output, <<"Generated 176 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
@@ -1451,6 +1453,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "sidebar_items.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "search.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "sidebar.js"]))),
+    ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "html.js"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "lato-latin-400-normal.woff2"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "remixicon.woff2"]))),
     assert_contains(
@@ -1463,6 +1466,20 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<"<script defer src=\"docs_config.js\"></script>">>,
         "provider pages should keep ExDoc's optional docs_config.js hook"
     ),
+    assert_order(
+        ReadmeHtml,
+        <<"<script defer src=\"", SidebarDataHref/bytes, "\"></script>">>,
+        <<"<script defer src=\"docs_config.js\"></script>">>,
+        "provider pages should load sidebar data before the docs_config hook"
+    ),
+    assert_order(
+        ReadmeHtml,
+        <<"<script defer src=\"docs_config.js\"></script>">>,
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "provider pages should load the combined HTML runtime after the docs_config hook"
+    ),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "search-*.js"]))),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "sidebar-*.js"]))),
     ?assertNot(filelib:is_file(filename:join(OutputDir, "docs_config.js"))),
     ?assertEqual(nomatch, binary:match(ReadmeHtml, <<"<style>">>), "provider pages should not inline stylesheet CSS"),
     assert_contains(
@@ -1542,8 +1559,8 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<script defer src=\"", SidebarRuntimeHref/bytes, "\"></script>">>,
-        "provider pages should load the sidebar runtime asset"
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "provider pages should load the combined HTML runtime asset"
     ),
     assert_contains(
         ApiHtml,
@@ -1574,23 +1591,23 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<script defer src=\"", SearchRuntimeHref/bytes, "\"></script>">>,
-        "provider pages should load the search runtime asset"
+        <<"<script defer src=\"", HtmlRuntimeHref/bytes, "\"></script>">>,
+        "provider pages should load the combined HTML runtime asset"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"script.src=\"", SearchDataHref/bytes, "\";">>,
-        "provider search runtime should lazy-load the hashed search data asset"
+        "provider combined HTML runtime should lazy-load the hashed search data asset"
     ),
     assert_contains(
-        SearchRuntime,
+        HtmlRuntime,
         <<"function renderSearchPage()">>,
-        "provider should emit the browser search-page runtime"
+        "provider should emit the browser search-page runtime in the combined asset"
     ),
     assert_contains(
-        SidebarRuntime,
+        HtmlRuntime,
         <<"function renderSidebar()">>,
-        "provider should emit the browser sidebar runtime"
+        "provider should emit the browser sidebar runtime in the combined asset"
     ),
     assert_contains(
         SearchData,
@@ -1662,7 +1679,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L162"
+            "markdown_doc.erl#L181"
         >>,
         "provider function details should link to the source function line"
     ),
