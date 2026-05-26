@@ -126,6 +126,13 @@ Generate static documentation pages with this markdown renderer.
     doc := binary(),
     ref := binary()
 }.
+-type asset_paths() :: #{
+    stylesheet := binary(),
+    search_data := binary(),
+    sidebar_data := binary(),
+    search_runtime := binary(),
+    sidebar_runtime := binary()
+}.
 -type parsed_form() :: dynamic().
 -type result(T) :: {ok, T} | {error, dynamic()}.
 
@@ -738,8 +745,7 @@ search_page_body() ->
         "<div id=\"search\">\n",
         "<h1><span></span></h1>\n",
         "<div class=\"loading\"><div></div><div></div><div></div><div></div></div>\n",
-        "</div>\n",
-        "<script src=\"dist/search_data.js\"></script>\n"
+        "</div>\n"
     ]).
 
 %% @private
@@ -1060,74 +1066,84 @@ hex_digit(Nibble) ->
     $A + Nibble - 10.
 
 %% @private
--spec search_runtime_script() -> Script when Script :: binary().
-search_runtime_script() ->
-    <<
-        "(function(){\n",
-        "function text(value){return (value || \"\").toString();}\n",
-        "function normalize(value){return text(value).toLowerCase();}\n",
-        "function terms(query){return normalize(query).trim().split(/\\s+/).filter(Boolean);}\n",
-        "function data(){return window.searchData&&Array.isArray(window.searchData.items)?",
-        "window.searchData:{items:[]};}\n",
-        "function matches(item,queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
-        "return queryTerms.every(function(term){return haystack.indexOf(term)!==-1;});}\n",
-        "function rank(item,query){return normalize(item.title).indexOf(normalize(query))!==-1?0:1;}\n",
-        "function findItems(query,limit){var queryTerms=terms(query);if(queryTerms.length===0){return [];}",
-        "return data().items.filter(function(item){return matches(item,queryTerms);}).sort(function(left,right){",
-        "return rank(left,query)-rank(right,query);}).slice(0,limit);}\n",
-        "var loading=false;var callbacks=[];\n",
-        "function flush(){var pending=callbacks;callbacks=[];loading=false;",
-        "pending.forEach(function(callback){callback(data());});}\n",
-        "function load(callback){if(data().items.length>0){callback(data());return;}callbacks.push(callback);",
-        "if(loading){return;}loading=true;var script=document.createElement(\"script\");",
-        "script.src=\"dist/search_data.js\";script.dataset.markdownSearchData=\"true\";",
-        "script.onload=flush;script.onerror=flush;document.head.appendChild(script);}\n",
-        "function setInputs(query){var inputs=document.querySelectorAll('input[name=\"q\"]');",
-        "for(var i=0;i<inputs.length;i++){inputs[i].value=query;}}\n",
-        "function hideAutocomplete(box){if(box){box.classList.remove(\"open\");box.textContent=\"\";}}\n",
-        "function addSuggestion(box,item){var link=document.createElement(\"a\");",
-        "link.className=\"autocomplete-item\";link.href=item.ref;",
-        "var title=document.createElement(\"span\");title.className=\"autocomplete-title\";",
-        "title.textContent=item.title;var type=document.createElement(\"span\");",
-        "type.className=\"autocomplete-type\";type.textContent=item.type;",
-        "link.appendChild(title);link.appendChild(type);box.appendChild(link);}\n",
-        "function renderAutocomplete(input,box){var query=input.value;if(terms(query).length===0){",
-        "hideAutocomplete(box);return;}load(function(){var found=findItems(query,8);box.textContent=\"\";",
-        "found.forEach(function(item){addSuggestion(box,item);});box.classList.toggle(\"open\",found.length>0);});}\n",
-        "function initTopSearch(){var search=document.querySelector(\".top-search\");if(!search){return;}",
-        "var input=search.querySelector(\".search-input\");var box=search.querySelector(\".autocomplete\");",
-        "var close=search.querySelector(\".search-close-button\");if(!input||!box){return;}",
-        "input.addEventListener(\"input\",function(){renderAutocomplete(input,box);});",
-        "input.addEventListener(\"focus\",function(){renderAutocomplete(input,box);});",
-        "if(close){close.addEventListener(\"click\",function(){input.value=\"\";",
-        "hideAutocomplete(box);input.focus();});}",
-        "document.addEventListener(\"click\",function(event){if(!search.contains(event.target)){",
-        "hideAutocomplete(box);}});}\n",
-        "function addResult(results,item){var li=document.createElement(\"li\");li.className=\"search-result\";",
-        "var type=document.createElement(\"span\");type.className=\"search-result-type\";type.textContent=item.type;",
-        "var link=document.createElement(\"a\");link.className=\"search-result-title\";link.href=item.ref;",
-        "link.textContent=item.title;var doc=document.createElement(\"p\");doc.className=\"search-result-doc\";",
-        "doc.textContent=item.doc || \"No documentation available.\";li.appendChild(type);li.appendChild(link);",
-        "li.appendChild(doc);results.appendChild(li);}\n",
-        "function renderSearchPage(){var root=document.getElementById(\"search\");if(!root){return;}",
-        "var params=new URLSearchParams(window.location.search);var query=params.get(\"q\") || \"\";setInputs(query);",
-        "load(function(){var found=findItems(query,50);root.textContent=\"\";",
-        "var heading=document.createElement(\"h1\");",
-        "var span=document.createElement(\"span\");",
-        "span.textContent=query?\"Search results for \\\"\"+query+\"\\\"\":\"Search\";",
-        "heading.appendChild(span);root.appendChild(heading);var status=document.createElement(\"p\");",
-        "status.id=\"search-status\";status.className=\"search-status\";root.appendChild(status);",
-        "var results=document.createElement(\"ul\");results.id=\"search-results\";",
-        "results.className=\"search-results\";",
-        "root.appendChild(results);if(terms(query).length===0){status.textContent=\"Enter a search term.\";return;}",
-        "if(found.length===0){status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
-        "status.textContent=found.length+\" result\"+(found.length===1?\"\":\"s\")+\" for \\\"\"+query+\"\\\".\";",
-        "found.forEach(function(item){addResult(results,item);});});}\n",
-        "function init(){initTopSearch();renderSearchPage();}\n",
-        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",init);}",
-        "else{init();}\n",
-        "})();\n"
-    >>.
+-spec search_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
+search_runtime_script(SearchDataHref) ->
+    iolist_to_binary([
+        <<
+            "(function(){\n",
+            "function text(value){return (value || \"\").toString();}\n",
+            "function normalize(value){return text(value).toLowerCase();}\n",
+            "function terms(query){return normalize(query).trim().split(/\\s+/).filter(Boolean);}\n",
+            "function data(){return window.searchData&&Array.isArray(window.searchData.items)?",
+            "window.searchData:{items:[]};}\n",
+            "function matches(item,queryTerms){var haystack=normalize(item.type+\" \"+item.title+\" \"+item.doc);",
+            "return queryTerms.every(function(term){return haystack.indexOf(term)!==-1;});}\n",
+            "function rank(item,query){return normalize(item.title).indexOf(normalize(query))!==-1?0:1;}\n",
+            "function findItems(query,limit){var queryTerms=terms(query);if(queryTerms.length===0){return [];}",
+            "return data().items.filter(function(item){return matches(item,queryTerms);}).sort(function(left,right){",
+            "return rank(left,query)-rank(right,query);}).slice(0,limit);}\n",
+            "var loading=false;var callbacks=[];\n",
+            "function flush(){var pending=callbacks;callbacks=[];loading=false;",
+            "pending.forEach(function(callback){callback(data());});}\n",
+            "function load(callback){if(data().items.length>0){callback(data());return;}callbacks.push(callback);",
+            "if(loading){return;}loading=true;var script=document.createElement(\"script\");",
+            "script.src=\""
+        >>,
+        SearchDataHref,
+        <<
+            "\";script.dataset.markdownSearchData=\"true\";",
+            "script.onload=flush;script.onerror=flush;document.head.appendChild(script);}\n",
+            "function setInputs(query){var inputs=document.querySelectorAll('input[name=\"q\"]');",
+            "for(var i=0;i<inputs.length;i++){inputs[i].value=query;}}\n",
+            "function hideAutocomplete(box){if(box){box.classList.remove(\"open\");box.textContent=\"\";}}\n",
+            "function addSuggestion(box,item){var link=document.createElement(\"a\");",
+            "link.className=\"autocomplete-item\";link.href=item.ref;",
+            "var title=document.createElement(\"span\");title.className=\"autocomplete-title\";",
+            "title.textContent=item.title;var type=document.createElement(\"span\");",
+            "type.className=\"autocomplete-type\";type.textContent=item.type;",
+            "link.appendChild(title);link.appendChild(type);box.appendChild(link);}\n",
+            "function renderAutocomplete(input,box){var query=input.value;if(terms(query).length===0){",
+            "hideAutocomplete(box);return;}load(function(){var found=findItems(query,8);box.textContent=\"\";",
+            "found.forEach(function(item){addSuggestion(box,item);});",
+            "box.classList.toggle(\"open\",found.length>0);});}\n",
+            "function initTopSearch(){var search=document.querySelector(\".top-search\");if(!search){return;}",
+            "var input=search.querySelector(\".search-input\");var box=search.querySelector(\".autocomplete\");",
+            "var close=search.querySelector(\".search-close-button\");if(!input||!box){return;}",
+            "input.addEventListener(\"input\",function(){renderAutocomplete(input,box);});",
+            "input.addEventListener(\"focus\",function(){renderAutocomplete(input,box);});",
+            "if(close){close.addEventListener(\"click\",function(){input.value=\"\";",
+            "hideAutocomplete(box);input.focus();});}",
+            "document.addEventListener(\"click\",function(event){if(!search.contains(event.target)){",
+            "hideAutocomplete(box);}});}\n",
+            "function addResult(results,item){var li=document.createElement(\"li\");li.className=\"search-result\";",
+            "var type=document.createElement(\"span\");type.className=\"search-result-type\";",
+            "type.textContent=item.type;",
+            "var link=document.createElement(\"a\");link.className=\"search-result-title\";link.href=item.ref;",
+            "link.textContent=item.title;var doc=document.createElement(\"p\");doc.className=\"search-result-doc\";",
+            "doc.textContent=item.doc || \"No documentation available.\";li.appendChild(type);li.appendChild(link);",
+            "li.appendChild(doc);results.appendChild(li);}\n",
+            "function renderSearchPage(){var root=document.getElementById(\"search\");if(!root){return;}",
+            "var params=new URLSearchParams(window.location.search);",
+            "var query=params.get(\"q\") || \"\";setInputs(query);",
+            "load(function(){var found=findItems(query,50);root.textContent=\"\";",
+            "var heading=document.createElement(\"h1\");",
+            "var span=document.createElement(\"span\");",
+            "span.textContent=query?\"Search results for \\\"\"+query+\"\\\"\":\"Search\";",
+            "heading.appendChild(span);root.appendChild(heading);var status=document.createElement(\"p\");",
+            "status.id=\"search-status\";status.className=\"search-status\";root.appendChild(status);",
+            "var results=document.createElement(\"ul\");results.id=\"search-results\";",
+            "results.className=\"search-results\";",
+            "root.appendChild(results);if(terms(query).length===0){",
+            "status.textContent=\"Enter a search term.\";return;}",
+            "if(found.length===0){status.textContent=\"No results for \\\"\"+query+\"\\\".\";return;}",
+            "status.textContent=found.length+\" result\"+(found.length===1?\"\":\"s\")+\" for \\\"\"+query+\"\\\".\";",
+            "found.forEach(function(item){addResult(results,item);});});}\n",
+            "function init(){initTopSearch();renderSearchPage();}\n",
+            "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",init);}",
+            "else{init();}\n",
+            "})();\n"
+        >>
+    ]).
 
 %% @private
 -spec sidebar_runtime_script() -> Script when Script :: binary().
@@ -1233,14 +1249,14 @@ main_page_loop(_Main, []) ->
     Config :: doc_config().
 write_pages(Pages, ProjectRoot, Config) ->
     case write_runtime_assets(Pages) of
-        ok ->
-            write_pages_loop(Pages, Pages, ProjectRoot, Config, []);
+        {ok, AssetPaths} ->
+            write_pages_loop(Pages, Pages, ProjectRoot, Config, AssetPaths, []);
         Error = {error, _Reason} ->
             Error
     end.
 
 %% @private
--spec write_runtime_assets(Pages) -> ok | {error, dynamic()} when Pages :: [rendered_page(), ...].
+-spec write_runtime_assets(Pages) -> {ok, asset_paths()} | {error, dynamic()} when Pages :: [rendered_page(), ...].
 write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
     DistDir = filename:join(filename:dirname(path_string(Output)), "dist"),
     case filelib:ensure_dir(filename:join(DistDir, ".keep")) of
@@ -1251,16 +1267,57 @@ write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
     end.
 
 %% @private
--spec write_runtime_asset_files(DistDir, Pages) -> ok | {error, dynamic()} when
+-spec write_runtime_asset_files(DistDir, Pages) -> {ok, asset_paths()} | {error, dynamic()} when
     DistDir :: file:filename_all(), Pages :: [rendered_page()].
 write_runtime_asset_files(DistDir, Pages) ->
-    write_runtime_asset_list([
-        {filename:join(DistDir, "html-erlang.css"), stylesheet_css()},
-        {filename:join(DistDir, "search_data.js"), ["searchData=", search_data_json(search_entries(Pages)), ";\n"]},
-        {filename:join(DistDir, "sidebar_items.js"), ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]},
-        {filename:join(DistDir, "search.js"), search_runtime_script()},
-        {filename:join(DistDir, "sidebar.js"), sidebar_runtime_script()}
-    ]).
+    Stylesheet = stylesheet_css(),
+    SearchData = iolist_to_binary(["searchData=", search_data_json(search_entries(Pages)), ";\n"]),
+    SidebarData = iolist_to_binary(["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]),
+    StylesheetName = content_hashed_filename(<<"html-erlang">>, <<".css">>, Stylesheet),
+    SearchDataName = content_hashed_filename(<<"search_data">>, <<".js">>, SearchData),
+    SidebarDataName = content_hashed_filename(<<"sidebar_items">>, <<".js">>, SidebarData),
+    SearchDataHref = dist_href(SearchDataName),
+    SearchRuntime = search_runtime_script(SearchDataHref),
+    SidebarRuntime = sidebar_runtime_script(),
+    SearchRuntimeName = content_hashed_filename(<<"search">>, <<".js">>, SearchRuntime),
+    SidebarRuntimeName = content_hashed_filename(<<"sidebar">>, <<".js">>, SidebarRuntime),
+    Assets = [
+        {StylesheetName, Stylesheet},
+        {SearchDataName, SearchData},
+        {SidebarDataName, SidebarData},
+        {SearchRuntimeName, SearchRuntime},
+        {SidebarRuntimeName, SidebarRuntime}
+    ],
+    case write_runtime_asset_list([{filename:join(DistDir, binary_to_list(Name)), Body} || {Name, Body} <- Assets]) of
+        ok ->
+            {ok, #{
+                stylesheet => dist_href(StylesheetName),
+                search_data => SearchDataHref,
+                sidebar_data => dist_href(SidebarDataName),
+                search_runtime => dist_href(SearchRuntimeName),
+                sidebar_runtime => dist_href(SidebarRuntimeName)
+            }};
+        Error = {error, _Reason} ->
+            Error
+    end.
+
+%% @private
+-spec content_hashed_filename(Prefix, Extension, Body) -> Filename when
+    Prefix :: binary(), Extension :: binary(), Body :: binary(), Filename :: binary().
+content_hashed_filename(Prefix, Extension, Body) ->
+    Hash = content_hash(Body),
+    <<Prefix/bytes, "-", Hash/bytes, Extension/bytes>>.
+
+%% @private
+-spec content_hash(Body) -> Hash when Body :: binary(), Hash :: binary().
+content_hash(Body) ->
+    <<A, B, C, D, _Rest/bytes>> = erlang:md5(Body),
+    iolist_to_binary([hex_byte(A), hex_byte(B), hex_byte(C), hex_byte(D)]).
+
+%% @private
+-spec dist_href(Filename) -> Href when Filename :: binary(), Href :: binary().
+dist_href(Filename) ->
+    <<"dist/", Filename/bytes>>.
 
 %% @private
 -spec write_runtime_asset_list(Assets) -> ok | {error, dynamic()} when Assets :: [{file:filename_all(), iodata()}].
@@ -1286,32 +1343,34 @@ write_runtime_asset(Path, Body) ->
     end.
 
 %% @private
--spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, Acc) -> result([page()]) when
+-spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, AssetPaths, Acc) -> result([page()]) when
     Remaining :: [rendered_page()],
     AllPages :: [rendered_page()],
     ProjectRoot :: file:filename_all(),
     Config :: doc_config(),
+    AssetPaths :: asset_paths(),
     Acc :: [page()].
-write_pages_loop([Page | Rest], AllPages, ProjectRoot, Config, Acc) ->
-    case write_page(Page, AllPages, ProjectRoot, Config) of
+write_pages_loop([Page | Rest], AllPages, ProjectRoot, Config, AssetPaths, Acc) ->
+    case write_page(Page, AllPages, ProjectRoot, Config, AssetPaths) of
         ok ->
-            write_pages_loop(Rest, AllPages, ProjectRoot, Config, [public_page(Page) | Acc]);
+            write_pages_loop(Rest, AllPages, ProjectRoot, Config, AssetPaths, [public_page(Page) | Acc]);
         Error = {error, _Reason} ->
             Error
     end;
-write_pages_loop([], _AllPages, _ProjectRoot, _Config, Acc) ->
+write_pages_loop([], _AllPages, _ProjectRoot, _Config, _AssetPaths, Acc) ->
     {ok, lists:reverse(Acc)}.
 
 %% @private
--spec write_page(Page, AllPages, ProjectRoot, Config) -> ok | {error, dynamic()} when
+-spec write_page(Page, AllPages, ProjectRoot, Config, AssetPaths) -> ok | {error, dynamic()} when
     Page :: rendered_page(),
     AllPages :: [rendered_page()],
     ProjectRoot :: file:filename_all(),
-    Config :: doc_config().
-write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config) ->
+    Config :: doc_config(),
+    AssetPaths :: asset_paths().
+write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config, AssetPaths) ->
     Navigation = navigation_html(Page, AllPages),
     SourceLink = source_link(Page, ProjectRoot, Config),
-    case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink))) of
+    case file:write_file(Output, html_page(Page, Navigation, source_link_html(SourceLink), AssetPaths)) of
         ok ->
             ok;
         {error, Reason} ->
@@ -2953,16 +3012,18 @@ ensure_trailing_separator(Path) ->
     end.
 
 %% @private
--spec html_page(Page, Navigation, SourceLink) -> Html when
+-spec html_page(Page, Navigation, SourceLink, AssetPaths) -> Html when
     Page :: rendered_page(),
     Navigation :: binary(),
     SourceLink :: binary(),
+    AssetPaths :: asset_paths(),
     Html :: binary().
-html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink) ->
+html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink, AssetPaths) ->
     EscapedTitle = markdown_util_encode:encode(Title, true),
     PageClass = page_class(Kind),
     PageType = page_type(Kind),
     TopContent = top_content_html(Kind, Body, SourceLink),
+    SearchDataScript = search_data_script_html(Kind, AssetPaths),
     ExtraMeta = page_extra_meta(Kind),
     <<
         "<!doctype html>\n",
@@ -2976,7 +3037,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         EscapedTitle/bytes,
         " - markdown v1.0.0",
         "</title>\n",
-        (asset_links_html())/bytes,
+        (asset_links_html(AssetPaths))/bytes,
         "</head>\n",
         "<body>\n",
         (runtime_script_html())/bytes,
@@ -2994,6 +3055,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         "<div id=\"content\" class=\"content-inner\">\n",
         (top_search_html())/bytes,
         TopContent/bytes,
+        SearchDataScript/bytes,
         "</div>\n",
         "</main>\n",
         "</div>\n",
@@ -3002,14 +3064,36 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
     >>.
 
 %% @private
--spec asset_links_html() -> Html when Html :: binary().
-asset_links_html() ->
+-spec asset_links_html(AssetPaths) -> Html when AssetPaths :: asset_paths(), Html :: binary().
+asset_links_html(#{
+    stylesheet := Stylesheet,
+    sidebar_data := SidebarData,
+    sidebar_runtime := SidebarRuntime,
+    search_runtime := SearchRuntime
+}) ->
     <<
-        "<link rel=\"stylesheet\" href=\"dist/html-erlang.css\">\n",
-        "<script defer src=\"dist/sidebar_items.js\"></script>\n",
-        "<script defer src=\"dist/sidebar.js\"></script>\n",
-        "<script defer src=\"dist/search.js\"></script>\n"
+        "<link rel=\"stylesheet\" href=\"",
+        Stylesheet/bytes,
+        "\">\n",
+        "<script defer src=\"",
+        SidebarData/bytes,
+        "\"></script>\n",
+        "<script defer src=\"docs_config.js\"></script>\n",
+        "<script defer src=\"",
+        SidebarRuntime/bytes,
+        "\"></script>\n",
+        "<script defer src=\"",
+        SearchRuntime/bytes,
+        "\"></script>\n"
     >>.
+
+%% @private
+-spec search_data_script_html(Kind, AssetPaths) -> Html when
+    Kind :: page_kind(), AssetPaths :: asset_paths(), Html :: binary().
+search_data_script_html(search, #{search_data := SearchData}) ->
+    <<"<script src=\"", SearchData/bytes, "\"></script>\n">>;
+search_data_script_html(_Kind, _AssetPaths) ->
+    <<>>.
 
 %% @private
 -spec runtime_script_html() -> Html when Html :: binary().
