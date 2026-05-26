@@ -504,6 +504,21 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         SearchData,
+        <<"Raw inline source marker.">>,
+        "extra section search docs should strip source HTML tags outside fenced code"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchData, <<"\\u003Csmall\\u003E">>),
+        "extra section search docs should not preserve raw source HTML tags"
+    ),
+    assert_contains(
+        SearchData,
+        <<"```html\\n\\u003Cspan\\u003Einside fence\\u003C/span\\u003E\\n```">>,
+        "extra section search docs should keep source HTML inside fenced code"
+    ),
+    assert_contains(
+        SearchData,
         <<"Fixture `module` docs for `markdown_doc_fixture`.">>,
         "module search docs should preserve source Markdown markers"
     ),
@@ -556,6 +571,16 @@ test_self_docs_generates_search_page(Config) ->
         HtmlRuntime,
         <<"function docScoreNormalizer(item)">>,
         "combined HTML runtime should length-normalize documentation field scores"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function termCount(value,term)">>,
+        "combined HTML runtime should consider repeated stemmed documentation matches"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(HtmlRuntime, <<"normalize(item.doc).indexOf(exact)">>),
+        "combined HTML runtime should not boost broad documentation substrings as exact matches"
     ),
     assert_contains(
         HtmlRuntime,
@@ -1746,6 +1771,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         "provider search should preserve source Markdown markers in extra sections"
     ),
     assert_contains(
+        SearchData,
+        <<"Autolink forms with the following BNF\\n( see construct documentation for character groups ):">>,
+        "provider search should strip source HTML tags outside fenced code"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(SearchData, <<"\\u003Csmall\\u003Esee construct">>),
+        "provider search should not preserve raw source HTML tags in excerpts"
+    ),
+    assert_contains(
         HtmlRuntime,
         <<"function scoreItem(item,queryTerms,query)">>,
         "provider combined HTML runtime should score search results"
@@ -1754,6 +1789,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function docScoreNormalizer(item)">>,
         "provider combined HTML runtime should length-normalize documentation field scores"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function termCount(value,term)">>,
+        "provider combined HTML runtime should consider repeated stemmed documentation matches"
     ),
     assert_contains(
         HtmlRuntime,
@@ -2057,7 +2097,11 @@ readme_fixture() ->
         "## Reference\n\n",
         "### Reference\n\n",
         "## Manual{: #manual .topic title=\"Guide\"}\n\n",
-        "Use `fixture_fun/0` from [Fixture](readme.html).\n"
+        "Use `fixture_fun/0` from [Fixture](readme.html).\n\n",
+        "Raw <small>inline</small> source marker.\n\n",
+        "```html\n",
+        "<span>inside fence</span>\n",
+        "```\n"
     >>.
 
 %% @private

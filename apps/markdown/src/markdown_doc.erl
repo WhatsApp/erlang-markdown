@@ -938,7 +938,150 @@ source_doc_sections([Line | Lines], InFence, Mode, Current, Intro, Sections) ->
 %% @private
 -spec source_doc_text(Lines) -> Text when Lines :: [binary()], Text :: binary().
 source_doc_text(Lines) ->
-    trim_whitespace(iolist_to_binary(lists:join(<<"\n">>, Lines))).
+    trim_whitespace(iolist_to_binary(lists:join(<<"\n">>, normalize_source_search_lines(Lines)))).
+
+%% @private
+-spec normalize_source_search_lines(Lines) -> Normalized when Lines :: [binary()], Normalized :: [binary()].
+normalize_source_search_lines(Lines) ->
+    normalize_source_search_lines(Lines, false, []).
+
+%% @private
+-spec normalize_source_search_lines(Lines, InFence, Acc) -> Normalized when
+    Lines :: [binary()],
+    InFence :: boolean(),
+    Acc :: [binary()],
+    Normalized :: [binary()].
+normalize_source_search_lines([Line | Lines], InFence, Acc) ->
+    IsFenceLine = source_fence_line(Line),
+    Line2 =
+        case InFence orelse IsFenceLine of
+            true ->
+                Line;
+            false ->
+                normalize_source_search_line(Line)
+        end,
+    normalize_source_search_lines(Lines, source_fence_state(Line, InFence), [Line2 | Acc]);
+normalize_source_search_lines([], _InFence, Acc) ->
+    lists:reverse(Acc).
+
+%% @private
+-spec source_fence_line(Line) -> boolean() when Line :: binary().
+source_fence_line(Line) ->
+    case source_line_content(Line) of
+        {ok, <<"```", _Rest/binary>>} ->
+            true;
+        {ok, <<"~~~", _Rest/binary>>} ->
+            true;
+        _Other ->
+            false
+    end.
+
+%% @private
+-spec normalize_source_search_line(Line) -> Normalized when Line :: binary(), Normalized :: binary().
+normalize_source_search_line(Line) ->
+    Stripped = strip_source_html_tags(Line),
+    case Stripped =:= Line of
+        true ->
+            Line;
+        false ->
+            normalize_inline_whitespace(Stripped)
+    end.
+
+%% @private
+-spec strip_source_html_tags(Line) -> Stripped when Line :: binary(), Stripped :: binary().
+strip_source_html_tags(Line) ->
+    iolist_to_binary(strip_source_html_tags(Line, [])).
+
+%% @private
+-spec strip_source_html_tags(Line, Acc) -> Stripped when
+    Line :: binary(), Acc :: [byte()], Stripped :: [byte()].
+strip_source_html_tags(<<>>, Acc) ->
+    lists:reverse(Acc);
+strip_source_html_tags(<<$<, Rest/binary>>, Acc) ->
+    case source_html_tag(Rest) of
+        {ok, AfterTag} ->
+            strip_source_html_tags(AfterTag, [$\s | Acc]);
+        error ->
+            strip_source_html_tags(Rest, [$< | Acc])
+    end;
+strip_source_html_tags(<<Char, Rest/binary>>, Acc) ->
+    strip_source_html_tags(Rest, [Char | Acc]).
+
+%% @private
+-spec source_html_tag(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
+source_html_tag(<<$/, Rest/binary>>) ->
+    source_html_tag_name(Rest);
+source_html_tag(Binary) ->
+    source_html_tag_name(Binary).
+
+%% @private
+-spec source_html_tag_name(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
+source_html_tag_name(<<Char, Rest/binary>>) ->
+    case html_tag_name_start(Char) of
+        true ->
+            source_html_tag_after_name(Rest);
+        false ->
+            error
+    end;
+source_html_tag_name(<<>>) ->
+    error.
+
+%% @private
+-spec source_html_tag_after_name(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
+source_html_tag_after_name(<<Char, Rest/binary>>) ->
+    case html_tag_name_char(Char) of
+        true ->
+            source_html_tag_after_name(Rest);
+        false ->
+            source_html_tag_tail(Char, Rest)
+    end;
+source_html_tag_after_name(<<>>) ->
+    error.
+
+%% @private
+-spec source_html_tag_tail(Char, Rest) -> {ok, AfterTag} | error when
+    Char :: byte(), Rest :: binary(), AfterTag :: binary().
+source_html_tag_tail($>, Rest) ->
+    {ok, Rest};
+source_html_tag_tail($/, <<$>, Rest/binary>>) ->
+    {ok, Rest};
+source_html_tag_tail(Char, Rest) when Char =:= $\s orelse Char =:= $\t ->
+    source_html_tag_until_close(Rest);
+source_html_tag_tail(Char, Rest) when Char =:= $\n orelse Char =:= $\r ->
+    source_html_tag_until_close(Rest);
+source_html_tag_tail(_Char, _Rest) ->
+    error.
+
+%% @private
+-spec source_html_tag_until_close(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
+source_html_tag_until_close(<<$>, Rest/binary>>) ->
+    {ok, Rest};
+source_html_tag_until_close(<<_Char, Rest/binary>>) ->
+    source_html_tag_until_close(Rest);
+source_html_tag_until_close(<<>>) ->
+    error.
+
+%% @private
+-spec html_tag_name_start(Char) -> boolean() when Char :: byte().
+html_tag_name_start(Char) when Char >= $A andalso Char =< $Z ->
+    true;
+html_tag_name_start(Char) when Char >= $a andalso Char =< $z ->
+    true;
+html_tag_name_start(_Char) ->
+    false.
+
+%% @private
+-spec html_tag_name_char(Char) -> boolean() when Char :: byte().
+html_tag_name_char(Char) when Char >= $A andalso Char =< $Z ->
+    true;
+html_tag_name_char(Char) when Char >= $a andalso Char =< $z ->
+    true;
+html_tag_name_char(Char) when Char >= $0 andalso Char =< $9 ->
+    true;
+html_tag_name_char($-) ->
+    true;
+html_tag_name_char(_Char) ->
+    false.
 
 %% @private
 -spec source_section_heading(Line) -> boolean() when Line :: binary().
@@ -1667,16 +1810,20 @@ search_runtime_script(SearchDataHref) ->
             "return item._markdownSearchIndex={title:tokens(item.title),doc:tokens(item.doc),",
             "type:tokens(item.type)};}\n",
             "function hasTerm(tokens,term){return tokens.indexOf(term)!==-1;}\n",
+            "function termCount(value,term){var count=0;rawTerms(value).forEach(function(raw){",
+            "tokenParts(raw).forEach(function(part){var trimmed=docTrim(part);",
+            "if(trimmed&&stemTerm(trimmed)===term){count++;}});});return count;}\n",
+            "function extraTermScore(count){return Math.min(Math.max(count-1,0),2)*0.4;}\n",
             "function wordCount(value){return rawTerms(value).length;}",
             "function docScoreNormalizer(item){return Math.max(1,Math.sqrt(wordCount(item.doc)/10));}\n",
             "function scoreItem(item,queryTerms,query){var index=itemIndex(item);",
             "var titleScore=0;var docScore=0;var typeScore=0;",
             "var exact=normalize(query).trim();if(exact&&normalize(item.title).indexOf(exact)!==-1){",
-            "titleScore+=6;}if(exact&&normalize(item.doc).indexOf(exact)!==-1){docScore+=2;}",
+            "titleScore+=6;}",
             "queryTerms.forEach(function(term){if(hasTerm(index.title,term)){titleScore+=3;}",
-            "if(hasTerm(index.doc,term)){docScore+=1;}if(hasTerm(index.type,term)){typeScore+=1;}});",
+            "if(hasTerm(index.doc,term)){docScore+=1+extraTermScore(termCount(item.doc,term));}",
+            "if(hasTerm(index.type,term)){typeScore+=1;}});",
             "var score=titleScore+typeScore+(docScore/docScoreNormalizer(item));",
-            "if(score>0&&item.title.indexOf(\" - \")!==-1){score=Math.max(score-0.5,0.25);}",
             "return score;}\n",
             "function findItems(query,limit){var queryTerms=terms(query);if(queryTerms.length===0){return [];}",
             "return data().items.map(function(item,index){return {item:item,index:index,",
