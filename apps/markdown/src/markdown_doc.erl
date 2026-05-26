@@ -142,6 +142,7 @@ Generate static documentation pages with this markdown renderer.
     sidebar_data := binary(),
     html_runtime := binary()
 }.
+-type source_doc_mode() :: intro | section.
 -type font_asset_key() ::
     lato_latin_400_normal
     | lato_latin_ext_400_normal
@@ -392,10 +393,14 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
             Title = title_from_path(Source),
             Output = filename:join(OutputDir, slug_from_path(Source) ++ ".html"),
             {ok, Page} = render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions),
+            Body = maps:get(body, Page),
+            PageDoc = source_or_rendered_doc(source_doc_intro(Markdown), page_search_doc(Page)),
             {ok, Page#{
                 search_entries =>
-                    [page_search_entry(<<"extras">>, Output, Title, page_search_doc(Page))] ++
-                    page_section_search_entries(Page, <<"extras">>)
+                    [page_search_entry(<<"extras">>, Output, Title, PageDoc)] ++
+                    source_section_search_entries(
+                        output_ref(Output), page_section_title(Title, Body), <<"extras">>, Body, Markdown
+                    )
             }};
         {error, Reason} ->
             {error, {extra, Source, Reason}}
@@ -695,7 +700,7 @@ page_search_entry(Type, Output, Title, Doc) ->
     #{
         type => Type,
         title => Title,
-        doc => first_doc_paragraph(Doc),
+        doc => Doc,
         ref => output_ref(Output)
     }.
 
@@ -707,19 +712,18 @@ page_search_entry(Type, Output, Title, Doc) ->
     Body :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     Entries :: [search_entry()].
-module_search_entries(
-    Module, #{callbacks := Callbacks, functions := Functions, types := Types}, Output, Body, RenderOptions
-) ->
+module_search_entries(Module, Model, Output, Body, RenderOptions) ->
+    #{callbacks := Callbacks, doc := Doc, functions := Functions, types := Types} = Model,
     BaseRef = output_ref(Output),
     ModuleName = atom_to_binary(Module),
     ModuleEntry = #{
         type => module_search_type(Callbacks),
         title => ModuleName,
-        doc => module_search_intro(Body),
+        doc => source_or_rendered_doc(source_doc_intro(Doc), module_search_intro(Body)),
         ref => BaseRef
     },
     [ModuleEntry] ++
-        html_section_search_entries(BaseRef, ModuleName, <<"module">>, Body) ++
+        source_section_search_entries(BaseRef, ModuleName, <<"module">>, Body, Doc) ++
         lists:flatmap(
             fun(Function) -> function_search_entries(BaseRef, Module, Function, RenderOptions) end, Functions
         ) ++
@@ -740,12 +744,6 @@ module_search_type([_Callback | _Callbacks]) ->
 module_search_intro(Body) ->
     {IntroHtml, _Rest} = section_html_until_next_heading(html_after_first_h1(Body)),
     clean_search_html(IntroHtml).
-
-%% @private
--spec page_section_search_entries(Page, Type) -> Entries when
-    Page :: rendered_page(), Type :: binary(), Entries :: [search_entry()].
-page_section_search_entries(#{output := Output, title := Title, body := Body}, Type) ->
-    html_section_search_entries(output_ref(Output), page_section_title(Title, Body), Type, Body).
 
 %% @private
 -spec page_search_doc(Page) -> Doc when Page :: rendered_page(), Doc :: binary().
@@ -856,6 +854,146 @@ html_section_search_entries(BaseRef, ParentTitle, Type, Body, Acc) ->
         not_found ->
             lists:reverse(Acc)
     end.
+
+%% @private
+-spec source_section_search_entries(BaseRef, ParentTitle, Type, Body, SourceDoc) -> Entries when
+    BaseRef :: binary(),
+    ParentTitle :: binary(),
+    Type :: binary(),
+    Body :: binary(),
+    SourceDoc :: binary(),
+    Entries :: [search_entry()].
+source_section_search_entries(BaseRef, ParentTitle, Type, Body, SourceDoc) ->
+    HtmlEntries = html_section_search_entries(BaseRef, ParentTitle, Type, Body),
+    source_section_search_entries(HtmlEntries, source_section_docs(SourceDoc)).
+
+%% @private
+-spec source_section_search_entries(HtmlEntries, SourceDocs) -> Entries when
+    HtmlEntries :: [search_entry()], SourceDocs :: [binary()], Entries :: [search_entry()].
+source_section_search_entries([Entry | Entries], [Doc | Docs]) ->
+    [Entry#{doc => Doc} | source_section_search_entries(Entries, Docs)];
+source_section_search_entries(Entries, []) ->
+    Entries;
+source_section_search_entries([], _Docs) ->
+    [].
+
+%% @private
+-spec source_or_rendered_doc(SourceDoc, RenderedDoc) -> Doc when
+    SourceDoc :: binary(), RenderedDoc :: binary(), Doc :: binary().
+source_or_rendered_doc(SourceDoc, RenderedDoc) ->
+    case trim_whitespace(SourceDoc) of
+        <<>> ->
+            RenderedDoc;
+        Doc ->
+            Doc
+    end.
+
+%% @private
+-spec source_doc_intro(Doc) -> Intro when Doc :: binary(), Intro :: binary().
+source_doc_intro(Doc) ->
+    {Intro, _Sections} = source_doc_sections(Doc),
+    Intro.
+
+%% @private
+-spec source_section_docs(Doc) -> Sections when Doc :: binary(), Sections :: [binary()].
+source_section_docs(Doc) ->
+    {_Intro, Sections} = source_doc_sections(Doc),
+    Sections.
+
+%% @private
+-spec source_doc_sections(Doc) -> {Intro, Sections} when
+    Doc :: binary(), Intro :: binary(), Sections :: [binary()].
+source_doc_sections(Doc) ->
+    Lines = binary:split(Doc, <<"\n">>, [global]),
+    source_doc_sections(Lines, false, intro, [], [], []).
+
+%% @private
+-spec source_doc_sections(Lines, InFence, Mode, Current, Intro, Sections) -> {IntroDoc, SectionDocs} when
+    Lines :: [binary()],
+    InFence :: boolean(),
+    Mode :: source_doc_mode(),
+    Current :: [binary()],
+    Intro :: [binary()],
+    Sections :: [binary()],
+    IntroDoc :: binary(),
+    SectionDocs :: [binary()].
+source_doc_sections([], _InFence, intro, Current, _Intro, Sections) ->
+    {source_doc_text(lists:reverse(Current)), lists:reverse(Sections)};
+source_doc_sections([], _InFence, section, Current, Intro, Sections) ->
+    {source_doc_text(Intro), lists:reverse([source_doc_text(lists:reverse(Current)) | Sections])};
+source_doc_sections([Line | Lines], InFence, Mode, Current, Intro, Sections) ->
+    IsHeading = not InFence andalso source_section_heading(Line),
+    InFence2 = source_fence_state(Line, InFence),
+    case {IsHeading, Mode} of
+        {true, intro} ->
+            source_doc_sections(Lines, InFence2, section, [], lists:reverse(Current), Sections);
+        {true, section} ->
+            source_doc_sections(Lines, InFence2, section, [], Intro, [
+                source_doc_text(lists:reverse(Current)) | Sections
+            ]);
+        {false, _Mode} ->
+            source_doc_sections(Lines, InFence2, Mode, [Line | Current], Intro, Sections)
+    end.
+
+%% @private
+-spec source_doc_text(Lines) -> Text when Lines :: [binary()], Text :: binary().
+source_doc_text(Lines) ->
+    trim_whitespace(iolist_to_binary(lists:join(<<"\n">>, Lines))).
+
+%% @private
+-spec source_section_heading(Line) -> boolean() when Line :: binary().
+source_section_heading(Line) ->
+    case source_line_content(Line) of
+        {ok, Content} ->
+            source_heading_level(Content) =:= 2 orelse source_heading_level(Content) =:= 3;
+        indented_code ->
+            false
+    end.
+
+%% @private
+-spec source_heading_level(Line) -> Level when Line :: binary(), Level :: non_neg_integer().
+source_heading_level(Line) ->
+    source_heading_level(Line, 0).
+
+%% @private
+-spec source_heading_level(Line, Count) -> Level when
+    Line :: binary(), Count :: non_neg_integer(), Level :: non_neg_integer().
+source_heading_level(<<"#", Rest/binary>>, Count) when Count < 6 ->
+    source_heading_level(Rest, Count + 1);
+source_heading_level(<<>>, Count) ->
+    Count;
+source_heading_level(<<Char, _Rest/binary>>, Count) when Char =:= $\s orelse Char =:= $\t ->
+    Count;
+source_heading_level(_Line, _Count) ->
+    0.
+
+%% @private
+-spec source_fence_state(Line, InFence) -> InFence2 when
+    Line :: binary(), InFence :: boolean(), InFence2 :: boolean().
+source_fence_state(Line, InFence) ->
+    case source_line_content(Line) of
+        {ok, <<"```", _Rest/binary>>} ->
+            not InFence;
+        {ok, <<"~~~", _Rest/binary>>} ->
+            not InFence;
+        _Other ->
+            InFence
+    end.
+
+%% @private
+-spec source_line_content(Line) -> {ok, Content} | indented_code when Line :: binary(), Content :: binary().
+source_line_content(Line) ->
+    source_line_content(Line, 0).
+
+%% @private
+-spec source_line_content(Line, Indent) -> {ok, Content} | indented_code when
+    Line :: binary(), Indent :: non_neg_integer(), Content :: binary().
+source_line_content(<<" ", Rest/binary>>, Indent) when Indent < 3 ->
+    source_line_content(Rest, Indent + 1);
+source_line_content(<<" ", _Rest/binary>>, 3) ->
+    indented_code;
+source_line_content(Line, _Indent) ->
+    {ok, Line}.
 
 %% @private
 -spec first_section_heading(Body) -> Result when
@@ -987,10 +1125,10 @@ api_search_entries(BaseRef, Module, Type, Anchor, Label, Doc, RenderOptions) ->
     Entry = #{
         type => Type,
         title => ParentTitle,
-        doc => clean_search_html(IntroHtml),
+        doc => source_or_rendered_doc(source_doc_intro(Doc), clean_search_html(IntroHtml)),
         ref => search_ref(BaseRef, Anchor)
     },
-    [Entry | html_section_search_entries(BaseRef, ParentTitle, Type, Html)].
+    [Entry | source_section_search_entries(BaseRef, ParentTitle, Type, Html, Doc)].
 
 %% @private
 -spec prefixed_doc_html(Doc, Prefix, RenderOptions) -> Html when
@@ -1604,10 +1742,14 @@ search_runtime_script(SearchDataHref) ->
             "em.textContent=remaining.slice(match.index,match.index+match.length);",
             "parent.appendChild(em);remaining=remaining.slice(match.index+match.length);}}\n",
             "function excerptText(item){var doc=text(item.doc).trim();if(doc.length===0){",
-            "return \"No documentation available.\";}var lines=doc.split(/\\r?\\n/).map(function(line){",
-            "return line.trim();}).filter(Boolean);",
-            "var excerpt=lines.length>=2&&lines[0].charAt(0)===\"#\"?lines[1]:lines[0];",
-            "if(!excerpt){excerpt=doc;}return excerpt.length>200?excerpt.slice(0,200)+\"...\":excerpt;}\n",
+            "return \"No documentation available.\";}var lines=doc.split(/\\r?\\n/);var start=0;",
+            "while(start<lines.length&&!lines[start].trim()){start++;}",
+            "if(start<lines.length&&lines[start].trim().charAt(0)===\"#\"){start++;}",
+            "while(start<lines.length&&!lines[start].trim()){start++;}var paragraph=[];",
+            "for(var i=start;i<lines.length;i++){var line=lines[i];if(!line.trim()){",
+            "if(paragraph.length>0){break;}continue;}paragraph.push(line.trim());}",
+            "var excerpt=paragraph.join(\"\\n\");if(!excerpt){excerpt=doc;}",
+            "return excerpt.length>200?excerpt.slice(0,200)+\"...\":excerpt;}\n",
             "function addResult(results,item,queryTerms){var row=document.createElement(\"div\");",
             "row.className=\"result\";var heading=document.createElement(\"h2\");",
             "heading.className=\"result-id\";var link=document.createElement(\"a\");link.href=item.ref;",

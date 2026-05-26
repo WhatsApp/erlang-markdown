@@ -498,6 +498,21 @@ test_self_docs_generates_search_page(Config) ->
         "extra page search docs should include the rendered pre-section body"
     ),
     assert_contains(
+        SearchData,
+        <<"Use `fixture_fun/0` from [Fixture](readme.html).">>,
+        "extra section search docs should preserve source Markdown markers"
+    ),
+    assert_contains(
+        SearchData,
+        <<"Fixture `module` docs for `markdown_doc_fixture`.">>,
+        "module search docs should preserve source Markdown markers"
+    ),
+    assert_contains(
+        SearchData,
+        <<"Documented function docs for `Input`.">>,
+        "function search docs should preserve source Markdown markers"
+    ),
+    assert_contains(
         HtmlRuntime,
         <<"Sorry, we couldn't find anything for ">>,
         "combined HTML runtime should have an ExDoc-like no-results state"
@@ -1721,6 +1736,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         "provider search should index full extra-page text for license search matches"
     ),
     assert_contains(
+        SearchData,
+        <<"Generate static documentation for this project into `OutputDir`.">>,
+        "provider search should preserve source Markdown markers in API docs"
+    ),
+    assert_contains(
+        SearchData,
+        <<"Run `make self-docs` to generate static documentation">>,
+        "provider search should preserve source Markdown markers in extra sections"
+    ),
+    assert_contains(
         HtmlRuntime,
         <<"function scoreItem(item,queryTerms,query)">>,
         "provider combined HTML runtime should score search results"
@@ -1865,7 +1890,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L191"
+            "markdown_doc.erl#L192"
         >>,
         "provider function details should link to the source function line"
     ),
@@ -2031,7 +2056,8 @@ readme_fixture() ->
         "```\n\n",
         "## Reference\n\n",
         "### Reference\n\n",
-        "## Manual{: #manual .topic title=\"Guide\"}\n"
+        "## Manual{: #manual .topic title=\"Guide\"}\n\n",
+        "Use `fixture_fun/0` from [Fixture](readme.html).\n"
     >>.
 
 %% @private
