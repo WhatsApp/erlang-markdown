@@ -474,8 +474,18 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
-        <<"No results for \\\"\"+query+\"\\\".">>,
-        "combined HTML runtime should have a stable no-results state"
+        <<"Sorry, we couldn't find anything for ">>,
+        "combined HTML runtime should have an ExDoc-like no-results state"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"Please type something into the search bar to perform a search.">>,
+        "combined HTML runtime should render the ExDoc-like empty-search help state"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"Use <code>*</code> anywhere">>,
+        "combined HTML runtime should render ExDoc-like full-text search tips"
     ),
     assert_contains(
         HtmlRuntime,
@@ -486,6 +496,21 @@ test_self_docs_generates_search_page(Config) ->
         HtmlRuntime,
         <<"link.className=\"autocomplete-item\"">>,
         "combined HTML runtime should render clickable autocomplete suggestions"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initSearchShortcuts()">>,
+        "combined HTML runtime should wire ExDoc-like search focus shortcuts"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"key===\"/\"||key===\"s\"">>,
+        "combined HTML runtime should focus search from slash or s"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"key.toLowerCase()===\"k\"">>,
+        "combined HTML runtime should focus search from Ctrl/Cmd-K"
     ),
     assert_contains(
         HtmlRuntime,
