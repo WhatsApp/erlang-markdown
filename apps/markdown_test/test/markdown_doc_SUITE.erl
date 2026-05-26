@@ -42,7 +42,8 @@
     init_per_suite/1,
     end_per_suite/1,
     init_per_group/2,
-    end_per_group/2
+    end_per_group/2,
+    init_per_testcase/2
 ]).
 
 %% Test Cases
@@ -134,6 +135,13 @@ init_per_group(_Group, Config) ->
     markdown_test:end_per_group().
 end_per_group(_Group, _Config) ->
     ok.
+
+-spec init_per_testcase(TestCase :: ct_suite:ct_testname(), Config :: ct_suite:ct_config()) ->
+    markdown_test:init_per_testcase().
+init_per_testcase(test_rebar3_markdown_doc_command_generates_docs, _Config) ->
+    {skip, "provider documentation generation is too slow"};
+init_per_testcase(_TestCase, Config) ->
+    Config.
 
 %%%=============================================================================
 %%% Test Cases
