@@ -59,6 +59,7 @@
     test_self_docs_generates_default_module_pages/1,
     test_self_docs_has_curated_modules/1,
     test_self_docs_generates_search_page/1,
+    test_self_docs_generates_epub_archive/1,
     test_self_docs_generates_auxiliary_pages/1,
     test_self_docs_respects_module_override/1,
     test_self_docs_renders_module_summary/1,
@@ -99,6 +100,7 @@ groups() ->
             test_self_docs_generates_default_module_pages,
             test_self_docs_has_curated_modules,
             test_self_docs_generates_search_page,
+            test_self_docs_generates_epub_archive,
             test_self_docs_generates_auxiliary_pages,
             test_self_docs_respects_module_override,
             test_self_docs_renders_module_summary,
@@ -425,10 +427,10 @@ test_self_docs_generates_search_page(Config) ->
         binary:match(SearchHtml, <<"current file</a>">>),
         "search-page footer should not expose an unreliable current-file link"
     ),
-    ?assertEqual(
-        nomatch,
-        binary:match(ReadmeHtml, <<"markdown.epub">>),
-        "footer should not link a missing ePub file"
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"markdown.epub\" title=\"ePub version\">Download ePub version</a>">>,
+        "footer should link to the generated ePub file"
     ),
     assert_contains(
         ReadmeHtml,
@@ -829,6 +831,78 @@ test_self_docs_generates_search_page(Config) ->
         <<"\"anchor\":\"documented/1\"">>,
         "sidebar data should include function anchors"
     ).
+
+-spec test_self_docs_generates_epub_archive(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_self_docs_generates_epub_archive(Config) ->
+    {Root, OutputDir} = fixture_project(Config),
+    {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
+    EpubPath = filename:join(OutputDir, "markdown.epub"),
+    ?assert(filelib:is_file(EpubPath), "docs generation should write markdown.epub"),
+    {ok, ZipEntries0} = zip:list_dir(EpubPath),
+    ZipEntries = zip_files(ZipEntries0),
+    ZipNames = zip_file_names(ZipEntries),
+    ?assertMatch(["mimetype" | _Rest], ZipNames, "mimetype should be the first archive entry"),
+    MimetypeEntry = zip_file_entry("mimetype", ZipEntries),
+    ?assertEqual(20, zip_file_size(MimetypeEntry), "mimetype should have the EPUB media-type length"),
+    ?assertEqual(
+        zip_file_size(MimetypeEntry),
+        zip_file_compressed_size(MimetypeEntry),
+        "mimetype should be stored without compression"
+    ),
+    ?assert(lists:member("META-INF/container.xml", ZipNames), "ePub archive should include the container"),
+    ?assert(lists:member("OEBPS/content.opf", ZipNames), "ePub archive should include package metadata"),
+    ?assert(lists:member("OEBPS/nav.xhtml", ZipNames), "ePub archive should include navigation"),
+    ?assert(lists:member("OEBPS/title.xhtml", ZipNames), "ePub archive should include a cover page"),
+    ?assert(lists:member("OEBPS/readme.xhtml", ZipNames), "ePub archive should include the README"),
+    ?assert(lists:member("OEBPS/markdown_doc_fixture.xhtml", ZipNames), "ePub archive should include modules"),
+    ?assertNot(lists:member("OEBPS/index.xhtml", ZipNames)),
+    ?assertNot(lists:member("OEBPS/search.xhtml", ZipNames)),
+    ?assertNot(lists:member("OEBPS/404.xhtml", ZipNames)),
+    ?assertNot(lists:member("OEBPS/api-reference.xhtml", ZipNames)),
+    ?assertMatch([_Path], zip_entry_paths(ZipNames, "OEBPS/dist/epub-erlang-", ".css")),
+    ?assertMatch([_Path], zip_entry_paths(ZipNames, "OEBPS/dist/epub-", ".js")),
+    {ok, Files} = zip:extract(EpubPath, [
+        memory,
+        {file_list, [
+            "mimetype",
+            "META-INF/container.xml",
+            "OEBPS/content.opf",
+            "OEBPS/nav.xhtml",
+            "OEBPS/readme.xhtml",
+            "OEBPS/markdown_doc_fixture.xhtml"
+        ]}
+    ]),
+    ?assertEqual(<<"application/epub+zip">>, proplists:get_value("mimetype", Files)),
+    Container = proplists:get_value("META-INF/container.xml", Files),
+    Content = proplists:get_value("OEBPS/content.opf", Files),
+    Nav = proplists:get_value("OEBPS/nav.xhtml", Files),
+    Readme = proplists:get_value("OEBPS/readme.xhtml", Files),
+    Module = proplists:get_value("OEBPS/markdown_doc_fixture.xhtml", Files),
+    assert_contains(
+        Container,
+        <<"<rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/>">>,
+        "container should point at the package document"
+    ),
+    assert_contains(
+        Content,
+        <<"<item id=\"readme\" href=\"readme.xhtml\" media-type=\"application/xhtml+xml\" properties=\"scripted\"/>">>,
+        "content.opf should manifest the README"
+    ),
+    assert_contains(
+        Content,
+        <<"<item id=\"markdown_doc_fixture\" href=\"markdown_doc_fixture.xhtml\" ",
+            "media-type=\"application/xhtml+xml\" properties=\"scripted\"/>">>,
+        "content.opf should manifest module pages"
+    ),
+    assert_contains(Nav, <<"<li><a href=\"readme.xhtml\">README</a></li>">>, "nav should link to README"),
+    assert_contains(
+        Nav,
+        <<"<li><a href=\"markdown_doc_fixture.xhtml\">markdown_doc_fixture</a></li>">>,
+        "nav should link to module pages"
+    ),
+    assert_contains(Readme, <<"<strong>self-rendered</strong>">>, "README XHTML should reuse rendered docs"),
+    assert_contains(Module, <<"<code>module</code>">>, "module XHTML should reuse rendered module docs").
 
 -spec test_self_docs_generates_auxiliary_pages(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -1821,6 +1895,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ApiPath = filename:join(OutputDir, "api-reference.html"),
     NotFoundPath = filename:join(OutputDir, "404.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
+    EpubPath = filename:join(OutputDir, "markdown.epub"),
     StylesheetPath = hashed_asset_path(OutputDir, "html-erlang", ".css"),
     LatoLatin400Path = hashed_asset_path(OutputDir, "lato-latin-400-normal", ".woff2"),
     LatoLatinExt400Path = hashed_asset_path(OutputDir, "lato-latin-ext-400-normal", ".woff2"),
@@ -1844,6 +1919,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(ApiPath), binary_to_list(Output)),
     ?assert(filelib:is_file(NotFoundPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(EpubPath), binary_to_list(Output)),
     ?assert(filelib:is_file(StylesheetPath), binary_to_list(Output)),
     ?assert(filelib:is_file(LatoLatin400Path), binary_to_list(Output)),
     ?assert(filelib:is_file(LatoLatinExt400Path), binary_to_list(Output)),
@@ -1923,10 +1999,10 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<"Built using <span translate=\"no\">markdown_doc</span> for the ">>,
         "provider footer should keep built-with text truthful"
     ),
-    ?assertEqual(
-        nomatch,
-        binary:match(ReadmeHtml, <<"markdown.epub">>),
-        "provider footer should not link a missing ePub file"
+    assert_contains(
+        ReadmeHtml,
+        <<"<a href=\"markdown.epub\" title=\"ePub version\">Download ePub version</a>">>,
+        "provider footer should link to the generated ePub file"
     ),
     ?assertEqual(
         nomatch,
@@ -2444,7 +2520,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L193"
+            "markdown_doc.erl#L197"
         >>,
         "provider function details should link to the source function line"
     ),
@@ -2509,6 +2585,37 @@ assert_order(Haystack, Earlier, Later, Comment) ->
     {EarlierAt, _} = binary:match(Haystack, Earlier),
     {LaterAt, _} = binary:match(Haystack, Later),
     ?assert(EarlierAt < LaterAt, Comment).
+
+%% @private
+-spec zip_files(Entries) -> Files when Entries :: [dynamic()], Files :: [dynamic()].
+zip_files(Entries) ->
+    [Entry || Entry <- Entries, element(1, Entry) =:= zip_file].
+
+%% @private
+-spec zip_file_names(Files) -> Names when Files :: [dynamic()], Names :: [string()].
+zip_file_names(Files) ->
+    [Name || {zip_file, Name, _Info, _Comment, _Offset, _CompressedSize} <- Files].
+
+%% @private
+-spec zip_file_entry(Name, Files) -> Entry when Name :: string(), Files :: [dynamic()], Entry :: dynamic().
+zip_file_entry(Name, Files) ->
+    lists:keyfind(Name, 2, Files).
+
+%% @private
+-spec zip_file_size(Entry) -> Size when Entry :: dynamic(), Size :: non_neg_integer().
+zip_file_size({zip_file, _Name, Info, _Comment, _Offset, _CompressedSize}) ->
+    element(2, Info).
+
+%% @private
+-spec zip_file_compressed_size(Entry) -> Size when Entry :: dynamic(), Size :: non_neg_integer().
+zip_file_compressed_size({zip_file, _Name, _Info, _Comment, _Offset, CompressedSize}) ->
+    CompressedSize.
+
+%% @private
+-spec zip_entry_paths(Names, Prefix, Extension) -> Paths when
+    Names :: [string()], Prefix :: string(), Extension :: string(), Paths :: [string()].
+zip_entry_paths(Names, Prefix, Extension) ->
+    [Name || Name <- Names, lists:prefix(Prefix, Name), filename:extension(Name) =:= Extension].
 
 %% @private
 -spec hashed_asset_path(OutputDir, Prefix, Extension) -> Path when

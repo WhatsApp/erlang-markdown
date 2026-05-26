@@ -143,6 +143,10 @@ Generate static documentation pages with this markdown renderer.
     sidebar_data := binary(),
     html_runtime := binary()
 }.
+-type epub_asset_paths() :: #{
+    stylesheet := binary(),
+    script := binary()
+}.
 -type source_doc_mode() :: intro | section.
 -type font_asset_key() ::
     lato_latin_400_normal
@@ -2479,7 +2483,12 @@ main_page_loop(_Main, []) ->
 write_pages(Pages, ProjectRoot, Config) ->
     case write_runtime_assets(Pages) of
         {ok, AssetPaths} ->
-            write_pages_loop(Pages, Pages, ProjectRoot, Config, AssetPaths, []);
+            case write_epub(Pages) of
+                ok ->
+                    write_pages_loop(Pages, Pages, ProjectRoot, Config, AssetPaths, []);
+                Error = {error, _Reason} ->
+                    Error
+            end;
         Error = {error, _Reason} ->
             Error
     end.
@@ -2627,6 +2636,339 @@ write_runtime_asset(Path, Body) ->
         {error, Reason} ->
             {error, {write, Path, Reason}}
     end.
+
+%% @private
+-spec write_epub(Pages) -> ok | {error, dynamic()} when Pages :: [rendered_page(), ...].
+write_epub([#{output := Output} | _Rest] = Pages) ->
+    OutputDir = filename:dirname(path_string(Output)),
+    EpubPath = filename:join(OutputDir, "markdown.epub"),
+    EpubPages = epub_pages(Pages),
+    Stylesheet = epub_stylesheet_css(),
+    Script = epub_runtime_script(),
+    StylesheetName = content_hashed_filename(<<"epub-erlang">>, <<".css">>, Stylesheet),
+    ScriptName = content_hashed_filename(<<"epub">>, <<".js">>, Script),
+    AssetPaths = #{
+        stylesheet => <<"dist/", StylesheetName/bytes>>,
+        script => <<"dist/", ScriptName/bytes>>
+    },
+    Entries = epub_archive_entries(EpubPages, AssetPaths, StylesheetName, Stylesheet, ScriptName, Script),
+    _ = file:delete(EpubPath),
+    case zip:create(path_string(EpubPath), epub_zip_entries(Entries), [{compress, epub_compressed_extensions()}]) of
+        {ok, _ZipPath} ->
+            ok;
+        {error, Reason} ->
+            {error, {epub, EpubPath, Reason}}
+    end.
+
+%% @private
+-spec epub_pages(Pages) -> EpubPages when Pages :: [rendered_page()], EpubPages :: [rendered_page()].
+epub_pages(Pages) ->
+    [Page || Page = #{kind := Kind} <- Pages, epub_page_kind(Kind)].
+
+%% @private
+-spec epub_page_kind(Kind) -> boolean() when Kind :: page_kind().
+epub_page_kind(extra) ->
+    true;
+epub_page_kind(module) ->
+    true;
+epub_page_kind(_Kind) ->
+    false.
+
+%% @private
+-spec epub_archive_entries(EpubPages, AssetPaths, StylesheetName, Stylesheet, ScriptName, Script) -> Entries when
+    EpubPages :: [rendered_page()],
+    AssetPaths :: epub_asset_paths(),
+    StylesheetName :: binary(),
+    Stylesheet :: binary(),
+    ScriptName :: binary(),
+    Script :: binary(),
+    Entries :: [{binary(), binary()}].
+epub_archive_entries(EpubPages, AssetPaths, StylesheetName, Stylesheet, ScriptName, Script) ->
+    [
+        {<<"mimetype">>, <<"application/epub+zip">>},
+        {<<"OEBPS/title.xhtml">>, epub_title_html(AssetPaths)},
+        {<<"OEBPS/nav.xhtml">>, epub_nav_html(EpubPages, AssetPaths)},
+        {<<"OEBPS/content.opf">>, epub_content_opf(EpubPages, AssetPaths)},
+        {<<"OEBPS/dist/", StylesheetName/bytes>>, Stylesheet},
+        {<<"OEBPS/dist/", ScriptName/bytes>>, Script}
+    ] ++
+        epub_page_entries(EpubPages, AssetPaths) ++
+        [
+            {<<"META-INF/container.xml">>, epub_container_xml()},
+            {<<"META-INF/com.apple.ibooks.display-options.xml">>, epub_ibooks_display_options_xml()}
+        ].
+
+%% @private
+-spec epub_page_entries(EpubPages, AssetPaths) -> Entries when
+    EpubPages :: [rendered_page()],
+    AssetPaths :: epub_asset_paths(),
+    Entries :: [{binary(), binary()}].
+epub_page_entries([Page | Pages], AssetPaths) ->
+    [{epub_page_archive_path(Page), epub_page_html(Page, AssetPaths)} | epub_page_entries(Pages, AssetPaths)];
+epub_page_entries([], _AssetPaths) ->
+    [].
+
+%% @private
+-spec epub_page_archive_path(Page) -> Path when Page :: rendered_page(), Path :: binary().
+epub_page_archive_path(Page) ->
+    <<"OEBPS/", (epub_page_href(Page))/bytes>>.
+
+%% @private
+-spec epub_zip_entries(Entries) -> ZipEntries when
+    Entries :: [{binary(), binary()}], ZipEntries :: [{file:filename(), binary()}].
+epub_zip_entries(Entries) ->
+    [{binary_to_list(Path), Body} || {Path, Body} <- Entries].
+
+%% @private
+-spec epub_compressed_extensions() -> Extensions when Extensions :: [string()].
+epub_compressed_extensions() ->
+    [".css", ".xhtml", ".html", ".ncx", ".js", ".opf", ".jpg", ".png", ".xml"].
+
+%% @private
+-spec epub_title_html(AssetPaths) -> Html when AssetPaths :: epub_asset_paths(), Html :: binary().
+epub_title_html(AssetPaths) ->
+    iolist_to_binary([
+        epub_head_html(<<"Cover">>, AssetPaths),
+        "<div class=\"title-container\">\n",
+        "<h1>markdown</h1>\n",
+        "<h2>v1.0.0</h2>\n",
+        "</div>\n",
+        "</body>\n",
+        "</html>\n"
+    ]).
+
+%% @private
+-spec epub_nav_html(EpubPages, AssetPaths) -> Html when
+    EpubPages :: [rendered_page()],
+    AssetPaths :: epub_asset_paths(),
+    Html :: binary().
+epub_nav_html(EpubPages, AssetPaths) ->
+    Extras = kind_pages(extra, EpubPages),
+    Modules = kind_pages(module, EpubPages),
+    iolist_to_binary([
+        epub_head_html(<<"Table Of Contents">>, AssetPaths),
+        "<h1>Table of contents</h1>\n",
+        "<nav epub:type=\"toc\">\n",
+        "<ol>\n",
+        epub_nav_items(Extras),
+        epub_nav_module_items(Modules),
+        "</ol>\n",
+        "</nav>\n",
+        "</body>\n",
+        "</html>\n"
+    ]).
+
+%% @private
+-spec epub_nav_module_items(Modules) -> Html when Modules :: [rendered_page()], Html :: iodata().
+epub_nav_module_items([]) ->
+    [];
+epub_nav_module_items(Modules) ->
+    [
+        "<li>\n",
+        "<span>Modules</span>\n",
+        "<ol>\n",
+        epub_nav_items(Modules),
+        "</ol>\n",
+        "</li>\n"
+    ].
+
+%% @private
+-spec epub_nav_items(Pages) -> Html when Pages :: [rendered_page()], Html :: iodata().
+epub_nav_items([Page = #{title := Title} | Pages]) ->
+    EscapedTitle = markdown_util_encode:encode(Title, true),
+    [
+        "<li><a href=\"",
+        epub_page_href(Page),
+        "\">",
+        EscapedTitle,
+        "</a></li>\n",
+        epub_nav_items(Pages)
+    ];
+epub_nav_items([]) ->
+    [].
+
+%% @private
+-spec epub_content_opf(EpubPages, AssetPaths) -> Xml when
+    EpubPages :: [rendered_page()],
+    AssetPaths :: epub_asset_paths(),
+    Xml :: binary().
+epub_content_opf(EpubPages, AssetPaths) ->
+    iolist_to_binary([
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+        "<package xmlns=\"http://www.idpf.org/2007/opf\" unique-identifier=\"project-markdown\" version=\"3.0\">\n",
+        "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n",
+        "<dc:title>markdown - 1.0.0</dc:title>\n",
+        "<dc:identifier id=\"project-markdown\">urn:uuid:",
+        epub_uuid(EpubPages),
+        "</dc:identifier>\n",
+        "<dc:language>en</dc:language>\n",
+        "<meta property=\"dcterms:modified\">",
+        epub_datetime(),
+        "</meta>\n",
+        "</metadata>\n",
+        "<manifest>\n",
+        "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav scripted\"/>\n",
+        "<item id=\"cover\" href=\"title.xhtml\" media-type=\"application/xhtml+xml\" properties=\"scripted\"/>\n",
+        epub_manifest_items(EpubPages),
+        "<item id=\"epub-erlang-css\" href=\"",
+        maps:get(stylesheet, AssetPaths),
+        "\" media-type=\"text/css\"/>\n",
+        "<item id=\"epub-js\" href=\"",
+        maps:get(script, AssetPaths),
+        "\" media-type=\"application/javascript\"/>\n",
+        "</manifest>\n",
+        "<spine>\n",
+        "<itemref idref=\"cover\"/>\n",
+        "<itemref idref=\"nav\"/>\n",
+        epub_spine_items(EpubPages),
+        "</spine>\n",
+        "</package>\n"
+    ]).
+
+%% @private
+-spec epub_manifest_items(Pages) -> Xml when Pages :: [rendered_page()], Xml :: iodata().
+epub_manifest_items([Page | Pages]) ->
+    Id = epub_page_id(Page),
+    [
+        "<item id=\"",
+        Id,
+        "\" href=\"",
+        epub_page_href(Page),
+        "\" media-type=\"application/xhtml+xml\" properties=\"scripted\"/>\n",
+        epub_manifest_items(Pages)
+    ];
+epub_manifest_items([]) ->
+    [].
+
+%% @private
+-spec epub_spine_items(Pages) -> Xml when Pages :: [rendered_page()], Xml :: iodata().
+epub_spine_items([Page | Pages]) ->
+    ["<itemref idref=\"", epub_page_id(Page), "\"/>\n", epub_spine_items(Pages)];
+epub_spine_items([]) ->
+    [].
+
+%% @private
+-spec epub_page_html(Page, AssetPaths) -> Html when
+    Page :: rendered_page(),
+    AssetPaths :: epub_asset_paths(),
+    Html :: binary().
+epub_page_html(#{title := Title, body := Body}, AssetPaths) ->
+    iolist_to_binary([
+        epub_head_html(Title, AssetPaths),
+        epub_rewrite_local_html_links(Body),
+        "\n</body>\n",
+        "</html>\n"
+    ]).
+
+%% @private
+-spec epub_head_html(Title, AssetPaths) -> Html when
+    Title :: binary(),
+    AssetPaths :: epub_asset_paths(),
+    Html :: iodata().
+epub_head_html(Title, #{stylesheet := Stylesheet, script := Script}) ->
+    EscapedTitle = markdown_util_encode:encode(Title, true),
+    [
+        "<!DOCTYPE html>\n",
+        "<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\" lang=\"en\" ",
+        "xmlns:epub=\"http://www.idpf.org/2007/ops\">\n",
+        "<head>\n",
+        "<meta charset=\"utf-8\" />\n",
+        "<title>",
+        EscapedTitle,
+        " - markdown v1.0.0</title>\n",
+        "<meta name=\"generator\" content=\"markdown_doc\" />\n",
+        "<link type=\"text/css\" rel=\"stylesheet\" href=\"",
+        Stylesheet,
+        "\" />\n",
+        "<script src=\"",
+        Script,
+        "\"></script>\n",
+        "</head>\n",
+        "<body class=\"content-inner\">\n"
+    ].
+
+%% @private
+-spec epub_page_id(Page) -> Id when Page :: rendered_page(), Id :: binary().
+epub_page_id(#{output := Output}) ->
+    output_id(Output).
+
+%% @private
+-spec epub_page_href(Page) -> Href when Page :: rendered_page(), Href :: binary().
+epub_page_href(Page) ->
+    <<(epub_page_id(Page))/bytes, ".xhtml">>.
+
+%% @private
+-spec epub_rewrite_local_html_links(Html) -> Html2 when Html :: binary(), Html2 :: binary().
+epub_rewrite_local_html_links(Html) ->
+    re:replace(
+        Html,
+        <<"href=\"(?![a-z][a-z0-9+.-]*:|/|#)([^\"]+)\\.html">>,
+        <<"href=\"\\1.xhtml">>,
+        [global, caseless, {return, binary}]
+    ).
+
+%% @private
+-spec epub_uuid(Pages) -> Uuid when Pages :: [rendered_page()], Uuid :: iodata().
+epub_uuid(Pages) ->
+    Seed = iolist_to_binary([epub_page_id(Page) || Page <- Pages]),
+    <<A:32, B:16, C:16, D:16, E:48, _Rest/bitstring>> = erlang:md5(Seed),
+    io_lib:format("~8.16.0B-~4.16.0B-~4.16.0B-~4.16.0B-~12.16.0B", [A, B, C, D, E]).
+
+%% @private
+-spec epub_datetime() -> DateTime when DateTime :: iodata().
+epub_datetime() ->
+    {{Year, Month, Day}, {Hour, Minute, Second}} = calendar:universal_time(),
+    io_lib:format(
+        "~4..0B-~2..0B-~2..0BT~2..0B:~2..0B:~2..0BZ",
+        [Year, Month, Day, Hour, Minute, Second]
+    ).
+
+%% @private
+-spec epub_container_xml() -> Xml when Xml :: binary().
+epub_container_xml() ->
+    <<
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+        "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">\n",
+        "<rootfiles>\n",
+        "<rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/>\n",
+        "</rootfiles>\n",
+        "</container>\n"
+    >>.
+
+%% @private
+-spec epub_ibooks_display_options_xml() -> Xml when Xml :: binary().
+epub_ibooks_display_options_xml() ->
+    <<
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+        "<display_options>\n",
+        "<platform name=\"*\">\n",
+        "<option name=\"specified-fonts\">true</option>\n",
+        "</platform>\n",
+        "</display_options>\n"
+    >>.
+
+%% @private
+-spec epub_stylesheet_css() -> Css when Css :: binary().
+epub_stylesheet_css() ->
+    <<
+        "body.content-inner{font-family:Lato,Arial,sans-serif;line-height:1.55;color:#24292f;",
+        "max-width:52rem;margin:2rem auto;padding:0 1rem}",
+        ".title-container{text-align:center;margin-top:20vh}",
+        "a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}",
+        "pre{white-space:pre-wrap;background:#f6f8fa;border-radius:6px;padding:1em;overflow-x:auto}",
+        "code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}",
+        "code.inline{background:#f6f8fa;border-radius:4px;padding:.1em .3em}",
+        ".summary{margin:1rem 0}.summary-row{margin:.65rem 0}",
+        ".summary-signature,.signature{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}",
+        ".detail{margin:2rem 0}.detail-header{margin-bottom:.5rem}",
+        ".attribute{color:#8250df}.docstring table{border-collapse:collapse}",
+        ".docstring th,.docstring td{border:1px solid #d0d7de;padding:.35rem .55rem}"
+    >>.
+
+%% @private
+-spec epub_runtime_script() -> Script when Script :: binary().
+epub_runtime_script() ->
+    <<"document.documentElement.classList.add(\"epub\");\n">>.
 
 %% @private
 -spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, AssetPaths, Acc) -> result([page()]) when
@@ -4394,6 +4736,7 @@ footer_html(Page) ->
     Package = <<"markdown">>,
     Version = <<"1.0.0">>,
     CurrentFile = footer_current_file_html(Page, Package, Version),
+    Epub = footer_epub_html(Page),
     <<
         "<footer class=\"footer\">\n",
         "<p>\n",
@@ -4413,6 +4756,7 @@ footer_html(Page) ->
         "<span class=\"line\">\n",
         "<button class=\"a-main footer-button display-quick-switch\" title=\"Search HexDocs packages\">",
         "Search HexDocs</button>\n",
+        Epub/bytes,
         "</span>\n",
         "</p>\n",
         "<p class=\"built-using\">Built using <span translate=\"no\">markdown_doc</span> for the ",
@@ -4437,6 +4781,17 @@ footer_current_file_html(#{source_path := SourcePath}, Package, Version) when is
     >>;
 footer_current_file_html(_Page, _Package, _Version) ->
     <<>>.
+
+%% @private
+-spec footer_epub_html(Page) -> Html when Page :: rendered_page(), Html :: binary().
+footer_epub_html(#{output := Output}) ->
+    EpubPath = filename:join(filename:dirname(path_string(Output)), "markdown.epub"),
+    case filelib:is_file(EpubPath) of
+        true ->
+            <<"<a href=\"markdown.epub\" title=\"ePub version\">Download ePub version</a>\n">>;
+        false ->
+            <<>>
+    end.
 
 %% @private
 -spec trim_trailing_slashes(SourceUrl) -> Trimmed when SourceUrl :: binary(), Trimmed :: binary().
