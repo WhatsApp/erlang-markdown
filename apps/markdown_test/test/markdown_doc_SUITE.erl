@@ -1404,6 +1404,21 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<".content pre{position:relative;">>,
+        "stylesheet should position code blocks for copy buttons"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".copy-button{display:flex;opacity:0;position:absolute;top:7px;right:8px;">>,
+        "stylesheet should include ExDoc-like copy button layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".copy-button.clicked{color:var(--success)}">>,
+        "stylesheet should include the clicked copy-button state"
+    ),
+    assert_contains(
+        Stylesheet,
         <<".quick-switch-result:is(:hover,.selected)">>,
         "stylesheet should include quick-switch selection styling"
     ),
@@ -1436,6 +1451,42 @@ test_self_docs_writes_runtime_shell(Config) ->
         HtmlRuntime,
         <<"function extractModuleHint()">>,
         "combined HTML runtime should extract module hints"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initCopyButtons()">>,
+        "combined HTML runtime should initialize code-block copy buttons"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"if(!(\"clipboard\" in navigator)){return;}">>,
+        "combined HTML runtime should only add copy buttons when clipboard is available"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"code.tagName.toLowerCase()===\"code\"&&!pre.querySelector(\".copy-button\")">>,
+        "combined HTML runtime should avoid duplicate copy buttons"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"navigator.clipboard.writeText(copyText(pre));">>,
+        "combined HTML runtime should copy rendered code text"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"element.classList.contains(\"unselectable\")&&element.textContent===\"$ \"">>,
+        "combined HTML runtime should filter shell prompts from copied code"
+    ),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "copy-*.js"]))),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"copy-button">>),
+        "copy buttons should be injected by the runtime instead of static page HTML"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"copy-markdown">>),
+        "pages should not emit copy-markdown links without generated Markdown output files"
     ),
     assert_contains(
         Stylesheet,
@@ -1723,6 +1774,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(HtmlRuntimePath), binary_to_list(Output)),
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
+    ?assertEqual([], filelib:wildcard(filename:join([OutputDir, "dist", "copy-*.js"]))),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, MarkdownHtml} = file:read_file(MarkdownPath),
@@ -1793,6 +1845,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         nomatch,
         binary:match(ReadmeHtml, <<"markdown.epub">>),
         "provider footer should not link a missing ePub file"
+    ),
+    ?assertEqual(
+        nomatch,
+        binary:match(ReadmeHtml, <<"copy-markdown">>),
+        "provider pages should not emit copy-markdown links without generated Markdown output files"
     ),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "html-erlang.css"]))),
     ?assertNot(filelib:is_file(filename:join([OutputDir, "dist", "search_data.js"]))),
@@ -1933,6 +1990,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         <<".ri-code-s-slash-line:before{content:var(--icon-code-s-slash-line)}">>,
         "provider stylesheet should use Remix icon variables for source actions"
     ),
+    assert_contains(
+        Stylesheet,
+        <<".copy-button{display:flex;opacity:0;position:absolute;top:7px;right:8px;">>,
+        "provider stylesheet should include code-block copy button layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".copy-button.clicked{color:var(--success)}">>,
+        "provider stylesheet should include the clicked copy-button state"
+    ),
     ?assertEqual(
         nomatch,
         binary:match(Stylesheet, <<".ri-link-m::before{content:\"#\"}">>),
@@ -1994,6 +2061,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function initSettingsModal()">>,
         "provider should emit settings modal runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initCopyButtons()">>,
+        "provider should emit copy-button runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"navigator.clipboard.writeText(copyText(pre));">>,
+        "provider copy-button runtime should write rendered code to the clipboard"
     ),
     assert_contains(
         HtmlRuntime,
