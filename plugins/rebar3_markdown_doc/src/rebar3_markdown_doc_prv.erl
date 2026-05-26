@@ -91,14 +91,12 @@ format_error(Reason) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec opts() -> [getopt:option()].
 opts() ->
     [
         {output, $o, "output", string, "Write generated docs to this directory"}
     ].
 
-%% @private
 -spec output_dir(ProjectRoot, ParsedOpts) -> OutputDir when
     ProjectRoot :: file:filename_all(), ParsedOpts :: [term()], OutputDir :: file:filename().
 output_dir(ProjectRoot, ParsedOpts) ->

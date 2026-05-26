@@ -238,7 +238,6 @@ text(Module, Name, Markers, Start) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec collect_markers(Content, Hooks) -> Markers when
     Content :: content(), Hooks :: [hook()], Markers :: binary().
 collect_markers(Content, Hooks) ->
@@ -255,7 +254,6 @@ collect_markers(Content, Hooks) ->
         Hooks
     ).
 
-%% @private
 -spec consume_bytes_tokenizer(Tokenizer, Bytes) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(), Bytes :: binary().
 consume_bytes_tokenizer(Tokenizer, <<>>) ->
@@ -267,7 +265,6 @@ consume_bytes_tokenizer(Tokenizer1, <<Byte:8, Rest/bytes>>) ->
     }),
     consume_bytes_tokenizer(Tokenizer2, Rest).
 
-%% @private
 -spec consume_line_inside(Context) -> Result when
     Context :: context(),
     Result :: result().
@@ -295,18 +292,15 @@ consume_line_inside(
     Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, Name),
     {ok, Context#markdown_extension_parser_context{tokenizer = Tokenizer2}}.
 
-%% @private
 -spec marker_matches(Markers, Current) -> boolean() when Markers :: binary(), Current :: byte().
 marker_matches(Markers, Current) ->
     binary:match(Markers, <<Current:8>>) =/= nomatch.
 
-%% @private
 -spec merge_markers(BaseMarkers, ExtensionMarkers) -> Markers when
     BaseMarkers :: binary(), ExtensionMarkers :: binary(), Markers :: binary().
 merge_markers(BaseMarkers, ExtensionMarkers) ->
     merge_marker_list(binary_to_list(ExtensionMarkers), BaseMarkers).
 
-%% @private
 -spec merge_marker_list(MarkerList, Acc) -> Markers when MarkerList :: [byte()], Acc :: binary(), Markers :: binary().
 merge_marker_list([], Acc) ->
     Acc;
@@ -318,7 +312,6 @@ merge_marker_list([Marker | Rest], Acc) ->
             merge_marker_list(Rest, <<Acc/binary, Marker:8>>)
     end.
 
-%% @private
 -spec new(Content, Module, Name, Markers, Start) -> Hook when
     Content :: content(),
     Module :: module(),
@@ -338,7 +331,6 @@ new(Content, Module, Name, Markers, Start) when
         start = Start
     }.
 
-%% @private
 -spec start_hook(Content, Current, Hooks, Tokenizer) -> Result when
     Content :: content(),
     Current :: byte(),

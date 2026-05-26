@@ -210,7 +210,6 @@ render(AttributeData, EncodeHtml) when is_binary(AttributeData), is_boolean(Enco
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec collect_data(Events, Bytes, Index, End, Acc) -> Acc when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -231,7 +230,6 @@ collect_data(Events, Bytes, Index, End, Acc) when Index < End ->
 collect_data(_Events, _Bytes, _Index, _End, Acc) ->
     Acc.
 
-%% @private
 -spec skip_text_attribute_space(Events, Bytes, Index, Name) -> Index when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -246,7 +244,6 @@ skip_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) ->
             Index
     end.
 
-%% @private
 -spec skip_text_attribute_space_after_extension(Events, Bytes, Index) -> Index when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -260,7 +257,6 @@ skip_text_attribute_space_after_extension(Events = #markdown_vec{}, Bytes, Index
             Index
     end.
 
-%% @private
 -spec text_attribute_space_indices(Events, Index) -> OptionIndices when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -292,7 +288,6 @@ text_attribute_space_indices(Events = #markdown_vec{}, Index) when Index >= 0 ->
 text_attribute_space_indices(_Events, _Index) ->
     none.
 
-%% @private
 -spec event_data_is_space_or_tab(Events, Bytes, ExitIndex) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -302,7 +297,6 @@ event_data_is_space_or_tab(Events = #markdown_vec{}, Bytes, ExitIndex) when is_b
     Slice = markdown_slice:from_position(Bytes, markdown_position:from_exit_event(Events, ExitIndex)),
     data_is_space_or_tab(markdown_slice:as_binary(Slice)).
 
-%% @private
 -spec data_is_space_or_tab(Bytes) -> boolean() when Bytes :: binary().
 data_is_space_or_tab(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t ->
     data_is_space_or_tab(Rest);
@@ -311,12 +305,10 @@ data_is_space_or_tab(<<>>) ->
 data_is_space_or_tab(_Bytes) ->
     false.
 
-%% @private
 -spec scan_tokens(Bytes) -> Tokens when Bytes :: binary(), Tokens :: [binary()].
 scan_tokens(Bytes) ->
     lists:reverse(scan_tokens(Bytes, none, false, [], [])).
 
-%% @private
 -spec scan_tokens(Bytes, Quote, Escaped, Current, Acc) -> Acc when
     Bytes :: binary(),
     Quote :: none | byte(),
@@ -340,14 +332,12 @@ scan_tokens(<<C, Rest/bytes>>, C, false, Current, Acc) when C =:= $" orelse C =:
 scan_tokens(<<C, Rest/bytes>>, Quote, false, Current, Acc) ->
     scan_tokens(Rest, Quote, false, [C | Current], Acc).
 
-%% @private
 -spec finish_token(Current, Acc) -> Acc when Current :: [byte()], Acc :: [binary()].
 finish_token([], Acc) ->
     Acc;
 finish_token(Current, Acc) ->
     [erlang:list_to_binary(lists:reverse(Current)) | Acc].
 
-%% @private
 -spec attribute_from_token(Token, Attributes) -> Attributes when
     Token :: binary(), Attributes :: [attribute()].
 attribute_from_token(<<$., Class/bytes>>, Attributes) when Class =/= <<>> ->
@@ -367,7 +357,6 @@ attribute_from_token(Token, Attributes) ->
             Attributes
     end.
 
-%% @private
 -spec append_class(Class, Attributes) -> Attributes when
     Class :: binary(), Attributes :: [attribute()].
 append_class(Class, Attributes) ->
@@ -378,14 +367,12 @@ append_class(Class, Attributes) ->
             put_attribute(<<"class">>, <<Existing/bytes, " ", Class/bytes>>, Attributes2)
     end.
 
-%% @private
 -spec put_attribute(Key, Value, Attributes) -> Attributes when
     Key :: binary(), Value :: binary(), Attributes :: [attribute()].
 put_attribute(Key, Value, Attributes) ->
     {_OptionExisting, Attributes2} = take_attribute(Key, Attributes, []),
     Attributes2 ++ [{Key, Value}].
 
-%% @private
 -spec take_attribute(Key, Attributes, Acc) -> {OptionValue, Attributes} when
     Key :: binary(),
     Attributes :: [attribute()],
@@ -398,7 +385,6 @@ take_attribute(Key, [Attribute | Rest], Acc) ->
 take_attribute(_Key, [], Acc) ->
     {none, lists:reverse(Acc)}.
 
-%% @private
 -spec unquote_value(Value) -> Unquoted when Value :: binary(), Unquoted :: binary().
 unquote_value(<<Quote, Rest/bytes>>) when Quote =:= $" orelse Quote =:= $' ->
     Size = byte_size(Rest),
@@ -411,7 +397,6 @@ unquote_value(<<Quote, Rest/bytes>>) when Quote =:= $" orelse Quote =:= $' ->
 unquote_value(Value) ->
     Value.
 
-%% @private
 -spec render_attributes(Attributes, EncodeHtml, Acc) -> Acc when
     Attributes :: [attribute()], EncodeHtml :: boolean(), Acc :: binary().
 render_attributes([{Key, Value} | Rest], EncodeHtml, Acc) ->
@@ -420,19 +405,16 @@ render_attributes([{Key, Value} | Rest], EncodeHtml, Acc) ->
 render_attributes([], _EncodeHtml, Acc) ->
     Acc.
 
-%% @private
 -spec trim_ascii(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
 trim_ascii(Bytes) ->
     trim_ascii_left(trim_ascii_right(Bytes)).
 
-%% @private
 -spec trim_ascii_left(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
 trim_ascii_left(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t orelse C =:= $\n orelse C =:= $\r ->
     trim_ascii_left(Rest);
 trim_ascii_left(Bytes) ->
     Bytes.
 
-%% @private
 -spec trim_ascii_right(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
 trim_ascii_right(Bytes) when byte_size(Bytes) > 0 ->
     LastIndex = byte_size(Bytes) - 1,
@@ -445,19 +427,16 @@ trim_ascii_right(Bytes) when byte_size(Bytes) > 0 ->
 trim_ascii_right(Bytes) ->
     Bytes.
 
-%% @private
 -spec is_name(Name) -> boolean() when Name :: binary().
 is_name(<<C, Rest/bytes>>) ->
     is_name_start(C) andalso is_name_rest(Rest);
 is_name(<<>>) ->
     false.
 
-%% @private
 -spec is_name_start(C) -> boolean() when C :: byte().
 is_name_start(C) ->
     (C >= $a andalso C =< $z) orelse (C >= $A andalso C =< $Z) orelse (C >= $0 andalso C =< $9) orelse C =:= $_.
 
-%% @private
 -spec is_name_rest(Rest) -> boolean() when Rest :: binary().
 is_name_rest(<<C, Rest/bytes>>) ->
     (is_name_start(C) orelse C =:= $- orelse C =:= $:) andalso is_name_rest(Rest);

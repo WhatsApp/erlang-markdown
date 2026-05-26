@@ -233,7 +233,6 @@ container_new_before(
             container_new_before__continue(Tokenizer1)
     end.
 
-%% @private
 -spec container_new_before__continue(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 container_new_before__continue(
@@ -551,7 +550,6 @@ flow_end(
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -compile({inline, [container_new_after__maybe_exit_containers/1]}).
 -spec container_new_after__maybe_exit_containers(Tokenizer) -> {Tokenizer, Result} when
     Tokenizer :: markdown_tokenizer:t(), Result :: ok | {error, Message}, Message :: markdown_message:t().
@@ -566,7 +564,6 @@ container_new_after__maybe_exit_containers(
 container_new_after__maybe_exit_containers(Tokenizer = #markdown_tokenizer{}) ->
     {Tokenizer, ok}.
 
-%% @private
 -doc """
 Close containers (and flow if needed).
 """.
@@ -616,7 +613,6 @@ exit_containers(
             exit_containers__continue(Tokenizer2, Phase, StackClose)
     end.
 
-%% @private
 -spec exit_containers__continue(Tokenizer, Phase, StackClose) -> {Tokenizer, Result} when
     Tokenizer :: markdown_tokenizer:t(),
     Phase :: phase(),
@@ -660,7 +656,6 @@ exit_containers__continue(
     Tokenizer3 = Tokenizer2#markdown_tokenizer{tokenize_state = TokenizeState3},
     {Tokenizer3, ok}.
 
-%% @private
 -spec exit_containers__stack_close(Tokenizer, StackCloseIterator, Exits) -> {Tokenizer, Exits} when
     Tokenizer :: markdown_tokenizer:t(),
     StackCloseIterator :: markdown_vec:iterator(markdown_container:t()),
@@ -684,7 +679,6 @@ exit_containers__stack_close(
             exit_containers__stack_close(Tokenizer2, StackCloseIterator2, Exits2)
     end.
 
-%% @private
 -spec flow_end__continue(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 flow_end__continue(
@@ -816,7 +810,6 @@ flow_end__continue(
             {Tokenizer3, {error, ExitContainersAfterMessage}}
     end.
 
-%% @private
 -doc """
 Inject everything together.
 """.
@@ -862,7 +855,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{}) ->
     Tokenizer5 = resolve__add_resolvers_from_child(Tokenizer4),
     Tokenizer5.
 
-%% @private
 -spec resolve__add_resolvers_from_child(Tokenizer) -> Tokenizer when Tokenizer :: markdown_tokenizer:t().
 resolve__add_resolvers_from_child(
     Tokenizer1 = #markdown_tokenizer{
@@ -892,7 +884,6 @@ resolve__add_resolvers_from_child(
     Tokenizer2 = Tokenizer1#markdown_tokenizer{resolvers = Resolvers3, tokenize_state = TokenizeState2},
     Tokenizer2.
 
-%% @private
 -spec resolve__container_exits(Tokenizer, ChildIndex, Line) -> {Tokenizer, ChildIndex, Line} when
     Tokenizer :: markdown_tokenizer:t(), ChildIndex :: non_neg_integer(), Line :: non_neg_integer().
 resolve__container_exits(
@@ -973,7 +964,6 @@ resolve__container_exits(
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
     {Tokenizer2, ChildIndex, Line}.
 
-%% @private
 -spec resolve__final_container_exits(Tokenizer, Line) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(), Line :: non_neg_integer().
 resolve__final_container_exits(
@@ -1004,7 +994,6 @@ resolve__final_container_exits(
 resolve__final_container_exits(Tokenizer = #markdown_tokenizer{}, _Line) ->
     Tokenizer.
 
-%% @private
 -spec resolve__flow_index(Events, FlowIndex, FlowNames) -> FlowIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1024,7 +1013,6 @@ resolve__flow_index(Events = #markdown_vec{size = EventsSize}, FlowIndex1, FlowN
 resolve__flow_index(_Events, FlowIndex, _FlowNames) ->
     FlowIndex.
 
-%% @private
 -spec resolve__inject_before_line_ending(Events, ChildIndex, InjectIndex, ChildPoint) ->
     {ChildIndex, InjectIndex, ChildPoint}
 when

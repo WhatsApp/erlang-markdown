@@ -122,13 +122,11 @@ to_unist(Point = #markdown_point{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -compile({inline, [mod/2]}).
 -spec mod(Base, Modulus) -> Result when Base :: integer(), Modulus :: integer(), Result :: integer().
 mod(B, M) ->
     (B rem M + M) rem M.
 
-%% @private
 -spec shift_to_loop(Point, Bytes, TargetIndex) -> NewPoint when
     Point :: t(), Bytes :: binary(), TargetIndex :: non_neg_integer(), NewPoint :: t().
 shift_to_loop(Point = #markdown_point{offset = Offset, column = Column}, Bytes, TargetIndex) when

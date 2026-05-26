@@ -266,7 +266,6 @@ test_xform_contracts(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec record_names() -> [markdown_debug_types:record_name()].
 record_names() ->
     [
@@ -314,23 +313,19 @@ record_names() ->
         markdown_vec
     ].
 
-%% @private
 -spec rust_debug_binary(Term) -> Binary when Term :: term(), Binary :: binary().
 rust_debug_binary(Term) ->
     chardata_to_binary(markdown_debug:rust_debug_string(Term)).
 
-%% @private
 -spec walk_events(Term) -> Events when Term :: term(), Events :: [markdown_debug:walk_event()].
 walk_events(Term) ->
     {cont, Events} = markdown_debug:walk(Term, [], fun collect_walk_event/2),
     lists:reverse(Events).
 
-%% @private
 -spec improper_list() -> term().
 improper_list() ->
     erlang:binary_to_term(<<131, 108, 0, 0, 0, 1, 119, 1, 97, 119, 1, 98>>).
 
-%% @private
 -spec collect_walk_event(Event, EventsIn) -> Result when
     Event :: markdown_debug:walk_event(),
     EventsIn :: [markdown_debug:walk_event()],
@@ -338,7 +333,6 @@ improper_list() ->
 collect_walk_event(Event, Events) ->
     {cont, [Event | Events]}.
 
-%% @private
 -spec xform_events(Term) -> {Transformed, Events} when
     Term :: term(),
     Transformed :: term(),
@@ -347,7 +341,6 @@ xform_events(Term) ->
     {Transformed, Events} = markdown_debug:xform(Term, [], fun sample_xform/3),
     {Transformed, lists:reverse(Events)}.
 
-%% @private
 -spec xform_with_hint_events(Term, Hint) -> {Transformed, Events} when
     Term :: term(),
     Hint :: markdown_debug:xform_hint(),
@@ -357,7 +350,6 @@ xform_with_hint_events(Term, Hint) ->
     {Transformed, Events} = markdown_debug:xform_with_hint(Term, Hint, [], fun sample_xform/3),
     {Transformed, lists:reverse(Events)}.
 
-%% @private
 -spec sample_xform(Term, Hint, Events) -> Result when
     Term :: term(),
     Hint :: markdown_debug:xform_hint(),
@@ -372,7 +364,6 @@ sample_xform(1, Hint, Events) ->
 sample_xform(Term, Hint, Events) ->
     {cont, Term, [{Hint, Term} | Events]}.
 
-%% @private
 -spec skip_root(Term, Hint, Events) -> Result when
     Term :: term(),
     Hint :: markdown_debug:xform_hint(),
@@ -383,7 +374,6 @@ skip_root({a, b}, none, Events) ->
 skip_root(Term, Hint, Events) ->
     {cont, Term, [{Hint, Term} | Events]}.
 
-%% @private
 -spec chardata_to_binary(CharData) -> Binary when CharData :: unicode:chardata(), Binary :: binary().
 chardata_to_binary(CharData) ->
     case unicode:characters_to_binary(CharData) of

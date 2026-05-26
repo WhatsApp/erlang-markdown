@@ -73,7 +73,6 @@ gfm_tagfilter(Value) when is_binary(Value) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec find_tag_name_end(Bytes, NameStart, NameEnd, Len) -> NameEnd when
     Bytes :: binary(), NameStart :: non_neg_integer(), NameEnd :: non_neg_integer(), Len :: non_neg_integer().
 find_tag_name_end(Bytes, NameStart, NameEnd, Len) when
@@ -88,7 +87,6 @@ find_tag_name_end(Bytes, NameStart, NameEnd, Len) when
 find_tag_name_end(_Bytes, _NameStart, NameEnd, _Len) ->
     NameEnd.
 
-%% @private
 -spec gfm_tagfilter_loop(Bytes, Result, Index, Start, Len) -> Result when
     Bytes :: binary(),
     Result :: binary(),
@@ -129,7 +127,6 @@ gfm_tagfilter_loop(Bytes, Result1, Index1, Start1, Len) when Index1 < Len ->
 gfm_tagfilter_loop(Bytes, Result, _Index, Start, Len) ->
     <<Result/bytes, (binary:part(Bytes, Start, Len - Start))/bytes>>.
 
-%% @private
 -spec is_filtered_tag(Bytes, NameStart, NameEnd, Len) -> boolean() when
     Bytes :: binary(), NameStart :: non_neg_integer(), NameEnd :: non_neg_integer(), Len :: non_neg_integer().
 is_filtered_tag(Bytes, NameStart, NameEnd, Len) ->

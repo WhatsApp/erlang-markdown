@@ -130,7 +130,6 @@ put_annotation(
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec new(Phase, Module, Name, Run) -> Hook when
     Phase :: phase(), Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso is_function(Run, 1) ->
@@ -141,7 +140,6 @@ new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso
         run = Run
     }.
 
-%% @private
 -spec run_hooks(Phase, Module, Name, Hooks, Context) -> Context when
     Phase :: phase(),
     Module :: module(),

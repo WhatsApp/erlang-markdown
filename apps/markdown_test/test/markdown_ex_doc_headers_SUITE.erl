@@ -187,7 +187,6 @@ test_ex_doc_headers_leaves_other_levels_unanchored(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec headers(Html) -> Headers when Html :: binary(), Headers :: [{1..6, binary(), binary()}].
 headers(Html) ->
     case
@@ -204,12 +203,10 @@ headers(Html) ->
             []
     end.
 
-%% @private
 -spec text(Html) -> Text when Html :: binary(), Text :: binary().
 text(Html) ->
     markdown_util_character_reference:parse(strip_tags(Html, <<>>)).
 
-%% @private
 -spec strip_tags(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
 strip_tags(<<"<", Rest/bytes>>, Acc) ->
     strip_tag(Rest, Acc);
@@ -218,7 +215,6 @@ strip_tags(<<Byte, Rest/bytes>>, Acc) ->
 strip_tags(<<>>, Acc) ->
     Acc.
 
-%% @private
 -spec strip_tag(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
 strip_tag(<<">", Rest/bytes>>, Acc) ->
     strip_tags(Rest, Acc);

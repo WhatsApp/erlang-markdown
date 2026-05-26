@@ -91,7 +91,6 @@ normalize_identifier(Value) when is_binary(Value) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec normalize_identifier(Index, Start, Bytes, InWhitespace, Normalized) -> Normalized when
     Index :: non_neg_integer(),
     Start :: non_neg_integer(),

@@ -384,7 +384,6 @@ tail_push_again(CompileContext1 = #markdown_mdast_compile_context{index = Index,
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec delve_mut(StackIndex, Stack, Node, AccIn, NodeMutFunc) -> {Node, AccOut} when
     StackIndex :: markdown_vec:index(),
     Stack :: markdown_vec:t(markdown_types:usize()),
@@ -411,7 +410,6 @@ delve_mut(_StackIndex, _Stack, Node1, AccIn, NodeMutFunc) when is_function(NodeM
     {Node2, AccOut} = NodeMutFunc(Node1, AccIn),
     {Node2, AccOut}.
 
-%% @private
 -doc """
 Create a position from an event.
 """.

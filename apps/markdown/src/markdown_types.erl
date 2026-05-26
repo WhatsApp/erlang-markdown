@@ -260,7 +260,6 @@ usize_max() ->
 %%% Errors API functions
 %%%=============================================================================
 
-%% @private
 -compile({inline, [error_with_info/3]}).
 -spec error_with_info(dynamic(), dynamic(), dynamic()) -> no_return().
 error_with_info(Reason, Args, Cause) ->
@@ -273,7 +272,6 @@ format_error(_Reason, [{_M, _F, _As, Info} | _]) ->
     ErrorDescription2 = maps:map(fun format_error_description/2, ErrorDescription1),
     ErrorDescription2.
 
-%% @private
 -spec format_error_description(dynamic(), dynamic()) -> dynamic().
 format_error_description(_Key, {unicode_error, #{encoded := _Encoded, length := Length, rest := Rest}}) ->
     io_lib:format("invalid Unicode chardata at position ~w: ~0tP", [Length, Rest, 5]);
@@ -288,7 +286,6 @@ format_error_description(_Key, Value) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec unicode_binary_length(unicode:unicode_binary(), unicode:unicode_binary(), non_neg_integer()) -> non_neg_integer().
 unicode_binary_length(<<C/utf8, Rest/bytes>>, Encoded, Length) ->
     unicode_binary_length(Rest, <<C/utf8, Encoded/bytes>>, Length + 1);
@@ -299,7 +296,6 @@ unicode_binary_length(<<Rest/bytes>>, Encoded, Length) ->
         1 => {unicode_length_error, #{encoded => Encoded, length => Length, rest => Rest}}
     }).
 
-%% @private
 -spec unicode_binary_lossy(Encoded, InvalidCharData) -> Encoded when
     Encoded :: unicode:unicode_binary(), InvalidCharData :: unicode:chardata().
 unicode_binary_lossy(Encoded, InvalidCharData) ->
@@ -315,7 +311,6 @@ unicode_binary_lossy(Encoded, InvalidCharData) ->
             unicode_binary_lossy(<<Encoded/bytes, ?REPLACEMENT_CHARACTER/utf8>>, Rest)
     end.
 
-%% @private
 -spec unicode_chardata(CharData | CodePoint) -> CharData when CharData :: unicode:chardata(), CodePoint :: char().
 unicode_chardata(CharData) when is_binary(CharData) ->
     CharData;
@@ -328,7 +323,6 @@ unicode_chardata(CharData) when is_list(CharData) ->
 unicode_chardata(CodePoint) when ?is_non_neg_integer(CodePoint) ->
     [CodePoint].
 
-%% @private
 -spec unicode_string_length(string(), unicode:unicode_binary(), non_neg_integer()) -> non_neg_integer().
 unicode_string_length([C | Rest], Encoded, Length) when ?is_unicode_codepoint(C) ->
     unicode_string_length(Rest, <<C/utf8, Encoded/bytes>>, Length + 1);
@@ -339,7 +333,6 @@ unicode_string_length(Rest, Encoded, Length) ->
         1 => {unicode_length_error, #{encoded => Encoded, length => Length, rest => Rest}}
     }).
 
-%% @private
 -spec unicode_string_lossy(Encoded, InvalidCharData) -> Encoded when
     Encoded :: string(), InvalidCharData :: unicode:chardata().
 unicode_string_lossy(Encoded, InvalidCharData) ->

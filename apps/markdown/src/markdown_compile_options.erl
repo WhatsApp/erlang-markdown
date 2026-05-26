@@ -217,21 +217,18 @@ put(CompileOpts = #markdown_compile_options{}, Key, CastableValue, _Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec cast_from_keyword_fold({Key, Value}, {CompileOpts, Config}) -> {CompileOpts, Config} when
     Key :: key(), Value :: castable_value(), CompileOpts :: t(), Config :: config().
 cast_from_keyword_fold({Key, Value}, {CompileOpts, Config}) ->
     CompileOpts2 = put(CompileOpts, Key, Value, Config),
     {CompileOpts2, Config}.
 
-%% @private
 -spec cast_from_maps_fold(Key, Value, {CompileOpts, Config}) -> {CompileOpts, Config} when
     Key :: key(), Value :: castable_value(), CompileOpts :: t(), Config :: config().
 cast_from_maps_fold(Key, Value, {CompileOpts, Config}) ->
     CompileOpts2 = put(CompileOpts, Key, Value, Config),
     {CompileOpts2, Config}.
 
-%% @private
 -spec cast_value(Key, CastableValue) -> Value when Key :: key(), CastableValue :: castable_value(), Value :: value().
 cast_value(allow_dangerous_html, V) when is_boolean(V) -> V;
 cast_value(allow_dangerous_protocol, V) when is_boolean(V) -> V;
@@ -246,7 +243,6 @@ cast_value(gfm_task_list_item_checkable, V) when is_boolean(V) -> V;
 cast_value(gfm_tagfilter, V) when is_boolean(V) -> V;
 cast_value(extensions, V) -> markdown_extension_registry:new(markdown_types:dynamic_cast(V)).
 
-%% @private
 -compile({inline, [key_to_index/1]}).
 -spec key_to_index(Key) -> Index when Key :: key(), Index :: pos_integer().
 key_to_index(allow_dangerous_html) -> #markdown_compile_options.allow_dangerous_html;

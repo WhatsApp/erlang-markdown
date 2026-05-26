@@ -296,7 +296,6 @@ test_mdx_jsx_flow_user_facing_errors(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec root_children(Bytes) -> Children when Bytes :: unicode:unicode_binary(), Children :: [markdown_mdast_node:t()].
 root_children(Bytes) ->
     {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} = markdown:to_mdast(
@@ -304,7 +303,6 @@ root_children(Bytes) ->
     ),
     markdown_vec:to_list(Children).
 
-%% @private
 -spec assert_mdast_error(Bytes, Expected) -> ok when
     Bytes :: unicode:unicode_binary(), Expected :: unicode:unicode_binary().
 assert_mdast_error(Bytes, Expected) ->
@@ -312,26 +310,22 @@ assert_mdast_error(Bytes, Expected) ->
     ?assertEqual(Expected, markdown_message:format(Message)),
     ok.
 
-%% @private
 -spec node_children(Node) -> Children when Node :: markdown_mdast_node:t(), Children :: [markdown_mdast_node:t()].
 node_children(Node = #markdown_mdast_node{}) ->
     {some, Children} = markdown_mdast_node:children(Node),
     markdown_vec:to_list(Children).
 
-%% @private
 -spec flow_element(Node) -> FlowElement when
     Node :: markdown_mdast_node:t(), FlowElement :: markdown_mdast_mdx_jsx_flow_element:t().
 flow_element(#markdown_mdast_node{inner = FlowElement = #markdown_mdast_mdx_jsx_flow_element{}}) ->
     FlowElement.
 
-%% @private
 -spec attributes(Node) -> Attributes when
     Node :: markdown_mdast_node:t(), Attributes :: [markdown_mdast_attribute_content:t()].
 attributes(Node) ->
     Flow = flow_element(Node),
     markdown_vec:to_list(Flow#markdown_mdast_mdx_jsx_flow_element.attributes).
 
-%% @private
 -spec assert_flow_name(Node, ExpectedName) -> ok when
     Node :: markdown_mdast_node:t(), ExpectedName :: markdown_option:t(unicode:unicode_binary()).
 assert_flow_name(Node, ExpectedName) ->
@@ -347,7 +341,6 @@ assert_flow_name(Node, ExpectedName) ->
     ),
     ok.
 
-%% @private
 -spec assert_flow_child_text(Node, Text) -> ok when
     Node :: markdown_mdast_node:t(), Text :: unicode:unicode_binary().
 assert_flow_child_text(Node, Text) ->
@@ -365,7 +358,6 @@ assert_flow_child_text(Node, Text) ->
     ),
     ok.
 
-%% @private
 -spec assert_property_literal_attribute(AttributeContent, Name, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(),
     Name :: unicode:unicode_binary(),
@@ -384,7 +376,6 @@ assert_property_literal_attribute(AttributeContent, Name, Value) ->
     ),
     ok.
 
-%% @private
 -spec assert_property_expression_attribute(AttributeContent, Name, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(),
     Name :: unicode:unicode_binary(),
@@ -407,7 +398,6 @@ assert_property_expression_attribute(AttributeContent, Name, Value) ->
     assert_non_empty_stops(Stops, "should keep JSX attribute value expression stop data"),
     ok.
 
-%% @private
 -spec assert_expression_attribute(AttributeContent, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(), Value :: unicode:unicode_binary().
 assert_expression_attribute(AttributeContent, Value) ->
@@ -417,7 +407,6 @@ assert_expression_attribute(AttributeContent, Value) ->
     assert_non_empty_stops(Stops, "should keep JSX expression attribute stop data"),
     ok.
 
-%% @private
 -spec assert_non_empty_stops(Stops, Message) -> ok when
     Stops :: markdown_vec:t(markdown_mdast_stop:t()), Message :: string().
 assert_non_empty_stops(Stops = #markdown_vec{}, Message) ->

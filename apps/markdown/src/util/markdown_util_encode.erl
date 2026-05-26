@@ -74,7 +74,6 @@ encode(Value, EncodeHtml) when is_binary(Value) andalso is_boolean(EncodeHtml) -
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec encode_loop(Bytes, Start, Index, Value, EncodeHtml, Acc) -> Acc when
     Bytes :: binary(),
     Start :: non_neg_integer(),

@@ -203,7 +203,6 @@ divide_events(
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec divide_events__child_event_loop(
     ChildIndex, Events, LinkIndex, ChildEvents, AccBeforeRm, AccBeforeAdd, Slices, SliceStart, OptionOldPrev
 ) -> {ChildEvents, Slices} when
@@ -268,7 +267,6 @@ divide_events__child_event_loop(
         end,
     {ChildEvents1, Slices2}.
 
-%% @private
 -compile({inline, [divide_events__first_event_after_the_end/5]}).
 -spec divide_events__first_event_after_the_end(Events, Current, End, ChildIndex, {Slices, LinkIndex, SliceStart}) ->
     {Slices, LinkIndex, SliceStart}
@@ -298,7 +296,6 @@ divide_events__first_event_after_the_end(
 ) ->
     State.
 
-%% @private
 -compile({inline, [divide_events__fix_sublinks1/7]}).
 -spec divide_events__fix_sublinks1(
     ChildIndex, LinkIndex, ChildEvents, AccBeforeRm, AccBeforeAdd, Slices, OptionOldPrev
@@ -340,7 +337,6 @@ divide_events__fix_sublinks1(ChildIndex, LinkIndex, ChildEvents1, AccBeforeRm, A
             ChildEvents1
     end.
 
-%% @private
 -compile({inline, [divide_events__fix_sublinks2/7]}).
 -spec divide_events__fix_sublinks2(
     ChildIndex, LinkIndex, ChildEvents, AccBeforeRm, AccBeforeAdd, Slices, OptionOldPrev
@@ -381,7 +377,6 @@ divide_events__fix_sublinks2(ChildIndex, LinkIndex, ChildEvents1, AccBeforeRm, A
             {ChildEvents1, OptionOldPrev1}
     end.
 
-%% @private
 -spec divide_events__slice_loop(SlicesIterator, EditMap, ChildEvents, EventsLen) -> {EditMap, ChildEvents} when
     SlicesIterator :: markdown_vec:iterator(Slice),
     Slice :: {LinkIndex, SliceStart},
@@ -401,7 +396,6 @@ divide_events__slice_loop(SlicesIterator1, EditMap1 = #markdown_edit_map{}, Chil
             divide_events__slice_loop(SlicesIterator2, EditMap2, ChildEvents2, EventsLen)
     end.
 
-%% @private
 -spec subtokenize__event(Event, Index, Events, ParseState, EditMap, Subresult, AccRm, AccAdd) ->
     {{Events, EditMap}, Result}
 when
@@ -488,7 +482,6 @@ subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccR
             {{Events1, EditMap1}, {error, Message}}
     end.
 
-%% @private
 -spec subtokenize__events_loop(Index, Events, ParseState, OptionFilter, EditMap, Subresult, AccRm, AccAdd) ->
     {{Events, EditMap}, Result}
 when
@@ -543,13 +536,11 @@ subtokenize__events_loop(Index, Events1, ParseState, OptionFilter, EditMap1, Sub
 subtokenize__events_loop(_Index, Events, _ParseState, _OptionFilter, EditMap, Subresult, _AccRm, _AccAdd) ->
     {{Events, EditMap}, {ok, Subresult}}.
 
-%% @private
 -spec subtokenize__inside_label_text(Events, Index) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index().
 subtokenize__inside_label_text(Events, Index) ->
     subtokenize__inside_label_text_loop(Events, Index - 1, 0).
 
-%% @private
 -spec subtokenize__inside_label_text_loop(Events, Index, Depth) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -569,7 +560,6 @@ subtokenize__inside_label_text_loop(Events, Index, Depth) when Index >= 0 ->
 subtokenize__inside_label_text_loop(_Events, _Index, _Depth) ->
     false.
 
-%% @private
 -spec subtokenize__link_while(OptionIndex, Events, Tokenizer, State) -> {Tokenizer, State} when
     OptionIndex :: markdown_types:option(Index),
     Index :: markdown_types:usize(),

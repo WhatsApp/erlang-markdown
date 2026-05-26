@@ -125,7 +125,6 @@ compile(Events = #markdown_vec{}, Bytes, CompileOptions = #markdown_compile_opti
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec detect_line_ending_style(Events, Bytes, Index, OptionLineEndingInferred) -> OptionLineEndingInferred when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -147,7 +146,6 @@ detect_line_ending_style(Events, Bytes, Index, OptionLineEndingInferred1) when
 detect_line_ending_style(_Events, _Bytes, _Index, OptionLineEndingInferred) ->
     OptionLineEndingInferred.
 
-%% @private
 -doc """
 Generate an autolink (used by unicode autolinks and GFM autolink literals).
 """.
@@ -215,7 +213,6 @@ generate_autolink(
         end,
     CompileContext4.
 
-%% @private
 -doc """
 Generate HTML attributes from a following block attribute list.
 """.
@@ -224,7 +221,6 @@ Generate HTML attributes from a following block attribute list.
 block_attribute_list_after(CompileContext = #markdown_html_compile_context{index = Index}, Name) ->
     block_attribute_list_after_at(CompileContext, Index, Name).
 
-%% @private
 -spec block_attribute_list_after_at(CompileContext, Index, Name) -> Attributes when
     CompileContext :: markdown_html_compile_context:t(),
     Index :: markdown_vec:index(),
@@ -240,7 +236,6 @@ block_attribute_list_after_at(
             <<>>
     end.
 
-%% @private
 -doc """
 Generate HTML attributes from a following span attribute list.
 """.
@@ -249,7 +244,6 @@ Generate HTML attributes from a following span attribute list.
 text_attribute_list_after(CompileContext = #markdown_html_compile_context{index = Index}, Name) ->
     text_attribute_list_after_at(CompileContext, Index, Name).
 
-%% @private
 -spec text_attribute_list_after_at(CompileContext, Index, Name) -> Attributes when
     CompileContext :: markdown_html_compile_context:t(),
     Index :: markdown_vec:index(),
@@ -265,7 +259,6 @@ text_attribute_list_after_at(
             <<>>
     end.
 
-%% @private
 -spec heading_atx_text_attribute_list_after_at(CompileContext, HeadingIndex) -> Attributes when
     CompileContext :: markdown_html_compile_context:t(),
     HeadingIndex :: markdown_vec:index(),
@@ -280,7 +273,6 @@ heading_atx_text_attribute_list_after_at(
             <<>>
     end.
 
-%% @private
 -spec heading_atx_text_index(Events, HeadingIndex) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -290,7 +282,6 @@ heading_atx_text_index(Events = #markdown_vec{}, HeadingIndex) ->
     HeadingEnd = markdown_util_skip:opt(Events, HeadingIndex, [heading_atx]),
     heading_atx_text_index(Events, HeadingIndex, HeadingEnd).
 
-%% @private
 -spec heading_atx_text_index(Events, Index, End) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -307,7 +298,6 @@ heading_atx_text_index(Events = #markdown_vec{}, Index, End) when Index < End ->
 heading_atx_text_index(_Events, _Index, _End) ->
     none.
 
-%% @private
 -spec render_heading(CompileContext, Rank, Content, Attributes) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t(),
     Rank :: markdown_types:usize(),
@@ -323,12 +313,10 @@ render_heading(CompileContext1 = #markdown_html_compile_context{}, Rank, Content
     ),
     markdown_html_compile_context:push(CompileContext3, Html).
 
-%% @private
 -spec heading_plain_text(Html) -> Text when Html :: binary(), Text :: unicode:unicode_binary().
 heading_plain_text(Html) ->
     markdown_util_character_reference:parse(heading_plain_text(Html, <<>>)).
 
-%% @private
 -spec heading_plain_text(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
 heading_plain_text(<<"<", Rest/bytes>>, Acc) ->
     heading_plain_text_skip_tag(Rest, Acc);
@@ -337,7 +325,6 @@ heading_plain_text(<<Byte, Rest/bytes>>, Acc) ->
 heading_plain_text(<<>>, Acc) ->
     Acc.
 
-%% @private
 -spec heading_plain_text_skip_tag(Html, Acc) -> Text when Html :: binary(), Acc :: binary(), Text :: binary().
 heading_plain_text_skip_tag(<<">", Rest/bytes>>, Acc) ->
     heading_plain_text(Rest, Acc);
@@ -346,7 +333,6 @@ heading_plain_text_skip_tag(<<_Byte, Rest/bytes>>, Acc) ->
 heading_plain_text_skip_tag(<<>>, Acc) ->
     Acc.
 
-%% @private
 -doc """
 Generate a footnote section.
 """.
@@ -419,7 +405,6 @@ generate_footnote_section(
     CompileContext19 = markdown_html_compile_context:line_ending(CompileContext18),
     CompileContext19.
 
-%% @private
 -spec generate_footnote_section_loop(CompileContext, Index, Size) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t(),
     Index :: non_neg_integer(),
@@ -430,7 +415,6 @@ generate_footnote_section_loop(CompileContext, Index, Size) when Index < Size ->
 generate_footnote_section_loop(CompileContext, _Index, _Size) ->
     CompileContext.
 
-%% @private
 -doc """
 Generate a footnote item from a call.
 """.
@@ -512,7 +496,6 @@ generate_footnote_item(
     CompileContext11 = markdown_html_compile_context:push(CompileContext10, <<"</li>"/utf8>>),
     CompileContext11.
 
-%% @private
 -spec generate_footnote_item__find_definition_index(GfmFootnoteDefinitions, Id, Index) -> Index when
     GfmFootnoteDefinitions :: markdown_vec:t({Id, Value}),
     Id :: binary(),
@@ -530,7 +513,6 @@ generate_footnote_item__find_definition_index(GfmFootnoteDefinitions, Id, Index)
 generate_footnote_item__find_definition_index(_GfmFootnoteDefinitions, _Id, _Index) ->
     ?'unreachable!'("expected definition", []).
 
-%% @private
 -spec generate_footnote_item__build_backreferences(
     SafeId, CallCount, OptionGfmFootnoteClobberPrefix, OptionGfmFootnoteBackLabel, EncodeHtml, ReferenceIndex, Acc
 ) -> Backreferences when
@@ -599,7 +581,6 @@ generate_footnote_item__build_backreferences(
 ) ->
     Acc.
 
-%% @private
 -spec generate_footnote_item__skip_trailing_line_endings(Bytes, ByteIndex) -> ByteIndex when
     Bytes :: binary(),
     ByteIndex :: non_neg_integer().
@@ -612,7 +593,6 @@ generate_footnote_item__skip_trailing_line_endings(Bytes, ByteIndex) when ByteIn
 generate_footnote_item__skip_trailing_line_endings(_Bytes, ByteIndex) ->
     ByteIndex.
 
-%% @private
 -doc """
 Handle the event at `index`.
 """.
@@ -627,7 +607,6 @@ handle(CompileContext1 = #markdown_html_compile_context{events = Events}, Index)
             exit(CompileContext2)
     end.
 
-%% @private
 -spec handle_loop(Index, CompileContext, DefinitionIndices, DefinitionInside) ->
     {CompileContext, DefinitionIndices, DefinitionInside}
 when
@@ -666,7 +645,6 @@ handle_loop(
 handle_loop(_Index, CompileContext, DefinitionIndices, DefinitionInside) ->
     {CompileContext, DefinitionIndices, DefinitionInside}.
 
-%% @private
 -spec jump_loop(Index, CompileContext, DefinitionIndex, DefinitionIndices, JumpDefault, Jump) -> CompileContext when
     Index :: markdown_vec:index(),
     CompileContext :: markdown_html_compile_context:t(),
@@ -707,7 +685,6 @@ jump_loop(_Index, CompileContext, _DefinitionIndex, _DefinitionIndices, _JumpDef
 %%% Internal enter functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter].
 """.
@@ -768,7 +745,6 @@ enter(CompileContext1 = #markdown_html_compile_context{events = Events, index = 
         end,
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`BlockQuote`][Name::BlockQuote].
 """.
@@ -783,7 +759,6 @@ on_enter_block_quote(CompileContext1 = #markdown_html_compile_context{tight_stac
     CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">">>),
     CompileContext6.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:`*`.
 
@@ -794,7 +769,6 @@ on_enter_buffer(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext2 = markdown_html_compile_context:buffer(CompileContext1),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`CodeIndented`][Name::CodeIndented].
 """.
@@ -813,7 +787,6 @@ on_enter_code_indented(CompileContext1 = #markdown_html_compile_context{index = 
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"<pre", Attributes/bytes, "><code>">>),
     CompileContext5.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Definition`][Name::Definition].
 """.
@@ -825,7 +798,6 @@ on_enter_definition(CompileContext1 = #markdown_html_compile_context{media_stack
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`DefinitionDestinationString`][Name::DefinitionDestinationString].
 """.
@@ -836,7 +808,6 @@ on_enter_definition_destination_string(CompileContext1 = #markdown_html_compile_
     CompileContext3 = CompileContext2#markdown_html_compile_context{encode_html = false},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Emphasis`][Name::Emphasis].
 """.
@@ -847,7 +818,6 @@ on_enter_emphasis(CompileContext1 = #markdown_html_compile_context{image_alt_ins
 on_enter_emphasis(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Frontmatter`][Name::Frontmatter].
 """.
@@ -856,7 +826,6 @@ on_enter_frontmatter(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext2 = markdown_html_compile_context:buffer(CompileContext1),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition].
 """.
@@ -867,7 +836,6 @@ on_enter_gfm_footnote_definition(CompileContext1 = #markdown_html_compile_contex
     CompileContext2 = CompileContext1#markdown_html_compile_context{tight_stack = TightStack2},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmFootnoteCall`][Name::GfmFootnoteCall].
 """.
@@ -878,7 +846,6 @@ on_enter_gfm_footnote_call(CompileContext1 = #markdown_html_compile_context{medi
     CompileContext2 = CompileContext1#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmStrikethrough`][Name::GfmStrikethrough].
 """.
@@ -890,7 +857,6 @@ on_enter_gfm_strikethrough(CompileContext1 = #markdown_html_compile_context{imag
 on_enter_gfm_strikethrough(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTable`][Name::GfmTable].
 """.
@@ -905,7 +871,6 @@ on_enter_gfm_table(CompileContext1 = #markdown_html_compile_context{events = Eve
     CompileContext6 = markdown_html_compile_context:push(CompileContext5, <<">"/utf8>>),
     CompileContext6.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableBody`][Name::GfmTableBody].
 """.
@@ -915,7 +880,6 @@ on_enter_gfm_table_body(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext2 = markdown_html_compile_context:push(CompileContext1, <<"<tbody>"/utf8>>),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableCell`][Name::GfmTableCell].
 """.
@@ -954,7 +918,6 @@ on_enter_gfm_table_cell(
             CompileContext5
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableHead`][Name::GfmTableHead].
 """.
@@ -966,7 +929,6 @@ on_enter_gfm_table_head(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext4 = CompileContext3#markdown_html_compile_context{gfm_table_in_head = true},
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableRow`][Name::GfmTableRow].
 """.
@@ -976,7 +938,6 @@ on_enter_gfm_table_row(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"<tr>"/utf8>>),
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck].
 """.
@@ -995,7 +956,6 @@ on_enter_gfm_task_list_item_check(CompileContext1 = #markdown_html_compile_conte
 on_enter_gfm_task_list_item_check(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`HtmlFlow`][Name::HtmlFlow].
 """.
@@ -1014,7 +974,6 @@ on_enter_html_flow(
         end,
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`HtmlText`][Name::HtmlText].
 """.
@@ -1028,7 +987,6 @@ on_enter_html_text(
 on_enter_html_text(CompileContext = #markdown_html_compile_context{}) ->
     CompileContext.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Image`][Name::Image].
 """.
@@ -1040,7 +998,6 @@ on_enter_image(CompileContext1 = #markdown_html_compile_context{media_stack = Me
     CompileContext2 = CompileContext1#markdown_html_compile_context{image_alt_inside = true, media_stack = MediaStack2},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Link`][Name::Link].
 """.
@@ -1051,7 +1008,6 @@ on_enter_link(CompileContext1 = #markdown_html_compile_context{media_stack = Med
     CompileContext2 = CompileContext1#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordered`][Name::ListUnordered]}.
 """.
@@ -1095,7 +1051,6 @@ on_enter_list_item_marker(
     CompileContext6 = CompileContext5#markdown_html_compile_context{list_expect_first_marker = {some, false}},
     CompileContext6.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Paragraph`][Name::Paragraph].
 """.
@@ -1120,7 +1075,6 @@ on_enter_paragraph(CompileContext1 = #markdown_html_compile_context{tight_stack 
             CompileContext1
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`CodeFenced`][Name::CodeFenced],[`MathFlow`][Name::MathFlow]}.
 """.
@@ -1160,7 +1114,6 @@ on_enter_raw_flow(CompileContext1 = #markdown_html_compile_context{events = Even
             CompileContext6
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`CodeText`][Name::CodeText],[`MathText`][Name::MathText]}.
 """.
@@ -1194,7 +1147,6 @@ on_enter_raw_text(
     CompileContext4 = markdown_html_compile_context:buffer(CompileContext3),
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Resource`][Name::Resource].
 """.
@@ -1208,7 +1160,6 @@ on_enter_resource(CompileContext1 = #markdown_html_compile_context{media_stack =
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`ResourceDestinationString`][Name::ResourceDestinationString].
 """.
@@ -1221,7 +1172,6 @@ on_enter_resource_destination_string(CompileContext1 = #markdown_html_compile_co
     CompileContext3 = CompileContext2#markdown_html_compile_context{encode_html = false},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Strong`][Name::Strong].
 """.
@@ -1236,7 +1186,6 @@ on_enter_strong(CompileContext1 = #markdown_html_compile_context{}) ->
 %%% Internal exit functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit].
 """.
@@ -1331,7 +1280,6 @@ exit(CompileContext1 = #markdown_html_compile_context{events = Events, index = I
         end,
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AutolinkEmail`][Name::AutolinkEmail].
 """.
@@ -1343,7 +1291,6 @@ on_exit_autolink_email(CompileContext1 = #markdown_html_compile_context{bytes = 
     CompileContext2 = generate_autolink(CompileContext1, {some, <<"mailto:">>}, SliceBytes, false),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AutolinkProtocol`][Name::AutolinkProtocol].
 """.
@@ -1358,7 +1305,6 @@ on_exit_autolink_protocol(
     CompileContext2 = generate_autolink(CompileContext1, none, SliceBytes, false),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AttributeFlowList`][Name::AttributeFlowList].
 """.
@@ -1381,7 +1327,6 @@ on_exit_attribute_flow_list(
             CompileContext2
     end.
 
-%% @private
 -spec attribute_list_text_follows(Events, Bytes, Index, Name) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1404,7 +1349,6 @@ attribute_list_text_follows(Events = #markdown_vec{}, Bytes, Index, Name) when I
 attribute_list_text_follows(_Events, _Bytes, _Index, _Name) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_extension(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1420,7 +1364,6 @@ attribute_list_text_follows_extension(Events = #markdown_vec{}, Bytes, Index) wh
 attribute_list_text_follows_extension(_Events, _Bytes, _Index) ->
     false.
 
-%% @private
 -spec attribute_list_enter_index(Events, Index) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1436,7 +1379,6 @@ attribute_list_enter_index(Events = #markdown_vec{}, Index) when Index >= 0 ->
 attribute_list_enter_index(_Events, _Index) ->
     none.
 
-%% @private
 -spec attribute_list_text_follows_extension_at(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1457,7 +1399,6 @@ attribute_list_text_follows_extension_at(Events = #markdown_vec{}, Bytes, Index)
             false
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`BlankLineEnding`][Name::BlankLineEnding].
 """.
@@ -1473,7 +1414,6 @@ on_exit_blank_line_ending(CompileContext1 = #markdown_html_compile_context{event
             CompileContext2
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`BlockQuote`][Name::BlockQuote].
 """.
@@ -1486,7 +1426,6 @@ on_exit_block_quote(CompileContext1 = #markdown_html_compile_context{tight_stack
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"</blockquote>">>),
     CompileContext5.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`HardBreakEscape`][Name::HardBreakEscape],[`HardBreakTrailing`][Name::HardBreakTrailing]}.
 """.
@@ -1500,7 +1439,6 @@ on_exit_break(CompileContext1 = #markdown_html_compile_context{image_alt_inside 
             CompileContext1
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarker`][Name::CharacterReferenceMarker].
 """.
@@ -1510,7 +1448,6 @@ on_exit_character_reference_marker(CompileContext1 = #markdown_html_compile_cont
     CompileContext2 = CompileContext1#markdown_html_compile_context{character_reference_marker = {some, $&}},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarkerHexadecimal`][Name::CharacterReferenceMarkerHexadecimal].
 """.
@@ -1520,7 +1457,6 @@ on_exit_character_reference_marker_hexadecimal(CompileContext1 = #markdown_html_
     CompileContext2 = CompileContext1#markdown_html_compile_context{character_reference_marker = {some, $x}},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarkerNumeric`][Name::CharacterReferenceMarkerNumeric].
 """.
@@ -1530,7 +1466,6 @@ on_exit_character_reference_marker_numeric(CompileContext1 = #markdown_html_comp
     CompileContext2 = CompileContext1#markdown_html_compile_context{character_reference_marker = {some, $#}},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceValue`][Name::CharacterReferenceValue].
 """.
@@ -1554,7 +1489,6 @@ on_exit_character_reference_value(
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, EncodedValue),
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeTextData`][Name::CodeTextData],[`Data`][Name::Data],[`CharacterEscapeValue`][Name::CharacterEscapeValue]}.
 """.
@@ -1580,7 +1514,6 @@ on_exit_data(
             CompileContext2
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Emphasis`][Name::Emphasis].
 """.
@@ -1591,7 +1524,6 @@ on_exit_emphasis(CompileContext1 = #markdown_html_compile_context{image_alt_insi
 on_exit_emphasis(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Definition`][Name::Definition].
 """.
@@ -1616,7 +1548,6 @@ on_exit_definition(
     },
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`DefinitionDestinationString`][Name::DefinitionDestinationString].
 """.
@@ -1632,7 +1563,6 @@ on_exit_definition_destination_string(CompileContext1 = #markdown_html_compile_c
     CompileContext3 = CompileContext2#markdown_html_compile_context{encode_html = true, media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`DefinitionLabelString`][Name::DefinitionLabelString].
 """.
@@ -1653,7 +1583,6 @@ on_exit_definition_label_string(
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`DefinitionTitleString`][Name::DefinitionTitleString].
 """.
@@ -1669,7 +1598,6 @@ on_exit_definition_title_string(CompileContext1 = #markdown_html_compile_context
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:*.
 
@@ -1680,7 +1608,6 @@ on_exit_drop(CompileContext1 = #markdown_html_compile_context{}) ->
     {CompileContext2, _Buffer} = markdown_html_compile_context:resume(CompileContext1),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:*.
 
@@ -1692,7 +1619,6 @@ on_exit_drop_slurp(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_html_compile_context{slurp_one_line_ending = true},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Frontmatter`][Name::Frontmatter].
 """.
@@ -1702,7 +1628,6 @@ on_exit_frontmatter(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_html_compile_context{slurp_one_line_ending = true},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmAutolinkLiteralEmail`][Name::GfmAutolinkLiteralEmail].
 """.
@@ -1717,7 +1642,6 @@ on_exit_gfm_autolink_literal_email(
     CompileContext2 = generate_autolink(CompileContext1, {some, <<"mailto:">>}, SliceBytes, true),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmAutolinkLiteralMailto`][Name::GfmAutolinkLiteralMailto].
 """.
@@ -1732,7 +1656,6 @@ on_exit_gfm_autolink_literal_mailto(
     CompileContext2 = generate_autolink(CompileContext1, none, SliceBytes, true),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmAutolinkLiteralProtocol`][Name::GfmAutolinkLiteralProtocol].
 """.
@@ -1747,7 +1670,6 @@ on_exit_gfm_autolink_literal_protocol(
     CompileContext2 = generate_autolink(CompileContext1, none, SliceBytes, true),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmAutolinkLiteralWww`][Name::GfmAutolinkLiteralWww].
 """.
@@ -1762,7 +1684,6 @@ on_exit_gfm_autolink_literal_www(
     CompileContext2 = generate_autolink(CompileContext1, {some, <<"http://">>}, SliceBytes, true),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmAutolinkLiteralXmpp`][Name::GfmAutolinkLiteralXmpp].
 """.
@@ -1777,7 +1698,6 @@ on_exit_gfm_autolink_literal_xmpp(
     CompileContext2 = generate_autolink(CompileContext1, none, SliceBytes, true),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmFootnoteCall`][Name::GfmFootnoteCall].
 """.
@@ -1873,7 +1793,6 @@ on_exit_gfm_footnote_call(
             CompileContext14
     end.
 
-%% @private
 -spec on_exit_gfm_footnote_call__find_call_index(GfmFootnoteDefinitionCalls, Id, Index) -> Index when
     GfmFootnoteDefinitionCalls :: markdown_vec:t({Id, Count}),
     Id :: binary(),
@@ -1891,7 +1810,6 @@ on_exit_gfm_footnote_call__find_call_index(GfmFootnoteDefinitionCalls, Id, Index
 on_exit_gfm_footnote_call__find_call_index(_GfmFootnoteDefinitionCalls, _Id, Index) ->
     Index.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmFootnoteDefinitionLabelString`][Name::GfmFootnoteDefinitionLabelString].
 """.
@@ -1912,7 +1830,6 @@ on_exit_gfm_footnote_definition_label_string(
     },
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmFootnoteDefinitionPrefix`][Name::GfmFootnoteDefinitionPrefix].
 """.
@@ -1925,7 +1842,6 @@ on_exit_gfm_footnote_definition_prefix(CompileContext1 = #markdown_html_compile_
     CompileContext3 = markdown_html_compile_context:buffer(CompileContext2),
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition].
 """.
@@ -1952,7 +1868,6 @@ on_exit_gfm_footnote_definition(
     },
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmStrikethrough`][Name::GfmStrikethrough].
 """.
@@ -1964,7 +1879,6 @@ on_exit_gfm_strikethrough(CompileContext1 = #markdown_html_compile_context{image
 on_exit_gfm_strikethrough(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTable`][Name::GfmTable].
 """.
@@ -1975,7 +1889,6 @@ on_exit_gfm_table(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"</table>"/utf8>>),
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTableBody`][Name::GfmTableBody].
 """.
@@ -1985,7 +1898,6 @@ on_exit_gfm_table_body(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, <<"</tbody>"/utf8>>),
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTableCell`][Name::GfmTableCell].
 """.
@@ -2013,7 +1925,6 @@ on_exit_gfm_table_cell(
     CompileContext3 = CompileContext2#markdown_html_compile_context{gfm_table_column = Column + 1},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTableHead`][Name::GfmTableHead].
 """.
@@ -2024,7 +1935,6 @@ on_exit_gfm_table_head(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"</thead>"/utf8>>),
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTableRow`][Name::GfmTableRow].
 """.
@@ -2043,7 +1953,6 @@ on_exit_gfm_table_row(
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"</tr>"/utf8>>),
     CompileContext5.
 
-%% @private
 -spec on_exit_gfm_table_row__phantom_cells(CompileContext, Column, Len) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t(),
     Column :: non_neg_integer(),
@@ -2057,7 +1966,6 @@ on_exit_gfm_table_row__phantom_cells(CompileContext1 = #markdown_html_compile_co
 on_exit_gfm_table_row__phantom_cells(CompileContext, _Column, _Len) ->
     CompileContext.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTaskListItemCheck`][Name::GfmTaskListItemCheck].
 """.
@@ -2069,7 +1977,6 @@ on_exit_gfm_task_list_item_check(CompileContext1 = #markdown_html_compile_contex
 on_exit_gfm_task_list_item_check(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTaskListItemValueChecked`][Name::GfmTaskListItemValueChecked].
 """.
@@ -2081,7 +1988,6 @@ on_exit_gfm_task_list_item_value_checked(CompileContext1 = #markdown_html_compil
 on_exit_gfm_task_list_item_value_checked(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingAtx`][Name::HeadingAtx].
 """.
@@ -2107,7 +2013,6 @@ on_exit_heading_atx(
     },
     render_heading(CompileContext2, Rank, Content, Attributes).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingAtxSequence`][Name::HeadingAtxSequence].
 """.
@@ -2132,7 +2037,6 @@ on_exit_heading_atx_sequence(
 on_exit_heading_atx_sequence(CompileContext1 = #markdown_html_compile_context{heading_atx_rank = {some, _}}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingAtxText`][Name::HeadingAtxText].
 """.
@@ -2143,7 +2047,6 @@ on_exit_heading_atx_text(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_html_compile_context{heading_atx_buffer = {some, Value}},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingSetextText`][Name::HeadingSetextText].
 """.
@@ -2157,7 +2060,6 @@ on_exit_heading_setext_text(CompileContext1 = #markdown_html_compile_context{}) 
     },
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingSetextUnderlineSequence`][Name::HeadingSetextUnderlineSequence].
 """.
@@ -2180,7 +2082,6 @@ on_exit_heading_setext_underline_sequence(
     Attributes = block_attribute_list_after_at(CompileContext2, HeadingIndex, heading_setext),
     render_heading(CompileContext2, Rank, Text, Attributes).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`HtmlFlow`][Name::HtmlFlow],[`HtmlText`][Name::HtmlText]}.
 """.
@@ -2190,7 +2091,6 @@ on_exit_html(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext2 = CompileContext1#markdown_html_compile_context{encode_html = true},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`HtmlFlowData`][Name::HtmlFlowData],[`HtmlTextData`][Name::HtmlTextData]}.
 """.
@@ -2219,7 +2119,6 @@ on_exit_html_data(
     CompileContext2 = markdown_html_compile_context:push(CompileContext1, EncodedValue),
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Label`][Name::Label].
 """.
@@ -2234,7 +2133,6 @@ on_exit_label(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`LabelText`][Name::LabelText].
 """.
@@ -2251,7 +2149,6 @@ on_exit_label_text(
     CompileContext2 = CompileContext1#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext2.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`LineEnding`][Name::LineEnding].
 """.
@@ -2279,7 +2176,6 @@ on_exit_line_ending(
             CompileContext2
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordered`][Name::ListUnordered]}.
 """.
@@ -2301,7 +2197,6 @@ on_exit_list(
     ),
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ListItem`][Name::ListItem].
 """.
@@ -2339,7 +2234,6 @@ on_exit_list_item(
     CompileContext4 = markdown_html_compile_context:push(CompileContext3, <<"</li>">>),
     CompileContext4.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ListItemValue`][Name::ListItemValue].
 """.
@@ -2370,7 +2264,6 @@ on_exit_list_item_value(
             CompileContext1
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`Image`][Name::Image],[`Link`][Name::Link]}.
 """.
@@ -2467,7 +2360,6 @@ on_exit_media(
         end,
     CompileContext6.
 
-%% @private
 -spec on_exit_media__maybe_close_tag(
     CompileContext, IsInImage, Media, OptionDestinationIndex, OptionRenderedDestination
 ) ->
@@ -2535,7 +2427,6 @@ on_exit_media__maybe_close_tag(
 ) ->
     CompileContext1.
 
-%% @private
 -spec on_exit_media__maybe_open_tag(CompileContext, IsInImage, Media, OptionDestinationIndex) ->
     {CompileContext, OptionRenderedDestination}
 when
@@ -2612,7 +2503,6 @@ on_exit_media__maybe_open_tag(
 ) ->
     {CompileContext1, none}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Paragraph`][Name::Paragraph].
 """.
@@ -2634,7 +2524,6 @@ on_exit_paragraph(CompileContext1 = #markdown_html_compile_context{tight_stack =
             CompileContext2
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFenced`][Name::CodeFenced],[`CodeIndented`][Name::CodeIndented],[`MathFlow`][Name::MathFlow]}.
 """.
@@ -2684,7 +2573,6 @@ on_exit_raw_flow(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext10 = markdown_html_compile_context:push(CompileContext9, Html),
     CompileContext10.
 
-%% @private
 -spec on_exit_raw_flow_rewrite_code_block(CompileContext, DefaultHtml) -> Html when
     CompileContext :: markdown_html_compile_context:t(),
     DefaultHtml :: binary(),
@@ -2703,7 +2591,6 @@ on_exit_raw_flow_rewrite_code_block(
 on_exit_raw_flow_rewrite_code_block(#markdown_html_compile_context{}, DefaultHtml) ->
     DefaultHtml.
 
-%% @private
 -spec on_exit_raw_flow__maybe_run_to_end(CompileContext) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t().
 on_exit_raw_flow__maybe_run_to_end(
@@ -2730,7 +2617,6 @@ on_exit_raw_flow__maybe_run_to_end(
 on_exit_raw_flow__maybe_run_to_end(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFlowChunk`][Name::CodeFlowChunk],[`MathFlowChunk`][Name::MathFlowChunk]}.
 """.
@@ -2753,7 +2639,6 @@ on_exit_raw_flow_chunk(
     CompileContext3 = markdown_html_compile_context:push(CompileContext2, Encoded),
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFencedFence`][Name::CodeFencedFence],[`MathFlowFence`][Name::MathFlowFence]}.
 """.
@@ -2772,7 +2657,6 @@ on_exit_raw_flow_fence(CompileContext1 = #markdown_html_compile_context{raw_flow
     CompileContext3 = CompileContext2#markdown_html_compile_context{raw_flow_fences_count = {some, Count + 1}},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CodeFencedFenceInfo`][Name::CodeFencedFenceInfo].
 
@@ -2787,7 +2671,6 @@ on_exit_raw_flow_fence_info(CompileContext1 = #markdown_html_compile_context{}) 
     CompileContext5 = markdown_html_compile_context:push(CompileContext4, <<"\"">>),
     CompileContext5#markdown_html_compile_context{raw_flow_language = {some, Value}}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeText`][Name::CodeText],[`MathText`][Name::MathText]}.
 """.
@@ -2829,7 +2712,6 @@ on_exit_raw_text(
         end,
     CompileContext5.
 
-%% @private
 -spec on_exit_raw_text__gfm_table(Input, Output) -> Output when Input :: binary(), Output :: binary().
 on_exit_raw_text__gfm_table(<<"\\|", Input/bytes>>, Output1) ->
     Output2 = <<Output1/bytes, "|">>,
@@ -2840,7 +2722,6 @@ on_exit_raw_text__gfm_table(<<C/utf8, Input/bytes>>, Output1) ->
 on_exit_raw_text__gfm_table(<<>>, Output) ->
     Output.
 
-%% @private
 -spec on_exit_raw_text__trim(Input, Trim, Index, End) -> Output when
     Input :: binary(), Trim :: boolean(), Index :: non_neg_integer(), End :: non_neg_integer(), Output :: binary().
 on_exit_raw_text__trim(Input, Trim1 = false, Index1, End) when Index1 < End ->
@@ -2863,7 +2744,6 @@ on_exit_raw_text__trim(Input, _Trim = true, _Index, _End) ->
     Output = binary:part(Input, 1, byte_size(Input) - 2),
     Output.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ReferenceString`][Name::ReferenceString].
 """.
@@ -2884,7 +2764,6 @@ on_exit_reference_string(
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ResourceDestinationString`][Name::ResourceDestinationString].
 """.
@@ -2900,7 +2779,6 @@ on_exit_resource_destination_string(CompileContext1 = #markdown_html_compile_con
     CompileContext3 = CompileContext2#markdown_html_compile_context{encode_html = true, media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ResourceTitleString`][Name::ResourceTitleString].
 """.
@@ -2916,7 +2794,6 @@ on_exit_resource_title_string(CompileContext1 = #markdown_html_compile_context{m
     CompileContext3 = CompileContext2#markdown_html_compile_context{media_stack = MediaStack2},
     CompileContext3.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Strong`][Name::Strong].
 """.
@@ -2927,7 +2804,6 @@ on_exit_strong(CompileContext1 = #markdown_html_compile_context{image_alt_inside
 on_exit_strong(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext1.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ThematicBreak`][Name::ThematicBreak].
 """.

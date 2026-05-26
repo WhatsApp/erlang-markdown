@@ -70,7 +70,6 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_math(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
@@ -78,7 +77,6 @@ html_math(Context) ->
     Source = markdown_extension_html:source(Context),
     markdown_extension_html:append_text(Context, source_to_text(Source)).
 
-%% @private
 -spec parse_math(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -92,7 +90,6 @@ parse_math(Context1) ->
             none
     end.
 
-%% @private
 -spec math_source(Remaining) -> Source when
     Remaining :: binary(),
     Source :: markdown_types:option(binary()).
@@ -117,7 +114,6 @@ math_source(<<"$", Rest/bytes>> = Remaining) ->
 math_source(_Remaining) ->
     none.
 
-%% @private
 -spec source_to_text(Source) -> Text when
     Source :: binary(),
     Text :: binary().

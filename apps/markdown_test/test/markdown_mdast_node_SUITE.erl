@@ -963,7 +963,6 @@ test_mdast_node_span_ial_annotation_preservation(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec root_children(Bytes, ParseOptions) -> Children when
     Bytes :: unicode:unicode_binary(),
     ParseOptions :: markdown_parse_options:t(),
@@ -972,7 +971,6 @@ root_children(Bytes, ParseOptions) ->
     #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}} = root_node(Bytes, ParseOptions),
     markdown_vec:to_list(Children).
 
-%% @private
 -spec root_node(Bytes, ParseOptions) -> Root when
     Bytes :: unicode:unicode_binary(),
     ParseOptions :: markdown_parse_options:t(),
@@ -981,7 +979,6 @@ root_node(Bytes, ParseOptions) ->
     {ok, Root = #markdown_mdast_node{inner = #markdown_mdast_root{}}} = markdown:to_mdast(Bytes, ParseOptions),
     Root.
 
-%% @private
 -spec node_children(Node) -> Children when
     Node :: markdown_mdast_node:t(),
     Children :: [markdown_mdast_node:t()].
@@ -989,7 +986,6 @@ node_children(Node = #markdown_mdast_node{}) ->
     {some, Children} = markdown_mdast_node:children(Node),
     markdown_vec:to_list(Children).
 
-%% @private
 -spec assert_text(Node, Value, Message) -> ok when
     Node :: markdown_mdast_node:t(),
     Value :: unicode:unicode_binary(),
@@ -1007,14 +1003,12 @@ assert_text(Node, Value, Message) ->
     ),
     ok.
 
-%% @private
 -spec assert_non_empty_stops(Stops, Message) -> ok when
     Stops :: markdown_vec:t(markdown_mdast_stop:t()), Message :: string().
 assert_non_empty_stops(Stops = #markdown_vec{}, Message) ->
     ?assert(markdown_vec:size(Stops) > 0, Message),
     ok.
 
-%% @private
 -spec assert_mdx_expression_attribute(AttributeContent, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(),
     Value :: unicode:unicode_binary().
@@ -1025,7 +1019,6 @@ assert_mdx_expression_attribute(AttributeContent, Value) ->
     assert_non_empty_stops(Stops, "should keep JSX expression attribute stop data"),
     ok.
 
-%% @private
 -spec assert_mdx_property_expression_attribute(AttributeContent, Name, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(),
     Name :: unicode:unicode_binary(),
@@ -1048,7 +1041,6 @@ assert_mdx_property_expression_attribute(AttributeContent, Name, Value) ->
     assert_non_empty_stops(Stops, "should keep JSX property expression stop data"),
     ok.
 
-%% @private
 -spec assert_mdx_property_literal_attribute(AttributeContent, Name, Value) -> ok when
     AttributeContent :: markdown_mdast_attribute_content:t(),
     Name :: unicode:unicode_binary(),
@@ -1067,12 +1059,10 @@ assert_mdx_property_literal_attribute(AttributeContent, Name, Value) ->
     ),
     ok.
 
-%% @private
 -spec assert_reference_text(Node, Value) -> ok when Node :: markdown_mdast_node:t(), Value :: unicode:unicode_binary().
 assert_reference_text(Node, Value) ->
     assert_text(Node, Value, "should keep reference-adjacent text").
 
-%% @private
 -spec assert_table_row(Node, Texts) -> ok when Node :: markdown_mdast_node:t(), Texts :: [unicode:unicode_binary()].
 assert_table_row(Node, Texts) ->
     ?assertMatch(
@@ -1095,7 +1085,6 @@ assert_table_row(Node, Texts) ->
     ),
     ok.
 
-%% @private
 -spec assert_table_cell_text(Node, Text) -> ok when
     Node :: markdown_mdast_node:t(), Text :: unicode:unicode_binary().
 assert_table_cell_text(Node, Text) ->
@@ -1112,7 +1101,6 @@ assert_table_cell_text(Node, Text) ->
     [Child] = node_children(Node),
     assert_text(Child, Text, "should keep table-cell text").
 
-%% @private
 -spec assert_link_reference(Node, ReferenceKind, Identifier, Text) -> ok when
     Node :: markdown_mdast_node:t(),
     ReferenceKind :: markdown_mdast_reference:kind(),
@@ -1145,7 +1133,6 @@ assert_link_reference(Node, ReferenceKind, Identifier, Text) ->
     ),
     ok.
 
-%% @private
 -spec assert_image_reference(Node, ReferenceKind, Alt) -> ok when
     Node :: markdown_mdast_node:t(),
     ReferenceKind :: markdown_mdast_reference:kind(),
@@ -1166,7 +1153,6 @@ assert_image_reference(Node, ReferenceKind, Alt) ->
     ),
     ok.
 
-%% @private
 -spec assert_list_item(Node, Checked, Spread, Text) -> ok when
     Node :: markdown_mdast_node:t(),
     Checked :: markdown_option:t(boolean()),

@@ -225,7 +225,6 @@ nok(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Reset state.
 """.

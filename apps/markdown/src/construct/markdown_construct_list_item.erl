@@ -600,7 +600,6 @@ resolve(
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve_loop(Events, Bytes, Index, Balance, ListsWip, Lists) -> Lists when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -654,7 +653,6 @@ resolve_loop(_Events, _Bytes, _Index, _Balance, ListsWip, Lists) ->
     % io:format("\n\n[~w] INSPECT list_item:resolve_loop:append\n~ts\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(ListsWip), markdown_debug:rust_debug_string(Lists)]),
     markdown_vec:append(Lists, ListsWip).
 
-%% @private
 -spec resolve_loop__check_for_matches(Events, ListIndex, Current, ListsWip, Lists) -> {ListsWip, Lists, Matched} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -688,7 +686,6 @@ resolve_loop__check_for_matches(Events, ListIndex1, Current, ListsWip1, Lists1) 
 resolve_loop__check_for_matches(_Events, _ListIndex, _Current, ListsWip, Lists) ->
     {ListsWip, Lists, false}.
 
-%% @private
 -compile({inline, [resolve_loop__add_new_item/4]}).
 -spec resolve_loop__add_new_item(Current, ListsWip, Lists, OptionExit) -> {ListsWip, Lists} when
     Current :: ListItem,
@@ -714,7 +711,6 @@ resolve_loop__add_new_item(Current, ListsWip1, Lists1, OptionExit) ->
     ListsWip3 = markdown_vec:push(ListsWip2, Current),
     {ListsWip3, Lists2}.
 
-%% @private
 -spec resolve_loop__handle_new_item(Index, Current, ListsWip, Lists, OptionExit) -> {ListsWip, Lists} when
     Index :: integer(),
     Current :: ListItem,

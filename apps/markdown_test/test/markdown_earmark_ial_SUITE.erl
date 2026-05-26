@@ -158,7 +158,6 @@
 %%% Internal functions
 %%%=============================================================================
 
-%% @private
 -spec ial(Node, Attributes) -> Node when
     Node :: markdown_mdast_node:t(), Attributes :: markdown_ial:attributes().
 ial(Node = #markdown_mdast_node{}, Attributes) ->

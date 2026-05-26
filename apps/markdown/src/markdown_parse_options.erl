@@ -279,21 +279,18 @@ put(ParseOpts = #markdown_parse_options{}, Key, Value, Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec cast_from_keyword_fold({Key, Value}, {ParseOpts, Config}) -> {ParseOpts, Config} when
     Key :: key(), Value :: castable_value(), ParseOpts :: t(), Config :: config().
 cast_from_keyword_fold({Key, Value}, {ParseOpts, Config}) ->
     ParseOpts2 = put(ParseOpts, Key, Value, Config),
     {ParseOpts2, Config}.
 
-%% @private
 -spec cast_from_maps_fold(Key, Value, {ParseOpts, Config}) -> {ParseOpts, Config} when
     Key :: key(), Value :: castable_value(), ParseOpts :: t(), Config :: config().
 cast_from_maps_fold(Key, Value, {ParseOpts, Config}) ->
     ParseOpts2 = put(ParseOpts, Key, Value, Config),
     {ParseOpts2, Config}.
 
-%% @private
 -compile({inline, [key_to_index/1]}).
 -spec key_to_index(Key) -> Index when Key :: key(), Index :: pos_integer().
 key_to_index(constructs) -> #markdown_parse_options.constructs;
@@ -302,7 +299,6 @@ key_to_index(math_text_single_dollar) -> #markdown_parse_options.math_text_singl
 key_to_index(mdx_expression_parse) -> #markdown_parse_options.mdx_expression_parse;
 key_to_index(mdx_esm_parse) -> #markdown_parse_options.mdx_esm_parse.
 
-%% @private
 -spec apply_extensions(ParseOpts) -> ParseOpts when ParseOpts :: t().
 apply_extensions(
     ParseOpts = #markdown_parse_options{constructs = Constructs, extensions = Extensions}
@@ -311,7 +307,6 @@ apply_extensions(
         constructs = markdown_extension_registry:merge_constructs(Constructs, Extensions)
     }.
 
-%% @private
 -spec cast_extensions(Value) -> Extensions when
     Value :: dynamic(), Extensions :: markdown_extension_registry:t().
 cast_extensions(Value) ->

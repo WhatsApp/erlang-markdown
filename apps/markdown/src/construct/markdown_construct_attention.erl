@@ -200,7 +200,6 @@ resolve(Tokenizer1) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec find_opener(Tokenizer, Sequences, Close, Open, NextIndex) -> {Tokenizer, Sequences, NextIndex} when
     Tokenizer :: markdown_tokenizer:t(),
     Sequences :: markdown_vec:t(Sequence),
@@ -263,7 +262,6 @@ find_opener(Tokenizer1, Sequences1, Close, Open1, NextIndex1) when Open1 > 0 ->
 find_opener(Tokenizer, Sequences, _Close, _Open, NextIndex) ->
     {Tokenizer, Sequences, NextIndex}.
 
-%% @private
 -doc """
 Get sequences.
 """.
@@ -273,7 +271,6 @@ get_sequences(_Tokenizer = #markdown_tokenizer{events = Events, parse_state = Pa
     {Sequences, _Index, _Stack} = get_sequences_loop(Events, ParseState, 0, markdown_vec:new(), markdown_vec:new()),
     Sequences.
 
-%% @private
 -spec get_sequences_loop(Events, ParseState, Index, Stack, Sequences) -> {Sequences, Index, Stack} when
     Events :: markdown_vec:t(markdown_event:t()),
     ParseState :: markdown_parse_state:t(),
@@ -359,14 +356,12 @@ get_sequences_loop(
             end
     end.
 
-%% @private
 -spec mark_remaining_sequences_as_data(Tokenizer, Sequences) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     Sequences :: markdown_vec:t(markdown_sequence:t()).
 mark_remaining_sequences_as_data(Tokenizer, Sequences) ->
     mark_remaining_sequences_as_data_loop(Tokenizer, Sequences, 0).
 
-%% @private
 -spec mark_remaining_sequences_as_data_loop(Tokenizer, Sequences, Index) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     Sequences :: markdown_vec:t(Sequence),
@@ -387,7 +382,6 @@ mark_remaining_sequences_as_data_loop(Tokenizer1, Sequences, Index) ->
             mark_remaining_sequences_as_data_loop(Tokenizer3, Sequences, Index + 1)
     end.
 
-%% @private
 -doc """
 Match two sequences.
 """.
@@ -542,7 +536,6 @@ match_sequences(Tokenizer1, Sequences1, Open, Close) ->
 
     {Tokenizer5, Sequences6, Next3}.
 
-%% @private
 -compile({inline, [match_sequences__close/5]}).
 -spec match_sequences__close(Tokenizer, Sequences, Next, Close, CloseIndex) -> {Tokenizer, Sequences, Next} when
     Tokenizer :: markdown_tokenizer:t(),
@@ -570,7 +563,6 @@ match_sequences__close(Tokenizer1, Sequences1, Next1, Close, CloseIndex) ->
             {Tokenizer2, Sequences1, Next1}
     end.
 
-%% @private
 -compile({inline, [match_sequences__open/5]}).
 -spec match_sequences__open(Tokenizer, Sequences, Next, Open, OpenIndex) -> {Tokenizer, Sequences, Next} when
     Tokenizer :: markdown_tokenizer:t(),
@@ -595,7 +587,6 @@ match_sequences__open(Tokenizer1, Sequences1, Next1, Open, OpenIndex) ->
             {Tokenizer2, Sequences1, Next1}
     end.
 
-%% @private
 -spec mark_sequences_as_non_openers(Sequences, Between, Close) -> UpdatedSequences when
     Sequences :: markdown_vec:t(Sequence),
     Sequence :: markdown_sequence:t(),
@@ -610,7 +601,6 @@ mark_sequences_as_non_openers(Sequences, Between, Close) when Between < Close ->
 mark_sequences_as_non_openers(Sequences, _Between, _Close) ->
     Sequences.
 
-%% @private
 -spec match_sequences_loop(Tokenizer, Sequences, Close) -> {Tokenizer, Sequences} when
     Tokenizer :: markdown_tokenizer:t(),
     Sequences :: markdown_vec:t(Sequence),

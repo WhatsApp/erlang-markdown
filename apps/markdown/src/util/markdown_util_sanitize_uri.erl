@@ -196,7 +196,6 @@ normalize(Value) when is_binary(Value) ->
     %% Note: it’ll grow bigger for each non-ascii or non-safe character.
     normalize_loop(Value, <<>>).
 
-%% @private
 -spec normalize_loop(Bytes, Acc) -> Acc when Bytes :: unicode:unicode_binary(), Acc :: binary().
 normalize_loop(<<A:8, B:8, C:8, Rest/bytes>>, Acc1) when
     A =:= $% andalso ?is_ascii_alphanumeric(B) andalso ?is_ascii_alphanumeric(C)

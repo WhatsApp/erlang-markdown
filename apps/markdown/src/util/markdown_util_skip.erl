@@ -112,7 +112,6 @@ to_back(Events, Index, Names) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Skip to something.
 """.
@@ -135,7 +134,6 @@ to_impl(Events, Index, Names = {set, NameSet}, Forward) when Index >= 0 andalso 
 to_impl(_Events, Index, _Names, _Forward) ->
     Index.
 
-%% @private
 -doc """
 Skip past things.
 """.
@@ -157,7 +155,6 @@ skip_opt_impl(Events, Index, {set, Names}, Forward) ->
     % io:format(user, "skip_opt_impl_event_loop(Events, Index=~0tp, Names=~0tp, Forward=~0tp, Open=~0tp, Balance=~0tp)\n", [Index, Names, Forward, Open, Balance]),
     skip_opt_impl_event_loop(Events, Index, Names, Forward, Open, Balance).
 
-%% @private
 -spec skip_opt_impl_event_loop(Events, Index, Names, Forward, Open, Balance) -> Index when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -188,7 +185,6 @@ skip_opt_impl_event_loop(Events, Index1, Names, Forward, Open, Balance1) when In
 skip_opt_impl_event_loop(_Events, Index, _Names, _Forward, _Open, _Balance) ->
     Index.
 
-%% @private
 -spec skip_opt_impl_balance_loop(Events, PinnedName, Index, Forward, Open, Balance) -> {Index, Balance} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

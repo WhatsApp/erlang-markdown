@@ -143,7 +143,6 @@ new() ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Create an edit.
 """.
@@ -163,7 +162,6 @@ add_impl(EditMap1 = #markdown_edit_map{map = Map1}, At, Remove, AddVec, Before) 
             EditMap2
     end.
 
-%% @private
 -spec add_impl_map(Map, At, Remove, AddVec, Before) -> Map when
     Map :: markdown_vec:t(Entry),
     Entry :: {At, Remove, AddVec},
@@ -186,7 +184,6 @@ add_impl_map(Map1, At, Remove, AddVec1, Before) ->
             add_impl_loop(MapIterator, Map1, At, Remove, AddVec1, Before)
     end.
 
-%% @private
 -spec add_impl_loop(MapIterator, Map, At, Remove, AddVec, Before) -> Map when
     MapIterator :: markdown_vec:iterator(Entry),
     Entry :: {At, Remove, AddVec},
@@ -209,7 +206,6 @@ add_impl_loop(MapIterator1, Map1, At, Remove, AddVec1, Before) ->
             add_impl_loop(MapIterator2, Map1, At, Remove, AddVec1, Before)
     end.
 
-%% @private
 -spec add_impl_merge(At, Remove, AddVec, MapRemove, MapAddVec, Before) -> Entry when
     At :: markdown_types:usize(),
     Remove :: markdown_types:usize(),
@@ -230,7 +226,6 @@ add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before) ->
         end,
     {At, MapRemove2, MapAddVec2}.
 
-%% @private
 -spec consume__calculate_jumps(MapVec) -> {Jumps, AddAcc, RemoveAcc} when
     MapVec :: markdown_vec:t(MapEntry),
     MapEntry :: {markdown_types:usize(), markdown_types:usize(), markdown_vec:t(markdown_event:t())},
@@ -242,7 +237,6 @@ consume__calculate_jumps(MapVec = #markdown_vec{}) ->
     Jumps = markdown_vec:new(),
     consume__calculate_jumps_loop(markdown_vec:iterator(MapVec), Jumps, 0, 0).
 
-%% @private
 -spec consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) -> {Jumps, AddAcc, RemoveAcc} when
     MapIterator :: markdown_vec:iterator(MapEntry),
     MapEntry :: {markdown_types:usize(), markdown_types:usize(), markdown_vec:t(markdown_event:t())},
@@ -261,7 +255,6 @@ consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) ->
             consume__calculate_jumps_loop(NextMapIterator, NewJumps, NewAddAcc, NewRemoveAcc)
     end.
 
-%% @private
 -spec consume__rewrite_events(MapIterator, InEvents, Index, Acc) -> OutEvents when
     MapIterator :: markdown_vec:iterator(MapEntry),
     MapEntry :: {At, Removed, Add},
@@ -284,7 +277,6 @@ consume__rewrite_events(MapIterator1, InEvents = #markdown_vec{}, Index, Acc1) -
             consume__rewrite_events(MapIterator2, InEvents, At + Remove, Acc3)
     end.
 
-%% @private
 -spec consume__copy_events(Events, Index, End, Acc) -> Acc when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -297,7 +289,6 @@ consume__copy_events(Events, Index, End, Acc) when Index < End ->
 consume__copy_events(_Events, _Index, _End, Acc) ->
     Acc.
 
-%% @private
 -doc """
 Shift `previous` and `next` links according to `jumps`.
 
@@ -354,7 +345,6 @@ shift_links(Events1 = #markdown_vec{}, Jumps = #markdown_vec{}) ->
 %     }
 % }
 
-%% @private
 -spec shift_links_loop(Events, Jumps, JumpIndex, Index, Add, Rm) -> Events when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -403,7 +393,6 @@ shift_links_loop(
 shift_links_loop(Events, _Jumps, _JumpIndex, _Index, _Add, _Rm) ->
     Events.
 
-%% @private
 -spec shift_links_update_jumps(Jumps, JumpIndex, Index, Add, Rm) -> {JumpIndex, Add, Rm} when
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},

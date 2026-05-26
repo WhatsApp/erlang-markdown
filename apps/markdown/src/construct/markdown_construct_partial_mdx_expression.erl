@@ -319,7 +319,6 @@ prefix(Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1 = #markd
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Parse an expression with a given function.
 """.

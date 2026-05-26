@@ -195,7 +195,6 @@ redbug_traces() ->
 %     [_, C|_] = string:tokens(I, "()+"),
 %     C.
 
-%% @private
 -spec ensure_markdown_code_loaded([{ModuleName, Filename, Loaded}], LoadedModules, UnloadedModules) ->
     {ok, LoadedModules} | {error, [{Module, What}]}
 when
@@ -246,7 +245,6 @@ walk_print(T) ->
     {cont, ok} = walk(T, ok, fun walk_inspect_internal/2),
     ok.
 
-%% @private
 -spec walk_inspect_internal(Event, AccIn) -> Result when
     Event :: walk_event(), AccIn :: ok, Result :: walk_result(AccOut), AccOut :: ok.
 walk_inspect_internal(Event, AccIn = ok) ->
@@ -453,7 +451,6 @@ xform_with_hint(T1, Hint, Acc1, Fun) when is_function(Fun, 3) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec erlang_debug_fmt(Event, Formatter) -> Result when
     Event :: walk_event(), Formatter :: markdown_formatter:t(), Result :: walk_result(Formatter).
 erlang_debug_fmt(Event, Formatter1) ->
@@ -758,7 +755,6 @@ erlang_debug_fmt(Event, Formatter1) ->
             {cont, Formatter2}
     end.
 
-%% @private
 -spec rust_debug_fmt(Event, Formatter) -> Result when
     Event :: walk_event(), Formatter :: markdown_formatter:t(), Result :: walk_result(Formatter).
 rust_debug_fmt(Event, Formatter1) ->
@@ -1130,7 +1126,6 @@ rust_debug_fmt(Event, Formatter1) ->
             {cont, Formatter2}
     end.
 
-%% @private
 -spec walk_improper_list(ImproperList | Tail, AccIn, Fun, Index) -> {Action, AccOut} when
     ImproperList :: maybe_improper_list(Elem, Tail),
     Elem :: dynamic(),
@@ -1150,7 +1145,6 @@ walk_improper_list([Elem | ImproperList], AccIn, Fun, Index) ->
 walk_improper_list(Tail, AccIn, Fun, Index) ->
     walk_normalize(Fun({improper_list_tail, Index, Tail}, AccIn), AccIn).
 
-%% @private
 -spec walk_map(MapIterator, AccIn, Fun, Index) -> {Action, AccOut} when
     MapIterator :: maps:iterator(Key, Value),
     Key :: dynamic(),
@@ -1173,7 +1167,6 @@ walk_map(MapIterator, AccIn, Fun, Index) ->
             end
     end.
 
-%% @private
 -spec walk_normalize(Result, AccIn) -> {Action, AccOut} when
     Result :: walk_result(AccOut),
     AccOut :: dynamic(),
@@ -1184,7 +1177,6 @@ walk_normalize(Action, AccIn) when Action =:= 'cont' orelse Action =:= 'halt' ->
 walk_normalize({Action, AccOut}, _AccIn) when Action =:= 'cont' orelse Action =:= 'halt' ->
     {Action, AccOut}.
 
-%% @private
 -spec walk_proper_list(ProperList, AccIn, Fun, Index) -> {Action, AccOut} when
     ProperList :: list(Elem),
     Elem :: dynamic(),
@@ -1203,7 +1195,6 @@ walk_proper_list([Elem | ProperList], AccIn, Fun, Index) ->
 walk_proper_list([], AccIn, Fun, Index) ->
     walk_normalize(Fun({proper_list_tail, Index}, AccIn), AccIn).
 
-%% @private
 -spec walk_record(Record, AccIn, Fun, Fields, Index) -> {Action, AccOut} when
     Record :: dynamic(),
     AccIn :: dynamic(),
@@ -1225,7 +1216,6 @@ walk_record(Record, AccIn, Fun, [], Index) ->
     RecordTag = element(1, Record),
     walk_normalize(Fun({record_tail, RecordTag, Index}, AccIn), AccIn).
 
-%% @private
 -spec walk_tuple(Tuple, AccIn, Fun, Index) -> {Action, AccOut} when
     Tuple :: dynamic(),
     AccIn :: dynamic(),
@@ -1244,7 +1234,6 @@ walk_tuple(Tuple, AccIn, Fun, Index) when Index =< tuple_size(Tuple) ->
 walk_tuple(_Tuple, AccIn, Fun, Index) ->
     walk_normalize(Fun({tuple_tail, Index}, AccIn), AccIn).
 
-%% @private
 -spec xform_improper_list(TypeIn, AccIn, Fun, Index, TypeAcc) -> {TypeOut, AccOut} when
     TypeIn :: maybe_improper_list(ElementIn, TailIn),
     ElementIn :: dynamic(),
@@ -1266,7 +1255,6 @@ xform_improper_list(Tail1, Acc1, Fun, Index, TypeAcc1) ->
     TypeAcc2 = lists:reverse(TypeAcc1, Tail2),
     {TypeAcc2, Acc2}.
 
-%% @private
 -spec xform_map(MapIterator, AccIn, Fun, TypeOut) -> {TypeOut, AccOut} when
     MapIterator :: maps:iterator(KeyIn, ValueIn),
     KeyIn :: dynamic(),
@@ -1288,7 +1276,6 @@ xform_map(MapIterator1, Acc1, Fun, TypeAcc1) ->
             {TypeAcc1, Acc1}
     end.
 
-%% @private
 -spec xform_maybe_record(TypeIn, AccIn, Fun) -> {TypeOut, AccOut} when
     TypeIn :: {ElementIn} | tuple() | dynamic(),
     ElementIn :: dynamic(),
@@ -1310,7 +1297,6 @@ xform_maybe_record(MaybeRecord1, Acc1, Fun) ->
             xform_tuple(MaybeRecord1, Acc1, Fun, 1)
     end.
 
-%% @private
 -spec xform_normalize(TypeIn, AccIn, Result) -> {Action, TypeOut, AccOut} when
     TypeIn :: dynamic(),
     AccIn :: dynamic(),
@@ -1325,7 +1311,6 @@ xform_normalize(TypeIn, _AccIn, {Action, AccOut}) when Action =:= 'cont' orelse 
 xform_normalize(_TypeIn, _AccIn, {Action, TypeOut, AccOut}) when Action =:= 'cont' orelse Action =:= 'skip' ->
     {Action, TypeOut, AccOut}.
 
-%% @private
 -spec xform_proper_list(TypeIn, AccIn, Fun, Index, TypeOut) -> {TypeOut, AccOut} when
     TypeIn :: list(ElementIn),
     ElementIn :: dynamic(),
@@ -1343,7 +1328,6 @@ xform_proper_list([], Acc1, _Fun, _Index, TypeAcc1) ->
     TypeAcc2 = lists:reverse(TypeAcc1),
     {TypeAcc2, Acc1}.
 
-%% @private
 -spec xform_record(TypeIn | TypeOut, AccIn, Fun, Index, Fields) -> {TypeOut, AccOut} when
     TypeIn :: {ElementIn} | tuple() | dynamic(),
     ElementIn :: dynamic(),
@@ -1362,7 +1346,6 @@ xform_record(Record1, Acc1, Fun, Index, [Field | Fields]) when Index =< tuple_si
 xform_record(Record, Acc, _Fun, _Index, []) ->
     {Record, Acc}.
 
-%% @private
 -spec xform_tuple(TypeIn | TypeOut, AccIn, Fun, Index) -> {TypeOut, AccOut} when
     TypeIn :: {ElementIn} | tuple() | dynamic(),
     ElementIn :: dynamic(),

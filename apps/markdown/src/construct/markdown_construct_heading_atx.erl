@@ -366,7 +366,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{events = Events1, map = Map1}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec maybe_attribute_list_text(Tokenizer) -> OptionTokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     OptionTokenizer :: markdown_option:t(markdown_tokenizer:t()).
@@ -392,7 +391,6 @@ maybe_attribute_list_text(
 maybe_attribute_list_text(_Tokenizer) ->
     none.
 
-%% @private
 -spec current_data_nonempty(Events, Point) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Point :: markdown_point:t().
 current_data_nonempty(Events = #markdown_vec{size = Size}, Point = #markdown_point{}) when Size > 0 ->
@@ -406,7 +404,6 @@ current_data_nonempty(Events = #markdown_vec{size = Size}, Point = #markdown_poi
 current_data_nonempty(_Events, _Point) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_heading_text(Events) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t().
 attribute_list_text_follows_heading_text(Events = #markdown_vec{size = Size}) when Size > 0 ->
@@ -414,7 +411,6 @@ attribute_list_text_follows_heading_text(Events = #markdown_vec{size = Size}) wh
 attribute_list_text_follows_heading_text(_Events) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_heading_text_at(Events, Index) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index().
 attribute_list_text_follows_heading_text_at(Events = #markdown_vec{}, Index) ->
@@ -427,7 +423,6 @@ attribute_list_text_follows_heading_text_at(Events = #markdown_vec{}, Index) ->
             false
     end.
 
-%% @private
 -spec resolve_loop(Events, Map, Index, HeadingInside, DataStart, DataEnd) -> {Events, Map} when
     Events :: markdown_vec:t(markdown_event:t()),
     Map :: markdown_edit_map:t(),

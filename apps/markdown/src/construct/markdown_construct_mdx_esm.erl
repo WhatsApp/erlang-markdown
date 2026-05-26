@@ -262,7 +262,6 @@ at_end(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Parse ESM with a given function.
 """.

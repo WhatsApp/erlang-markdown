@@ -179,7 +179,6 @@ test_string_output_contracts(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec assert_string_output(Expected, Formatter) -> ok when Expected :: binary(), Formatter :: markdown_formatter:t().
 assert_string_output(Expected, Formatter) ->
     case markdown_formatter:finalize(Formatter) of
@@ -189,7 +188,6 @@ assert_string_output(Expected, Formatter) ->
             ?assert(false, "string formatter should finalize to iodata")
     end.
 
-%% @private
 -spec chardata_to_binary(CharData) -> Binary when CharData :: unicode:chardata(), Binary :: binary().
 chardata_to_binary(CharData) ->
     case unicode:characters_to_binary(CharData) of
@@ -197,14 +195,12 @@ chardata_to_binary(CharData) ->
             Binary
     end.
 
-%% @private
 -spec formatter_output_path(Config) -> Path when Config :: ct_suite:ct_config(), Path :: file:filename().
 formatter_output_path(Config) ->
     PrivDir = proplists:get_value(priv_dir, Config),
     Suffix = integer_to_list(erlang:unique_integer([positive])),
     filename:join(PrivDir, "formatter-" ++ Suffix ++ ".txt").
 
-%% @private
 -spec read_file(Path) -> Contents when Path :: file:filename(), Contents :: binary().
 read_file(Path) ->
     {ok, Contents} = file:read_file(Path),

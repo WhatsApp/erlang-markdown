@@ -80,7 +80,6 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec candidate_allowed(Context, Source) -> boolean() when
     Context :: markdown_extension_parser:context(),
     Source :: binary().
@@ -92,7 +91,6 @@ candidate_allowed(Context, Source) ->
             true
     end.
 
-%% @private
 -spec consume_emoji(Context, Source) -> Result when
     Context :: markdown_extension_parser:context(),
     Source :: binary(),
@@ -106,7 +104,6 @@ consume_emoji(Context1, Source) ->
             none
     end.
 
-%% @private
 -spec emoji(Source) -> OptionEmoji when
     Source :: binary(),
     OptionEmoji :: markdown_types:option(unicode:unicode_binary()).
@@ -143,7 +140,6 @@ emoji(<<":-/">>) ->
 emoji(_Source) ->
     none.
 
-%% @private
 -spec emoji_candidates() -> Candidates when Candidates :: [binary()].
 emoji_candidates() ->
     [
@@ -164,7 +160,6 @@ emoji_candidates() ->
         <<":P">>
     ].
 
-%% @private
 -spec html_emoji(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
@@ -177,7 +172,6 @@ html_emoji(Context) ->
             markdown_extension_html:append_text(Context, Source)
     end.
 
-%% @private
 -spec is_ascii_alphanumeric(Byte) -> boolean() when Byte :: byte().
 is_ascii_alphanumeric(Byte) when Byte >= $0 andalso Byte =< $9 ->
     true;
@@ -188,12 +182,10 @@ is_ascii_alphanumeric(Byte) when Byte >= $a andalso Byte =< $z ->
 is_ascii_alphanumeric(_Byte) ->
     false.
 
-%% @private
 -spec is_boundary(Byte) -> boolean() when Byte :: byte().
 is_boundary(Byte) ->
     not is_ascii_alphanumeric(Byte).
 
-%% @private
 -spec is_shortcut(Source) -> boolean() when Source :: binary().
 is_shortcut(<<":D">>) ->
     true;
@@ -214,14 +206,12 @@ is_shortcut(<<":-/">>) ->
 is_shortcut(_Source) ->
     false.
 
-%% @private
 -spec match_emoji(Context) -> OptionSource when
     Context :: markdown_extension_parser:context(),
     OptionSource :: markdown_types:option(binary()).
 match_emoji(Context) ->
     match_emoji(Context, emoji_candidates()).
 
-%% @private
 -spec match_emoji(Context, Candidates) -> OptionSource when
     Context :: markdown_extension_parser:context(),
     Candidates :: [binary()],
@@ -236,7 +226,6 @@ match_emoji(Context, [Source | Rest]) ->
             match_emoji(Context, Rest)
     end.
 
-%% @private
 -spec parse_emoji(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -248,7 +237,6 @@ parse_emoji(Context) ->
             none
     end.
 
-%% @private
 -spec shortcut_boundary_after(Context, Source) -> boolean() when
     Context :: markdown_extension_parser:context(),
     Source :: binary().
@@ -260,7 +248,6 @@ shortcut_boundary_after(Context, Source) ->
             true
     end.
 
-%% @private
 -spec shortcut_boundary_before(Context) -> boolean() when
     Context :: markdown_extension_parser:context().
 shortcut_boundary_before(Context) ->

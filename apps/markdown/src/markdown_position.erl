@@ -129,7 +129,6 @@ to_indices(#markdown_position{start = #markdown_point{offset = StartIndex}, 'end
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec from_exit_event__find_enter_event(Events, Index, Name) -> Index when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

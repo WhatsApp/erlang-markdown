@@ -93,7 +93,6 @@ parse(Value, ParseOptions = #markdown_parse_options{}) when is_binary(Value) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec subtokenize_loop(Events, Subresult, ParseState) -> {Events, Result} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

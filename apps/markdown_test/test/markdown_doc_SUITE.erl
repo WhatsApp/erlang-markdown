@@ -2580,13 +2580,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec assert_contains(Haystack, Needle, Comment) -> ok when
     Haystack :: binary(), Needle :: binary(), Comment :: string().
 assert_contains(Haystack, Needle, Comment) ->
     ?assertNotEqual(nomatch, binary:match(Haystack, Needle), Comment).
 
-%% @private
 -spec assert_order(Haystack, Earlier, Later, Comment) -> ok when
     Haystack :: binary(), Earlier :: binary(), Later :: binary(), Comment :: string().
 assert_order(Haystack, Earlier, Later, Comment) ->
@@ -2594,38 +2592,31 @@ assert_order(Haystack, Earlier, Later, Comment) ->
     {LaterAt, _} = binary:match(Haystack, Later),
     ?assert(EarlierAt < LaterAt, Comment).
 
-%% @private
 -spec zip_files(Entries) -> Files when Entries :: [dynamic()], Files :: [dynamic()].
 zip_files(Entries) ->
     [Entry || Entry <- Entries, element(1, Entry) =:= zip_file].
 
-%% @private
 -spec zip_file_names(Files) -> Names when Files :: [dynamic()], Names :: [string()].
 zip_file_names(Files) ->
     [Name || {zip_file, Name, _Info, _Comment, _Offset, _CompressedSize} <- Files].
 
-%% @private
 -spec zip_file_entry(Name, Files) -> Entry when Name :: string(), Files :: [dynamic()], Entry :: dynamic().
 zip_file_entry(Name, Files) ->
     lists:keyfind(Name, 2, Files).
 
-%% @private
 -spec zip_file_size(Entry) -> Size when Entry :: dynamic(), Size :: non_neg_integer().
 zip_file_size({zip_file, _Name, Info, _Comment, _Offset, _CompressedSize}) ->
     element(2, Info).
 
-%% @private
 -spec zip_file_compressed_size(Entry) -> Size when Entry :: dynamic(), Size :: non_neg_integer().
 zip_file_compressed_size({zip_file, _Name, _Info, _Comment, _Offset, CompressedSize}) ->
     CompressedSize.
 
-%% @private
 -spec zip_entry_paths(Names, Prefix, Extension) -> Paths when
     Names :: [string()], Prefix :: string(), Extension :: string(), Paths :: [string()].
 zip_entry_paths(Names, Prefix, Extension) ->
     [Name || Name <- Names, lists:prefix(Prefix, Name), filename:extension(Name) =:= Extension].
 
-%% @private
 -spec hashed_asset_path(OutputDir, Prefix, Extension) -> Path when
     OutputDir :: file:filename(), Prefix :: string(), Extension :: string(), Path :: file:filename().
 hashed_asset_path(OutputDir, Prefix, Extension) ->
@@ -2637,18 +2628,15 @@ hashed_asset_path(OutputDir, Prefix, Extension) ->
             error({expected_one_hashed_asset, Pattern, Paths})
     end.
 
-%% @private
 -spec asset_href(Path) -> Href when Path :: file:filename(), Href :: binary().
 asset_href(Path) ->
     list_to_binary(filename:join("dist", filename:basename(Path))).
 
-%% @private
 -spec fixture_project(Config) -> {Root, OutputDir} when
     Config :: ct_suite:ct_config(), Root :: file:filename(), OutputDir :: file:filename().
 fixture_project(Config) ->
     fixture_project(Config, [markdown_doc_fixture]).
 
-%% @private
 -spec fixture_project(Config, Modules) -> {Root, OutputDir} when
     Config :: ct_suite:ct_config(),
     Modules :: [module()],
@@ -2667,7 +2655,6 @@ fixture_project(Config, Modules) ->
     ok = write_module_fixtures(SrcDir, Modules),
     {Root, OutputDir}.
 
-%% @private
 -spec write_module_fixtures(SrcDir, Modules) -> ok when SrcDir :: file:filename(), Modules :: [module()].
 write_module_fixtures(SrcDir, [Module | Modules]) ->
     ok = write_module_fixture(SrcDir, Module),
@@ -2675,30 +2662,25 @@ write_module_fixtures(SrcDir, [Module | Modules]) ->
 write_module_fixtures(_SrcDir, []) ->
     ok.
 
-%% @private
 -spec fixture_app_dir(Root) -> AppDir when Root :: file:filename(), AppDir :: file:filename().
 fixture_app_dir(Root) ->
     filename:join([Root, "apps", "markdown"]).
 
-%% @private
 -spec fixture_source_dir(Root) -> SourceDir when Root :: file:filename(), SourceDir :: file:filename().
 fixture_source_dir(Root) ->
     filename:join([fixture_app_dir(Root), "src"]).
 
-%% @private
 -spec fixture_module_path(Root, Module) -> Path when
     Root :: file:filename(), Module :: module(), Path :: file:filename().
 fixture_module_path(Root, Module) ->
     module_fixture_path(fixture_source_dir(Root), Module).
 
-%% @private
 -spec write_module_fixture(SrcDir, Module) -> ok when SrcDir :: file:filename(), Module :: module().
 write_module_fixture(SrcDir, Module) ->
     Path = module_fixture_path(SrcDir, Module),
     ok = filelib:ensure_dir(Path),
     ok = file:write_file(Path, module_fixture(Module)).
 
-%% @private
 -spec module_fixture_path(SrcDir, Module) -> Path when
     SrcDir :: file:filename(), Module :: module(), Path :: file:filename().
 module_fixture_path(SrcDir, markdown_ial) ->
@@ -2708,7 +2690,6 @@ module_fixture_path(SrcDir, markdown_doc_nested_fixture) ->
 module_fixture_path(SrcDir, Module) ->
     filename:join(SrcDir, atom_to_list(Module) ++ ".erl").
 
-%% @private
 -spec readme_fixture() -> binary().
 readme_fixture() ->
     <<
@@ -2733,7 +2714,6 @@ readme_fixture() ->
         "```\n"
     >>.
 
-%% @private
 -spec rebar_config_fixture() -> binary().
 rebar_config_fixture() ->
     <<
@@ -2744,7 +2724,6 @@ rebar_config_fixture() ->
         "]}.\n"
     >>.
 
-%% @private
 -spec module_fixture(Module) -> binary() when Module :: module().
 module_fixture(Module) ->
     ModuleName = atom_to_binary(Module),
@@ -2806,7 +2785,6 @@ module_fixture(Module) ->
         "-type private_type() :: atom().\n"
     >>.
 
-%% @private
 -spec documented_spec(Module) -> Source when Module :: module(), Source :: binary().
 documented_spec(markdown_doc_fixture) ->
     <<
@@ -2816,13 +2794,11 @@ documented_spec(markdown_doc_fixture) ->
 documented_spec(_Module) ->
     <<"-spec documented(binary()) -> {ok, public_type()}.\n">>.
 
-%% @private
 -spec project_root() -> file:filename().
 project_root() ->
     {ok, Cwd} = file:get_cwd(),
     find_project_root(Cwd).
 
-%% @private
 -spec find_project_root(Dir) -> file:filename() when Dir :: file:filename().
 find_project_root(Dir) ->
     case is_project_root(Dir) of
@@ -2838,13 +2814,11 @@ find_project_root(Dir) ->
             end
     end.
 
-%% @private
 -spec is_project_root(Dir) -> boolean() when Dir :: file:filename().
 is_project_root(Dir) ->
     filelib:is_file(filename:join(Dir, "rebar.config")) andalso
         filelib:is_file(filename:join([Dir, "apps", "markdown", "rebar.config"])).
 
-%% @private
 -spec run_command(Command, Cwd) -> {Status, Output} when
     Command :: string(), Cwd :: file:filename(), Status :: non_neg_integer(), Output :: binary().
 run_command(Command, Cwd) ->
@@ -2857,7 +2831,6 @@ run_command(Command, Cwd) ->
     ]),
     collect_port(Port, []).
 
-%% @private
 -spec collect_port(Port, Acc) -> {Status, Output} when
     Port :: port(), Acc :: [binary()], Status :: non_neg_integer(), Output :: binary().
 collect_port(Port, Acc) ->
@@ -2868,12 +2841,10 @@ collect_port(Port, Acc) ->
             {Status, iolist_to_binary(lists:reverse(Acc))}
     end.
 
-%% @private
 -spec shell_quote(Value) -> string() when Value :: string().
 shell_quote(Value) ->
     [$' | shell_quote_chars(Value)] ++ [$'].
 
-%% @private
 -spec shell_quote_chars(Value) -> string() when Value :: string().
 shell_quote_chars([$' | Rest]) ->
     [$', $\\, $', $' | shell_quote_chars(Rest)];

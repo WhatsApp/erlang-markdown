@@ -654,7 +654,6 @@ source(#markdown_extension_html_context{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec new(Phase, Module, Name, Run) -> Hook when
     Phase :: phase(), Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso is_function(Run, 1) ->
@@ -665,35 +664,30 @@ new(Phase, Module, Name, Run) when is_atom(Module) andalso is_atom(Name) andalso
         run = Run
     }.
 
-%% @private
 -spec new_code(Run) -> Hook when Run :: code_run(), Hook :: hook().
 new_code(Run) when is_function(Run, 1) ->
     #markdown_extension_html_code_hook{
         run = Run
     }.
 
-%% @private
 -spec new_document(Run) -> Hook when Run :: document_run(), Hook :: hook().
 new_document(Run) when is_function(Run, 1) ->
     #markdown_extension_html_document_hook{
         run = Run
     }.
 
-%% @private
 -spec new_heading(Run) -> Hook when Run :: heading_run(), Hook :: hook().
 new_heading(Run) when is_function(Run, 1) ->
     #markdown_extension_html_heading_hook{
         run = Run
     }.
 
-%% @private
 -spec new_link(Run) -> Hook when Run :: link_run(), Hook :: hook().
 new_link(Run) when is_function(Run, 1) ->
     #markdown_extension_html_link_hook{
         run = Run
     }.
 
-%% @private
 -spec new_destination(Media, Run) -> Hook when Media :: media(), Run :: destination_run(), Hook :: hook().
 new_destination(Media, Run) when (Media =:= link orelse Media =:= image) andalso is_function(Run, 1) ->
     #markdown_extension_html_destination_hook{
@@ -701,7 +695,6 @@ new_destination(Media, Run) when (Media =:= link orelse Media =:= image) andalso
         run = Run
     }.
 
-%% @private
 -spec run_code_hooks(Hooks, Context) -> Context when
     Hooks :: [hook()],
     Context :: code_context().
@@ -717,7 +710,6 @@ run_code_hooks([#markdown_extension_html_code_hook{run = Run} | Rest], Context1)
 run_code_hooks([_Hook | Rest], Context) ->
     run_code_hooks(Rest, Context).
 
-%% @private
 -spec run_destination_hooks(Media, Hooks, Context) -> Context when
     Media :: media(),
     Hooks :: [hook()],
@@ -738,7 +730,6 @@ run_destination_hooks(
 run_destination_hooks(Media, [_Hook | Rest], Context) ->
     run_destination_hooks(Media, Rest, Context).
 
-%% @private
 -spec run_document_hooks(Hooks, Context) -> Context when
     Hooks :: [hook()],
     Context :: document_context().
@@ -754,7 +745,6 @@ run_document_hooks([#markdown_extension_html_document_hook{run = Run} | Rest], C
 run_document_hooks([_Hook | Rest], Context) ->
     run_document_hooks(Rest, Context).
 
-%% @private
 -spec run_heading_hooks(Hooks, Context) -> Context when
     Hooks :: [hook()],
     Context :: heading_context().
@@ -770,7 +760,6 @@ run_heading_hooks([#markdown_extension_html_heading_hook{run = Run} | Rest], Con
 run_heading_hooks([_Hook | Rest], Context) ->
     run_heading_hooks(Rest, Context).
 
-%% @private
 -spec run_link_hooks(Hooks, Context) -> Context when
     Hooks :: [hook()],
     Context :: link_context().
@@ -786,7 +775,6 @@ run_link_hooks([#markdown_extension_html_link_hook{run = Run} | Rest], Context1)
 run_link_hooks([_Hook | Rest], Context) ->
     run_link_hooks(Rest, Context).
 
-%% @private
 -spec run_hooks(Phase, Module, Name, Hooks, Context) -> Context when
     Phase :: phase(),
     Module :: module(),

@@ -68,7 +68,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_document(Context) -> Result when
     Context :: markdown_extension_html:document_context(),
     Result :: markdown_extension_html:document_result().
@@ -76,12 +75,10 @@ html_document(Context1) ->
     Html = markdown_extension_html:document_html(Context1),
     markdown_extension_html:replace_document(Context1, rewrite_livebook_outputs(Html)).
 
-%% @private
 -spec rewrite_livebook_outputs(Html) -> Html when Html :: binary().
 rewrite_livebook_outputs(Html) ->
     rewrite_livebook_outputs(Html, []).
 
-%% @private
 -spec rewrite_livebook_outputs(Html, Acc) -> Output when
     Html :: binary(), Acc :: [binary()], Output :: binary().
 rewrite_livebook_outputs(<<>>, Acc) ->
@@ -100,7 +97,6 @@ rewrite_livebook_outputs(Html, Acc) ->
             rewrite_livebook_outputs(Rest, [Node | Acc])
     end.
 
-%% @private
 -spec take_livebook_marker(Html) -> Result when
     Html :: binary(), Result :: none | {some, Rest :: binary()}.
 take_livebook_marker(Html) ->
@@ -112,7 +108,6 @@ take_livebook_marker(Html) ->
             none
     end.
 
-%% @private
 -spec take_pre_code_block(Html) -> Result when
     Html :: binary(), Result :: none | {some, CodeBlock :: binary(), Rest :: binary()}.
 take_pre_code_block(Html = <<"<pre", _Rest/bytes>>) ->
@@ -126,7 +121,6 @@ take_pre_code_block(Html = <<"<pre", _Rest/bytes>>) ->
 take_pre_code_block(_Html) ->
     none.
 
-%% @private
 -spec take_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_node(Html = <<"<pre", _Rest/bytes>>) ->
     case take_pre_code_block(Html) of
@@ -152,13 +146,11 @@ take_node(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec first_special_index(Html) -> Index when
     Html :: binary(), Index :: markdown_option:t(non_neg_integer()).
 first_special_index(Html) ->
     first_index([binary:match(Html, ?livebook_output_marker), binary:match(Html, <<"<pre">>)]).
 
-%% @private
 -spec first_index(Matches) -> Index when
     Matches :: [nomatch | {non_neg_integer(), non_neg_integer()}],
     Index :: markdown_option:t(non_neg_integer()).
@@ -171,7 +163,6 @@ first_index(Matches) ->
             {some, lists:min(Indices)}
     end.
 
-%% @private
 -spec take_tagged_node(Html, Tag) -> {Node, Rest} when
     Html :: binary(), Tag :: binary(), Node :: binary(), Rest :: binary().
 take_tagged_node(Html, Tag) ->
@@ -183,7 +174,6 @@ take_tagged_node(Html, Tag) ->
             take_until_tag_end(Html)
     end.
 
-%% @private
 -spec take_until_tag_end(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_until_tag_end(Html) ->
     case binary:match(Html, <<">">>) of
@@ -193,14 +183,12 @@ take_until_tag_end(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec split_with_line_ending(Html, Index) -> {Node, Rest} when
     Html :: binary(), Index :: non_neg_integer(), Node :: binary(), Rest :: binary().
 split_with_line_ending(Html, Index) ->
     {Node, Rest} = erlang:split_binary(Html, Index),
     take_line_ending(Node, Rest).
 
-%% @private
 -spec take_line_ending(Node, Rest) -> {Node, Rest} when Node :: binary(), Rest :: binary().
 take_line_ending(Node, <<"\r\n", Rest/bytes>>) ->
     {<<Node/bytes, "\r\n">>, Rest};
@@ -209,7 +197,6 @@ take_line_ending(Node, <<"\n", Rest/bytes>>) ->
 take_line_ending(Node, Rest) ->
     {Node, Rest}.
 
-%% @private
 -spec strip_leading_line_ending(Html) -> Html when Html :: binary().
 strip_leading_line_ending(<<"\r\n", Rest/bytes>>) ->
     Rest;
@@ -218,12 +205,10 @@ strip_leading_line_ending(<<"\n", Rest/bytes>>) ->
 strip_leading_line_ending(Html) ->
     Html.
 
-%% @private
 -spec tag_name(Html) -> OptionTag when Html :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(Html) ->
     tag_name(Html, <<>>).
 
-%% @private
 -spec tag_name(Html, Acc) -> OptionTag when
     Html :: binary(), Acc :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(<<Char, Rest/bytes>>, Acc) when Char >= $a, Char =< $z ->
@@ -235,7 +220,6 @@ tag_name(_Html, <<>>) ->
 tag_name(_Html, Acc) ->
     {some, Acc}.
 
-%% @private
 -spec add_output_class(CodeBlock) -> CodeBlock when CodeBlock :: binary().
 add_output_class(CodeBlock) ->
     case binary:match(CodeBlock, <<"<code">>) of
@@ -246,7 +230,6 @@ add_output_class(CodeBlock) ->
             CodeBlock
     end.
 
-%% @private
 -spec add_output_class(Prefix, CodeRest) -> CodeBlock when
     Prefix :: binary(), CodeRest :: binary(), CodeBlock :: binary().
 add_output_class(Prefix, CodeRest) ->
@@ -260,7 +243,6 @@ add_output_class(Prefix, CodeRest) ->
             <<Prefix/bytes, CodeRest/bytes>>
     end.
 
-%% @private
 -spec add_output_class_to_code_tag(CodeOpenTag) -> CodeOpenTag when CodeOpenTag :: binary().
 add_output_class_to_code_tag(<<"<code", Attributes/bytes>>) ->
     case attribute_value(<<"class">>, Attributes) of
@@ -271,7 +253,6 @@ add_output_class_to_code_tag(<<"<code", Attributes/bytes>>) ->
             <<"<code class=\"output\"", Attributes/bytes>>
     end.
 
-%% @private
 -spec attribute_value(Key, Attributes) -> Value when
     Key :: binary(), Attributes :: binary(), Value :: markdown_option:t(binary()).
 attribute_value(Key, Attributes) ->
@@ -283,7 +264,6 @@ attribute_value(Key, Attributes) ->
             none
     end.
 
-%% @private
 -spec remove_attribute(Key, Attributes) -> Attributes when Key :: binary(), Attributes :: binary().
 remove_attribute(Key, Attributes) ->
     Pattern = <<"\\s", Key/bytes, "=\"[^\"]*\"">>,

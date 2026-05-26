@@ -1111,7 +1111,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve_loop(Tokenizer, State) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: resolve().
 resolve_loop(Tokenizer1 = #markdown_tokenizer{events = Events}, State1 = #resolve{index = Index}) when
     Index >= 0 andalso Index < ?markdown_vec_size(Events)
@@ -1165,7 +1164,6 @@ resolve_loop(Tokenizer1 = #markdown_tokenizer{}, State1 = #resolve{}) ->
 % cell_to_string(#cell{exit = Exit, enter = Enter, data_enter = DataEnter, data_exit = DataExit}) ->
 %     markdown_debug:rust_debug_string({Exit, Enter, DataEnter, DataExit}).
 
-%% @private
 -spec resolve__enter_data(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__enter_data(
@@ -1202,7 +1200,6 @@ resolve__enter_data(
             {Tokenizer1, State2}
     end.
 
-%% @private
 -spec resolve__enter_gfm_table_cell_divider(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__enter_gfm_table_cell_divider(
@@ -1237,7 +1234,6 @@ resolve__enter_gfm_table_cell_divider(
     % io:format("\n\n[~w:~w] AFTER resolve__enter_gfm_table_cell_divider\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Tokenizer3)]),
     {Tokenizer3, State4}.
 
-%% @private
 -spec resolve__enter_gfm_table_head(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__enter_gfm_table_head(
@@ -1265,7 +1261,6 @@ resolve__enter_gfm_table_head(
     % io:format("\n\n[~w:~w] AFTER resolve__enter_gfm_table_head\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Tokenizer3)]),
     {Tokenizer3, State3}.
 
-%% @private
 -spec resolve__enter_gfm_table_row(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__enter_gfm_table_row(
@@ -1297,7 +1292,6 @@ resolve__enter_gfm_table_row(
     % io:format("\n\n[~w:~w] AFTER resolve__enter_gfm_table_row\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Tokenizer2)]),
     {Tokenizer2, State3}.
 
-%% @private
 -spec resolve__exit_data(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__exit_data(
@@ -1309,7 +1303,6 @@ resolve__exit_data(
     % io:format("\n\n[~w:~w] AFTER resolve__exit_data\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Tokenizer1)]),
     {Tokenizer1, State2}.
 
-%% @private
 -spec resolve__exit_gfm_table_head(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__exit_gfm_table_head(
@@ -1320,7 +1313,6 @@ resolve__exit_gfm_table_head(
     % io:format("\n\n[~w:~w] AFTER resolve__exit_gfm_table_head\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Tokenizer1)]),
     {Tokenizer1, State2}.
 
-%% @private
 -spec resolve__exit_gfm_table_row(Tokenizer, State, Event) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: resolve(), Event :: markdown_event:t().
 resolve__exit_gfm_table_row(
@@ -1345,7 +1337,6 @@ resolve__exit_gfm_table_row(
             {Tokenizer1, State2}
     end.
 
-%% @private
 -doc """
 Generate a cell.
 """.
@@ -1454,7 +1445,6 @@ resolve__flush_cell(Tokenizer1 = #markdown_tokenizer{}, Range = #cell{}, InDelim
             markdown_tokenizer:map_add(Tokenizer7, RowEnd, 0, [RowEndExitEvent])
     end.
 
-%% @private
 -doc """
 Generate table end (and table body end).
 """.

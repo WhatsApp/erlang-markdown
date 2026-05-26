@@ -808,7 +808,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve_loop(EventsIterator, Tokenizer, Links) -> Tokenizer when
     EventsIterator :: markdown_vec:iterator(Event),
     Event :: markdown_event:t(),
@@ -831,7 +830,6 @@ resolve_loop(EventsIterator1, Tokenizer1, Links1) ->
             resolve_loop(EventsIterator2, Tokenizer1, Links1)
     end.
 
-%% @private
 -spec resolve_data(Tokenizer, Index) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(), Index :: markdown_vec:index().
 resolve_data(
@@ -854,7 +852,6 @@ resolve_data(
         end,
     Tokenizer2.
 
-%% @private
 -spec resolve_data_loop(SliceBytes, ByteIndex, Point, Min, Bytes, StartIndex, Replace) -> Replace when
     SliceBytes :: binary(),
     ByteIndex :: non_neg_integer(),
@@ -943,7 +940,6 @@ resolve_data_loop(SliceBytes, _ByteIndex, Point1, Min1, Bytes, StartIndex, Repla
         end,
     Replace2.
 
-%% @private
 -doc """
 Move back past atext.
 
@@ -967,7 +963,6 @@ peek_bytes_atext(Bytes, Min, End) ->
             {some, Index}
     end.
 
-%% @private
 -spec peek_bytes_atext_loop(Bytes, Min, Index) -> Index when
     Bytes :: binary(), Min :: non_neg_integer(), Index :: non_neg_integer().
 peek_bytes_atext_loop(Bytes, Min, Index) when Index > Min ->
@@ -985,7 +980,6 @@ peek_bytes_atext_loop(Bytes, Min, Index) when Index > Min ->
 peek_bytes_atext_loop(_Bytes, _Min, Index) ->
     Index.
 
-%% @private
 -doc """
 Move back past a `mailto:` or `xmpp:` protocol.
 
@@ -1026,7 +1020,6 @@ peek_protocol(Bytes, Min, End) when End > Min ->
 peek_protocol(_Bytes, _Min, End) ->
     {End, gfm_autolink_literal_email}.
 
-%% @private
 -spec peek_protocol_loop(Bytes, Min, Index) -> Index when
     Bytes :: binary(), Min :: non_neg_integer(), Index :: non_neg_integer().
 peek_protocol_loop(Bytes, Min, Index) when Index > Min ->
@@ -1040,7 +1033,6 @@ peek_protocol_loop(Bytes, Min, Index) when Index > Min ->
 peek_protocol_loop(_Bytes, _Min, Index) ->
     Index.
 
-%% @private
 -doc """
 Move past email domain.
 
@@ -1069,7 +1061,6 @@ peek_bytes_email_domain(Bytes, Start, Xmpp) ->
             none
     end.
 
-%% @private
 -spec peek_bytes_email_domain_loop(Bytes, Index, Xmpp, Dot) -> {Index, Dot} when
     Bytes :: binary(), Index :: non_neg_integer(), Xmpp :: boolean(), Dot :: boolean().
 peek_bytes_email_domain_loop(Bytes, Index, Xmpp, Dot) when Index < byte_size(Bytes) ->

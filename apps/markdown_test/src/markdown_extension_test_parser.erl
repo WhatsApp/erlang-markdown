@@ -82,28 +82,24 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_flow_marker(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_flow_marker(Context) ->
     markdown_extension_html:append_safe_html(Context, <<"<div data-extension=\"flow\"></div>">>).
 
-%% @private
 -spec html_text_marker(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_text_marker(Context) ->
     markdown_extension_html:append_safe_html(Context, <<"<span data-extension=\"text\"></span>">>).
 
-%% @private
 -spec mdast_flow_marker(Context) -> Result when
     Context :: markdown_extension_mdast:context(),
     Result :: markdown_extension_mdast:result().
 mdast_flow_marker(Context) ->
     markdown_extension_mdast:put_annotation(Context, #{flow_marker => true}).
 
-%% @private
 -spec mdast_text_marker(Context) -> Result when
     Context :: markdown_extension_mdast:context(),
     Result :: markdown_extension_mdast:result().

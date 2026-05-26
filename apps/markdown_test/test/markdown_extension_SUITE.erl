@@ -330,7 +330,6 @@ test_extension_registry_order(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec event_names(Markdown, ParseOptions) -> Names when
     Markdown :: unicode:unicode_binary(),
     ParseOptions :: markdown_parse_options:t(),
@@ -339,7 +338,6 @@ event_names(Markdown, ParseOptions) ->
     {ok, {Events, _ParseState}} = markdown_parser:parse(Markdown, ParseOptions),
     [Name || #markdown_event{name = Name} <- markdown_vec:to_list(Events)].
 
-%% @private
 -spec extension_annotation(Node) -> Payload when
     Node :: markdown_mdast_node:t(),
     Payload :: dynamic().
@@ -347,7 +345,6 @@ extension_annotation(Node) ->
     {some, Payload} = markdown_mdast_node:annotation_get(Node, markdown_extension_test_parser),
     Payload.
 
-%% @private
 -spec has_event_name(Markdown, ParseOptions, Name) -> boolean() when
     Markdown :: unicode:unicode_binary(),
     ParseOptions :: markdown_parse_options:t(),

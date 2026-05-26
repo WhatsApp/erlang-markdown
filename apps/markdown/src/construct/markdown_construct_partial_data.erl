@@ -162,7 +162,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{events = Events1, map = EditMap1}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve__find_farthest_data_exit(Events, ExitIndex) -> ExitIndex when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), ExitIndex :: markdown_types:usize().
 resolve__find_farthest_data_exit(Events = #markdown_vec{size = EventsLength}, ExitIndex) when
@@ -177,7 +176,6 @@ resolve__find_farthest_data_exit(Events = #markdown_vec{size = EventsLength}, Ex
 resolve__find_farthest_data_exit(_Events, ExitIndex) ->
     ExitIndex.
 
-%% @private
 -spec resolve__merge_data_events(Events, EditMap, Index) -> {Events, EditMap} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -199,7 +197,6 @@ resolve__merge_data_events(
 resolve__merge_data_events(Events = #markdown_vec{}, EditMap = #markdown_edit_map{}, _EnterIndex) ->
     {Events, EditMap}.
 
-%% @private
 -spec resolve__move_to_exit(Events, EditMap, Index) -> {Events, EditMap, Index} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

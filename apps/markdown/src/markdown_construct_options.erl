@@ -340,21 +340,18 @@ put(Constructs = #markdown_construct_options{}, Key, Value, _Config) when is_boo
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec cast_from_keyword_fold({Key, Value}, {Constructs, Config}) -> {Constructs, Config} when
     Key :: key(), Value :: boolean(), Constructs :: t(), Config :: config().
 cast_from_keyword_fold({Key, Value}, {Constructs, Config}) ->
     Constructs2 = put(Constructs, Key, Value, Config),
     {Constructs2, Config}.
 
-%% @private
 -spec cast_from_maps_fold(Key, Value, {Constructs, Config}) -> {Constructs, Config} when
     Key :: key(), Value :: boolean(), Constructs :: t(), Config :: config().
 cast_from_maps_fold(Key, Value, {Constructs, Config}) ->
     Constructs2 = put(Constructs, Key, Value, Config),
     {Constructs2, Config}.
 
-% %% @private
 % -compile({inline, [index_to_key/1]}).
 % -spec index_to_key(Index) -> Key when Index :: pos_integer(), Key :: key().
 % index_to_key(#markdown_construct_options.attention) -> attention;
@@ -392,7 +389,6 @@ cast_from_maps_fold(Key, Value, {Constructs, Config}) ->
 % index_to_key(#markdown_construct_options.mdx_jsx_text) -> mdx_jsx_text;
 % index_to_key(#markdown_construct_options.thematic_break) -> thematic_break.
 
-%% @private
 -compile({inline, [key_to_index/1]}).
 -spec key_to_index(Key) -> Index when Key :: key(), Index :: pos_integer().
 key_to_index(attention) -> #markdown_construct_options.attention;
@@ -434,7 +430,6 @@ key_to_index(mdx_jsx_flow) -> #markdown_construct_options.mdx_jsx_flow;
 key_to_index(mdx_jsx_text) -> #markdown_construct_options.mdx_jsx_text;
 key_to_index(thematic_break) -> #markdown_construct_options.thematic_break.
 
-% %% @private
 % -spec new(Constructs, Castable) -> Constructs when Extend :: Constructs, Castable :: castable(), Constructs :: t().
 % new(Constructs = #markdown_construct_options{}, Castable) ->
 %     case Castable of

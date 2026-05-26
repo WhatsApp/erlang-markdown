@@ -210,7 +210,6 @@ After expression, after optional whitespace.
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Reset state.
 """.

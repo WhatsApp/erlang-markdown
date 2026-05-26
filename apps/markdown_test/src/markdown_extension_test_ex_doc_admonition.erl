@@ -65,7 +65,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_document(Context) -> Result when
     Context :: markdown_extension_html:document_context(),
     Result :: markdown_extension_html:document_result().
@@ -73,17 +72,14 @@ html_document(Context1) ->
     Html = markdown_extension_html:document_html(Context1),
     markdown_extension_html:replace_document(Context1, admonitionize(Html)).
 
-%% @private
 -spec admonitionize(Html) -> Html when Html :: binary().
 admonitionize(Html) ->
     admonitionize_nodes(top_level_nodes(Html)).
 
-%% @private
 -spec admonitionize_nodes(Nodes) -> Html when Nodes :: [binary()], Html :: binary().
 admonitionize_nodes(Nodes) ->
     erlang:iolist_to_binary([admonitionize_node(Node) || Node <- Nodes]).
 
-%% @private
 -spec admonitionize_node(Node) -> Html when Node :: binary(), Html :: binary().
 admonitionize_node(Node) ->
     case blockquote_parts(Node) of
@@ -93,7 +89,6 @@ admonitionize_node(Node) ->
             Node
     end.
 
-%% @private
 -spec admonitionize_blockquote(Node, BlockquoteAttributes, InnerHtml, Tail) -> Html when
     Node :: binary(),
     BlockquoteAttributes :: binary(),
@@ -113,7 +108,6 @@ admonitionize_blockquote(Node, BlockquoteAttributes, InnerHtml, Tail) ->
             Node
     end.
 
-%% @private
 -spec render_section(BlockquoteAttributes, AdmonitionClass, HeadingHtml, Rest, Tail) -> Html when
     BlockquoteAttributes :: binary(),
     AdmonitionClass :: binary(),
@@ -126,7 +120,6 @@ render_section(BlockquoteAttributes, AdmonitionClass, HeadingHtml, Rest, Tail) -
     RestHtml = erlang:iolist_to_binary(Rest),
     <<"<section", SectionAttributes/bytes, ">", HeadingHtml/bytes, RestHtml/bytes, "</section>", Tail/bytes>>.
 
-%% @private
 -spec section_attributes(BlockquoteAttributes, AdmonitionClass) -> Attributes when
     BlockquoteAttributes :: binary(),
     AdmonitionClass :: binary(),
@@ -136,7 +129,6 @@ section_attributes(BlockquoteAttributes, AdmonitionClass) ->
     ExtraAttributes = remove_attribute(<<"class">>, BlockquoteAttributes),
     <<" role=\"note\" class=\"", Class/bytes, "\"", ExtraAttributes/bytes>>.
 
-%% @private
 -spec section_class(AdmonitionClass, BlockquoteClass) -> Class when
     AdmonitionClass :: binary(),
     BlockquoteClass :: markdown_option:t(binary()),
@@ -146,7 +138,6 @@ section_class(AdmonitionClass, none) ->
 section_class(AdmonitionClass, {some, BlockquoteClass}) ->
     join_classes([AdmonitionClass | class_tokens(BlockquoteClass)]).
 
-%% @private
 -spec heading_admonition(Heading) -> Result when
     Heading :: binary(),
     Result :: none | {some, AdmonitionClass :: binary(), HeadingHtml :: binary()}.
@@ -158,7 +149,6 @@ heading_admonition(Heading) ->
             none
     end.
 
-%% @private
 -spec heading_admonition(Rank, Attributes, Content, Tail) -> Result when
     Rank :: binary(),
     Attributes :: binary(),
@@ -180,14 +170,12 @@ heading_admonition(Rank, Attributes, Content, Tail) ->
             none
     end.
 
-%% @private
 -spec heading_attributes(Attributes, Class) -> HeadingAttributes when
     Attributes :: binary(), Class :: binary(), HeadingAttributes :: binary().
 heading_attributes(Attributes, Class) ->
     ExtraAttributes = remove_attribute(<<"class">>, Attributes),
     <<" class=\"admonition-title ", Class/bytes, "\"", ExtraAttributes/bytes>>.
 
-%% @private
 -spec render_heading(Rank, Attributes, Content, Tail) -> Html when
     Rank :: binary(),
     Attributes :: binary(),
@@ -197,7 +185,6 @@ heading_attributes(Attributes, Class) ->
 render_heading(Rank, Attributes, Content, Tail) ->
     <<"<h", Rank/bytes, Attributes/bytes, ">", Content/bytes, "</h", Rank/bytes, ">", Tail/bytes>>.
 
-%% @private
 -spec admonition_class(Class) -> Result when Class :: binary(), Result :: none | {some, binary()}.
 admonition_class(Class) ->
     AdmonitionClasses = [Token || Token <- class_tokens(Class), is_admonition_class(Token)],
@@ -208,7 +195,6 @@ admonition_class(Class) ->
             {some, join_classes([<<"admonition">> | AdmonitionClasses])}
     end.
 
-%% @private
 -spec is_admonition_class(Class) -> boolean() when Class :: binary().
 is_admonition_class(<<"warning">>) ->
     true;
@@ -223,17 +209,14 @@ is_admonition_class(<<"neutral">>) ->
 is_admonition_class(_Class) ->
     false.
 
-%% @private
 -spec class_tokens(Class) -> Tokens when Class :: binary(), Tokens :: [binary()].
 class_tokens(Class) ->
     [Token || Token <- binary:split(Class, <<" ">>, [global]), Token =/= <<>>].
 
-%% @private
 -spec join_classes(Classes) -> Class when Classes :: [binary()], Class :: binary().
 join_classes(Classes) ->
     erlang:iolist_to_binary(lists:join(<<" ">>, Classes)).
 
-%% @private
 -spec blockquote_parts(Node) -> Result when
     Node :: binary(),
     Result :: none | {some, Attributes :: binary(), InnerHtml :: binary(), Tail :: binary()}.
@@ -249,7 +232,6 @@ blockquote_parts(<<"<blockquote", Rest1/bytes>>) ->
 blockquote_parts(_Node) ->
     none.
 
-%% @private
 -spec blockquote_inner(Attributes, Html) -> Result when
     Attributes :: binary(),
     Html :: binary(),
@@ -264,7 +246,6 @@ blockquote_inner(Attributes, Html) ->
             none
     end.
 
-%% @private
 -spec heading_parts(Node) -> Result when
     Node :: binary(),
     Result ::
@@ -282,7 +263,6 @@ heading_parts(<<"<h", Rank, Rest1/bytes>>) when Rank =:= $3; Rank =:= $4 ->
 heading_parts(_Node) ->
     none.
 
-%% @private
 -spec heading_content(Rank, Attributes, Html) -> Result when
     Rank :: binary(),
     Attributes :: binary(),
@@ -301,12 +281,10 @@ heading_content(Rank, Attributes, Html) ->
             none
     end.
 
-%% @private
 -spec top_level_nodes(Html) -> Nodes when Html :: binary(), Nodes :: [binary()].
 top_level_nodes(Html) ->
     top_level_nodes(Html, []).
 
-%% @private
 -spec top_level_nodes(Html, Acc) -> Nodes when Html :: binary(), Acc :: [binary()], Nodes :: [binary()].
 top_level_nodes(<<>>, Acc) ->
     lists:reverse(Acc);
@@ -314,7 +292,6 @@ top_level_nodes(Html, Acc) ->
     {Node, Rest} = take_node(Html),
     top_level_nodes(Rest, [Node | Acc]).
 
-%% @private
 -spec take_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_node(Html = <<"<", Rest/bytes>>) ->
     case tag_name(Rest) of
@@ -326,7 +303,6 @@ take_node(Html = <<"<", Rest/bytes>>) ->
 take_node(Html) ->
     take_text_node(Html).
 
-%% @private
 -spec take_tagged_node(Html, Tag) -> {Node, Rest} when
     Html :: binary(), Tag :: binary(), Node :: binary(), Rest :: binary().
 take_tagged_node(Html, Tag) ->
@@ -338,7 +314,6 @@ take_tagged_node(Html, Tag) ->
             take_until_tag_end(Html)
     end.
 
-%% @private
 -spec take_until_tag_end(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_until_tag_end(Html) ->
     case binary:match(Html, <<">">>) of
@@ -348,7 +323,6 @@ take_until_tag_end(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec take_text_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_text_node(Html) ->
     case binary:match(Html, <<"<">>) of
@@ -360,14 +334,12 @@ take_text_node(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec take_with_line_ending(Html, Index) -> {Node, Rest} when
     Html :: binary(), Index :: non_neg_integer(), Node :: binary(), Rest :: binary().
 take_with_line_ending(Html, Index) ->
     {Node, Rest} = erlang:split_binary(Html, Index),
     take_line_ending(Node, Rest).
 
-%% @private
 -spec take_line_ending(Node, Rest) -> {Node, Rest} when Node :: binary(), Rest :: binary().
 take_line_ending(Node, <<"\r\n", Rest/bytes>>) ->
     {<<Node/bytes, "\r\n">>, Rest};
@@ -376,7 +348,6 @@ take_line_ending(Node, <<"\n", Rest/bytes>>) ->
 take_line_ending(Node, Rest) ->
     {Node, Rest}.
 
-%% @private
 -spec strip_leading_line_ending(Html) -> Html when Html :: binary().
 strip_leading_line_ending(<<"\r\n", Rest/bytes>>) ->
     Rest;
@@ -385,12 +356,10 @@ strip_leading_line_ending(<<"\n", Rest/bytes>>) ->
 strip_leading_line_ending(Html) ->
     Html.
 
-%% @private
 -spec tag_name(Html) -> OptionTag when Html :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(Html) ->
     tag_name(Html, <<>>).
 
-%% @private
 -spec tag_name(Html, Acc) -> OptionTag when
     Html :: binary(), Acc :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(<<Char, Rest/bytes>>, Acc) when Char >= $a, Char =< $z ->
@@ -402,7 +371,6 @@ tag_name(_Html, <<>>) ->
 tag_name(_Html, Acc) ->
     {some, Acc}.
 
-%% @private
 -spec attribute_value(Key, Attributes) -> Value when
     Key :: binary(), Attributes :: binary(), Value :: markdown_option:t(binary()).
 attribute_value(Key, Attributes) ->
@@ -414,7 +382,6 @@ attribute_value(Key, Attributes) ->
             none
     end.
 
-%% @private
 -spec remove_attribute(Key, Attributes) -> Attributes when Key :: binary(), Attributes :: binary().
 remove_attribute(Key, Attributes) ->
     Pattern = <<"\\s", Key/bytes, "=\"[^\"]*\"">>,

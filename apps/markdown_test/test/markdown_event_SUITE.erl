@@ -170,12 +170,10 @@ test_void_classification_samples(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec constructor_names() -> [atom()].
 constructor_names() ->
     lists:sort([Name || {Name, 3} <- markdown_event:module_info(exports)]).
 
-%% @private
 -spec void_samples() -> [generated_name_sample()].
 void_samples() ->
     [
@@ -186,7 +184,6 @@ void_samples() ->
         gfm_task_list_item_value_checked
     ].
 
-%% @private
 -spec nonvoid_samples() -> [generated_name_sample()].
 nonvoid_samples() ->
     [
@@ -197,7 +194,6 @@ nonvoid_samples() ->
         gfm_table
     ].
 
-%% @private
 -spec assert_constructor(Name, Kind, Point, OptionLink) -> ok when
     Name :: atom(),
     Kind :: markdown_event:kind(),
@@ -206,7 +202,6 @@ nonvoid_samples() ->
 assert_constructor(Name, Kind, Point, OptionLink) ->
     assert_event(call_constructor(Name, Kind, Point, OptionLink), Kind, Name, Point, OptionLink).
 
-%% @private
 -spec assert_void_classification(Name, Expected, Point) -> ok when
     Name :: generated_name_sample(),
     Expected :: boolean(),
@@ -217,7 +212,6 @@ assert_void_classification(Name, Expected, Point) ->
     ?assertEqual(Expected, markdown_event:is_void(Event), "event void classification should delegate to the name"),
     ok.
 
-%% @private
 -spec call_constructor(Name, Kind, Point, OptionLink) -> Event when
     Name :: atom(),
     Kind :: markdown_event:kind(),
@@ -232,7 +226,6 @@ call_constructor(Name, Kind, Point, OptionLink) ->
             ct:fail({expected_markdown_event, Name, Other})
     end.
 
-%% @private
 -spec assert_event(Event, ExpectedKind, ExpectedName, ExpectedPoint, ExpectedLink) -> ok when
     Event :: markdown_event:t(),
     ExpectedKind :: markdown_event:kind(),

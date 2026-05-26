@@ -1129,7 +1129,6 @@ blank_line_before(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec tag_name__continue(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(),
     State :: markdown_state:t().

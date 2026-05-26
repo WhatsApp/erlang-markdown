@@ -439,7 +439,6 @@ resolve(
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec maybe_attribute_list_text(Tokenizer) -> OptionTokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     OptionTokenizer :: markdown_option:t(markdown_tokenizer:t()).
@@ -471,7 +470,6 @@ maybe_attribute_list_text(
 maybe_attribute_list_text(_Tokenizer) ->
     none.
 
-%% @private
 -spec attribute_list_text_follows_code(Events, Bytes) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -481,7 +479,6 @@ attribute_list_text_follows_code(Events = #markdown_vec{size = Size}, Bytes) whe
 attribute_list_text_follows_code(_Events, _Bytes) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_code_at(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -502,7 +499,6 @@ attribute_list_text_follows_code_at(Events = #markdown_vec{}, Bytes, Index) ->
             false
     end.
 
-%% @private
 -spec attribute_list_text_follows_link(Events, Bytes, Labels) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -516,7 +512,6 @@ attribute_list_text_follows_link(Events = #markdown_vec{size = Size}, Bytes, Lab
 attribute_list_text_follows_link(_Events, _Bytes, _Labels) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_image(Events, Bytes, Labels) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -530,7 +525,6 @@ attribute_list_text_follows_image(Events = #markdown_vec{size = Size}, Bytes, La
 attribute_list_text_follows_image(_Events, _Bytes, _Labels) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_extension(Events, Bytes) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -540,7 +534,6 @@ attribute_list_text_follows_extension(Events = #markdown_vec{size = Size}, Bytes
 attribute_list_text_follows_extension(_Events, _Bytes) ->
     false.
 
-%% @private
 -spec attribute_list_text_follows_image_at(Events, Bytes, Labels, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -569,7 +562,6 @@ attribute_list_text_follows_image_at(Events = #markdown_vec{}, Bytes, Labels = #
             false
     end.
 
-%% @private
 -spec attribute_list_text_follows_image_label(Labels) -> boolean() when
     Labels :: markdown_vec:t(Label),
     Label :: markdown_label:t().
@@ -581,7 +573,6 @@ attribute_list_text_follows_image_label(Labels = #markdown_vec{}) ->
             false
     end.
 
-%% @private
 -spec attribute_list_text_follows_spaced_image_at(Events, Bytes, Labels, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -606,7 +597,6 @@ attribute_list_text_follows_spaced_image_at(Events = #markdown_vec{}, Bytes, Lab
             false
     end.
 
-%% @private
 -spec attribute_list_text_follows_extension_at(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -627,7 +617,6 @@ attribute_list_text_follows_extension_at(Events = #markdown_vec{}, Bytes, Index)
             false
     end.
 
-%% @private
 -spec attribute_list_text_follows_link_at(Events, Bytes, Labels, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -657,7 +646,6 @@ attribute_list_text_follows_link_at(Events = #markdown_vec{}, Bytes, Labels = #m
             false
     end.
 
-%% @private
 -spec attribute_list_space_data(Events, Bytes, ExitIndex) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -672,7 +660,6 @@ attribute_list_space_data(Events = #markdown_vec{}, Bytes, ExitIndex) when is_bi
             false
     end.
 
-%% @private
 -spec attribute_list_space_data(Bytes) -> boolean() when Bytes :: binary().
 attribute_list_space_data(<<C, Rest/bytes>>) when C =:= $\s orelse C =:= $\t ->
     attribute_list_space_data(Rest);

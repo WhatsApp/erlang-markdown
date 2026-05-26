@@ -74,7 +74,6 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec can_close(Context) -> boolean() when Context :: markdown_extension_parser:context().
 can_close(Context) ->
     case markdown_extension_parser:previous(Context) of
@@ -84,7 +83,6 @@ can_close(Context) ->
             false
     end.
 
-%% @private
 -spec can_open(Context, RunLength) -> boolean() when
     Context :: markdown_extension_parser:context(),
     RunLength :: pos_integer().
@@ -96,7 +94,6 @@ can_open(Context, RunLength) ->
             false
     end.
 
-%% @private
 -spec consume_mark_closes(Context, PairCount) -> Result when
     Context :: markdown_extension_parser:context(),
     PairCount :: non_neg_integer(),
@@ -117,7 +114,6 @@ consume_mark_closes(Context1, PairCount) ->
             {ok, Context1}
     end.
 
-%% @private
 -spec consume_mark_opens(Context, PairCount) -> Result when
     Context :: markdown_extension_parser:context(),
     PairCount :: non_neg_integer(),
@@ -133,7 +129,6 @@ consume_mark_opens(Context1, PairCount) ->
             none
     end.
 
-%% @private
 -spec has_closer(Rest) -> boolean() when Rest :: binary().
 has_closer(Rest) ->
     case binary:match(Rest, ?mark) of
@@ -151,7 +146,6 @@ has_closer(Rest) ->
             false
     end.
 
-%% @private
 -spec has_mark_boundary(Bytes) -> boolean() when Bytes :: binary().
 has_mark_boundary(Bytes) ->
     has_mark_line_ending(Bytes) orelse
@@ -160,7 +154,6 @@ has_mark_boundary(Bytes) ->
         binary:match(Bytes, <<"]">>) =/= nomatch orelse
         mark_ends_with(Bytes, <<"**">>).
 
-%% @private
 -spec mark_ends_with(Bytes, Suffix) -> boolean() when
     Bytes :: binary(),
     Suffix :: binary().
@@ -170,7 +163,6 @@ mark_ends_with(Bytes, Suffix) when byte_size(Bytes) >= byte_size(Suffix) ->
 mark_ends_with(_Bytes, _Suffix) ->
     false.
 
-%% @private
 -spec has_closer_at(Rest, Pos) -> boolean() when
     Rest :: binary(),
     Pos :: pos_integer().
@@ -183,7 +175,6 @@ has_closer_at(Rest, Pos) ->
             has_closer(binary:part(Rest, Skip, byte_size(Rest) - Skip))
     end.
 
-%% @private
 -spec has_mark_line_ending(Bytes) -> boolean() when Bytes :: binary().
 has_mark_line_ending(<<$\n, _Rest/bytes>>) ->
     true;
@@ -194,7 +185,6 @@ has_mark_line_ending(<<_Byte, Rest/bytes>>) ->
 has_mark_line_ending(<<>>) ->
     false.
 
-%% @private
 -spec has_closer_after_open(Context, RunLength) -> boolean() when
     Context :: markdown_extension_parser:context(),
     RunLength :: pos_integer().
@@ -206,7 +196,6 @@ has_closer_after_open(Context, RunLength) ->
             false
     end.
 
-%% @private
 -spec html_enter(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
@@ -214,14 +203,12 @@ html_enter(Context) ->
     Attributes = markdown_extension_html:attributes(Context),
     markdown_extension_html:append_safe_html(Context, <<"<mark", Attributes/bytes, ">">>).
 
-%% @private
 -spec html_exit(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_exit(Context) ->
     markdown_extension_html:append_safe_html(Context, <<"</mark>">>).
 
-%% @private
 -spec is_mark_whitespace(Byte) -> boolean() when Byte :: byte().
 is_mark_whitespace($\s) ->
     true;
@@ -234,14 +221,12 @@ is_mark_whitespace($\r) ->
 is_mark_whitespace(_Byte) ->
     false.
 
-%% @private
 -spec mark_run_length(Context) -> RunLength when
     Context :: markdown_extension_parser:context(),
     RunLength :: non_neg_integer().
 mark_run_length(Context) ->
     mark_run_length(markdown_extension_parser:remaining(Context), 0).
 
-%% @private
 -spec mark_run_length(Remaining, Count) -> RunLength when
     Remaining :: binary(),
     Count :: non_neg_integer(),
@@ -251,7 +236,6 @@ mark_run_length(<<$=, Rest/bytes>>, Count) ->
 mark_run_length(_Remaining, Count) ->
     Count.
 
-%% @private
 -spec parse_mark(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -263,7 +247,6 @@ parse_mark(Context) ->
             none
     end.
 
-%% @private
 -spec parse_mark_sequence(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -277,7 +260,6 @@ parse_mark_sequence(Context) ->
             parse_mark_run(Context, RunLength, PairCount)
     end.
 
-%% @private
 -spec parse_mark_run(Context, RunLength, PairCount) -> Result when
     Context :: markdown_extension_parser:context(),
     RunLength :: pos_integer(),

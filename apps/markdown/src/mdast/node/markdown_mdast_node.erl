@@ -761,13 +761,11 @@ to_string(Node = #markdown_mdast_node{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec children_to_string(Children) -> String when Children :: children(), String :: binary().
 children_to_string(Children) ->
     String = markdown_vec:reduce(Children, <<>>, fun children_to_string/3),
     String.
 
-%% @private
 -spec children_to_string(Index, Node, StringIn) -> StringOut when
     Index :: markdown_vec:index(), Node :: t(), StringIn :: binary(), StringOut :: binary().
 children_to_string(_Index, Node, StringIn) ->

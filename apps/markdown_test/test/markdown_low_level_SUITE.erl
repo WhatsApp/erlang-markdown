@@ -508,12 +508,10 @@ test_unicode_punctuation_and_whitespace_contracts(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec format_io({io:format(), [term()]}) -> binary().
 format_io({Format, Data}) ->
     iolist_to_binary(io_lib:format(Format, Data)).
 
-%% @private
 -spec format_badarg(fun(() -> term())) -> map().
 format_badarg(Fun) ->
     try Fun() of
@@ -524,7 +522,6 @@ format_badarg(Fun) ->
             markdown_types:format_error(badarg, Stack)
     end.
 
-%% @private
 -spec assert_error_message_prefix(binary(), map()) -> ok.
 assert_error_message_prefix(Prefix, #{1 := Message}) ->
     case unicode:characters_to_binary(Message) of

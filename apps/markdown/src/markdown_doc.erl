@@ -265,13 +265,11 @@ render_options() ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec app_dir(ProjectRoot, Options) -> AppDir when
     ProjectRoot :: file:filename_all(), Options :: options(), AppDir :: string().
 app_dir(ProjectRoot, Options) ->
     normalize_path(maps:get(app_dir, Options, filename:join([ProjectRoot, "apps", "markdown"]))).
 
-%% @private
 -spec modules_for_options(Options, SourceDir) -> result([module()]) when
     Options :: options(), SourceDir :: file:filename_all().
 modules_for_options(Options, SourceDir) ->
@@ -282,7 +280,6 @@ modules_for_options(Options, SourceDir) ->
             source_modules(SourceDir)
     end.
 
-%% @private
 -spec source_modules(SourceDir) -> result([module()]) when SourceDir :: file:filename_all().
 source_modules(SourceDir) ->
     case source_module_files(path_string(SourceDir)) of
@@ -292,12 +289,10 @@ source_modules(SourceDir) ->
             Error
     end.
 
-%% @private
 -spec source_module(ModuleFile) -> Module when ModuleFile :: file:filename(), Module :: module().
 source_module(ModuleFile) ->
     list_to_atom(path_string(filename:basename(ModuleFile, ".erl"))).
 
-%% @private
 -spec source_module_files(Dir) -> result([file:filename()]) when Dir :: file:filename().
 source_module_files(Dir) ->
     case file:list_dir(Dir) of
@@ -307,7 +302,6 @@ source_module_files(Dir) ->
             {error, {source_dir, Dir, Reason}}
     end.
 
-%% @private
 -spec source_module_entries(Dir, Entries, Acc) -> result([file:filename()]) when
     Dir :: file:filename(), Entries :: [file:filename()], Acc :: [file:filename()].
 source_module_entries(Dir, [Entry | Entries], Acc) ->
@@ -326,7 +320,6 @@ source_module_entries(Dir, [Entry | Entries], Acc) ->
 source_module_entries(_Dir, [], Acc) ->
     {ok, Acc}.
 
-%% @private
 -spec maybe_add_source_module_file(Entry, Path, Acc) -> Acc2 when
     Entry :: file:filename(), Path :: file:filename(), Acc :: [file:filename()], Acc2 :: [file:filename()].
 maybe_add_source_module_file(Entry, Path, Acc) ->
@@ -337,7 +330,6 @@ maybe_add_source_module_file(Entry, Path, Acc) ->
             Acc
     end.
 
-%% @private
 -spec generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, RenderOptions, Config) ->
     result([page()])
 when
@@ -364,7 +356,6 @@ generate_pages(Extras, Modules, ProjectRoot, AppDir, SourceDir, OutputDir, Rende
             Error
     end.
 
-%% @private
 -spec render_extra_pages(Extras, AppDir, OutputDir, RenderOptions) -> result([rendered_page()]) when
     Extras :: [binary()],
     AppDir :: file:filename_all(),
@@ -385,7 +376,6 @@ render_extra_pages([Extra | Rest], AppDir, OutputDir, RenderOptions) ->
             Error
     end.
 
-%% @private
 -spec render_extra_page(Extra, AppDir, OutputDir, RenderOptions) -> result(rendered_page()) when
     Extra :: binary(),
     AppDir :: file:filename_all(),
@@ -412,7 +402,6 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
             {error, {extra, Source, Reason}}
     end.
 
-%% @private
 -spec render_module_pages(Modules, SourceDir, OutputDir, RenderOptions, ProjectRoot, Config) ->
     result([rendered_page()])
 when
@@ -431,7 +420,6 @@ render_module_pages(Modules, SourceDir, OutputDir, RenderOptions, ProjectRoot, C
             Error
     end.
 
-%% @private
 -spec module_page_inputs(Modules, SourceDir, OutputDir) -> result([module_page_input()]) when
     Modules :: [module()],
     SourceDir :: file:filename_all(),
@@ -441,7 +429,6 @@ module_page_inputs(Modules, SourceDir, OutputDir) ->
     HeaderRecords = record_header_declarations(IncludeDir),
     module_page_inputs(Modules, SourceDir, OutputDir, HeaderRecords).
 
-%% @private
 -spec module_page_inputs(Modules, SourceDir, OutputDir, HeaderRecords) -> result([module_page_input()]) when
     Modules :: [module()],
     SourceDir :: file:filename_all(),
@@ -488,7 +475,6 @@ module_page_input(Module, SourceDir, OutputDir, HeaderRecords) ->
             Error
     end.
 
-%% @private
 -spec render_module_page_inputs(Inputs, RenderOptions, TypeIndex, ProjectRoot, Config, Acc) ->
     result([rendered_page()])
 when
@@ -529,17 +515,14 @@ render_module_page_inputs(
 render_module_page_inputs([], _RenderOptions, _TypeIndex, _ProjectRoot, _Config, Acc) ->
     {ok, lists:reverse(Acc)}.
 
-%% @private
 -spec type_index(Inputs) -> Index when Inputs :: [module_page_input()], Index :: type_index().
 type_index(Inputs) ->
     maps:from_list([{Module, public_type_index(Types)} || #{module := Module, model := #{types := Types}} <- Inputs]).
 
-%% @private
 -spec public_type_index(Types) -> Index when Types :: [api_type()], Index :: #{type_id() => true}.
 public_type_index(Types) ->
     maps:from_list([{{Name, Arity}, true} || #{name := Name, arity := Arity} <- Types]).
 
-%% @private
 -spec render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) -> {ok, rendered_page()} when
     Kind :: page_kind(),
     Source :: file:filename_all(),
@@ -551,7 +534,6 @@ render_markdown_page(Kind, Source, Output, Title, Markdown, RenderOptions) ->
     {ok, Body} = markdown:to_html_with_options(Markdown, RenderOptions),
     {ok, #{kind => Kind, source => Source, output => Output, title => Title, body => Body, search_entries => []}}.
 
-%% @private
 -spec maybe_add_index(Config, OutputDir, Pages) -> PagesWithIndex when
     Config :: doc_config(),
     OutputDir :: file:filename_all(),
@@ -576,7 +558,6 @@ maybe_add_index(#{main := Main}, OutputDir, Pages) when is_binary(Main) ->
 maybe_add_index(_Config, _OutputDir, Pages) ->
     Pages.
 
-%% @private
 -spec maybe_copy_source_path(SourcePage, TargetPage) -> Page when
     SourcePage :: rendered_page(), TargetPage :: rendered_page(), Page :: rendered_page().
 maybe_copy_source_path(SourcePage, TargetPage) ->
@@ -587,7 +568,6 @@ maybe_copy_source_path(SourcePage, TargetPage) ->
             TargetPage
     end.
 
-%% @private
 -spec add_auxiliary_pages(OutputDir, Pages, RenderOptions) -> PagesWithAuxiliary when
     OutputDir :: file:filename_all(),
     Pages :: [rendered_page()],
@@ -596,7 +576,6 @@ maybe_copy_source_path(SourcePage, TargetPage) ->
 add_auxiliary_pages(OutputDir, Pages, RenderOptions) ->
     Pages ++ [api_reference_page(OutputDir, Pages, RenderOptions), not_found_page(OutputDir)].
 
-%% @private
 -spec api_reference_page(OutputDir, Pages, RenderOptions) -> Page when
     OutputDir :: file:filename_all(),
     Pages :: [rendered_page()],
@@ -615,7 +594,6 @@ api_reference_page(OutputDir, Pages, RenderOptions) ->
         search_entries => [page_search_entry(<<"extras">>, Output, Title, Doc)]
     }.
 
-%% @private
 -spec api_reference_body(Pages, RenderOptions) -> Html when
     Pages :: [rendered_page()],
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -635,7 +613,6 @@ api_reference_body(Pages, RenderOptions) ->
         "</section>\n"
     ]).
 
-%% @private
 -spec api_reference_module_row(Page, RenderOptions) -> Html when
     Page :: rendered_page(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -654,7 +631,6 @@ api_reference_module_row(#{title := Title, output := Output, model := #{doc := D
         "</div>\n"
     ].
 
-%% @private
 -spec not_found_page(OutputDir) -> Page when OutputDir :: file:filename_all(), Page :: rendered_page().
 not_found_page(OutputDir) ->
     Output = filename:join(OutputDir, "404.html"),
@@ -667,7 +643,6 @@ not_found_page(OutputDir) ->
         search_entries => []
     }.
 
-%% @private
 -spec not_found_body() -> Html when Html :: binary().
 not_found_body() ->
     <<
@@ -677,7 +652,6 @@ not_found_body() ->
         "<a href=\"api-reference.html\">API Reference</a> page to find what you were looking for.</p>\n"
     >>.
 
-%% @private
 -spec add_search_page(OutputDir, Pages) -> PagesWithSearch when
     OutputDir :: file:filename_all(),
     Pages :: [rendered_page()],
@@ -696,13 +670,11 @@ add_search_page(OutputDir, Pages) ->
             }
         ].
 
-%% @private
 -spec search_entries(Pages) -> Entries when Pages :: [rendered_page()], Entries :: [search_entry()].
 search_entries(Pages) ->
     lists:flatmap(fun search_entries_for_page/1, kind_pages(module, Pages)) ++
         lists:flatmap(fun search_entries_for_page/1, [Page || Page = #{kind := Kind} <- Pages, Kind =/= module]).
 
-%% @private
 -spec search_entries_for_page(Page) -> Entries when Page :: rendered_page(), Entries :: [search_entry()].
 search_entries_for_page(#{kind := index}) ->
     [];
@@ -711,7 +683,6 @@ search_entries_for_page(#{kind := search}) ->
 search_entries_for_page(#{search_entries := Entries}) ->
     Entries.
 
-%% @private
 -spec page_search_entry(Type, Output, Title, Doc) -> Entry when
     Type :: binary(),
     Output :: file:filename_all(),
@@ -726,7 +697,6 @@ page_search_entry(Type, Output, Title, Doc) ->
         ref => output_ref(Output)
     }.
 
-%% @private
 -spec module_search_entries(Module, Model, Output, Body, RenderOptions) -> Entries when
     Module :: module(),
     Model :: module_model(),
@@ -754,26 +724,22 @@ module_search_entries(Module, Model, Output, Body, RenderOptions) ->
             fun(Callback) -> callback_search_entries(BaseRef, Module, Callback, RenderOptions) end, Callbacks
         ).
 
-%% @private
 -spec module_search_type(Callbacks) -> Type when Callbacks :: [api_callback()], Type :: binary().
 module_search_type([]) ->
     <<"module">>;
 module_search_type([_Callback | _Callbacks]) ->
     <<"behaviour">>.
 
-%% @private
 -spec module_search_intro(Body) -> Intro when Body :: binary(), Intro :: binary().
 module_search_intro(Body) ->
     {IntroHtml, _Rest} = section_html_until_next_heading(html_after_first_h1(Body)),
     clean_search_html(IntroHtml).
 
-%% @private
 -spec page_search_doc(Page) -> Doc when Page :: rendered_page(), Doc :: binary().
 page_search_doc(#{body := Body}) ->
     {IntroHtml, _Rest} = section_html_until_next_heading(Body),
     clean_search_html(IntroHtml).
 
-%% @private
 -spec module_doc_search_body(Page) -> Body when Page :: rendered_page(), Body :: binary().
 module_doc_search_body(#{body := Body}) ->
     case first_generated_api_section(Body) of
@@ -783,7 +749,6 @@ module_doc_search_body(#{body := Body}) ->
             Body
     end.
 
-%% @private
 -spec first_generated_api_section(Body) -> Match when
     Body :: binary(), Match :: {non_neg_integer(), pos_integer()} | nomatch.
 first_generated_api_section(Body) ->
@@ -795,7 +760,6 @@ first_generated_api_section(Body) ->
         ]
     ).
 
-%% @private
 -spec first_binary_match(Matches) -> Match when
     Matches :: [{non_neg_integer(), pos_integer()} | nomatch],
     Match :: {non_neg_integer(), pos_integer()} | nomatch.
@@ -807,7 +771,6 @@ first_binary_match(Matches) ->
             lists:foldl(fun earlier_binary_match/2, First, Rest)
     end.
 
-%% @private
 -spec earlier_binary_match(Left, Right) -> Match when
     Left :: {non_neg_integer(), pos_integer()},
     Right :: {non_neg_integer(), pos_integer()},
@@ -817,7 +780,6 @@ earlier_binary_match({LeftPos, _LeftLength} = Left, {RightPos, _RightLength}) wh
 earlier_binary_match(_Left, Right) ->
     Right.
 
-%% @private
 -spec page_section_title(Fallback, Body) -> Title when Fallback :: binary(), Body :: binary(), Title :: binary().
 page_section_title(Fallback, Body) ->
     case first_h1_title(Body) of
@@ -827,7 +789,6 @@ page_section_title(Fallback, Body) ->
             Title
     end.
 
-%% @private
 -spec first_h1_title(Body) -> Title when Body :: binary(), Title :: binary().
 first_h1_title(Body) ->
     case binary:match(Body, <<"<h1">>) of
@@ -844,7 +805,6 @@ first_h1_title(Body) ->
             <<>>
     end.
 
-%% @private
 -spec html_section_search_entries(BaseRef, ParentTitle, Type, Body) -> Entries when
     BaseRef :: binary(),
     ParentTitle :: binary(),
@@ -854,7 +814,6 @@ first_h1_title(Body) ->
 html_section_search_entries(BaseRef, ParentTitle, Type, Body) ->
     html_section_search_entries(BaseRef, ParentTitle, Type, Body, []).
 
-%% @private
 -spec html_section_search_entries(BaseRef, ParentTitle, Type, Body, Acc) -> Entries when
     BaseRef :: binary(),
     ParentTitle :: binary(),
@@ -877,7 +836,6 @@ html_section_search_entries(BaseRef, ParentTitle, Type, Body, Acc) ->
             lists:reverse(Acc)
     end.
 
-%% @private
 -spec source_section_search_entries(BaseRef, ParentTitle, Type, Body, SourceDoc) -> Entries when
     BaseRef :: binary(),
     ParentTitle :: binary(),
@@ -889,7 +847,6 @@ source_section_search_entries(BaseRef, ParentTitle, Type, Body, SourceDoc) ->
     HtmlEntries = html_section_search_entries(BaseRef, ParentTitle, Type, Body),
     source_section_search_entries(HtmlEntries, source_section_docs(SourceDoc)).
 
-%% @private
 -spec source_section_search_entries(HtmlEntries, SourceDocs) -> Entries when
     HtmlEntries :: [search_entry()], SourceDocs :: [binary()], Entries :: [search_entry()].
 source_section_search_entries([Entry | Entries], [Doc | Docs]) ->
@@ -899,7 +856,6 @@ source_section_search_entries(Entries, []) ->
 source_section_search_entries([], _Docs) ->
     [].
 
-%% @private
 -spec source_or_rendered_doc(SourceDoc, RenderedDoc) -> Doc when
     SourceDoc :: binary(), RenderedDoc :: binary(), Doc :: binary().
 source_or_rendered_doc(SourceDoc, RenderedDoc) ->
@@ -910,26 +866,22 @@ source_or_rendered_doc(SourceDoc, RenderedDoc) ->
             Doc
     end.
 
-%% @private
 -spec source_doc_intro(Doc) -> Intro when Doc :: binary(), Intro :: binary().
 source_doc_intro(Doc) ->
     {Intro, _Sections} = source_doc_sections(Doc),
     Intro.
 
-%% @private
 -spec source_section_docs(Doc) -> Sections when Doc :: binary(), Sections :: [binary()].
 source_section_docs(Doc) ->
     {_Intro, Sections} = source_doc_sections(Doc),
     Sections.
 
-%% @private
 -spec source_doc_sections(Doc) -> {Intro, Sections} when
     Doc :: binary(), Intro :: binary(), Sections :: [binary()].
 source_doc_sections(Doc) ->
     Lines = binary:split(Doc, <<"\n">>, [global]),
     source_doc_sections(Lines, false, intro, [], [], []).
 
-%% @private
 -spec source_doc_sections(Lines, InFence, Mode, Current, Intro, Sections) -> {IntroDoc, SectionDocs} when
     Lines :: [binary()],
     InFence :: boolean(),
@@ -957,17 +909,14 @@ source_doc_sections([Line | Lines], InFence, Mode, Current, Intro, Sections) ->
             source_doc_sections(Lines, InFence2, Mode, [Line | Current], Intro, Sections)
     end.
 
-%% @private
 -spec source_doc_text(Lines) -> Text when Lines :: [binary()], Text :: binary().
 source_doc_text(Lines) ->
     trim_whitespace(iolist_to_binary(lists:join(<<"\n">>, normalize_source_search_lines(Lines)))).
 
-%% @private
 -spec normalize_source_search_lines(Lines) -> Normalized when Lines :: [binary()], Normalized :: [binary()].
 normalize_source_search_lines(Lines) ->
     normalize_source_search_lines(Lines, false, []).
 
-%% @private
 -spec normalize_source_search_lines(Lines, InFence, Acc) -> Normalized when
     Lines :: [binary()],
     InFence :: boolean(),
@@ -986,7 +935,6 @@ normalize_source_search_lines([Line | Lines], InFence, Acc) ->
 normalize_source_search_lines([], _InFence, Acc) ->
     lists:reverse(Acc).
 
-%% @private
 -spec source_fence_line(Line) -> boolean() when Line :: binary().
 source_fence_line(Line) ->
     case source_line_content(Line) of
@@ -998,7 +946,6 @@ source_fence_line(Line) ->
             false
     end.
 
-%% @private
 -spec normalize_source_search_line(Line) -> Normalized when Line :: binary(), Normalized :: binary().
 normalize_source_search_line(Line) ->
     Stripped = strip_source_html_tags(Line),
@@ -1009,12 +956,10 @@ normalize_source_search_line(Line) ->
             normalize_inline_whitespace(Stripped)
     end.
 
-%% @private
 -spec strip_source_html_tags(Line) -> Stripped when Line :: binary(), Stripped :: binary().
 strip_source_html_tags(Line) ->
     iolist_to_binary(strip_source_html_tags(Line, [])).
 
-%% @private
 -spec strip_source_html_tags(Line, Acc) -> Stripped when
     Line :: binary(), Acc :: [byte()], Stripped :: [byte()].
 strip_source_html_tags(<<>>, Acc) ->
@@ -1029,14 +974,12 @@ strip_source_html_tags(<<$<, Rest/binary>>, Acc) ->
 strip_source_html_tags(<<Char, Rest/binary>>, Acc) ->
     strip_source_html_tags(Rest, [Char | Acc]).
 
-%% @private
 -spec source_html_tag(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
 source_html_tag(<<$/, Rest/binary>>) ->
     source_html_tag_name(Rest);
 source_html_tag(Binary) ->
     source_html_tag_name(Binary).
 
-%% @private
 -spec source_html_tag_name(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
 source_html_tag_name(<<Char, Rest/binary>>) ->
     case html_tag_name_start(Char) of
@@ -1048,7 +991,6 @@ source_html_tag_name(<<Char, Rest/binary>>) ->
 source_html_tag_name(<<>>) ->
     error.
 
-%% @private
 -spec source_html_tag_after_name(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
 source_html_tag_after_name(<<Char, Rest/binary>>) ->
     case html_tag_name_char(Char) of
@@ -1060,7 +1002,6 @@ source_html_tag_after_name(<<Char, Rest/binary>>) ->
 source_html_tag_after_name(<<>>) ->
     error.
 
-%% @private
 -spec source_html_tag_tail(Char, Rest) -> {ok, AfterTag} | error when
     Char :: byte(), Rest :: binary(), AfterTag :: binary().
 source_html_tag_tail($>, Rest) ->
@@ -1074,7 +1015,6 @@ source_html_tag_tail(Char, Rest) when Char =:= $\n orelse Char =:= $\r ->
 source_html_tag_tail(_Char, _Rest) ->
     error.
 
-%% @private
 -spec source_html_tag_until_close(Binary) -> {ok, Rest} | error when Binary :: binary(), Rest :: binary().
 source_html_tag_until_close(<<$>, Rest/binary>>) ->
     {ok, Rest};
@@ -1083,7 +1023,6 @@ source_html_tag_until_close(<<_Char, Rest/binary>>) ->
 source_html_tag_until_close(<<>>) ->
     error.
 
-%% @private
 -spec html_tag_name_start(Char) -> boolean() when Char :: byte().
 html_tag_name_start(Char) when Char >= $A andalso Char =< $Z ->
     true;
@@ -1092,7 +1031,6 @@ html_tag_name_start(Char) when Char >= $a andalso Char =< $z ->
 html_tag_name_start(_Char) ->
     false.
 
-%% @private
 -spec html_tag_name_char(Char) -> boolean() when Char :: byte().
 html_tag_name_char(Char) when Char >= $A andalso Char =< $Z ->
     true;
@@ -1105,7 +1043,6 @@ html_tag_name_char($-) ->
 html_tag_name_char(_Char) ->
     false.
 
-%% @private
 -spec source_section_heading(Line) -> boolean() when Line :: binary().
 source_section_heading(Line) ->
     case source_line_content(Line) of
@@ -1115,12 +1052,10 @@ source_section_heading(Line) ->
             false
     end.
 
-%% @private
 -spec source_heading_level(Line) -> Level when Line :: binary(), Level :: non_neg_integer().
 source_heading_level(Line) ->
     source_heading_level(Line, 0).
 
-%% @private
 -spec source_heading_level(Line, Count) -> Level when
     Line :: binary(), Count :: non_neg_integer(), Level :: non_neg_integer().
 source_heading_level(<<"#", Rest/binary>>, Count) when Count < 6 ->
@@ -1132,7 +1067,6 @@ source_heading_level(<<Char, _Rest/binary>>, Count) when Char =:= $\s orelse Cha
 source_heading_level(_Line, _Count) ->
     0.
 
-%% @private
 -spec source_fence_state(Line, InFence) -> InFence2 when
     Line :: binary(), InFence :: boolean(), InFence2 :: boolean().
 source_fence_state(Line, InFence) ->
@@ -1145,12 +1079,10 @@ source_fence_state(Line, InFence) ->
             InFence
     end.
 
-%% @private
 -spec source_line_content(Line) -> {ok, Content} | indented_code when Line :: binary(), Content :: binary().
 source_line_content(Line) ->
     source_line_content(Line, 0).
 
-%% @private
 -spec source_line_content(Line, Indent) -> {ok, Content} | indented_code when
     Line :: binary(), Indent :: non_neg_integer(), Content :: binary().
 source_line_content(<<" ", Rest/binary>>, Indent) when Indent < 3 ->
@@ -1160,7 +1092,6 @@ source_line_content(<<" ", _Rest/binary>>, 3) ->
 source_line_content(Line, _Indent) ->
     {ok, Line}.
 
-%% @private
 -spec first_section_heading(Body) -> Result when
     Body :: binary(),
     Result :: {ok, Anchor :: binary(), Title :: binary(), AfterHeading :: binary()} | not_found.
@@ -1187,7 +1118,6 @@ first_section_heading(Body) ->
             not_found
     end.
 
-%% @private
 -spec first_section_heading_match(Body) -> Match when
     Body :: binary(),
     Match :: {non_neg_integer(), binary(), binary()} | not_found.
@@ -1207,7 +1137,6 @@ first_section_heading_match(Body) ->
             Match
     end.
 
-%% @private
 -spec section_heading_match(Body, Prefix, CloseTag) -> Match when
     Body :: binary(),
     Prefix :: binary(),
@@ -1221,7 +1150,6 @@ section_heading_match(Body, Prefix, CloseTag) ->
             not_found
     end.
 
-%% @private
 -spec section_html_until_next_heading(Body) -> {SectionHtml, Rest} when
     Body :: binary(), SectionHtml :: binary(), Rest :: binary().
 section_html_until_next_heading(Body) ->
@@ -1232,7 +1160,6 @@ section_html_until_next_heading(Body) ->
             {Body, <<>>}
     end.
 
-%% @private
 -spec function_search_entries(BaseRef, Module, Function, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
@@ -1243,7 +1170,6 @@ function_search_entries(BaseRef, Module, #{name := Name, arity := Arity, doc := 
     Label = api_label(Name, Arity),
     api_search_entries(BaseRef, Module, <<"function">>, function_anchor(Name, Arity), Label, Doc, RenderOptions).
 
-%% @private
 -spec type_search_entries(BaseRef, Module, Type, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
@@ -1255,7 +1181,6 @@ type_search_entries(BaseRef, Module, #{kind := Kind, name := Name, arity := Arit
     Type = api_type_search_type(Kind),
     api_search_entries(BaseRef, Module, Type, type_anchor(Name, Arity), Label, Doc, RenderOptions).
 
-%% @private
 -spec callback_search_entries(BaseRef, Module, Callback, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
@@ -1266,14 +1191,12 @@ callback_search_entries(BaseRef, Module, #{name := Name, arity := Arity, doc := 
     Label = api_label(Name, Arity),
     api_search_entries(BaseRef, Module, <<"callback">>, callback_anchor(Name, Arity), Label, Doc, RenderOptions).
 
-%% @private
 -spec api_type_search_type(Kind) -> Type when Kind :: type | opaque, Type :: binary().
 api_type_search_type(type) ->
     <<"type">>;
 api_type_search_type(opaque) ->
     <<"opaque">>.
 
-%% @private
 -spec api_search_entries(BaseRef, Module, Type, Anchor, Label, Doc, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
@@ -1295,7 +1218,6 @@ api_search_entries(BaseRef, Module, Type, Anchor, Label, Doc, RenderOptions) ->
     },
     [Entry | source_section_search_entries(BaseRef, ParentTitle, Type, Html, Doc)].
 
-%% @private
 -spec prefixed_doc_html(Doc, Prefix, RenderOptions) -> Html when
     Doc :: binary(),
     Prefix :: binary(),
@@ -1307,7 +1229,6 @@ prefixed_doc_html(Doc, Prefix, RenderOptions) ->
     {ok, Html} = markdown:to_html_with_options(Doc, RenderOptions),
     prefix_heading_ids(Html, Prefix).
 
-%% @private
 -spec html_after_first_h1(Body) -> Html when Body :: binary(), Html :: binary().
 html_after_first_h1(Body) ->
     case binary:match(Body, <<"</h1>">>) of
@@ -1317,20 +1238,17 @@ html_after_first_h1(Body) ->
             Body
     end.
 
-%% @private
 -spec prefix_heading_ids(Html, Prefix) -> Prefixed when Html :: binary(), Prefix :: binary(), Prefixed :: binary().
 prefix_heading_ids(Html, Prefix) ->
     prefix_heading_ids(
         prefix_heading_ids(Html, <<"<h2 id=\"">>, <<"</h2>">>, Prefix), <<"<h3 id=\"">>, <<"</h3>">>, Prefix
     ).
 
-%% @private
 -spec prefix_heading_ids(Html, OpenTag, CloseTag, Prefix) -> Prefixed when
     Html :: binary(), OpenTag :: binary(), CloseTag :: binary(), Prefix :: binary(), Prefixed :: binary().
 prefix_heading_ids(Html, OpenTag, CloseTag, Prefix) ->
     prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, []).
 
-%% @private
 -spec prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, Acc) -> Prefixed when
     Html :: binary(),
     OpenTag :: binary(),
@@ -1353,7 +1271,6 @@ prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, Acc) ->
             iolist_to_binary(lists:reverse([Html | Acc]))
     end.
 
-%% @private
 -spec prefixed_heading_tail(Html, CloseTag, Prefix) -> Result when
     Html :: binary(),
     CloseTag :: binary(),
@@ -1377,28 +1294,23 @@ prefixed_heading_tail(Html, CloseTag, Prefix) ->
             error
     end.
 
-%% @private
 -spec prefixed_heading_links(Html, Id, PrefixedId) -> Html2 when
     Html :: binary(), Id :: binary(), PrefixedId :: binary(), Html2 :: binary().
 prefixed_heading_links(Html, Id, PrefixedId) ->
     binary:replace(Html, <<"href=\"#", Id/bytes, "\"">>, <<"href=\"#", PrefixedId/bytes, "\"">>, [global]).
 
-%% @private
 -spec output_ref(Output) -> Ref when Output :: file:filename_all(), Ref :: binary().
 output_ref(Output) ->
     path_binary(filename:basename(path_string(Output))).
 
-%% @private
 -spec output_id(Output) -> Id when Output :: file:filename_all(), Id :: binary().
 output_id(Output) ->
     path_binary(filename:basename(path_string(Output), ".html")).
 
-%% @private
 -spec search_ref(BaseRef, Anchor) -> Ref when BaseRef :: binary(), Anchor :: binary(), Ref :: binary().
 search_ref(BaseRef, Anchor) ->
     <<BaseRef/bytes, "#", Anchor/bytes>>.
 
-%% @private
 -spec search_page_body() -> Html when Html :: binary().
 search_page_body() ->
     iolist_to_binary([
@@ -1408,12 +1320,10 @@ search_page_body() ->
         "</div>\n"
     ]).
 
-%% @private
 -spec search_data_json(Entries) -> Json when Entries :: [search_entry()], Json :: binary().
 search_data_json(Entries) ->
     iolist_to_binary(["{\"items\":[", json_entries(Entries), "]}"]).
 
-%% @private
 -spec sidebar_nodes_json(Pages) -> Json when Pages :: [rendered_page()], Json :: binary().
 sidebar_nodes_json(Pages) ->
     iolist_to_binary([
@@ -1424,7 +1334,6 @@ sidebar_nodes_json(Pages) ->
         "],\"tasks\":[]}"
     ]).
 
-%% @private
 -spec sidebar_module_node_json(Page) -> Json when Page :: rendered_page(), Json :: iodata().
 sidebar_module_node_json(#{
     module := Module,
@@ -1444,7 +1353,6 @@ sidebar_module_node_json(#{
         "]}"
     ].
 
-%% @private
 -spec module_sidebar_sections(Functions, Types, Callbacks) -> Sections when
     Functions :: [api_function()],
     Types :: [api_type()],
@@ -1458,7 +1366,6 @@ module_sidebar_sections(Functions, Types, Callbacks) ->
         module_sidebar_section(Callbacks, <<"Callbacks">>, <<"callbacks">>) ++
         module_sidebar_section(Functions, <<"Functions">>, <<"functions">>).
 
-%% @private
 -spec module_sidebar_section(Items, Title, Anchor) -> Sections when
     Items :: [dynamic()], Title :: binary(), Anchor :: binary(), Sections :: [iodata()].
 module_sidebar_section([], _Title, _Anchor) ->
@@ -1466,12 +1373,10 @@ module_sidebar_section([], _Title, _Anchor) ->
 module_sidebar_section(_Items, Title, Anchor) ->
     [sidebar_section_json(Title, Anchor)].
 
-%% @private
 -spec sidebar_section_json(Title, Anchor) -> Json when Title :: binary(), Anchor :: binary(), Json :: iodata().
 sidebar_section_json(Title, Anchor) ->
     ["{\"id\":", json_string(Title), ",\"anchor\":", json_string(Anchor), "}"].
 
-%% @private
 -spec module_sidebar_node_groups(Functions, Types, Callbacks) -> Groups when
     Functions :: [api_function()],
     Types :: [api_type()],
@@ -1481,14 +1386,12 @@ module_sidebar_node_groups(Functions, Types, Callbacks) ->
     module_sidebar_type_group(Types) ++ module_sidebar_callback_group(Callbacks) ++
         module_sidebar_function_group(Functions).
 
-%% @private
 -spec module_sidebar_type_group(Types) -> Groups when Types :: [api_type()], Groups :: [iodata()].
 module_sidebar_type_group([]) ->
     [];
 module_sidebar_type_group(Types) ->
     [sidebar_node_group_json(<<"Types">>, <<"types">>, [sidebar_type_node_json(Type) || Type <- Types])].
 
-%% @private
 -spec module_sidebar_function_group(Functions) -> Groups when
     Functions :: [api_function()], Groups :: [iodata()].
 module_sidebar_function_group([]) ->
@@ -1500,7 +1403,6 @@ module_sidebar_function_group(Functions) ->
         )
     ].
 
-%% @private
 -spec module_sidebar_callback_group(Callbacks) -> Groups when
     Callbacks :: [api_callback()], Groups :: [iodata()].
 module_sidebar_callback_group([]) ->
@@ -1512,7 +1414,6 @@ module_sidebar_callback_group(Callbacks) ->
         )
     ].
 
-%% @private
 -spec sidebar_node_group_json(Name, Key, Nodes) -> Json when
     Name :: binary(), Key :: binary(), Nodes :: [iodata()], Json :: iodata().
 sidebar_node_group_json(Name, Key, Nodes) ->
@@ -1526,26 +1427,22 @@ sidebar_node_group_json(Name, Key, Nodes) ->
         "}"
     ].
 
-%% @private
 -spec sidebar_type_node_json(Type) -> Json when Type :: api_type(), Json :: iodata().
 sidebar_type_node_json(#{name := Name, arity := Arity}) ->
     sidebar_api_node_json(api_label(Name, Arity), type_summary_signature(Name, Arity), type_anchor(Name, Arity)).
 
-%% @private
 -spec sidebar_callback_node_json(Callback) -> Json when Callback :: api_callback(), Json :: iodata().
 sidebar_callback_node_json(#{name := Name, arity := Arity, specs := Specs}) ->
     sidebar_api_node_json(
         api_label(Name, Arity), callback_summary_signature(Name, Arity, Specs), callback_anchor(Name, Arity)
     ).
 
-%% @private
 -spec sidebar_function_node_json(Function) -> Json when Function :: api_function(), Json :: iodata().
 sidebar_function_node_json(#{name := Name, arity := Arity, specs := Specs}) ->
     sidebar_api_node_json(
         api_label(Name, Arity), function_summary_signature(Name, Arity, Specs), function_anchor(Name, Arity)
     ).
 
-%% @private
 -spec sidebar_api_node_json(Id, Title, Anchor) -> Json when
     Id :: binary(), Title :: binary(), Anchor :: binary(), Json :: iodata().
 sidebar_api_node_json(Id, Title, Anchor) ->
@@ -1559,12 +1456,10 @@ sidebar_api_node_json(Id, Title, Anchor) ->
         "}"
     ].
 
-%% @private
 -spec sidebar_extra_pages(Pages) -> Extras when Pages :: [rendered_page()], Extras :: [rendered_page()].
 sidebar_extra_pages(Pages) ->
     [Page || Page = #{kind := api_reference} <- Pages] ++ [Page || Page = #{kind := extra} <- Pages].
 
-%% @private
 -spec sidebar_extra_node_json(Page) -> Json when Page :: rendered_page(), Json :: iodata().
 sidebar_extra_node_json(#{output := Output, title := Title, body := Body} = Page) ->
     Id = output_id(Output),
@@ -1578,7 +1473,6 @@ sidebar_extra_node_json(#{output := Output, title := Title, body := Body} = Page
         "]}"
     ].
 
-%% @private
 -spec sidebar_extra_headers(Page, Body) -> Headers when
     Page :: rendered_page(), Body :: binary(), Headers :: [iodata()].
 sidebar_extra_headers(#{kind := api_reference}, _Body) ->
@@ -1586,12 +1480,10 @@ sidebar_extra_headers(#{kind := api_reference}, _Body) ->
 sidebar_extra_headers(_Page, Body) ->
     html_heading_headers(Body).
 
-%% @private
 -spec html_heading_headers(Body) -> Headers when Body :: binary(), Headers :: [iodata()].
 html_heading_headers(Body) ->
     html_heading_headers(Body, []).
 
-%% @private
 -spec html_heading_headers(Body, Acc) -> Headers when Body :: binary(), Acc :: [iodata()], Headers :: [iodata()].
 html_heading_headers(Body, Acc) ->
     case first_heading_body(Body) of
@@ -1602,7 +1494,6 @@ html_heading_headers(Body, Acc) ->
             lists:reverse(Acc)
     end.
 
-%% @private
 -spec first_heading_body(Body) -> {ok, Anchor, Rest} | not_found when
     Body :: binary(), Anchor :: binary(), Rest :: binary().
 first_heading_body(Body) ->
@@ -1621,7 +1512,6 @@ first_heading_body(Body) ->
             not_found
     end.
 
-%% @private
 -spec first_heading_match(H2, H3) -> {Pos, Length} | not_found when
     H2 :: nomatch | {non_neg_integer(), pos_integer()},
     H3 :: nomatch | {non_neg_integer(), pos_integer()},
@@ -1638,7 +1528,6 @@ first_heading_match({H2Pos, H2Length}, {H3Pos, _H3Length}) when H2Pos =< H3Pos -
 first_heading_match({_H2Pos, _H2Length}, {H3Pos, H3Length}) ->
     {H3Pos, H3Length}.
 
-%% @private
 -spec heading_title(Rest, Anchor) -> Title when Rest :: binary(), Anchor :: binary(), Title :: binary().
 heading_title(Rest, Anchor) ->
     case binary:split(Rest, <<"<span class=\"text\">">>) of
@@ -1653,12 +1542,10 @@ heading_title(Rest, Anchor) ->
             Anchor
     end.
 
-%% @private
 -spec strip_html_tags(Html) -> Text when Html :: binary(), Text :: binary().
 strip_html_tags(Html) ->
     iolist_to_binary(strip_html_tags(Html, [])).
 
-%% @private
 -spec strip_html_tags(Html, Acc) -> Text when Html :: binary(), Acc :: [byte()], Text :: [byte()].
 strip_html_tags(<<>>, Acc) ->
     lists:reverse(Acc);
@@ -1673,17 +1560,14 @@ strip_html_tags(<<$<, Rest/binary>>, Acc) ->
 strip_html_tags(<<Char, Rest/binary>>, Acc) ->
     strip_html_tags(Rest, [Char | Acc]).
 
-%% @private
 -spec clean_search_html(Html) -> Text when Html :: binary(), Text :: binary().
 clean_search_html(Html) ->
     normalize_search_whitespace(strip_html_tags_with_spaces(Html)).
 
-%% @private
 -spec strip_html_tags_with_spaces(Html) -> Text when Html :: binary(), Text :: binary().
 strip_html_tags_with_spaces(Html) ->
     iolist_to_binary(strip_html_tags_with_spaces(Html, [])).
 
-%% @private
 -spec strip_html_tags_with_spaces(Html, Acc) -> Text when
     Html :: binary(), Acc :: [byte()], Text :: [byte()].
 strip_html_tags_with_spaces(<<>>, Acc) ->
@@ -1699,12 +1583,10 @@ strip_html_tags_with_spaces(<<$<, Rest/binary>>, Acc) ->
 strip_html_tags_with_spaces(<<Char, Rest/binary>>, Acc) ->
     strip_html_tags_with_spaces(Rest, [Char | Acc]).
 
-%% @private
 -spec normalize_search_whitespace(Text) -> Normalized when Text :: binary(), Normalized :: binary().
 normalize_search_whitespace(Text) ->
     trim_whitespace(re:replace(Text, <<"\\s+">>, <<" ">>, [global, unicode, {return, binary}])).
 
-%% @private
 -spec json_entries(Entries) -> Json when Entries :: [search_entry()], Json :: iodata().
 json_entries([Entry]) ->
     json_entry(Entry);
@@ -1713,7 +1595,6 @@ json_entries([Entry | Entries]) ->
 json_entries([]) ->
     [].
 
-%% @private
 -spec json_items(Items) -> Json when Items :: [iodata()], Json :: iodata().
 json_items([Item]) ->
     Item;
@@ -1722,7 +1603,6 @@ json_items([Item | Items]) ->
 json_items([]) ->
     [].
 
-%% @private
 -spec json_entry(Entry) -> Json when Entry :: search_entry(), Json :: iodata().
 json_entry(#{type := Type, title := Title, doc := Doc, ref := Ref}) ->
     [
@@ -1737,12 +1617,10 @@ json_entry(#{type := Type, title := Title, doc := Doc, ref := Ref}) ->
         "}"
     ].
 
-%% @private
 -spec json_string(Value) -> Json when Value :: binary(), Json :: iodata().
 json_string(Value) ->
     [$", json_string_bytes(Value), $"].
 
-%% @private
 -spec json_string_bytes(Value) -> Json when Value :: binary(), Json :: iodata().
 json_string_bytes(<<>>) ->
     [];
@@ -1771,19 +1649,16 @@ json_string_bytes(<<Char, Rest/binary>>) when Char < 32 ->
 json_string_bytes(<<Char, Rest/binary>>) ->
     [Char, json_string_bytes(Rest)].
 
-%% @private
 -spec hex_byte(Byte) -> Hex when Byte :: byte(), Hex :: [byte()].
 hex_byte(Byte) ->
     [hex_digit(Byte bsr 4), hex_digit(Byte band 15)].
 
-%% @private
 -spec hex_digit(Nibble) -> Hex when Nibble :: 0..15, Hex :: byte().
 hex_digit(Nibble) when Nibble < 10 ->
     $0 + Nibble;
 hex_digit(Nibble) ->
     $A + Nibble - 10.
 
-%% @private
 -spec html_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
 html_runtime_script(SearchDataHref) ->
     iolist_to_binary([
@@ -1800,7 +1675,6 @@ html_runtime_script(SearchDataHref) ->
         swup_runtime_script()
     ]).
 
-%% @private
 -spec tooltip_runtime_script() -> Script when Script :: binary().
 tooltip_runtime_script() ->
     <<
@@ -1914,7 +1788,6 @@ tooltip_runtime_script() ->
         "})();\n"
     >>.
 
-%% @private
 -spec copy_button_runtime_script() -> Script when Script :: binary().
 copy_button_runtime_script() ->
     <<
@@ -1953,7 +1826,6 @@ copy_button_runtime_script() ->
         "})();\n"
     >>.
 
-%% @private
 -spec search_runtime_script(SearchDataHref) -> Script when SearchDataHref :: binary(), Script :: binary().
 search_runtime_script(SearchDataHref) ->
     iolist_to_binary([
@@ -2153,7 +2025,6 @@ search_runtime_script(SearchDataHref) ->
         >>
     ]).
 
-%% @private
 -spec quick_switch_runtime_script() -> Script when Script :: binary().
 quick_switch_runtime_script() ->
     <<
@@ -2325,7 +2196,6 @@ quick_switch_runtime_script() ->
         "})();\n"
     >>.
 
-%% @private
 -spec swup_runtime_script() -> Script when Script :: binary().
 swup_runtime_script() ->
     <<
@@ -2377,7 +2247,6 @@ swup_runtime_script() ->
         "})();\n"
     >>.
 
-%% @private
 -spec sidebar_runtime_script() -> Script when Script :: binary().
 sidebar_runtime_script() ->
     <<
@@ -2457,12 +2326,10 @@ sidebar_runtime_script() ->
         "})();\n"
     >>.
 
-%% @private
 -spec main_page(Main, Pages) -> {ok, rendered_page()} | not_found when Main :: binary(), Pages :: [rendered_page()].
 main_page(Main, Pages) ->
     main_page_loop(binary_to_list(Main), Pages).
 
-%% @private
 -spec main_page_loop(Main, Pages) -> {ok, rendered_page()} | not_found when
     Main :: string(), Pages :: [rendered_page()].
 main_page_loop(Main, [Page = #{output := Output} | Pages]) ->
@@ -2475,7 +2342,6 @@ main_page_loop(Main, [Page = #{output := Output} | Pages]) ->
 main_page_loop(_Main, []) ->
     not_found.
 
-%% @private
 -spec write_pages(Pages, ProjectRoot, Config) -> result([page()]) when
     Pages :: [rendered_page()],
     ProjectRoot :: file:filename_all(),
@@ -2493,7 +2359,6 @@ write_pages(Pages, ProjectRoot, Config) ->
             Error
     end.
 
-%% @private
 -spec write_runtime_assets(Pages) -> {ok, asset_paths()} | {error, dynamic()} when Pages :: [rendered_page(), ...].
 write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
     DistDir = filename:join(filename:dirname(path_string(Output)), "dist"),
@@ -2504,7 +2369,6 @@ write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
             {error, {dist_dir, DistDir, Reason}}
     end.
 
-%% @private
 -spec write_runtime_asset_files(DistDir, Pages) -> {ok, asset_paths()} | {error, dynamic()} when
     DistDir :: file:filename_all(), Pages :: [rendered_page()].
 write_runtime_asset_files(DistDir, Pages) ->
@@ -2549,7 +2413,6 @@ write_runtime_asset_files(DistDir, Pages) ->
             Error
     end.
 
-%% @private
 -spec font_assets() -> {ok, [font_asset()]} | {error, dynamic()}.
 font_assets() ->
     case code:priv_dir(markdown) of
@@ -2560,7 +2423,6 @@ font_assets() ->
             read_font_assets(FontDir, font_asset_specs(), [])
     end.
 
-%% @private
 -spec font_asset_specs() -> [font_asset_spec()].
 font_asset_specs() ->
     [
@@ -2571,7 +2433,6 @@ font_asset_specs() ->
         {remixicon, <<"remixicon">>, "remixicon.woff2"}
     ].
 
-%% @private
 -spec read_font_assets(Dir, Specs, Acc) -> {ok, [font_asset()]} | {error, dynamic()} when
     Dir :: file:filename_all(), Specs :: [font_asset_spec()], Acc :: [font_asset()].
 read_font_assets(Dir, [{Key, Prefix, Filename} | Specs], Acc) ->
@@ -2586,35 +2447,29 @@ read_font_assets(Dir, [{Key, Prefix, Filename} | Specs], Acc) ->
 read_font_assets(_Dir, [], Acc) ->
     {ok, lists:reverse(Acc)}.
 
-%% @private
 -spec font_asset_names(Assets) -> Names when Assets :: [font_asset()], Names :: font_asset_names().
 font_asset_names(Assets) ->
     maps:from_list([{Key, Name} || {Key, Name, _Body} <- Assets]).
 
-%% @private
 -spec font_asset_name(Names, Key) -> Name when Names :: font_asset_names(), Key :: font_asset_key(), Name :: binary().
 font_asset_name(Names, Key) ->
     maps:get(Key, Names).
 
-%% @private
 -spec content_hashed_filename(Prefix, Extension, Body) -> Filename when
     Prefix :: binary(), Extension :: binary(), Body :: binary(), Filename :: binary().
 content_hashed_filename(Prefix, Extension, Body) ->
     Hash = content_hash(Body),
     <<Prefix/bytes, "-", Hash/bytes, Extension/bytes>>.
 
-%% @private
 -spec content_hash(Body) -> Hash when Body :: binary(), Hash :: binary().
 content_hash(Body) ->
     <<A, B, C, D, _Rest/bytes>> = erlang:md5(Body),
     iolist_to_binary([hex_byte(A), hex_byte(B), hex_byte(C), hex_byte(D)]).
 
-%% @private
 -spec dist_href(Filename) -> Href when Filename :: binary(), Href :: binary().
 dist_href(Filename) ->
     <<"dist/", Filename/bytes>>.
 
-%% @private
 -spec write_runtime_asset_list(Assets) -> ok | {error, dynamic()} when Assets :: [{file:filename_all(), iodata()}].
 write_runtime_asset_list([{Path, Body} | Assets]) ->
     case write_runtime_asset(Path, Body) of
@@ -2626,7 +2481,6 @@ write_runtime_asset_list([{Path, Body} | Assets]) ->
 write_runtime_asset_list([]) ->
     ok.
 
-%% @private
 -spec write_runtime_asset(Path, Body) -> ok | {error, dynamic()} when
     Path :: file:filename_all(), Body :: iodata().
 write_runtime_asset(Path, Body) ->
@@ -2637,7 +2491,6 @@ write_runtime_asset(Path, Body) ->
             {error, {write, Path, Reason}}
     end.
 
-%% @private
 -spec write_epub(Pages) -> ok | {error, dynamic()} when Pages :: [rendered_page(), ...].
 write_epub([#{output := Output} | _Rest] = Pages) ->
     OutputDir = filename:dirname(path_string(Output)),
@@ -2660,12 +2513,10 @@ write_epub([#{output := Output} | _Rest] = Pages) ->
             {error, {epub, EpubPath, Reason}}
     end.
 
-%% @private
 -spec epub_pages(Pages) -> EpubPages when Pages :: [rendered_page()], EpubPages :: [rendered_page()].
 epub_pages(Pages) ->
     [Page || Page = #{kind := Kind} <- Pages, epub_page_kind(Kind)].
 
-%% @private
 -spec epub_page_kind(Kind) -> boolean() when Kind :: page_kind().
 epub_page_kind(extra) ->
     true;
@@ -2674,7 +2525,6 @@ epub_page_kind(module) ->
 epub_page_kind(_Kind) ->
     false.
 
-%% @private
 -spec epub_archive_entries(EpubPages, AssetPaths, StylesheetName, Stylesheet, ScriptName, Script) -> Entries when
     EpubPages :: [rendered_page()],
     AssetPaths :: epub_asset_paths(),
@@ -2698,7 +2548,6 @@ epub_archive_entries(EpubPages, AssetPaths, StylesheetName, Stylesheet, ScriptNa
             {<<"META-INF/com.apple.ibooks.display-options.xml">>, epub_ibooks_display_options_xml()}
         ].
 
-%% @private
 -spec epub_page_entries(EpubPages, AssetPaths) -> Entries when
     EpubPages :: [rendered_page()],
     AssetPaths :: epub_asset_paths(),
@@ -2708,23 +2557,19 @@ epub_page_entries([Page | Pages], AssetPaths) ->
 epub_page_entries([], _AssetPaths) ->
     [].
 
-%% @private
 -spec epub_page_archive_path(Page) -> Path when Page :: rendered_page(), Path :: binary().
 epub_page_archive_path(Page) ->
     <<"OEBPS/", (epub_page_href(Page))/bytes>>.
 
-%% @private
 -spec epub_zip_entries(Entries) -> ZipEntries when
     Entries :: [{binary(), binary()}], ZipEntries :: [{file:filename(), binary()}].
 epub_zip_entries(Entries) ->
     [{binary_to_list(Path), Body} || {Path, Body} <- Entries].
 
-%% @private
 -spec epub_compressed_extensions() -> Extensions when Extensions :: [string()].
 epub_compressed_extensions() ->
     [".css", ".xhtml", ".html", ".ncx", ".js", ".opf", ".jpg", ".png", ".xml"].
 
-%% @private
 -spec epub_title_html(AssetPaths) -> Html when AssetPaths :: epub_asset_paths(), Html :: binary().
 epub_title_html(AssetPaths) ->
     iolist_to_binary([
@@ -2737,7 +2582,6 @@ epub_title_html(AssetPaths) ->
         "</html>\n"
     ]).
 
-%% @private
 -spec epub_nav_html(EpubPages, AssetPaths) -> Html when
     EpubPages :: [rendered_page()],
     AssetPaths :: epub_asset_paths(),
@@ -2758,7 +2602,6 @@ epub_nav_html(EpubPages, AssetPaths) ->
         "</html>\n"
     ]).
 
-%% @private
 -spec epub_nav_module_items(Modules) -> Html when Modules :: [rendered_page()], Html :: iodata().
 epub_nav_module_items([]) ->
     [];
@@ -2772,7 +2615,6 @@ epub_nav_module_items(Modules) ->
         "</li>\n"
     ].
 
-%% @private
 -spec epub_nav_items(Pages) -> Html when Pages :: [rendered_page()], Html :: iodata().
 epub_nav_items([Page = #{title := Title} | Pages]) ->
     EscapedTitle = markdown_util_encode:encode(Title, true),
@@ -2787,7 +2629,6 @@ epub_nav_items([Page = #{title := Title} | Pages]) ->
 epub_nav_items([]) ->
     [].
 
-%% @private
 -spec epub_content_opf(EpubPages, AssetPaths) -> Xml when
     EpubPages :: [rendered_page()],
     AssetPaths :: epub_asset_paths(),
@@ -2825,7 +2666,6 @@ epub_content_opf(EpubPages, AssetPaths) ->
         "</package>\n"
     ]).
 
-%% @private
 -spec epub_manifest_items(Pages) -> Xml when Pages :: [rendered_page()], Xml :: iodata().
 epub_manifest_items([Page | Pages]) ->
     Id = epub_page_id(Page),
@@ -2840,14 +2680,12 @@ epub_manifest_items([Page | Pages]) ->
 epub_manifest_items([]) ->
     [].
 
-%% @private
 -spec epub_spine_items(Pages) -> Xml when Pages :: [rendered_page()], Xml :: iodata().
 epub_spine_items([Page | Pages]) ->
     ["<itemref idref=\"", epub_page_id(Page), "\"/>\n", epub_spine_items(Pages)];
 epub_spine_items([]) ->
     [].
 
-%% @private
 -spec epub_page_html(Page, AssetPaths) -> Html when
     Page :: rendered_page(),
     AssetPaths :: epub_asset_paths(),
@@ -2860,7 +2698,6 @@ epub_page_html(#{title := Title, body := Body}, AssetPaths) ->
         "</html>\n"
     ]).
 
-%% @private
 -spec epub_head_html(Title, AssetPaths) -> Html when
     Title :: binary(),
     AssetPaths :: epub_asset_paths(),
@@ -2887,17 +2724,14 @@ epub_head_html(Title, #{stylesheet := Stylesheet, script := Script}) ->
         "<body class=\"content-inner\">\n"
     ].
 
-%% @private
 -spec epub_page_id(Page) -> Id when Page :: rendered_page(), Id :: binary().
 epub_page_id(#{output := Output}) ->
     output_id(Output).
 
-%% @private
 -spec epub_page_href(Page) -> Href when Page :: rendered_page(), Href :: binary().
 epub_page_href(Page) ->
     <<(epub_page_id(Page))/bytes, ".xhtml">>.
 
-%% @private
 -spec epub_rewrite_local_html_links(Html) -> Html2 when Html :: binary(), Html2 :: binary().
 epub_rewrite_local_html_links(Html) ->
     re:replace(
@@ -2907,14 +2741,12 @@ epub_rewrite_local_html_links(Html) ->
         [global, caseless, {return, binary}]
     ).
 
-%% @private
 -spec epub_uuid(Pages) -> Uuid when Pages :: [rendered_page()], Uuid :: iodata().
 epub_uuid(Pages) ->
     Seed = iolist_to_binary([epub_page_id(Page) || Page <- Pages]),
     <<A:32, B:16, C:16, D:16, E:48, _Rest/bitstring>> = erlang:md5(Seed),
     io_lib:format("~8.16.0B-~4.16.0B-~4.16.0B-~4.16.0B-~12.16.0B", [A, B, C, D, E]).
 
-%% @private
 -spec epub_datetime() -> DateTime when DateTime :: iodata().
 epub_datetime() ->
     {{Year, Month, Day}, {Hour, Minute, Second}} = calendar:universal_time(),
@@ -2923,7 +2755,6 @@ epub_datetime() ->
         [Year, Month, Day, Hour, Minute, Second]
     ).
 
-%% @private
 -spec epub_container_xml() -> Xml when Xml :: binary().
 epub_container_xml() ->
     <<
@@ -2935,7 +2766,6 @@ epub_container_xml() ->
         "</container>\n"
     >>.
 
-%% @private
 -spec epub_ibooks_display_options_xml() -> Xml when Xml :: binary().
 epub_ibooks_display_options_xml() ->
     <<
@@ -2947,7 +2777,6 @@ epub_ibooks_display_options_xml() ->
         "</display_options>\n"
     >>.
 
-%% @private
 -spec epub_stylesheet_css() -> Css when Css :: binary().
 epub_stylesheet_css() ->
     <<
@@ -2965,12 +2794,10 @@ epub_stylesheet_css() ->
         ".docstring th,.docstring td{border:1px solid #d0d7de;padding:.35rem .55rem}"
     >>.
 
-%% @private
 -spec epub_runtime_script() -> Script when Script :: binary().
 epub_runtime_script() ->
     <<"document.documentElement.classList.add(\"epub\");\n">>.
 
-%% @private
 -spec write_pages_loop(Remaining, AllPages, ProjectRoot, Config, AssetPaths, Acc) -> result([page()]) when
     Remaining :: [rendered_page()],
     AllPages :: [rendered_page()],
@@ -2988,7 +2815,6 @@ write_pages_loop([Page | Rest], AllPages, ProjectRoot, Config, AssetPaths, Acc) 
 write_pages_loop([], _AllPages, _ProjectRoot, _Config, _AssetPaths, Acc) ->
     {ok, lists:reverse(Acc)}.
 
-%% @private
 -spec write_page(Page, AllPages, ProjectRoot, Config, AssetPaths) -> ok | {error, dynamic()} when
     Page :: rendered_page(),
     AllPages :: [rendered_page()],
@@ -3006,17 +2832,14 @@ write_page(Page = #{output := Output}, AllPages, ProjectRoot, Config, AssetPaths
             {error, {write, Output, Reason}}
     end.
 
-%% @private
 -spec public_page(Page) -> PublicPage when Page :: rendered_page(), PublicPage :: page().
 public_page(#{kind := Kind, source := Source, output := Output, title := Title}) ->
     #{kind => Kind, source => Source, output => Output, title => Title}.
 
-%% @private
 -spec ensure_output_dir(OutputDir) -> ok | {error, file:posix()} when OutputDir :: file:filename_all().
 ensure_output_dir(OutputDir) ->
     filelib:ensure_dir(filename:join(OutputDir, ".keep")).
 
-%% @private
 -spec source_file(SourceDir, Module) -> result(file:filename()) when
     SourceDir :: file:filename_all(), Module :: module().
 source_file(SourceDir, Module) ->
@@ -3028,7 +2851,6 @@ source_file(SourceDir, Module) ->
             {error, {module_source_not_found, Module, SourceDir}}
     end.
 
-%% @private
 -spec find_source(Dirs, Name) -> {ok, file:filename()} | not_found when Dirs :: [file:filename()], Name :: string().
 find_source([], _Name) ->
     not_found;
@@ -3041,7 +2863,6 @@ find_source([Dir | Rest], Name) ->
             find_source(Rest ++ subdirs(Dir), Name)
     end.
 
-%% @private
 -spec subdirs(Dir) -> [file:filename()] when Dir :: file:filename().
 subdirs(Dir) ->
     case file:list_dir(Dir) of
@@ -3055,7 +2876,6 @@ subdirs(Dir) ->
             []
     end.
 
-%% @private
 -spec module_model(Source, SourceDir, HeaderRecords) -> result(module_model()) when
     Source :: file:filename_all(), SourceDir :: file:filename_all(), HeaderRecords :: record_index().
 module_model(Source, SourceDir, HeaderRecords) ->
@@ -3079,7 +2899,6 @@ module_model(Source, SourceDir, HeaderRecords) ->
             {error, {module_doc, Source, Reason}}
     end.
 
-%% @private
 -spec first_form_error(Forms) -> none | {error, dynamic()} when Forms :: [parsed_form()].
 first_form_error([{error, Reason} | _Forms]) ->
     {error, Reason};
@@ -3088,7 +2907,6 @@ first_form_error([_Form | Forms]) ->
 first_form_error([]) ->
     none.
 
-%% @private
 -spec module_source_line(Forms) -> SourceLine when
     Forms :: [parsed_form()], SourceLine :: pos_integer() | undefined.
 module_source_line([{attribute, Anno, module, _Module} | _Forms]) ->
@@ -3098,14 +2916,12 @@ module_source_line([_Form | Forms]) ->
 module_source_line([]) ->
     undefined.
 
-%% @private
 -spec form_source_line(Form) -> SourceLine when Form :: parsed_form(), SourceLine :: pos_integer() | undefined.
 form_source_line({attribute, Anno, _Name, _Value}) ->
     anno_source_line(Anno);
 form_source_line({function, Anno, _Name, _Arity, _Clauses}) ->
     anno_source_line(Anno).
 
-%% @private
 -spec anno_source_line(Anno) -> SourceLine when Anno :: erl_anno:anno(), SourceLine :: pos_integer() | undefined.
 anno_source_line(Anno) ->
     try erl_anno:line(Anno) of
@@ -3118,7 +2934,6 @@ anno_source_line(Anno) ->
             undefined
     end.
 
-%% @private
 -spec record_header_declarations(IncludeDir) -> Records when
     IncludeDir :: file:filename_all(), Records :: record_index().
 record_header_declarations(IncludeDir) ->
@@ -3133,13 +2948,11 @@ record_header_declarations(IncludeDir) ->
             #{}
     end.
 
-%% @private
 -spec record_declarations(Source, HeaderRecords) -> Records when
     Source :: file:filename_all(), HeaderRecords :: record_index(), Records :: record_index().
 record_declarations(Source, HeaderRecords) ->
     record_declarations_from_source(Source, HeaderRecords).
 
-%% @private
 -spec record_header_files(Dir) -> result([file:filename()]) when Dir :: file:filename().
 record_header_files(Dir) ->
     case file:list_dir(Dir) of
@@ -3149,7 +2962,6 @@ record_header_files(Dir) ->
             {error, {include_dir, Dir, Reason}}
     end.
 
-%% @private
 -spec record_header_entries(Dir, Entries, Acc) -> result([file:filename()]) when
     Dir :: file:filename(), Entries :: [file:filename()], Acc :: [file:filename()].
 record_header_entries(Dir, [Entry | Entries], Acc) ->
@@ -3168,7 +2980,6 @@ record_header_entries(Dir, [Entry | Entries], Acc) ->
 record_header_entries(_Dir, [], Acc) ->
     {ok, Acc}.
 
-%% @private
 -spec maybe_add_record_header_file(Entry, Path, Acc) -> Acc2 when
     Entry :: file:filename(), Path :: file:filename(), Acc :: [file:filename()], Acc2 :: [file:filename()].
 maybe_add_record_header_file(Entry, Path, Acc) ->
@@ -3179,7 +2990,6 @@ maybe_add_record_header_file(Entry, Path, Acc) ->
             Acc
     end.
 
-%% @private
 -spec record_declarations_from_header(Header, IncludeDir, Acc) -> Records when
     Header :: file:filename_all(),
     IncludeDir :: file:filename_all(),
@@ -3193,7 +3003,6 @@ record_declarations_from_header(Header, IncludeDir, Acc) ->
             Acc
     end.
 
-%% @private
 -spec record_declarations_from_source(Source, Acc) -> Records when
     Source :: file:filename_all(), Acc :: record_index(), Records :: record_index().
 record_declarations_from_source(Source, Acc) ->
@@ -3204,7 +3013,6 @@ record_declarations_from_source(Source, Acc) ->
             Acc
     end.
 
-%% @private
 -spec source_has_record_declaration(Source) -> boolean() when Source :: file:filename_all().
 source_has_record_declaration(Source) ->
     case file:read_file(path_string(Source)) of
@@ -3214,7 +3022,6 @@ source_has_record_declaration(Source) ->
             false
     end.
 
-%% @private
 -spec add_source_record_forms(Source, Acc) -> Records when
     Source :: file:filename_all(), Acc :: record_index(), Records :: record_index().
 add_source_record_forms(Source, Acc) ->
@@ -3230,7 +3037,6 @@ add_source_record_forms(Source, Acc) ->
             Acc
     end.
 
-%% @private
 -spec add_source_record_forms_from_text(SourceText, Acc) -> Records when
     SourceText :: string(), Acc :: record_index(), Records :: record_index().
 add_source_record_forms_from_text(SourceText, Acc) ->
@@ -3241,7 +3047,6 @@ add_source_record_forms_from_text(SourceText, Acc) ->
             Acc
     end.
 
-%% @private
 -spec add_source_record_token_forms(Tokens, Acc) -> Records when
     Tokens :: [dynamic()], Acc :: record_index(), Records :: record_index().
 add_source_record_token_forms(Tokens, Acc) ->
@@ -3259,7 +3064,6 @@ add_source_record_token_forms(Tokens, Acc) ->
             Acc
     end.
 
-%% @private
 -spec take_form_tokens(Tokens, Acc) -> {ok, FormTokens, Rest} | done when
     Tokens :: [dynamic()],
     Acc :: [dynamic()],
@@ -3272,7 +3076,6 @@ take_form_tokens([Token | Tokens], Acc) ->
 take_form_tokens([], _Acc) ->
     done.
 
-%% @private
 -spec add_record_forms(Forms, Acc) -> Records when
     Forms :: [parsed_form()], Acc :: record_index(), Records :: record_index().
 add_record_forms([Form | Forms], Acc) ->
@@ -3280,7 +3083,6 @@ add_record_forms([Form | Forms], Acc) ->
 add_record_forms([], Acc) ->
     Acc.
 
-%% @private
 -spec add_record_form(Form, Acc) -> Records when
     Form :: parsed_form(), Acc :: record_index(), Records :: record_index().
 add_record_form({attribute, _Anno, record, {Name, Fields}}, Acc) ->
@@ -3288,7 +3090,6 @@ add_record_form({attribute, _Anno, record, {Name, Fields}}, Acc) ->
 add_record_form(_Form, Acc) ->
     Acc.
 
-%% @private
 -spec record_fields(Fields) -> RecordFields when Fields :: [parsed_form()], RecordFields :: [record_field()].
 record_fields([Field | Fields]) ->
     case record_field(Field) of
@@ -3300,7 +3101,6 @@ record_fields([Field | Fields]) ->
 record_fields([]) ->
     [].
 
-%% @private
 -spec record_field(Field) -> {ok, RecordField} | skip when
     Field :: parsed_form(), RecordField :: record_field().
 record_field({typed_record_field, Field, Type}) ->
@@ -3318,7 +3118,6 @@ record_field(Field) ->
             skip
     end.
 
-%% @private
 -spec record_field_name(Field) -> {ok, Name} | skip when Field :: parsed_form(), Name :: atom().
 record_field_name({record_field, _Anno, {atom, _AtomAnno, Name}}) ->
     {ok, Name};
@@ -3327,7 +3126,6 @@ record_field_name({record_field, _Anno, {atom, _AtomAnno, Name}, _Default}) ->
 record_field_name(_Field) ->
     skip.
 
-%% @private
 -spec module_markdown(Module, Model, RenderOptions, LinkContext) -> Markdown when
     Module :: module(),
     Model :: module_model(),
@@ -3361,7 +3159,6 @@ module_markdown(
         ])
     ]).
 
-%% @private
 -spec markdown_doc_section(Doc, RenderOptions) -> Markdown when
     Doc :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3371,7 +3168,6 @@ markdown_doc_section(<<>>, _RenderOptions) ->
 markdown_doc_section(Doc, RenderOptions) ->
     [prefixed_doc_html(Doc, <<"module">>, RenderOptions), "\n\n"].
 
-%% @private
 -spec api_summary(Functions, Types, Callbacks, RenderOptions) -> Markdown when
     Functions :: [api_function()],
     Types :: [api_type()],
@@ -3411,7 +3207,6 @@ api_summary(Functions, Types, Callbacks, RenderOptions) ->
             ]
     end.
 
-%% @private
 -spec api_summary_block(Class, Title, Anchor, Rows) -> Markdown when
     Class :: binary(), Title :: binary(), Anchor :: binary(), Rows :: [iodata()], Markdown :: iodata().
 api_summary_block(_Class, _Title, _Anchor, []) ->
@@ -3430,7 +3225,6 @@ api_summary_block(Class, Title, Anchor, Rows) ->
         "</div>\n"
     ].
 
-%% @private
 -spec api_function_summary_row(Function, RenderOptions) -> Markdown when
     Function :: api_function(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3442,7 +3236,6 @@ api_function_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Sp
         summary_synopsis_html(Doc, RenderOptions)
     ).
 
-%% @private
 -spec api_callback_summary_row(Callback, RenderOptions) -> Markdown when
     Callback :: api_callback(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3454,12 +3247,10 @@ api_callback_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Sp
         summary_synopsis_html(Doc, RenderOptions)
     ).
 
-%% @private
 -spec api_type_summary_row(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
 api_type_summary_row(#{name := Name, arity := Arity}) ->
     api_summary_row(type_anchor(Name, Arity), type_summary_signature(Name, Arity), []).
 
-%% @private
 -spec api_summary_row(Anchor, Signature, Synopsis) -> Markdown when
     Anchor :: binary(), Signature :: binary(), Synopsis :: iodata(), Markdown :: iodata().
 api_summary_row(Anchor, Signature, Synopsis) ->
@@ -3476,24 +3267,20 @@ api_summary_row(Anchor, Signature, Synopsis) ->
         "</div>\n"
     ].
 
-%% @private
 -spec function_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
 function_anchor(Name, Arity) ->
     api_label(Name, Arity).
 
-%% @private
 -spec type_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
 type_anchor(Name, Arity) ->
     Label = api_label(Name, Arity),
     <<"t:", Label/bytes>>.
 
-%% @private
 -spec callback_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
 callback_anchor(Name, Arity) ->
     Label = api_label(Name, Arity),
     <<"c:", Label/bytes>>.
 
-%% @private
 -spec function_summary_signature(Name, Arity, Specs) -> Signature when
     Name :: atom(), Arity :: arity(), Specs :: [api_spec()], Signature :: binary().
 function_summary_signature(Name, Arity, [Spec | _Specs]) ->
@@ -3501,7 +3288,6 @@ function_summary_signature(Name, Arity, [Spec | _Specs]) ->
 function_summary_signature(Name, Arity, []) ->
     api_label(Name, Arity).
 
-%% @private
 -spec callback_summary_signature(Name, Arity, Specs) -> Signature when
     Name :: atom(), Arity :: arity(), Specs :: [api_spec()], Signature :: binary().
 callback_summary_signature(Name, Arity, [Spec | _Specs]) ->
@@ -3509,7 +3295,6 @@ callback_summary_signature(Name, Arity, [Spec | _Specs]) ->
 callback_summary_signature(Name, Arity, []) ->
     api_label(Name, Arity).
 
-%% @private
 -spec spec_signature(Spec, Fallback) -> Signature when
     Spec :: api_spec(), Fallback :: binary(), Signature :: binary().
 spec_signature(#{source := <<"-spec ", Rest/binary>>}, Fallback) ->
@@ -3529,7 +3314,6 @@ spec_signature(#{source := <<"-callback ", Rest/binary>>}, Fallback) ->
 spec_signature(_Spec, Fallback) ->
     Fallback.
 
-%% @private
 -spec type_summary_signature(Name, Arity) -> Signature when Name :: atom(), Arity :: arity(), Signature :: binary().
 type_summary_signature(Name, 0) ->
     <<(atom_to_binary(Name))/bytes, "()">>;
@@ -3538,17 +3322,14 @@ type_summary_signature(Name, 1) ->
 type_summary_signature(Name, Arity) ->
     <<(atom_to_binary(Name))/bytes, "(", (type_variables(Arity))/bytes, ")">>.
 
-%% @private
 -spec type_variables(Arity) -> Variables when Arity :: arity(), Variables :: binary().
 type_variables(Arity) ->
     iolist_to_binary(lists:join(<<", ">>, [type_variable(Index) || Index <- lists:seq(1, Arity)])).
 
-%% @private
 -spec type_variable(Index) -> Variable when Index :: pos_integer(), Variable :: binary().
 type_variable(Index) ->
     <<"T", (integer_to_binary(Index))/bytes>>.
 
-%% @private
 -spec summary_synopsis_html(Doc, RenderOptions) -> Html when
     Doc :: binary(), RenderOptions :: markdown_options:t() | markdown_options:castable(), Html :: iodata().
 summary_synopsis_html(Doc, RenderOptions) ->
@@ -3560,7 +3341,6 @@ summary_synopsis_html(Doc, RenderOptions) ->
             ["<div class=\"summary-synopsis\">", Html, "</div>\n"]
     end.
 
-%% @private
 -spec first_doc_paragraph(Doc) -> Paragraph when Doc :: binary(), Paragraph :: binary().
 first_doc_paragraph(Doc) ->
     Trimmed = trim_whitespace(Doc),
@@ -3571,7 +3351,6 @@ first_doc_paragraph(Doc) ->
             Trimmed
     end.
 
-%% @private
 -spec api_section(Anchor, Title, ListClass, Items) -> Markdown when
     Anchor :: binary(),
     Title :: binary(),
@@ -3602,7 +3381,6 @@ api_section(Anchor, Title, ListClass, Items) ->
         "</section>\n\n"
     ].
 
-%% @private
 -spec api_function_markdown(Function, RenderOptions, LinkContext) -> Markdown when
     Function :: api_function(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3624,7 +3402,6 @@ api_function_markdown(
         LinkContext
     ).
 
-%% @private
 -spec api_callback_markdown(Callback, RenderOptions, LinkContext) -> Markdown when
     Callback :: api_callback(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3646,7 +3423,6 @@ api_callback_markdown(
         LinkContext
     ).
 
-%% @private
 -spec api_type_markdown(Type, RenderOptions, LinkContext) -> Markdown when
     Type :: api_type(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -3668,7 +3444,6 @@ api_type_markdown(
         LinkContext
     ).
 
-%% @private
 -spec api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOptions, LinkContext) -> Markdown when
     Kind :: binary(),
     Anchor :: binary(),
@@ -3708,17 +3483,14 @@ api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOpti
         "</section>\n\n"
     ].
 
-%% @private
 -spec api_label(Name, Arity) -> Label when Name :: atom(), Arity :: arity(), Label :: binary().
 api_label(Name, Arity) ->
     <<(atom_to_binary(Name))/bytes, "/", (integer_to_binary(Arity))/bytes>>.
 
-%% @private
 -spec normalize_inline_whitespace(Binary) -> Normalized when Binary :: binary(), Normalized :: binary().
 normalize_inline_whitespace(Binary) ->
     re:replace(trim_whitespace(Binary), "\\s+", " ", [global, {return, binary}]).
 
-%% @private
 -spec api_detail_specs(Blocks, LinkContext) -> Html when
     Blocks :: [api_spec()], LinkContext :: spec_link_context(), Html :: iodata().
 api_detail_specs([], _LinkContext) ->
@@ -3726,7 +3498,6 @@ api_detail_specs([], _LinkContext) ->
 api_detail_specs(Blocks, LinkContext) ->
     ["<div class=\"specs\">\n", [api_detail_spec_block(Block, LinkContext) || Block <- Blocks], "</div>\n"].
 
-%% @private
 -spec api_detail_spec_block(Block, LinkContext) -> Html when
     Block :: api_spec(), LinkContext :: spec_link_context(), Html :: iodata().
 api_detail_spec_block(#{kind := Kind, source := Source}, LinkContext) ->
@@ -3740,7 +3511,6 @@ api_detail_spec_block(#{kind := Kind, source := Source}, LinkContext) ->
         "</pre>\n"
     ].
 
-%% @private
 -spec spec_attribute_prefix(Kind) -> Prefix when Kind :: spec_kind(), Prefix :: binary().
 spec_attribute_prefix(spec) ->
     <<"-spec">>;
@@ -3751,7 +3521,6 @@ spec_attribute_prefix(opaque) ->
 spec_attribute_prefix(callback) ->
     <<"-callback">>.
 
-%% @private
 -spec spec_attribute_rest(Prefix, Source) -> Rest when Prefix :: binary(), Source :: binary(), Rest :: binary().
 spec_attribute_rest(Prefix, Source) ->
     PrefixSize = byte_size(Prefix),
@@ -3762,7 +3531,6 @@ spec_attribute_rest(Prefix, Source) ->
             <<" ", Source/bytes>>
     end.
 
-%% @private
 -spec spec_attribute_body(Kind, Source, LinkContext) -> Html when
     Kind :: spec_kind(), Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
 spec_attribute_body(spec, Source, LinkContext) ->
@@ -3774,7 +3542,6 @@ spec_attribute_body(opaque, Source, LinkContext) ->
 spec_attribute_body(callback, Source, LinkContext) ->
     spec_source_html(Source, LinkContext).
 
-%% @private
 -spec type_declaration_source_html(Source, LinkContext) -> Html when
     Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
 type_declaration_source_html(Source, LinkContext) ->
@@ -3787,7 +3554,6 @@ type_declaration_source_html(Source, LinkContext) ->
             spec_source_html(Source, LinkContext)
     end.
 
-%% @private
 -spec spec_source_html(Source, LinkContext) -> Html when
     Source :: binary(), LinkContext :: spec_link_context(), Html :: iodata().
 spec_source_html(<<>>, _LinkContext) ->
@@ -3801,7 +3567,6 @@ spec_source_html(Source, LinkContext) ->
             [spec_escape_char(Char), spec_source_html(Rest, LinkContext)]
     end.
 
-%% @private
 -spec spec_type_call(Source) -> {ok, Call, Rest} | nomatch when
     Source :: binary(), Call :: map(), Rest :: binary().
 spec_type_call(Source) ->
@@ -3814,7 +3579,6 @@ spec_type_call(Source) ->
             nomatch
     end.
 
-%% @private
 -spec spec_remote_type_call(Module, ModuleText, Source) -> {ok, Call, Rest} | nomatch when
     Module :: atom(), ModuleText :: binary(), Source :: binary(), Call :: map(), Rest :: binary().
 spec_remote_type_call(Module, ModuleText, Source) ->
@@ -3839,7 +3603,6 @@ spec_remote_type_call(Module, ModuleText, Source) ->
             nomatch
     end.
 
-%% @private
 -spec spec_local_type_call(Name, NameText, Source) -> {ok, Call, Rest} | nomatch when
     Name :: atom(), NameText :: binary(), Source :: binary(), Call :: map(), Rest :: binary().
 spec_local_type_call(Name, NameText, Source) ->
@@ -3857,7 +3620,6 @@ spec_local_type_call(Name, NameText, Source) ->
             nomatch
     end.
 
-%% @private
 -spec spec_type_call_html(Call, LinkContext) -> Html when
     Call :: map(), LinkContext :: spec_link_context(), Html :: iodata().
 spec_type_call_html(Call = #{label := Label, args := Args}, LinkContext) ->
@@ -3871,7 +3633,6 @@ spec_type_call_html(Call = #{label := Label, args := Args}, LinkContext) ->
             [LabelHtml, "(", ArgsHtml, ")"]
     end.
 
-%% @private
 -spec spec_type_href(Call, LinkContext) -> {ok, Href} | not_found when
     Call :: map(), LinkContext :: spec_link_context(), Href :: binary().
 spec_type_href(#{module := Module, name := Name, arity := Arity}, LinkContext) ->
@@ -3895,27 +3656,23 @@ spec_type_href(#{name := Name, arity := Arity}, LinkContext) ->
             otp_type_href(undefined, Name, Arity)
     end.
 
-%% @private
 -spec public_type(Module, Name, Arity, TypeIndex) -> boolean() when
     Module :: module(), Name :: atom(), Arity :: arity(), TypeIndex :: type_index().
 public_type(Module, Name, Arity, TypeIndex) ->
     TypeMap = maps:get(Module, TypeIndex, #{}),
     maps:is_key({Name, Arity}, TypeMap).
 
-%% @private
 -spec local_type_href(Name, Arity) -> Href when Name :: atom(), Arity :: arity(), Href :: binary().
 local_type_href(Name, Arity) ->
     Anchor = type_anchor(Name, Arity),
     <<"#", Anchor/bytes>>.
 
-%% @private
 -spec module_type_href(Module, Name, Arity) -> Href when
     Module :: module(), Name :: atom(), Arity :: arity(), Href :: binary().
 module_type_href(Module, Name, Arity) ->
     Anchor = type_anchor(Name, Arity),
     <<(atom_to_binary(Module))/bytes, ".html#", Anchor/bytes>>.
 
-%% @private
 -spec otp_type_href(Module, Name, Arity) -> {ok, Href} | not_found when
     Module :: module() | undefined, Name :: atom(), Arity :: arity(), Href :: binary().
 otp_type_href(undefined, Name, 0) ->
@@ -3932,7 +3689,6 @@ otp_type_href(file, filename_all, 0) ->
 otp_type_href(_Module, _Name, _Arity) ->
     not_found.
 
-%% @private
 -spec erlang_type(Name) -> boolean() when Name :: atom().
 erlang_type(any) -> true;
 erlang_type(arity) -> true;
@@ -3970,7 +3726,6 @@ erlang_type(timeout) -> true;
 erlang_type(tuple) -> true;
 erlang_type(_Name) -> false.
 
-%% @private
 -spec parse_atom(Source) -> {ok, Atom, Text, Rest} | nomatch when
     Source :: binary(), Atom :: atom(), Text :: binary(), Rest :: binary().
 parse_atom(<<Char, _Rest/binary>> = Source) when Char >= $a, Char =< $z ->
@@ -3984,7 +3739,6 @@ parse_atom(<<Char, _Rest/binary>> = Source) when Char >= $a, Char =< $z ->
 parse_atom(_Source) ->
     nomatch.
 
-%% @private
 -spec take_atom(Source, Acc) -> {Text, Rest} when
     Source :: binary(), Acc :: binary(), Text :: binary(), Rest :: binary().
 take_atom(<<Char, Rest/binary>>, Acc) when
@@ -3998,7 +3752,6 @@ take_atom(<<Char, Rest/binary>>, Acc) when
 take_atom(Rest, Acc) ->
     {Acc, Rest}.
 
-%% @private
 -spec existing_atom(Text) -> {ok, Atom} | error when Text :: binary(), Atom :: atom().
 existing_atom(Text) ->
     try {ok, binary_to_existing_atom(Text, utf8)} of
@@ -4009,7 +3762,6 @@ existing_atom(Text) ->
             error
     end.
 
-%% @private
 -spec parse_parenthesized(Source) -> {ok, Inside, Rest} | nomatch when
     Source :: binary(), Inside :: binary(), Rest :: binary().
 parse_parenthesized(<<$(, Rest/binary>>) ->
@@ -4017,7 +3769,6 @@ parse_parenthesized(<<$(, Rest/binary>>) ->
 parse_parenthesized(_Source) ->
     nomatch.
 
-%% @private
 -spec parse_parenthesized(Source, Depth, Acc) -> {ok, Inside, Rest} | nomatch when
     Source :: binary(), Depth :: pos_integer(), Acc :: [byte()], Inside :: binary(), Rest :: binary().
 parse_parenthesized(<<>>, _Depth, _Acc) ->
@@ -4031,7 +3782,6 @@ parse_parenthesized(<<$), Rest/binary>>, Depth, Acc) ->
 parse_parenthesized(<<Char, Rest/binary>>, Depth, Acc) ->
     parse_parenthesized(Rest, Depth, [Char | Acc]).
 
-%% @private
 -spec type_args_arity(Args) -> Arity when Args :: binary(), Arity :: arity().
 type_args_arity(Args) ->
     case trim_whitespace(Args) of
@@ -4041,7 +3791,6 @@ type_args_arity(Args) ->
             1 + top_level_commas(Args, 0, 0, 0)
     end.
 
-%% @private
 -spec top_level_commas(Source, ParenDepth, BracketDepth, BraceDepth) -> Count when
     Source :: binary(),
     ParenDepth :: non_neg_integer(),
@@ -4067,14 +3816,12 @@ top_level_commas(<<$}, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) when
 top_level_commas(<<_Char, Rest/binary>>, ParenDepth, BracketDepth, BraceDepth) ->
     top_level_commas(Rest, ParenDepth, BracketDepth, BraceDepth).
 
-%% @private
 -spec spec_text_html(Text) -> Html when Text :: binary(), Html :: iodata().
 spec_text_html(<<>>) ->
     [];
 spec_text_html(<<Char, Rest/binary>>) ->
     [spec_escape_char(Char), spec_text_html(Rest)].
 
-%% @private
 -spec spec_escape_char(Char) -> Html when Char :: byte(), Html :: iodata().
 spec_escape_char($&) ->
     "&amp;";
@@ -4083,7 +3830,6 @@ spec_escape_char($<) ->
 spec_escape_char(Char) ->
     <<Char>>.
 
-%% @private
 -spec api_detail_doc(Doc, Prefix, RenderOptions) -> Html when
     Doc :: binary(),
     Prefix :: binary(),
@@ -4094,12 +3840,10 @@ api_detail_doc(<<>>, _Prefix, _RenderOptions) ->
 api_detail_doc(Doc, Prefix, RenderOptions) ->
     prefixed_doc_html(Doc, Prefix, RenderOptions).
 
-%% @private
 -spec callbacks(Forms) -> Callbacks when Forms :: [parsed_form()], Callbacks :: [api_callback()].
 callbacks(Forms) ->
     callbacks(Forms, optional_callbacks(Forms), [], []).
 
-%% @private
 -spec callbacks(Forms, Optional, PendingDocs, Acc) -> Callbacks when
     Forms :: [parsed_form()],
     Optional :: #{function_id() => true},
@@ -4126,12 +3870,10 @@ callbacks([_Form | Forms], Optional, PendingDocs, Acc) ->
 callbacks([], _Optional, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
-%% @private
 -spec optional_callbacks(Forms) -> Optional when Forms :: [parsed_form()], Optional :: #{function_id() => true}.
 optional_callbacks(Forms) ->
     optional_callbacks(Forms, #{}).
 
-%% @private
 -spec optional_callbacks(Forms, Acc) -> Optional when
     Forms :: [parsed_form()], Acc :: #{function_id() => true}, Optional :: #{function_id() => true}.
 optional_callbacks([{attribute, _Anno, optional_callbacks, Callbacks} | Forms], Acc) ->
@@ -4141,12 +3883,10 @@ optional_callbacks([_Form | Forms], Acc) ->
 optional_callbacks([], Acc) ->
     Acc.
 
-%% @private
 -spec public_functions(Forms) -> Functions when Forms :: [parsed_form()], Functions :: [api_function()].
 public_functions(Forms) ->
     public_functions(Forms, exported_functions(Forms), function_specs(Forms), [], []).
 
-%% @private
 -spec public_functions(Forms, Exports, Specs, PendingDocs, Acc) -> Functions when
     Forms :: [parsed_form()],
     Exports :: #{function_id() => true},
@@ -4184,7 +3924,6 @@ public_functions([_Form | Forms], Exports, Specs, PendingDocs, Acc) ->
 public_functions([], _Exports, _Specs, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
-%% @private
 -spec visible_types(Forms, Records) -> Types when
     Forms :: [parsed_form()], Records :: record_index(), Types :: [api_type()].
 visible_types(Forms, Records) ->
@@ -4202,13 +3941,11 @@ visible_types(Forms, Records) ->
     ],
     ExportedTypes ++ HelperTypes.
 
-%% @private
 -spec type_declarations(Forms, Records) -> Declarations when
     Forms :: [parsed_form()], Records :: record_index(), Declarations :: [type_declaration()].
 type_declarations(Forms, Records) ->
     type_declarations(Forms, Records, [], []).
 
-%% @private
 -spec type_declarations(Forms, Records, PendingDocs, Acc) -> Declarations when
     Forms :: [parsed_form()],
     Records :: record_index(),
@@ -4232,7 +3969,6 @@ type_declarations([_Form | Forms], Records, PendingDocs, Acc) ->
 type_declarations([], _Records, _PendingDocs, Acc) ->
     lists:reverse(Acc).
 
-%% @private
 -spec type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) -> Declaration when
     Kind :: type | opaque,
     Form :: parsed_form(),
@@ -4257,18 +3993,15 @@ type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) ->
         }
     }.
 
-%% @private
 -spec type_declaration_index(Declarations) -> Index when
     Declarations :: [type_declaration()], Index :: #{type_id() => type_declaration()}.
 type_declaration_index(Declarations) ->
     maps:from_list([{Id, Declaration} || Declaration = #{id := Id} <- Declarations]).
 
-%% @private
 -spec exported_function_type_refs(Forms) -> Refs when Forms :: [parsed_form()], Refs :: [type_id()].
 exported_function_type_refs(Forms) ->
     exported_function_type_refs(Forms, exported_functions(Forms), []).
 
-%% @private
 -spec exported_function_type_refs(Forms, Exports, Acc) -> Refs when
     Forms :: [parsed_form()],
     Exports :: #{function_id() => true},
@@ -4286,7 +4019,6 @@ exported_function_type_refs([_Form | Forms], Exports, Acc) ->
 exported_function_type_refs([], _Exports, Acc) ->
     lists:usort(Acc).
 
-%% @private
 -spec exported_type_refs(Declarations, Exports) -> Refs when
     Declarations :: [type_declaration()],
     Exports :: #{type_id() => true},
@@ -4294,7 +4026,6 @@ exported_function_type_refs([], _Exports, Acc) ->
 exported_type_refs(Declarations, Exports) ->
     lists:usort([Ref || #{id := Id, refs := Refs} <- Declarations, maps:is_key(Id, Exports), Ref <- Refs]).
 
-%% @private
 -spec reachable_type_ids(Seeds, Declarations) -> Visible when
     Seeds :: [type_id()],
     Declarations :: #{type_id() => type_declaration()},
@@ -4302,7 +4033,6 @@ exported_type_refs(Declarations, Exports) ->
 reachable_type_ids(Seeds, Declarations) ->
     reachable_type_ids(Seeds, Declarations, #{}).
 
-%% @private
 -spec reachable_type_ids(Seeds, Declarations, Visible) -> Visible2 when
     Seeds :: [type_id()],
     Declarations :: #{type_id() => type_declaration()},
@@ -4325,12 +4055,10 @@ reachable_type_ids([Id | Seeds], Declarations, Visible) ->
 reachable_type_ids([], _Declarations, Visible) ->
     Visible.
 
-%% @private
 -spec local_type_refs(Term) -> Refs when Term :: dynamic(), Refs :: [type_id()].
 local_type_refs(Term) ->
     lists:usort(local_type_refs(Term, [])).
 
-%% @private
 -spec local_type_refs(Term, Acc) -> Refs when Term :: dynamic(), Acc :: [type_id()], Refs :: [type_id()].
 local_type_refs({user_type, _Anno, Name, Args}, Acc) ->
     local_type_refs(Args, [{Name, length(Args)} | Acc]);
@@ -4345,12 +4073,10 @@ local_type_refs([], Acc) ->
 local_type_refs(_Term, Acc) ->
     Acc.
 
-%% @private
 -spec exported_functions(Forms) -> Exports when Forms :: [parsed_form()], Exports :: #{function_id() => true}.
 exported_functions(Forms) ->
     exported_functions(Forms, #{}).
 
-%% @private
 -spec exported_functions(Forms, Acc) -> Exports when
     Forms :: [parsed_form()], Acc :: #{function_id() => true}, Exports :: #{function_id() => true}.
 exported_functions([{attribute, _Anno, export, Exports} | Forms], Acc) ->
@@ -4360,12 +4086,10 @@ exported_functions([_Form | Forms], Acc) ->
 exported_functions([], Acc) ->
     Acc.
 
-%% @private
 -spec exported_types(Forms) -> Exports when Forms :: [parsed_form()], Exports :: #{type_id() => true}.
 exported_types(Forms) ->
     exported_types(Forms, #{}).
 
-%% @private
 -spec exported_types(Forms, Acc) -> Exports when
     Forms :: [parsed_form()], Acc :: #{type_id() => true}, Exports :: #{type_id() => true}.
 exported_types([{attribute, _Anno, export_type, Exports} | Forms], Acc) ->
@@ -4375,7 +4099,6 @@ exported_types([_Form | Forms], Acc) ->
 exported_types([], Acc) ->
     Acc.
 
-%% @private
 -spec add_exports(Exports, Acc) -> Acc2 when
     Exports :: [{atom(), arity()}],
     Acc :: #{function_id() | type_id() => true},
@@ -4385,12 +4108,10 @@ add_exports([{Name, Arity} | Exports], Acc) ->
 add_exports([], Acc) ->
     Acc.
 
-%% @private
 -spec function_specs(Forms) -> Specs when Forms :: [parsed_form()], Specs :: #{function_id() => [api_spec()]}.
 function_specs(Forms) ->
     function_specs(Forms, #{}).
 
-%% @private
 -spec function_specs(Forms, Acc) -> Specs when
     Forms :: [parsed_form()], Acc :: #{function_id() => [api_spec()]}, Specs :: #{function_id() => [api_spec()]}.
 function_specs([Form = {attribute, _Anno, spec, {{Name, Arity}, _Spec}} | Forms], Acc) ->
@@ -4402,7 +4123,6 @@ function_specs([_Form | Forms], Acc) ->
 function_specs([], Acc) ->
     Acc.
 
-%% @private
 -spec spec_block(Kind, Form) -> Block when Kind :: spec_kind(), Form :: parsed_form(), Block :: api_spec().
 spec_block(Kind, Form) ->
     #{
@@ -4410,7 +4130,6 @@ spec_block(Kind, Form) ->
         source => pretty_attribute(Form)
     }.
 
-%% @private
 -spec type_spec_block(Kind, Form, Records) -> Block when
     Kind :: spec_kind(), Form :: parsed_form(), Records :: record_index(), Block :: api_spec().
 type_spec_block(Kind, Form, Records) ->
@@ -4419,7 +4138,6 @@ type_spec_block(Kind, Form, Records) ->
         source => pretty_type_attribute(Form, Records)
     }.
 
-%% @private
 -spec add_pending_doc(Doc, PendingDocs) -> PendingDocs2 when
     Doc :: dynamic(), PendingDocs :: [binary()], PendingDocs2 :: [binary()].
 add_pending_doc(Doc, PendingDocs) ->
@@ -4430,22 +4148,18 @@ add_pending_doc(Doc, PendingDocs) ->
             [DocBin | PendingDocs]
     end.
 
-%% @private
 -spec pending_doc(PendingDocs) -> Doc when PendingDocs :: [binary()], Doc :: binary().
 pending_doc(PendingDocs) ->
     join_docs(lists:reverse(PendingDocs)).
 
-%% @private
 -spec pretty_attribute(Form) -> Source when Form :: parsed_form(), Source :: binary().
 pretty_attribute(Form) ->
     trim_trailing_newlines(unicode_binary(erl_pp:attribute(Form, pretty_attribute_options()))).
 
-%% @private
 -spec pretty_attribute_options() -> Options when Options :: [{encoding, unicode} | {linewidth, pos_integer()}].
 pretty_attribute_options() ->
     [{encoding, unicode}, {linewidth, 100}].
 
-%% @private
 -spec pretty_type_attribute(Form, Records) -> Source when
     Form :: parsed_form(), Records :: record_index(), Source :: binary().
 pretty_type_attribute(Form = {attribute, _Anno, _Kind, {_Name, Type, _Args}}, Records) ->
@@ -4462,14 +4176,12 @@ pretty_type_attribute(Form = {attribute, _Anno, _Kind, {_Name, Type, _Args}}, Re
             Source
     end.
 
-%% @private
 -spec record_type_name(Type) -> {ok, Name} | not_found when Type :: parsed_form(), Name :: atom().
 record_type_name({type, _Anno, record, [{atom, _AtomAnno, Name}]}) ->
     {ok, Name};
 record_type_name(_Type) ->
     not_found.
 
-%% @private
 -spec expand_record_type_source(Source, RecordName, Fields) -> Expanded when
     Source :: binary(), RecordName :: atom(), Fields :: [record_field()], Expanded :: binary().
 expand_record_type_source(Source, RecordName, Fields) ->
@@ -4482,7 +4194,6 @@ expand_record_type_source(Source, RecordName, Fields) ->
             Expanded
     end.
 
-%% @private
 -spec expanded_record_type_source(RecordName, Fields) -> Source when
     RecordName :: atom(), Fields :: [record_field()], Source :: binary().
 expanded_record_type_source(RecordName, Fields) ->
@@ -4494,14 +4205,12 @@ expanded_record_type_source(RecordName, Fields) ->
         "}"
     ]).
 
-%% @private
 -spec record_type_field_source(Field) -> Source when Field :: record_field(), Source :: iodata().
 record_type_field_source(#{name := Name, type := Type}) ->
     [atom_to_binary(Name), " :: ", type_ast_source(Type)];
 record_type_field_source(#{name := Name}) ->
     [atom_to_binary(Name)].
 
-%% @private
 -spec type_ast_source(Type) -> Source when Type :: parsed_form(), Source :: binary().
 type_ast_source(Type) ->
     Attribute = {attribute, erl_anno:new(1), type, {field_type, Type, []}},
@@ -4518,7 +4227,6 @@ type_ast_source(Type) ->
             Source
     end.
 
-%% @private
 -spec strip_trailing_period(Source) -> Trimmed when Source :: binary(), Trimmed :: binary().
 strip_trailing_period(Source) ->
     case binary:last(Source) of
@@ -4528,7 +4236,6 @@ strip_trailing_period(Source) ->
             Source
     end.
 
-%% @private
 -spec trim_trailing_newlines(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
 trim_trailing_newlines(<<>>) ->
     <<>>;
@@ -4540,12 +4247,10 @@ trim_trailing_newlines(Binary) ->
             Binary
     end.
 
-%% @private
 -spec trim_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
 trim_whitespace(Binary) ->
     trim_trailing_whitespace(trim_leading_whitespace(Binary)).
 
-%% @private
 -spec trim_leading_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
 trim_leading_whitespace(<<Char, Rest/binary>>) when
     Char =:= $\s orelse Char =:= $\n orelse Char =:= $\r orelse Char =:= $\t
@@ -4554,7 +4259,6 @@ trim_leading_whitespace(<<Char, Rest/binary>>) when
 trim_leading_whitespace(Binary) ->
     Binary.
 
-%% @private
 -spec trim_trailing_whitespace(Binary) -> Trimmed when Binary :: binary(), Trimmed :: binary().
 trim_trailing_whitespace(<<>>) ->
     <<>>;
@@ -4567,7 +4271,6 @@ trim_trailing_whitespace(Binary) ->
             Binary
     end.
 
-%% @private
 -spec doc_binaries(Forms) -> [binary()] when Forms :: [parsed_form()].
 doc_binaries([{attribute, _Anno, moduledoc, Doc} | Forms]) ->
     case doc_binary(Doc) of
@@ -4581,7 +4284,6 @@ doc_binaries([_Form | Forms]) ->
 doc_binaries([]) ->
     [].
 
-%% @private
 -spec doc_binary(Doc) -> binary() when Doc :: dynamic().
 doc_binary(Doc) when is_binary(Doc) ->
     Doc;
@@ -4590,7 +4292,6 @@ doc_binary(Doc) when is_list(Doc) ->
 doc_binary(_Doc) ->
     <<>>.
 
-%% @private
 -spec join_docs(Docs) -> binary() when Docs :: [binary()].
 join_docs([]) ->
     <<>>;
@@ -4599,7 +4300,6 @@ join_docs([Doc]) ->
 join_docs([Doc | Docs]) ->
     <<Doc/bytes, "\n\n", (join_docs(Docs))/bytes>>.
 
-%% @private
 -spec navigation_html(CurrentPage, Pages) -> Html when
     CurrentPage :: rendered_page(), Pages :: [rendered_page()], Html :: binary().
 navigation_html(CurrentPage, Pages) ->
@@ -4624,7 +4324,6 @@ navigation_html(CurrentPage, Pages) ->
         "</nav>\n"
     >>.
 
-%% @private
 -spec sidebar_current_id(CurrentPage, Pages) -> Id when
     CurrentPage :: rendered_page(), Pages :: [rendered_page()], Id :: binary().
 sidebar_current_id(#{kind := index, source := Source, output := Output}, Pages) ->
@@ -4643,13 +4342,11 @@ sidebar_current_id(#{kind := index, source := Source, output := Output}, Pages) 
 sidebar_current_id(#{output := Output}, _Pages) ->
     output_id(Output).
 
-%% @private
 -spec kind_pages(Kind, Pages) -> NavPages when
     Kind :: page_kind(), Pages :: [rendered_page()], NavPages :: [rendered_page()].
 kind_pages(Kind, Pages) ->
     [Page || Page = #{kind := PageKind} <- Pages, PageKind =:= Kind].
 
-%% @private
 -spec source_link(Page, ProjectRoot, Config) -> SourceUrl when
     Page :: rendered_page(),
     ProjectRoot :: file:filename_all(),
@@ -4666,7 +4363,6 @@ source_link(_Page, _ProjectRoot, #{source_url := undefined}) ->
 source_link(Page = #{source := Source}, ProjectRoot, Config) ->
     source_file_link(Source, ProjectRoot, Config, page_source_line(Page)).
 
-%% @private
 -spec page_source_line(Page) -> SourceLine when
     Page :: rendered_page(), SourceLine :: pos_integer() | undefined.
 page_source_line(#{kind := module, model := #{source_line := SourceLine}}) ->
@@ -4674,7 +4370,6 @@ page_source_line(#{kind := module, model := #{source_line := SourceLine}}) ->
 page_source_line(_Page) ->
     undefined.
 
-%% @private
 -spec source_file_link(Source, ProjectRoot, Config) -> SourceUrl when
     Source :: file:filename_all(),
     ProjectRoot :: file:filename_all(),
@@ -4683,7 +4378,6 @@ page_source_line(_Page) ->
 source_file_link(Source, ProjectRoot, Config) ->
     source_file_link(Source, ProjectRoot, Config, undefined).
 
-%% @private
 -spec source_file_link(Source, ProjectRoot, Config, SourceLine) -> SourceUrl when
     Source :: file:filename_all(),
     ProjectRoot :: file:filename_all(),
@@ -4697,7 +4391,6 @@ source_file_link(Source, ProjectRoot, #{source_url := SourceUrl}, SourceLine) wh
     RelativeSource = path_binary(relative_source(ProjectRoot, Source)),
     source_line_link(<<BaseUrl/bytes, "/blob/v1.0.0/", RelativeSource/bytes>>, SourceLine).
 
-%% @private
 -spec source_action_link(LinkContext, SourceLine) -> SourceUrl when
     LinkContext :: spec_link_context(),
     SourceLine :: pos_integer() | undefined,
@@ -4705,7 +4398,6 @@ source_file_link(Source, ProjectRoot, #{source_url := SourceUrl}, SourceLine) wh
 source_action_link(#{source_url := SourceUrl}, SourceLine) ->
     source_line_link(SourceUrl, SourceLine).
 
-%% @private
 -spec source_line_link(SourceUrl, SourceLine) -> SourceUrl2 when
     SourceUrl :: binary() | undefined,
     SourceLine :: pos_integer() | undefined,
@@ -4717,7 +4409,6 @@ source_line_link(SourceUrl, undefined) ->
 source_line_link(SourceUrl, SourceLine) ->
     <<SourceUrl/bytes, "#L", (integer_to_binary(SourceLine))/bytes>>.
 
-%% @private
 -spec source_link_html(SourceUrl) -> Html when SourceUrl :: binary() | undefined, Html :: binary().
 source_link_html(undefined) ->
     <<>>;
@@ -4730,7 +4421,6 @@ source_link_html(SourceUrl) ->
         "<i class=\"ri-code-s-slash-line\" aria-hidden=\"true\"></i><span class=\"sr-only\">View Source</span></a>\n"
     >>.
 
-%% @private
 -spec footer_html(Page) -> Html when Page :: rendered_page(), Html :: binary().
 footer_html(Page) ->
     Package = <<"markdown">>,
@@ -4765,7 +4455,6 @@ footer_html(Page) ->
         "</footer>\n"
     >>.
 
-%% @private
 -spec footer_current_file_html(Page, Package, Version) -> Html when
     Page :: rendered_page(), Package :: binary(), Version :: binary(), Html :: binary().
 footer_current_file_html(#{source_path := SourcePath}, Package, Version) when is_binary(SourcePath) ->
@@ -4782,7 +4471,6 @@ footer_current_file_html(#{source_path := SourcePath}, Package, Version) when is
 footer_current_file_html(_Page, _Package, _Version) ->
     <<>>.
 
-%% @private
 -spec footer_epub_html(Page) -> Html when Page :: rendered_page(), Html :: binary().
 footer_epub_html(#{output := Output}) ->
     EpubPath = filename:join(filename:dirname(path_string(Output)), "markdown.epub"),
@@ -4793,7 +4481,6 @@ footer_epub_html(#{output := Output}) ->
             <<>>
     end.
 
-%% @private
 -spec trim_trailing_slashes(SourceUrl) -> Trimmed when SourceUrl :: binary(), Trimmed :: binary().
 trim_trailing_slashes(<<>>) ->
     <<>>;
@@ -4805,7 +4492,6 @@ trim_trailing_slashes(SourceUrl) ->
             SourceUrl
     end.
 
-%% @private
 -spec relative_source(ProjectRoot, Source) -> RelativeSource when
     ProjectRoot :: file:filename_all(), Source :: file:filename_all(), RelativeSource :: string().
 relative_source(ProjectRoot, Source) ->
@@ -4818,7 +4504,6 @@ relative_source(ProjectRoot, Source) ->
             filename:basename(SourcePath)
     end.
 
-%% @private
 -spec ensure_trailing_separator(Path) -> PathWithSeparator when Path :: string(), PathWithSeparator :: string().
 ensure_trailing_separator([]) ->
     filename:join(["", ""]);
@@ -4830,7 +4515,6 @@ ensure_trailing_separator(Path) ->
             Path ++ "/"
     end.
 
-%% @private
 -spec html_page(Page, Navigation, SourceLink, Footer, AssetPaths) -> Html when
     Page :: rendered_page(),
     Navigation :: binary(),
@@ -4884,7 +4568,6 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink,
         "</html>\n"
     >>.
 
-%% @private
 -spec asset_links_html(AssetPaths) -> Html when AssetPaths :: asset_paths(), Html :: binary().
 asset_links_html(#{
     stylesheet := Stylesheet,
@@ -4904,7 +4587,6 @@ asset_links_html(#{
         "\"></script>\n"
     >>.
 
-%% @private
 -spec search_data_script_html(Kind, AssetPaths) -> Html when
     Kind :: page_kind(), AssetPaths :: asset_paths(), Html :: binary().
 search_data_script_html(search, #{search_data := SearchData}) ->
@@ -4912,7 +4594,6 @@ search_data_script_html(search, #{search_data := SearchData}) ->
 search_data_script_html(_Kind, _AssetPaths) ->
     <<>>.
 
-%% @private
 -spec runtime_script_html() -> Html when Html :: binary().
 runtime_script_html() ->
     <<
@@ -4974,7 +4655,6 @@ runtime_script_html() ->
         "</script>\n"
     >>.
 
-%% @private
 -spec page_class(Kind) -> Class when Kind :: page_kind(), Class :: binary().
 page_class(module) ->
     <<"page-module">>;
@@ -4983,7 +4663,6 @@ page_class(search) ->
 page_class(_Kind) ->
     <<"page-extra">>.
 
-%% @private
 -spec page_type(Kind) -> Type when Kind :: page_kind(), Type :: binary().
 page_type(module) ->
     <<"modules">>;
@@ -4992,14 +4671,12 @@ page_type(search) ->
 page_type(_Kind) ->
     <<"extras">>.
 
-%% @private
 -spec page_extra_meta(Kind) -> Html when Kind :: page_kind(), Html :: binary().
 page_extra_meta(not_found) ->
     <<"<meta name=\"robots\" content=\"noindex\">\n">>;
 page_extra_meta(_Kind) ->
     <<>>.
 
-%% @private
 -spec top_content_html(Kind, Body, SourceLink) -> Html when
     Kind :: page_kind(), Body :: binary(), SourceLink :: binary(), Html :: binary().
 top_content_html(search, Body, _SourceLink) ->
@@ -5030,7 +4707,6 @@ top_content_html(_Kind, Body, SourceLink) ->
             >>
     end.
 
-%% @private
 -spec top_search_html() -> binary().
 top_search_html() ->
     <<
@@ -5065,7 +4741,6 @@ top_search_html() ->
         "</div>\n"
     >>.
 
-%% @private
 -spec stylesheet_css(FontAssets) -> Css when FontAssets :: font_asset_names(), Css :: binary().
 stylesheet_css(FontAssets) ->
     LatoLatin400 = font_asset_name(FontAssets, lato_latin_400_normal),
@@ -5313,7 +4988,6 @@ stylesheet_css(FontAssets) ->
         ".engine-name{display:none}.summary-row{grid-template-columns:1fr;gap:.25rem}}\n"
     >>.
 
-%% @private
 -spec binary_value(Key, Terms, Default) -> binary() | undefined when
     Key :: atom(), Terms :: [{atom(), dynamic()}], Default :: binary() | undefined.
 binary_value(Key, Terms, Default) ->
@@ -5324,7 +4998,6 @@ binary_value(Key, Terms, Default) ->
             path_binary(Value)
     end.
 
-%% @private
 -spec path_binary(Value) -> binary() when Value :: dynamic().
 path_binary(Value) when is_binary(Value) ->
     Value;
@@ -5335,7 +5008,6 @@ path_binary(Value) when is_atom(Value) ->
 path_binary(_Value) ->
     <<>>.
 
-%% @private
 -spec unicode_binary(Value) -> binary() when Value :: unicode:chardata().
 unicode_binary(Value) ->
     case unicode:characters_to_binary(Value) of
@@ -5347,7 +5019,6 @@ unicode_binary(Value) ->
             Binary
     end.
 
-%% @private
 -spec path_string(Value) -> string() when Value :: dynamic().
 path_string(Value) when is_binary(Value) ->
     binary_to_list(Value);
@@ -5356,13 +5027,11 @@ path_string(Value) when is_list(Value) ->
 path_string(Value) when is_atom(Value) ->
     atom_to_list(Value).
 
-%% @private
 -spec normalize_path(Path) -> Normalized when Path :: file:filename_all(), Normalized :: string().
 normalize_path(Path) ->
     Parts = [path_string(Part) || Part <- filename:split(path_string(Path))],
     filename:join(normalize_path_parts(Parts, [])).
 
-%% @private
 -spec normalize_path_parts(Parts, Acc) -> NormalizedParts when
     Parts :: [string()], Acc :: [string()], NormalizedParts :: [string()].
 normalize_path_parts(["." | Parts], Acc) ->
@@ -5378,19 +5047,16 @@ normalize_path_parts([Part | Parts], Acc) ->
 normalize_path_parts([], Acc) ->
     lists:reverse(Acc).
 
-%% @private
 -spec title_from_path(Path) -> Title when Path :: file:filename_all(), Title :: binary().
 title_from_path(Path) ->
     PathString = path_string(Path),
     path_binary(filename:basename(PathString, filename:extension(PathString))).
 
-%% @private
 -spec slug_from_path(Path) -> Slug when Path :: file:filename_all(), Slug :: string().
 slug_from_path(Path) ->
     PathString = path_string(Path),
     slug(path_string(filename:basename(PathString, filename:extension(PathString)))).
 
-%% @private
 -spec slug(Value) -> Slug when Value :: string(), Slug :: string().
 slug(Value) ->
     case slug_loop(Value, []) of
@@ -5400,7 +5066,6 @@ slug(Value) ->
             lists:reverse(trim_dash(Reversed))
     end.
 
-%% @private
 -spec slug_loop(Value, Acc) -> Acc when Value :: string(), Acc :: string().
 slug_loop([Char | Rest], Acc) when Char >= $A andalso Char =< $Z ->
     slug_loop(Rest, [Char + 32 | Acc]);
@@ -5417,7 +5082,6 @@ slug_loop([_Char | Rest], Acc) ->
 slug_loop([], Acc) ->
     trim_dash(Acc).
 
-%% @private
 -spec trim_dash(Value) -> string() when Value :: string().
 trim_dash([$- | Rest]) ->
     trim_dash(Rest);

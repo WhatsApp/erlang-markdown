@@ -269,7 +269,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{events = Events1, map = Map1}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve_loop(Events, Map, Enter) -> {Events, Map} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

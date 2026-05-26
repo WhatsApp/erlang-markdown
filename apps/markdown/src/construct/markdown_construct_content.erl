@@ -180,7 +180,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{events = Events1, map = Map1, parse_sta
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec resolve_loop(Events, Map, Index) -> {Events, Map, Index} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -200,7 +199,6 @@ resolve_loop(Events1, Map1, Index1) ->
             resolve_loop(Events1, Map1, Index2)
     end.
 
-%% @private
 -spec resolve_content_loop(Events, Map, ExitIndex) -> {Events, Map, ExitIndex} when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -258,7 +256,6 @@ resolve_content_loop(Events1, Map1, ExitIndex1) ->
             end
     end.
 
-%% @private
 -spec skip_prefixes(Events, EnterIndex) -> EnterIndex when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), EnterIndex :: non_neg_integer().
 skip_prefixes(Events, EnterIndex) when EnterIndex >= ?markdown_vec_size(Events) ->

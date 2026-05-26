@@ -568,14 +568,12 @@ update_last(Vec1 = #markdown_vec{size = Size}, UpdateFun) when Size > 0 andalso 
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -compile({inline, [array_with_capacity/1]}).
 -spec array_with_capacity(Capacity) -> Array when
     Capacity :: non_neg_integer(), Array :: array:array(Entry), Entry :: none | {some, Item}, Item :: item().
 array_with_capacity(Capacity) ->
     markdown_types:dynamic_cast(array:new(Capacity, [{default, none}, fixed])).
 
-%% @private
 -spec collect_append_array(Index, Entry, {Size, Items}) -> {Size, Items} when
     Index :: index(),
     Entry :: none | {some, Item},
@@ -585,13 +583,11 @@ array_with_capacity(Capacity) ->
 collect_append_array(_Index, {some, Item}, {Size, Items}) ->
     {Size + 1, array:set(Size, {some, Item}, Items)}.
 
-%% @private
 -spec collect_append_list(Item, {Size, Items}) -> {Size, Items} when
     Item :: item(), Size :: non_neg_integer(), Items :: array:array(Entry), Entry :: none | {some, Item}.
 collect_append_list(Item, {Size, Items}) ->
     {Size + 1, array:set(Size, {some, Item}, Items)}.
 
-%% @private
 -spec collect_contains(Index, Item, {Target, Found}) -> {cont | halt, {Target, Found}} when
     Index :: index(), Item :: item(), Target :: item(), Found :: boolean().
 collect_contains(_Index, Target, {Target, false}) ->
@@ -599,7 +595,6 @@ collect_contains(_Index, Target, {Target, false}) ->
 collect_contains(_Index, _Item, Acc = {_Target, false}) ->
     {cont, Acc}.
 
-%% @private
 -spec collect_flatten(Index, Vec, VecAcc) -> VecAcc when
     Index :: index(), Vec :: t(Item | NestedVec), NestedVec :: t(), VecAcc :: t(Item), Item :: item().
 collect_flatten(_Index, Vec = #markdown_vec{}, VecAcc = #markdown_vec{}) ->
@@ -607,19 +602,16 @@ collect_flatten(_Index, Vec = #markdown_vec{}, VecAcc = #markdown_vec{}) ->
 collect_flatten(_Index, Item, VecAcc = #markdown_vec{}) ->
     push(VecAcc, Item).
 
-%% @private
 -spec collect_items_array(Index, Entry, Items) -> Items when
     Index :: index(), Entry :: none | {some, Item}, Item :: item(), Items :: [Item].
 collect_items_array(_Index, {some, Item}, Items) ->
     [Item | Items].
 
-%% @private
 -spec collect_items_iterator(Index, Item, Items) -> Items when
     Index :: index(), Item :: item(), Items :: [Item].
 collect_items_iterator(_Index, Item, Items) ->
     [Item | Items].
 
-%% @private
 -spec collect_remove_first(Index, Item, {Target, VecAcc}) -> {cont | halt, {Target, VecAcc}} when
     Index :: index(), Item :: item(), Target :: item(), VecAcc :: t(Item | Target).
 collect_remove_first(Index, Target, {Target, VecAcc1 = #markdown_vec{}}) ->
@@ -628,33 +620,28 @@ collect_remove_first(Index, Target, {Target, VecAcc1 = #markdown_vec{}}) ->
 collect_remove_first(_Index, _Item, Acc = {_Target, _VecAcc = #markdown_vec{}}) ->
     {cont, Acc}.
 
-%% @private
 -spec collect_reverse(Index, Item, VecAcc) -> VecAcc when
     Index :: index(), Item :: item(), VecAcc :: t(Item).
 collect_reverse(Index, Item, VecAcc = #markdown_vec{size = Size}) ->
     set(VecAcc, Size - Index - 1, Item).
 
-%% @private
 -spec collect_vec(Index, Item, VecAcc) -> VecAcc when
     Index :: index(), Item :: item(), VecAcc :: t(Item).
 collect_vec(_Index, Item, VecAcc = #markdown_vec{}) ->
     push(VecAcc, Item).
 
-%% @private
 -spec from_list(Item, {Index, Items}) -> {Index, Items} when
     Item :: item(), Index :: index(), Items :: array:array(none | {some, Item}).
 from_list(Item, {Index, Items1}) ->
     Items2 = array:set(Index, {some, Item}, Items1),
     {Index + 1, Items2}.
 
-%% @private
 -spec from_list_internal_iterator({OldIndex, Item}, {Index, Items}) -> {Index, Items} when
     OldIndex :: index(), Item :: item(), Index :: index(), Items :: array:array(none | {some, Item}).
 from_list_internal_iterator({_OldIndex, Item}, {Index, Items1}) ->
     Items2 = array:set(Index, {some, Item}, Items1),
     {Index + 1, Items2}.
 
-%% @private
 -spec foldl_iterator(Iterator, Function, AccIn) -> AccOut when
     Index :: index(),
     Item :: item(),
@@ -671,7 +658,6 @@ foldl_iterator(Iterator, Function, Acc1) ->
             foldl_iterator(NextIterator, Function, Acc2)
     end.
 
-%% @private
 -spec iterator_internal(Vec, OrderFun) -> InternalIterator when
     Vec :: t(Item), Item :: item(), OrderFun :: order_func(Item), InternalIterator :: [{index(), Item}].
 iterator_internal(_Vec = #markdown_vec{items = Items}, OrderFun) when is_function(OrderFun, 4) ->
@@ -683,7 +669,6 @@ iterator_internal(_Vec = #markdown_vec{items = Items}, OrderFun) when is_functio
     ),
     [{Index, Item} || {Index, {some, Item}} <- Sorted].
 
-%% @private
 -spec key_func_to_order_func(KeyFun) -> OrderFun when
     KeyFun :: key_func(Item), OrderFun :: order_func(Item), Item :: item().
 key_func_to_order_func(KeyFun) when is_function(KeyFun, 2) ->
@@ -694,7 +679,6 @@ key_func_to_order_func(KeyFun) when is_function(KeyFun, 2) ->
     end,
     OrderFun.
 
-%% @private
 -spec reduce_iterator(Iterator, AccIn, Function) -> AccOut when
     Iterator :: iterator(Item),
     Item :: item(),
@@ -710,7 +694,6 @@ reduce_iterator(Iterator, AccIn, Function) ->
             reduce_iterator(NextIterator, AccOut, Function)
     end.
 
-%% @private
 -spec reduce_right_iterator(Entries, AccIn, Function) -> AccOut when
     Entries :: [{Index, Item}],
     Index :: index(),
@@ -724,7 +707,6 @@ reduce_right_iterator([{Index, Item} | Entries], AccIn, Function) ->
 reduce_right_iterator([], AccIn, _Function) ->
     AccIn.
 
-%% @private
 -spec reduce_right_iterator(Iterator, AccIn, Function, Entries) -> AccOut when
     Iterator :: iterator(Item),
     Item :: item(),
@@ -741,7 +723,6 @@ reduce_right_iterator(Iterator, AccIn, Function, Entries) ->
             reduce_right_iterator(NextIterator, AccIn, Function, [{Index, Item} | Entries])
     end.
 
-%% @private
 -spec reduce_right_while_iterator(Entries, AccIn, Function) -> AccOut when
     Entries :: [{Index, Item}],
     Index :: index(),
@@ -759,7 +740,6 @@ reduce_right_while_iterator([{Index, Item} | Entries], AccIn, Function) ->
 reduce_right_while_iterator([], AccIn, _Function) ->
     AccIn.
 
-%% @private
 -spec reduce_right_while_iterator(Iterator, AccIn, Function, Entries) -> AccOut when
     Iterator :: iterator(Item),
     Item :: item(),
@@ -776,7 +756,6 @@ reduce_right_while_iterator(Iterator, AccIn, Function, Entries) ->
             reduce_right_while_iterator(NextIterator, AccIn, Function, [{Index, Item} | Entries])
     end.
 
-%% @private
 -spec reduce_while_insert(OldIndex, Item, {Index, ItemsAcc}) -> {cont | halt, {Index, ItemsAcc}} when
     OldIndex :: index(), Item :: item(), Index :: index(), ItemsAcc :: array:array(Entry), Entry :: none | {some, Item}.
 reduce_while_insert(OldIndex, Item, {Index, ItemsAcc}) when Index =< OldIndex ->
@@ -785,7 +764,6 @@ reduce_while_insert(OldIndex, Item, {Index, ItemsAcc}) when Index =< OldIndex ->
 reduce_while_insert(_OldIndex, _Item, {Index, ItemsAcc}) ->
     {halt, {Index, ItemsAcc}}.
 
-%% @private
 -spec reduce_while_iterator(Iterator, AccIn, Function) -> AccOut when
     Iterator :: iterator(Item),
     Item :: item(),
@@ -805,7 +783,6 @@ reduce_while_iterator(Iterator, AccIn, Function) ->
             end
     end.
 
-%% @private
 -spec repair(Index, none | {some, Item}, Acc) -> Acc when
     Index :: index(),
     Item :: item(),
@@ -822,7 +799,6 @@ repair(Index, {some, Item}, {cont, Items1, NewSize}) ->
 repair(_Index, {some, _Item}, Acc = {halt, _Items}) ->
     Acc.
 
-%% @private
 -spec shrink(Items) -> Items when
     Items :: array:array(none | {some, Item}),
     Item :: item().
@@ -834,7 +810,6 @@ shrink(Items) ->
     {Size, Items2} = lists:foldl(fun from_list/2, {0, Items1}, List),
     Items2.
 
-%% @private
 -spec collect_shrink(Index, Entry, Items) -> Items when
     Index :: index(), Entry :: none | {some, Item}, Item :: item(), Items :: [Item].
 collect_shrink(_Index, {some, Item}, Items) ->
@@ -842,7 +817,6 @@ collect_shrink(_Index, {some, Item}, Items) ->
 collect_shrink(_Index, none, Items) ->
     Items.
 
-%% @private
 -spec split_off_keep(Items, Index, KeepSize, KeepItems) -> KeepItems when
     Items :: array:array(Entry),
     Entry :: none | {some, Item},
@@ -856,7 +830,6 @@ split_off_keep(Items, Index, KeepSize, KeepItems1) when Index < KeepSize ->
 split_off_keep(_Items, KeepSize, KeepSize, KeepItems) ->
     KeepItems.
 
-%% @private
 -spec split_off_drop(Items, Index, KeepSize, DropSize, DropItems) -> DropItems when
     Items :: array:array(Entry),
     Entry :: none | {some, Item},

@@ -416,7 +416,6 @@ update_event(Tokenizer1 = #markdown_tokenizer{events = Events1}, Index, UpdateFu
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Increment the current positional info if we're right after a line
 ending, which has a skip defined.
@@ -433,7 +432,6 @@ account_for_potential_skip(
 account_for_potential_skip(Tokenizer = #markdown_tokenizer{}) ->
     Tokenizer.
 
-%% @private
 -doc """
 Figure out how to handle a byte.
 """.
@@ -467,7 +465,6 @@ byte_action(Bytes, #markdown_point{offset = Offset}) when Offset < byte_size(Byt
     Byte = binary:at(Bytes, Offset),
     {normal, Byte}.
 
-%% @private
 -doc """
 Capture the tokenizer progress.
 """.
@@ -479,7 +476,6 @@ capture(#markdown_tokenizer{
     StackLen = markdown_vec:size(Stack),
     markdown_progress:new(EventsLen, StackLen, OptionPrevious, OptionCurrent, Point).
 
-%% @private
 -doc """
 Enter.
 """.
@@ -505,7 +501,6 @@ enter_impl(
     },
     Tokenizer2.
 
-%% @private
 -doc """
 Prepare for a next byte to get consumed.
 """.
@@ -517,7 +512,6 @@ expect(Tokenizer1 = #markdown_tokenizer{consumed = true}, OptionByte) when ?is_o
     },
     Tokenizer2.
 
-%% @private
 -spec flush__resolve_loop(Tokenizer, ResolversIterator, Subresult) ->
     {Tokenizer, {ok, Subresult} | {error, Message}}
 when
@@ -542,7 +536,6 @@ flush__resolve_loop(Tokenizer1 = #markdown_tokenizer{}, ResolversIterator1, Subr
             {Tokenizer1, {ok, Subresult1}}
     end.
 
-%% @private
 -doc """
 Apply tokenizer progress.
 """.
@@ -567,7 +560,6 @@ free(
     },
     Tokenizer2.
 
-%% @private
 -doc """
 Move to the next (virtual) byte.
 """.
@@ -637,7 +629,6 @@ move_one(
             end
     end.
 
-%% @private
 -doc """
 Move back past ignored bytes.
 """.
@@ -655,7 +646,6 @@ move_point_back(Bytes, Point1 = #markdown_point{offset = Offset1}) when is_binar
 move_point_back(Bytes, Point = #markdown_point{}) when is_binary(Bytes) ->
     Point.
 
-%% @private
 -doc """
 Move (virtual) bytes.
 """.
@@ -669,7 +659,6 @@ move_to(
 move_to(Tokenizer = #markdown_tokenizer{}, _To = #markdown_index{}) ->
     Tokenizer.
 
-%% @private
 -spec push_impl(Tokenizer, From, To, State, Flush) -> {Tokenizer, State} when
     Tokenizer :: t(),
     From :: markdown_index:t(),
@@ -695,7 +684,6 @@ push_impl(
     Tokenizer4 = Tokenizer3#markdown_tokenizer{consumed = true},
     {Tokenizer4, State2}.
 
-%% @private
 -spec push_impl_loop(Tokenizer, To, State, Flush) -> {Tokenizer, State} when
     Tokenizer :: t(), To :: markdown_index:t(), State :: markdown_state:t(), Flush :: boolean().
 push_impl_loop(

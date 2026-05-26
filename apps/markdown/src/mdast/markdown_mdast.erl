@@ -96,7 +96,6 @@ compile(Events = #markdown_vec{}, Bytes, Extensions) when is_binary(Bytes) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Handle the event at `index`.
 """.
@@ -114,7 +113,6 @@ handle(CompileContext1 = #markdown_mdast_compile_context{events = Events}, Index
             exit(CompileContext2)
     end.
 
-%% @private
 -spec handle_loop(Index, CompileContext) ->
     {ok, CompileContext} | {error, Message}
 when
@@ -133,7 +131,6 @@ handle_loop(Index, CompileContext1 = #markdown_mdast_compile_context{events = Ev
 handle_loop(_Index, CompileContext = #markdown_mdast_compile_context{}) ->
     {ok, CompileContext}.
 
-%% @private
 -doc """
 Format a JSX tag, ignoring its attributes.
 """.
@@ -147,7 +144,6 @@ serialize_abbreviated_tag(#markdown_mdast_jsx_tag{close = Close, name = OptionNa
         {true, {some, Name}} -> <<"</", Name/bytes, ">">>
     end.
 
-%% @private
 -doc """
 Remove initial/final EOLs.
 """.
@@ -191,7 +187,6 @@ trim_eol(Bytes, AtStart, true) ->
             binary:part(Bytes, Start2, End2 - Start2)
     end.
 
-%% @private
 -spec block_attributes_after(CompileContext, Name) -> Attributes when
     CompileContext :: markdown_mdast_compile_context:t(),
     Name :: markdown_event:name(),
@@ -206,7 +201,6 @@ block_attributes_after(
             markdown_vec:new()
     end.
 
-%% @private
 -spec text_attributes_after(CompileContext, Name) -> Attributes when
     CompileContext :: markdown_mdast_compile_context:t(),
     Name :: markdown_event:name(),
@@ -221,7 +215,6 @@ text_attributes_after(
             markdown_vec:new()
     end.
 
-%% @private
 -spec heading_attributes_after(CompileContext, Name) -> Attributes when
     CompileContext :: markdown_mdast_compile_context:t(),
     Name :: markdown_event:name(),
@@ -233,7 +226,6 @@ heading_attributes_after(CompileContext = #markdown_mdast_compile_context{}, hea
 heading_attributes_after(CompileContext = #markdown_mdast_compile_context{}, Name) ->
     block_attributes_after(CompileContext, Name).
 
-%% @private
 -spec heading_atx_text_attributes_after(CompileContext) -> Attributes when
     CompileContext :: markdown_mdast_compile_context:t(),
     Attributes :: markdown_vec:t(markdown_mdast_attribute:t()).
@@ -247,7 +239,6 @@ heading_atx_text_attributes_after(
             markdown_vec:new()
     end.
 
-%% @private
 -spec heading_atx_text_index(Events, HeadingIndex) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -257,7 +248,6 @@ heading_atx_text_index(Events = #markdown_vec{}, HeadingIndex) ->
     HeadingEnd = markdown_util_skip:opt(Events, HeadingIndex, [heading_atx]),
     heading_atx_text_index(Events, HeadingIndex, HeadingEnd).
 
-%% @private
 -spec heading_atx_text_index(Events, Index, End) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -274,7 +264,6 @@ heading_atx_text_index(Events = #markdown_vec{}, Index, End) when Index < End ->
 heading_atx_text_index(_Events, _Index, _End) ->
     none.
 
-%% @private
 -spec attributes_from_list(Attributes) -> AttributeVec when
     Attributes :: [markdown_attribute_list:attribute()],
     AttributeVec :: markdown_vec:t(markdown_mdast_attribute:t()).
@@ -284,7 +273,6 @@ attributes_from_list(Attributes) ->
      || {Name, Value} <- Attributes
     ]).
 
-%% @private
 -spec ial_attributes_set(Node, Attributes) -> Node when
     Node :: markdown_mdast_node:t(), Attributes :: markdown_ial:attributes().
 ial_attributes_set(Node = #markdown_mdast_node{}, Attributes = #markdown_vec{}) ->
@@ -299,7 +287,6 @@ ial_attributes_set(Node = #markdown_mdast_node{}, Attributes = #markdown_vec{}) 
 %%% Internal enter functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter].
 """.
@@ -508,7 +495,6 @@ enter(CompileContext1 = #markdown_mdast_compile_context{events = Events, index =
             {ok, CompileContext1}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Autolink`][Name::Autolink].
 """.
@@ -522,7 +508,6 @@ on_enter_autolink(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`BlockQuote`][Name::BlockQuote].
 """.
@@ -540,7 +525,6 @@ on_enter_block_quote(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:`*`.
 """.
@@ -549,7 +533,6 @@ on_enter_buffer(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext2 = markdown_mdast_compile_context:buffer(CompileContext1),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`CodeFenced`][Name::CodeFenced].
 """.
@@ -558,7 +541,6 @@ Handle [`Enter`][Kind::Enter]:[`CodeFenced`][Name::CodeFenced].
 on_enter_code_fenced(CompileContext1 = #markdown_mdast_compile_context{}) ->
     on_enter_code(CompileContext1, code_fenced).
 
-%% @private
 -spec on_enter_code(CompileContext, Name) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t(), Name :: markdown_event:name().
 on_enter_code(CompileContext1 = #markdown_mdast_compile_context{}, Name) ->
@@ -573,7 +555,6 @@ on_enter_code(CompileContext1 = #markdown_mdast_compile_context{}, Name) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`CodeIndented`][Name::CodeIndented].
 """.
@@ -586,7 +567,6 @@ on_enter_code_indented(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`CodeText`][Name::CodeText].
 """.
@@ -605,7 +585,6 @@ on_enter_code_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Data`][Name::Data] (and many text things).
 """.
@@ -638,7 +617,6 @@ on_enter_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, e
             {ok, CompileContext2}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Definition`][Name::Definition].
 """.
@@ -652,7 +630,6 @@ on_enter_definition(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Emphasis`][Name::Emphasis].
 """.
@@ -666,7 +643,6 @@ on_enter_emphasis(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Frontmatter`][Name::Frontmatter].
 """.
@@ -687,7 +663,6 @@ on_enter_frontmatter(CompileContext1 = #markdown_mdast_compile_context{events = 
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`GfmAutolinkLiteralEmail`][Name::GfmAutolinkLiteralEmail],[`GfmAutolinkLiteralMailto`][Name::GfmAutolinkLiteralMailto],[`GfmAutolinkLiteralProtocol`][Name::GfmAutolinkLiteralProtocol],[`GfmAutolinkLiteralWww`][Name::GfmAutolinkLiteralWww],[`GfmAutolinkLiteralXmpp`][Name::GfmAutolinkLiteralXmpp]}.
 """.
@@ -700,7 +675,6 @@ on_enter_gfm_autolink_literal(CompileContext1 = #markdown_mdast_compile_context{
         {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmFootnoteCall`][Name::GfmFootnoteCall].
 """.
@@ -717,7 +691,6 @@ on_enter_gfm_footnote_call(CompileContext1 = #markdown_mdast_compile_context{}) 
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack3},
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmFootnoteDefinition`][Name::GfmFootnoteDefinition].
 """.
@@ -731,7 +704,6 @@ on_enter_gfm_footnote_definition(CompileContext1 = #markdown_mdast_compile_conte
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmStrikethrough`][Name::GfmStrikethrough].
 """.
@@ -745,7 +717,6 @@ on_enter_gfm_strikethrough(CompileContext1 = #markdown_mdast_compile_context{}) 
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTable`][Name::GfmTable].
 """.
@@ -768,7 +739,6 @@ on_enter_gfm_table(CompileContext1 = #markdown_mdast_compile_context{events = Ev
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{gfm_table_inside = true},
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableRow`][Name::GfmTableRow].
 """.
@@ -782,7 +752,6 @@ on_enter_gfm_table_row(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`GfmTableCell`][Name::GfmTableCell].
 """.
@@ -796,7 +765,6 @@ on_enter_gfm_table_cell(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`HardBreakEscape`][Name::HardBreakEscape].
 """.
@@ -810,7 +778,6 @@ on_enter_hard_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`HeadingAtx`][Name::HeadingAtx].
 """.
@@ -830,7 +797,6 @@ on_enter_heading(CompileContext1 = #markdown_mdast_compile_context{events = Even
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`HtmlFlow`][Name::HtmlFlow],[`HtmlText`][Name::HtmlText]}.
 """.
@@ -845,7 +811,6 @@ on_enter_html(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Image`][Name::Image].
 """.
@@ -866,7 +831,6 @@ on_enter_image(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack3},
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Link`][Name::Link].
 """.
@@ -887,7 +851,6 @@ on_enter_link(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack3},
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordered`][Name::ListUnordered]}.
 """.
@@ -908,7 +871,6 @@ on_enter_list(CompileContext1 = #markdown_mdast_compile_context{events = Events,
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`ListItem`][Name::ListItem].
 """.
@@ -924,7 +886,6 @@ on_enter_list_item(CompileContext1 = #markdown_mdast_compile_context{events = Ev
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MathFlow`][Name::MathFlow].
 """.
@@ -938,7 +899,6 @@ on_enter_math_flow(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MathText`][Name::MathText].
 """.
@@ -953,7 +913,6 @@ on_enter_math_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxEsm`][Name::MdxEsm].
 """.
@@ -981,7 +940,6 @@ on_enter_mdx_esm(CompileContext1 = #markdown_mdast_compile_context{events = Even
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxFlowExpression`][Name::MdxFlowExpression].
 """.
@@ -1013,7 +971,6 @@ on_enter_mdx_flow_expression(
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`MdxJsxFlowTag`][Name::MdxJsxFlowTag],[`MdxJsxTextTag`][Name::MdxJsxTextTag]}.
 """.
@@ -1027,7 +984,6 @@ on_enter_mdx_jsx_tag(CompileContext1 = #markdown_mdast_compile_context{events = 
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:{[`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute],[`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression]}.
 """.
@@ -1052,7 +1008,6 @@ on_enter_mdx_jsx_tag_any_attribute(
             {ok, CompileContext1}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxJsxTagAttribute`][Name::MdxJsxTagAttribute].
 """.
@@ -1073,7 +1028,6 @@ on_enter_mdx_jsx_tag_attribute(CompileContext1 = #markdown_mdast_compile_context
             {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxJsxTagAttributeExpression`][Name::MdxJsxTagAttributeExpression].
 """.
@@ -1110,7 +1064,6 @@ on_enter_mdx_jsx_tag_attribute_expression(
             {ok, CompileContext4}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxJsxTagAttributeValueExpression`][Name::MdxJsxTagAttributeValueExpression].
 """.
@@ -1150,7 +1103,6 @@ on_enter_mdx_jsx_tag_attribute_value_expression(
             ?'unreachable!'("expected property", [])
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxJsxTagClosingMarker`][Name::MdxJsxTagClosingMarker].
 """.
@@ -1175,7 +1127,6 @@ on_enter_mdx_jsx_tag_closing_marker(
             {ok, CompileContext1}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxJsxTagSelfClosingMarker`][Name::MdxJsxTagSelfClosingMarker].
 """.
@@ -1200,7 +1151,6 @@ on_enter_mdx_jsx_tag_self_closing_marker(
             {ok, CompileContext1}
     end.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`MdxTextExpression`][Name::MdxTextExpression].
 """.
@@ -1232,7 +1182,6 @@ on_enter_mdx_text_expression(
     CompileContext3 = markdown_mdast_compile_context:buffer(CompileContext2),
     {ok, CompileContext3}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Paragraph`][Name::Paragraph].
 """.
@@ -1250,7 +1199,6 @@ on_enter_paragraph(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Reference`][Name::Reference].
 """.
@@ -1268,7 +1216,6 @@ on_enter_reference(CompileContext1 = #markdown_mdast_compile_context{media_refer
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack2},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Resource`][Name::Resource].
 """.
@@ -1285,7 +1232,6 @@ on_enter_resource(CompileContext1 = #markdown_mdast_compile_context{media_refere
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack2},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`Strong`][Name::Strong].
 """.
@@ -1299,7 +1245,6 @@ on_enter_strong(CompileContext1 = #markdown_mdast_compile_context{}) ->
         ),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Enter`][Kind::Enter]:[`ThematicBreak`][Name::ThematicBreak].
 """.
@@ -1321,7 +1266,6 @@ on_enter_thematic_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
 %%% Internal exit functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit].
 """.
@@ -1566,7 +1510,6 @@ exit(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = 
             {ok, CompileContext1}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:`*`.
 """.
@@ -1575,7 +1518,6 @@ Handle [`Exit`][Kind::Exit]:`*`.
 on_exit(CompileContext1 = #markdown_mdast_compile_context{}) ->
     markdown_mdast_compile_context:tail_pop(CompileContext1).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AutolinkEmail`][Name::AutolinkEmail].
 """.
@@ -1594,7 +1536,6 @@ on_exit_autolink_email(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext3}
     end.
 
-%% @private
 -spec on_exit_autolink_email__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_autolink_email__node_mut_func(
@@ -1607,7 +1548,6 @@ on_exit_autolink_email__node_mut_func(
 on_exit_autolink_email__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected link on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AutolinkProtocol`][Name::AutolinkProtocol].
 """.
@@ -1626,7 +1566,6 @@ on_exit_autolink_protocol(CompileContext1 = #markdown_mdast_compile_context{}) -
         {ok, CompileContext3}
     end.
 
-%% @private
 -spec on_exit_autolink_protocol__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_autolink_protocol__node_mut_func(
@@ -1639,7 +1578,6 @@ on_exit_autolink_protocol__node_mut_func(
 on_exit_autolink_protocol__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected link on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarker`][Name::CharacterReferenceMarker].
 """.
@@ -1649,7 +1587,6 @@ on_exit_character_reference_marker(CompileContext1 = #markdown_mdast_compile_con
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{character_reference_marker = $&},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarkerHexadecimal`][Name::CharacterReferenceMarkerHexadecimal].
 """.
@@ -1659,7 +1596,6 @@ on_exit_character_reference_marker_hexadecimal(CompileContext1 = #markdown_mdast
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{character_reference_marker = $x},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceMarkerNumeric`][Name::CharacterReferenceMarkerNumeric].
 """.
@@ -1669,7 +1605,6 @@ on_exit_character_reference_marker_numeric(CompileContext1 = #markdown_mdast_com
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{character_reference_marker = $#},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CharacterReferenceValue`][Name::CharacterReferenceValue].
 """.
@@ -1693,7 +1628,6 @@ on_exit_character_reference_value(
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{character_reference_marker = 0},
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_character_reference_value__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_character_reference_value__node_mut_func(
@@ -1705,7 +1639,6 @@ on_exit_character_reference_value__node_mut_func(
 on_exit_character_reference_value__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected text on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CodeFencedFenceInfo`][Name::CodeFencedFenceInfo].
 """.
@@ -1718,7 +1651,6 @@ on_exit_code_fenced_fence_info(CompileContext1 = #markdown_mdast_compile_context
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_code_fenced_fence_info__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_code_fenced_fence_info__node_mut_func(
@@ -1730,7 +1662,6 @@ on_exit_code_fenced_fence_info__node_mut_func(
 on_exit_code_fenced_fence_info__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected code on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`CodeIndented`][Name::CodeIndented].
 """.
@@ -1748,7 +1679,6 @@ on_exit_code_indented(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext5}
     end.
 
-%% @private
 -spec on_exit_code_indented__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_code_indented__node_mut_func(
@@ -1760,7 +1690,6 @@ on_exit_code_indented__node_mut_func(
 on_exit_code_indented__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected code on stack for value", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Data`][Name::Data] (and many text things).
 """.
@@ -1784,7 +1713,6 @@ on_exit_data(CompileContext1 = #markdown_mdast_compile_context{bytes = Bytes, ev
             on_exit(CompileContext2)
     end.
 
-%% @private
 -spec on_exit_data__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_data__node_mut_func(
@@ -1797,7 +1725,6 @@ on_exit_data__node_mut_func(
 on_exit_data__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected text on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:*, by dropping the current buffer.
 """.
@@ -1807,7 +1734,6 @@ on_exit_drop(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext2, _Node} = markdown_mdast_compile_context:resume(CompileContext1),
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`DefinitionDestinationString`][Name::DefinitionDestinationString].
 """.
@@ -1820,7 +1746,6 @@ on_exit_definition_destination_string(CompileContext1 = #markdown_mdast_compile_
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_definition_destination_string__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_definition_destination_string__node_mut_func(
@@ -1832,7 +1757,6 @@ on_exit_definition_destination_string__node_mut_func(
 on_exit_definition_destination_string__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected definition on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`DefinitionLabelString`][Name::DefinitionLabelString],[`GfmFootnoteDefinitionLabelString`][Name::GfmFootnoteDefinitionLabelString]}.
 """.
@@ -1854,7 +1778,6 @@ on_exit_definition_id(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_definition_id__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(),
     OptionValue :: markdown_option:t(Value),
@@ -1879,7 +1802,6 @@ on_exit_definition_id__node_mut_func(
 on_exit_definition_id__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected definition or footnote definition on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`DefinitionTitleString`][Name::DefinitionTitleString].
 """.
@@ -1892,7 +1814,6 @@ on_exit_definition_title_string(CompileContext1 = #markdown_mdast_compile_contex
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_definition_title_string__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_definition_title_string__node_mut_func(
@@ -1904,7 +1825,6 @@ on_exit_definition_title_string__node_mut_func(
 on_exit_definition_title_string__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected definition on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`Frontmatter`][Name::Frontmatter].
 """.
@@ -1918,7 +1838,6 @@ on_exit_frontmatter(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value2}, NodeMutFunc),
     on_exit(CompileContext3).
 
-%% @private
 -spec on_exit_frontmatter__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_frontmatter__node_mut_func(
@@ -1936,7 +1855,6 @@ on_exit_frontmatter__node_mut_func(
 on_exit_frontmatter__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected yaml/toml on stack for value", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`GfmAutolinkLiteralEmail`][Name::GfmAutolinkLiteralEmail],[`GfmAutolinkLiteralMailto`][Name::GfmAutolinkLiteralMailto],[`GfmAutolinkLiteralProtocol`][Name::GfmAutolinkLiteralProtocol],[`GfmAutolinkLiteralWww`][Name::GfmAutolinkLiteralWww],[`GfmAutolinkLiteralXmpp`][Name::GfmAutolinkLiteralXmpp]}.
 """.
@@ -1966,7 +1884,6 @@ on_exit_gfm_autolink_literal(CompileContext1 = #markdown_mdast_compile_context{}
         {ok, CompileContext4}
     end.
 
-%% @private
 -spec on_exit_gfm_autolink_literal__node_mut_func(Node, OptionValue, Prefix) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(),
     OptionValue :: markdown_option:t(Value),
@@ -1988,7 +1905,6 @@ on_exit_gfm_autolink_literal__node_mut_func(
 on_exit_gfm_autolink_literal__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}, _Prefix) ->
     ?'unreachable!'("expected link on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`GfmTable`][Name::GfmTable].
 """.
@@ -2001,7 +1917,6 @@ on_exit_gfm_table(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`GfmTaskListItemValueChecked`][Name::GfmTaskListItemValueChecked],[`GfmTaskListItemValueUnchecked`][Name::GfmTaskListItemValueUnchecked]}.
 """.
@@ -2016,7 +1931,6 @@ on_exit_gfm_task_list_item_value(CompileContext1 = #markdown_mdast_compile_conte
     ),
     {ok, CompileContext2}.
 
-%% @private
 -spec on_exit_gfm_task_list_item_value__node_mut_func(Node, OptionChecked) -> {Node, OptionChecked} when
     Node :: markdown_mdast_node:t(), OptionChecked :: markdown_option:t(Checked), Checked :: boolean().
 on_exit_gfm_task_list_item_value__node_mut_func(
@@ -2028,7 +1942,6 @@ on_exit_gfm_task_list_item_value__node_mut_func(
 on_exit_gfm_task_list_item_value__node_mut_func(_Node, {some, _Checked}) ->
     ?'unreachable!'("expected list item on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`HardBreakEscape`][Name::HardBreakEscape],[`HardBreakTrailing`][Name::HardBreakTrailing]}.
 """.
@@ -2041,7 +1954,6 @@ on_exit_hard_break(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingAtxSequence`][Name::HeadingAtxSequence].
 """.
@@ -2057,7 +1969,6 @@ on_exit_heading_atx_sequence(
     {CompileContext2, none} = markdown_mdast_compile_context:tail_mut(CompileContext1, {some, Depth}, NodeMutFunc),
     {ok, CompileContext2}.
 
-%% @private
 -spec on_exit_heading_atx_sequence__node_mut_func(Node, OptionDepth) -> {Node, OptionDepth} when
     Node :: markdown_mdast_node:t(), OptionDepth :: markdown_option:t(Depth), Depth :: pos_integer().
 on_exit_heading_atx_sequence__node_mut_func(
@@ -2074,7 +1985,6 @@ on_exit_heading_atx_sequence__node_mut_func(
 on_exit_heading_atx_sequence__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Depth}) ->
     ?'unreachable!'("expected heading on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingSetext`][Name::HeadingSetext].
 """.
@@ -2087,7 +1997,6 @@ on_exit_heading_setext(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingSetextText`][Name::HeadingSetextText].
 """.
@@ -2097,7 +2006,6 @@ on_exit_heading_setext_text(CompileContext1 = #markdown_mdast_compile_context{})
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{heading_setext_text_after = true},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`HeadingSetextUnderlineSequence`][Name::HeadingSetextUnderlineSequence].
 """.
@@ -2118,7 +2026,6 @@ on_exit_heading_setext_underline_sequence(
     {CompileContext2, none} = markdown_mdast_compile_context:tail_mut(CompileContext1, {some, Depth}, NodeMutFunc),
     {ok, CompileContext2}.
 
-%% @private
 -spec on_exit_heading_setext_underline_sequence__node_mut_func(Node, OptionDepth) -> {Node, OptionDepth} when
     Node :: markdown_mdast_node:t(), OptionDepth :: markdown_option:t(Depth), Depth :: pos_integer().
 on_exit_heading_setext_underline_sequence__node_mut_func(
@@ -2130,7 +2037,6 @@ on_exit_heading_setext_underline_sequence__node_mut_func(
 on_exit_heading_setext_underline_sequence__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Depth}) ->
     ?'unreachable!'("expected heading on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`HtmlFlow`][Name::HtmlFlow],[`HtmlText`][Name::HtmlText]}.
 """.
@@ -2143,7 +2049,6 @@ on_exit_html(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     on_exit(CompileContext3).
 
-%% @private
 -spec on_exit_html__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_html__node_mut_func(Node1 = #markdown_mdast_node{inner = Html1 = #markdown_mdast_html{}}, {some, Value}) ->
@@ -2153,7 +2058,6 @@ on_exit_html__node_mut_func(Node1 = #markdown_mdast_node{inner = Html1 = #markdo
 on_exit_html__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected html on stack for value", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`LabelText`][Name::LabelText].
 """.
@@ -2194,7 +2098,6 @@ on_exit_label_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
     ),
     {ok, CompileContext4}.
 
-%% @private
 -spec on_exit_label_text__children_mut_func(Children, OptionFragmentChildren) -> {Children, OptionFragmentChildren} when
     Children :: markdown_mdast_node:children(),
     OptionFragmentChildren :: markdown_option:t(FragmentChildren),
@@ -2203,7 +2106,6 @@ on_exit_label_text__children_mut_func(Children1, none) ->
     {Children2, FragmentChildren} = markdown_vec:split_off(Children1, 0),
     {Children2, {some, FragmentChildren}}.
 
-%% @private
 -spec on_exit_label_text__node_mut_func(Node, OptionContext) -> {Node, OptionContext} when
     Node :: markdown_mdast_node:t(),
     OptionContext :: markdown_option:t(Context),
@@ -2229,7 +2131,6 @@ on_exit_label_text__node_mut_func(
 on_exit_label_text__node_mut_func(_Node = #markdown_mdast_node{}, {some, {_Label, _FragmentChildren}}) ->
     ?'unreachable!'("expected footnote reference, image, or link on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`LineEnding`][Name::LineEnding].
 """.
@@ -2279,7 +2180,6 @@ on_exit_line_ending(CompileContext1 = #markdown_mdast_compile_context{events = E
             end
     end.
 
-%% @private
 -spec on_exit_line_ending__hard_break_after_children_mut_func(Children, OptionEnd) -> {Children, OptionEnd} when
     Children :: markdown_mdast_node:children(), OptionEnd :: markdown_option:t(End), End :: markdown_unist_point:t().
 on_exit_line_ending__hard_break_after_children_mut_func(Children1, {some, End}) ->
@@ -2293,7 +2193,6 @@ on_exit_line_ending__hard_break_after_children_mut_func(Children1, {some, End}) 
     Children2 = markdown_vec:set_last(Children1, Tail2),
     {Children2, none}.
 
-%% @private
 -spec on_exit_line_ending__hard_break_after_node_mut_func(Node, OptionEnd) -> {Node, OptionEnd} when
     Node :: markdown_mdast_node:t(), OptionEnd :: markdown_option:t(End), End :: markdown_unist_point:t().
 on_exit_line_ending__hard_break_after_node_mut_func(Node1, OptionEnd = {some, _End}) ->
@@ -2304,7 +2203,6 @@ on_exit_line_ending__hard_break_after_node_mut_func(Node1, OptionEnd = {some, _E
     {Node2, none} = markdown_mdast_node:children_mut(Node1, OptionEnd, ChildrenMutFunc),
     {Node2, none}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ListItem`][Name::ListItem].
 """.
@@ -2315,7 +2213,6 @@ on_exit_list_item(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext2, none} = markdown_mdast_compile_context:tail_mut(CompileContext1, none, NodeMutFunc),
     on_exit(CompileContext2).
 
-%% @private
 -spec on_exit_list_item__move_past_eol(Bytes, Point, Start) -> {Point, Start} when
     Bytes :: binary(), Point :: markdown_unist_point:t(), Start :: non_neg_integer().
 on_exit_list_item__move_past_eol(<<Byte1:8, _/bytes>>, Point1 = #markdown_unist_point{}, Start1) when
@@ -2349,7 +2246,6 @@ on_exit_list_item__move_past_eol(Bytes = <<Byte1:8, _/bytes>>, Point1 = #markdow
 on_exit_list_item__move_past_eol(_Bytes, Point1 = #markdown_unist_point{}, Start1) ->
     {Point1, Start1}.
 
-%% @private
 -spec on_exit_list_item__node_mut_func(Node, none) -> {Node, none} when
     Node :: markdown_mdast_node:t().
 on_exit_list_item__node_mut_func(
@@ -2412,7 +2308,6 @@ on_exit_list_item__node_mut_func(
 on_exit_list_item__node_mut_func(Node = #markdown_mdast_node{}, none) ->
     {Node, none}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ListItemValue`][Name::ListItemValue].
 """.
@@ -2429,7 +2324,6 @@ on_exit_list_item_value(
     ),
     {ok, CompileContext2}.
 
-%% @private
 -spec on_exit_list_item_value__node_mut_func(Node, OptionStartValue) -> {Node, OptionStartValue} when
     Node :: markdown_mdast_node:t(), OptionStartValue :: markdown_option:t(StartValue), StartValue :: pos_integer().
 on_exit_list_item_value__node_mut_func(
@@ -2450,7 +2344,6 @@ on_exit_list_item_value__node_mut_func(
 on_exit_list_item_value__node_mut_func(_Node, {some, _Start}) ->
     ?'unreachable!'("expected list on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`GfmFootnoteCall`][Name::GfmFootnoteCall],[`Image`][Name::Image],[`Link`][Name::Link]}.
 """.
@@ -2474,7 +2367,6 @@ on_exit_media(CompileContext1 = #markdown_mdast_compile_context{media_reference_
         end
     end.
 
-%% @private
 -spec on_exit_media__children_mut_func(Children, OptionReference) -> {Children, OptionReference} when
     Children :: markdown_mdast_node:children(),
     OptionReference :: markdown_option:t(Reference),
@@ -2526,7 +2418,6 @@ on_exit_media__children_mut_func(Children1, {some, Reference = #markdown_mdast_r
     Children2 = markdown_vec:set_last(Children1, LastNode2),
     {Children2, none}.
 
-%% @private
 -spec on_exit_media__node_mut_func(Node, OptionReference) -> {Node, OptionReference} when
     Node :: markdown_mdast_node:t(),
     OptionReference :: markdown_option:t(Reference),
@@ -2539,7 +2430,6 @@ on_exit_media__node_mut_func(Node1, OptionReference = {some, _Reference}) ->
     {Node2, none} = markdown_mdast_node:children_mut(Node1, OptionReference, ChildrenMutFunc),
     {Node2, none}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`MdxEsm`][Name::MdxEsm],[`MdxFlowExpression`][Name::MdxFlowExpression],[`MdxTextExpression`][Name::MdxTextExpression]}.
 """.
@@ -2549,7 +2439,6 @@ on_exit_mdx_esm_or_expression(CompileContext1 = #markdown_mdast_compile_context{
     {CompileContext2, _Node} = markdown_mdast_compile_context:resume(CompileContext1),
     on_exit(CompileContext2).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`MdxJsxFlowTag`][Name::MdxJsxFlowTag],[`MdxJsxTextTag`][Name::MdxJsxTextTag]}.
 """.
@@ -2624,7 +2513,6 @@ on_exit_mdx_jsx_tag(CompileContext1 = #markdown_mdast_compile_context{jsx_tag = 
             on_exit_mdx_jsx_tag__finalize(CompileContext3, JsxTag2)
     end.
 
-%% @private
 -spec on_exit_mdx_jsx_tag__finalize(CompileContext, JsxTag) -> {ok, CompileContext} | {error, Message} when
     CompileContext :: markdown_mdast_compile_context:t(),
     JsxTag :: markdown_mdast_jsx_tag:t(),
@@ -2640,7 +2528,6 @@ on_exit_mdx_jsx_tag__finalize(CompileContext1 = #markdown_mdast_compile_context{
             {ok, CompileContext2}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagAttributeNameLocal`][Name::MdxJsxTagAttributeNameLocal].
 """.
@@ -2668,7 +2555,6 @@ on_exit_mdx_jsx_tag_attribute_name_local(
             ?'unreachable!'("expected property", [])
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagAttributePrimaryName`][Name::MdxJsxTagAttributePrimaryName].
 """.
@@ -2694,7 +2580,6 @@ on_exit_mdx_jsx_tag_attribute_primary_name(
             ?'unreachable!'("expected property", [])
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagAttributeValueLiteral`][Name::MdxJsxTagAttributeValueLiteral].
 """.
@@ -2720,7 +2605,6 @@ on_exit_mdx_jsx_tag_attribute_value_literal(CompileContext1 = #markdown_mdast_co
             ?'unreachable!'("expected property", [])
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagClosingMarker`][Name::MdxJsxTagClosingMarker].
 """.
@@ -2731,7 +2615,6 @@ on_exit_mdx_jsx_tag_closing_marker(CompileContext1 = #markdown_mdast_compile_con
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{jsx_tag = {some, JsxTag2}},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagNameLocal`][Name::MdxJsxTagNameLocal].
 """.
@@ -2749,7 +2632,6 @@ on_exit_mdx_jsx_tag_name_local(
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{jsx_tag = {some, JsxTag2}},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagNameMember`][Name::MdxJsxTagNameMember].
 """.
@@ -2767,7 +2649,6 @@ on_exit_mdx_jsx_tag_name_member(
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{jsx_tag = {some, JsxTag2}},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagNamePrimary`][Name::MdxJsxTagNamePrimary].
 """.
@@ -2783,7 +2664,6 @@ on_exit_mdx_jsx_tag_name_primary(
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{jsx_tag = {some, JsxTag2}},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`MdxJsxTagSelfClosingMarker`][Name::MdxJsxTagSelfClosingMarker].
 """.
@@ -2794,7 +2674,6 @@ on_exit_mdx_jsx_tag_self_closing_marker(CompileContext1 = #markdown_mdast_compil
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{jsx_tag = {some, JsxTag2}},
     {ok, CompileContext2}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFenced`][Name::CodeFenced],[`MathFlow`][Name::MathFlow]}.
 """.
@@ -2812,7 +2691,6 @@ on_exit_raw_flow(CompileContext1 = #markdown_mdast_compile_context{}) ->
         {ok, CompileContext5}
     end.
 
-%% @private
 -spec on_exit_raw_flow__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_raw_flow__node_mut_func(Node1 = #markdown_mdast_node{inner = Inner1}, {some, Value}) ->
@@ -2828,7 +2706,6 @@ on_exit_raw_flow__node_mut_func(Node1 = #markdown_mdast_node{inner = Inner1}, {s
     Node2 = Node1#markdown_mdast_node{inner = Inner2},
     {Node2, none}.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFencedFence`][Name::CodeFencedFence],[`MathFlowFence`][Name::MathFlowFence]}.
 """.
@@ -2845,7 +2722,6 @@ on_exit_raw_flow_fence(CompileContext1 = #markdown_mdast_compile_context{}) ->
             {ok, CompileContext3}
     end.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeFencedFenceMeta`][Name::CodeFencedFenceMeta],[`MathFlowFenceMeta`][Name::MathFlowFenceMeta]}.
 """.
@@ -2858,7 +2734,6 @@ on_exit_raw_flow_fence_meta(CompileContext1 = #markdown_mdast_compile_context{})
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_raw_flow_fence_meta__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_raw_flow_fence_meta__node_mut_func(
@@ -2876,7 +2751,6 @@ on_exit_raw_flow_fence_meta__node_mut_func(
 on_exit_raw_flow_fence_meta__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected code or math on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:{[`CodeText`][Name::CodeText],[`MathText`][Name::MathText]}.
 """.
@@ -2900,7 +2774,6 @@ on_exit_raw_text(CompileContext1 = #markdown_mdast_compile_context{}) ->
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value3}, NodeMutFunc),
     on_exit(CompileContext3).
 
-%% @private
 -spec on_exit_raw_text__gfm_table_inside(Bytes, Replace, Value, Acc) -> Value when
     Bytes :: binary(), Replace :: boolean(), Value :: unicode:unicode_binary(), Acc :: binary().
 on_exit_raw_text__gfm_table_inside(<<C1:8, C2:8, Bytes/bytes>>, _Replace, Value, Acc) when
@@ -2917,7 +2790,6 @@ on_exit_raw_text__gfm_table_inside(<<>>, Replace, Value, Acc) ->
             markdown_types:unicode_binary(Acc)
     end.
 
-%% @private
 -spec on_exit_raw_text__is_all_whitespace(Bytes) -> IsAllWhitespace when
     Bytes :: binary(), IsAllWhitespace :: boolean().
 on_exit_raw_text__is_all_whitespace(<<" ", Bytes/bytes>>) ->
@@ -2927,7 +2799,6 @@ on_exit_raw_text__is_all_whitespace(<<_:8, _/bytes>>) ->
 on_exit_raw_text__is_all_whitespace(<<>>) ->
     true.
 
-%% @private
 -spec on_exit_raw_text__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_raw_text__node_mut_func(Node1 = #markdown_mdast_node{inner = Inner1}, {some, Value}) ->
@@ -2955,7 +2826,6 @@ on_exit_raw_text__maybe_trim_once(Bytes = <<" ", _/bytes>>) when byte_size(Bytes
 on_exit_raw_text__maybe_trim_once(Bytes) ->
     Bytes.
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ReferenceString`][Name::ReferenceString].
 """.
@@ -2985,7 +2855,6 @@ on_exit_reference_string(CompileContext1 = #markdown_mdast_compile_context{}) ->
     MediaReferenceStack2 = markdown_vec:set_last(MediaReferenceStack1, Reference2),
     CompileContext3 = CompileContext2#markdown_mdast_compile_context{media_reference_stack = MediaReferenceStack2},
     {ok, CompileContext3}.
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ResourceDestinationString`][Name::ResourceDestinationString].
 """.
@@ -2998,7 +2867,6 @@ on_exit_resource_destination_string(CompileContext1 = #markdown_mdast_compile_co
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_resource_destination_string__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_resource_destination_string__node_mut_func(
@@ -3016,7 +2884,6 @@ on_exit_resource_destination_string__node_mut_func(
 on_exit_resource_destination_string__node_mut_func(_Node = #markdown_mdast_node{}, {some, _Value}) ->
     ?'unreachable!'("expected link, image on stack", []).
 
-%% @private
 -doc """
 Handle [`Exit`][Kind::Exit]:[`ResourceTitleString`][Name::ResourceTitleString].
 """.
@@ -3029,7 +2896,6 @@ on_exit_resource_title_string(CompileContext1 = #markdown_mdast_compile_context{
     {CompileContext3, none} = markdown_mdast_compile_context:tail_mut(CompileContext2, {some, Value}, NodeMutFunc),
     {ok, CompileContext3}.
 
-%% @private
 -spec on_exit_resource_title_string__node_mut_func(Node, OptionValue) -> {Node, OptionValue} when
     Node :: markdown_mdast_node:t(), OptionValue :: markdown_option:t(Value), Value :: unicode:unicode_binary().
 on_exit_resource_title_string__node_mut_func(

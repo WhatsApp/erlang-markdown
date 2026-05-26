@@ -83,7 +83,6 @@ init(_Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_code_block(Context) -> Result when
     Context :: markdown_extension_html:code_context(),
     Result :: markdown_extension_html:code_result().
@@ -95,13 +94,11 @@ html_code_block(Context) ->
             pass
     end.
 
-%% @private
 -spec should_highlight(Context) -> boolean() when Context :: markdown_extension_html:code_context().
 should_highlight(Context) ->
     markdown_extension_html:kind(Context) =:= code_fenced andalso
         supported_language(markdown_extension_html:language(Context)).
 
-%% @private
 -spec supported_language(Language) -> boolean() when Language :: markdown_option:t(binary()).
 supported_language({some, Language}) ->
     case unicode:characters_to_list(Language) of
@@ -120,7 +117,6 @@ supported_language({some, Language}) ->
 supported_language(none) ->
     false.
 
-%% @private
 -spec highlight_code_block(Context) -> Result when
     Context :: markdown_extension_html:code_context(),
     Result :: markdown_extension_html:code_result().
@@ -142,7 +138,6 @@ highlight_code_block(Context) ->
             pass
     end.
 
-%% @private
 -spec default_code(Context) -> {ok, Code} | error when
     Context :: markdown_extension_html:code_context(),
     Code :: binary().
@@ -155,7 +150,6 @@ default_code(Context) ->
             error
     end.
 
-%% @private
 -spec code_contents(Html) -> {ok, Code} | error when Html :: binary(), Code :: binary().
 code_contents(Html) ->
     case binary:match(Html, <<"<code">>) of
@@ -178,7 +172,6 @@ code_contents(Html) ->
             error
     end.
 
-%% @private
 -spec html_unescape(Encoded) -> Decoded when Encoded :: binary(), Decoded :: binary().
 html_unescape(Encoded) ->
     Unescaped1 = binary:replace(Encoded, <<"&lt;">>, <<"<">>, [global]),
@@ -187,7 +180,6 @@ html_unescape(Encoded) ->
     Unescaped4 = binary:replace(Unescaped3, <<"&#39;">>, <<"'">>, [global]),
     binary:replace(Unescaped4, <<"&amp;">>, <<"&">>, [global]).
 
-%% @private
 -spec trim_trailing_line_ending(Code) -> Trimmed when Code :: binary(), Trimmed :: binary().
 trim_trailing_line_ending(Code) ->
     case byte_size(Code) of
@@ -204,7 +196,6 @@ trim_trailing_line_ending(Code) ->
             end
     end.
 
-%% @private
 -spec trim_final_byte(Code, Size) -> Trimmed when
     Code :: binary(),
     Size :: pos_integer(),
@@ -219,7 +210,6 @@ trim_final_byte(Code, Size) ->
             Code
     end.
 
-%% @private
 -spec scan(Code) -> {ok, Tokens} | error when Code :: binary(), Tokens :: [scan_token()].
 scan(Code) ->
     case code_string(Code) of
@@ -234,7 +224,6 @@ scan(Code) ->
             error
     end.
 
-%% @private
 -spec code_string(Code) -> {ok, Source} | error when Code :: binary(), Source :: string().
 code_string(Code) ->
     case unicode:characters_to_list(Code) of
@@ -244,12 +233,10 @@ code_string(Code) ->
             error
     end.
 
-%% @private
 -spec highlight_tokens(Tokens) -> Html when Tokens :: [scan_token()], Html :: binary().
 highlight_tokens(Tokens) ->
     iolist_to_binary(lists:reverse(highlight_tokens(Tokens, none, []))).
 
-%% @private
 -spec highlight_tokens(Tokens, Previous, Acc) -> Acc when
     Tokens :: [scan_token()],
     Previous :: none | token_name(),
@@ -262,7 +249,6 @@ highlight_tokens([Token | Rest], Previous1, Acc1) ->
 highlight_tokens([], _Previous, Acc) ->
     Acc.
 
-%% @private
 -spec token_class(Token, Previous, Rest) -> Class when
     Token :: scan_token(),
     Previous :: none | token_name(),
@@ -290,7 +276,6 @@ token_class(Token, Previous, Rest) ->
             token_class(Name)
     end.
 
-%% @private
 -spec token_class(Name) -> Class when Name :: token_name(), Class :: highlight_class().
 token_class(Name) ->
     case keyword_token(Name) of
@@ -305,7 +290,6 @@ token_class(Name) ->
             end
     end.
 
-%% @private
 -spec atom_class(Token, Previous, Rest) -> Class when
     Token :: scan_token(),
     Previous :: none | token_name(),
@@ -320,7 +304,6 @@ atom_class(Token, Previous, Rest) ->
             atom_class(Previous, Next)
     end.
 
-%% @private
 -spec atom_class(Previous, Next) -> Class when
     Previous :: none | token_name(),
     Next :: none | token_name(),
@@ -334,7 +317,6 @@ atom_class(_Previous, '(') ->
 atom_class(_Previous, _Next) ->
     <<"ss">>.
 
-%% @private
 -spec is_attribute_atom(Token, Previous, Next) -> boolean() when
     Token :: scan_token(),
     Previous :: none | token_name(),
@@ -344,7 +326,6 @@ is_attribute_atom(Token, '-', '(') ->
 is_attribute_atom(_Token, _Previous, _Next) ->
     false.
 
-%% @private
 -spec keyword_token(Name) -> boolean() when Name :: token_name().
 keyword_token('after') -> true;
 keyword_token('begin') -> true;
@@ -361,7 +342,6 @@ keyword_token('try') -> true;
 keyword_token('when') -> true;
 keyword_token(_Name) -> false.
 
-%% @private
 -spec operator_token(Name) -> boolean() when Name :: token_name().
 operator_token('!') -> true;
 operator_token('/=') -> true;
@@ -389,20 +369,17 @@ operator_token('rem') -> true;
 operator_token('xor') -> true;
 operator_token(_Name) -> false.
 
-%% @private
 -spec token_html(Class, Text) -> Html when Class :: highlight_class(), Text :: binary(), Html :: iodata().
 token_html(<<"p">>, <<".", Rest/bytes>>) when Rest =/= <<>> ->
     [span(<<"p">>, <<".">>), span(<<"w">>, Rest)];
 token_html(Class, Text) ->
     span(Class, Text).
 
-%% @private
 -spec span(Class, Text) -> Html when Class :: highlight_class(), Text :: binary(), Html :: binary().
 span(Class, Text) ->
     Escaped = markdown_util_encode:encode(Text, true),
     <<"<span class=\"", Class/bytes, "\">", Escaped/bytes, "</span>">>.
 
-%% @private
 -spec next_previous(Token, Previous) -> Previous2 when
     Token :: scan_token(),
     Previous :: none | token_name(),
@@ -417,7 +394,6 @@ next_previous(Token, Previous) ->
             Name
     end.
 
-%% @private
 -spec next_meaningful(Tokens) -> Next when Tokens :: [scan_token()], Next :: none | token_name().
 next_meaningful([Token | Rest]) ->
     case token_name(Token) of
@@ -431,12 +407,10 @@ next_meaningful([Token | Rest]) ->
 next_meaningful([]) ->
     none.
 
-%% @private
 -spec token_name(Token) -> Name when Token :: scan_token(), Name :: token_name().
 token_name(Token) ->
     element(1, Token).
 
-%% @private
 -spec token_text(Token) -> Text when Token :: scan_token(), Text :: binary().
 token_text(Token) ->
     case erl_anno:text(element(2, Token)) of
@@ -446,7 +420,6 @@ token_text(Token) ->
             text_binary(Text)
     end.
 
-%% @private
 -spec token_column(Token) -> Column when Token :: scan_token(), Column :: pos_integer().
 token_column(Token) ->
     case erl_anno:location(element(2, Token)) of
@@ -456,7 +429,6 @@ token_column(Token) ->
             1
     end.
 
-%% @private
 -spec text_binary(Text) -> Binary when Text :: unicode:chardata(), Binary :: binary().
 text_binary(Text) ->
     case unicode:characters_to_binary(Text) of
@@ -468,7 +440,6 @@ text_binary(Text) ->
             iolist_to_binary(Encoded)
     end.
 
-%% @private
 -spec html_heading(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: markdown_extension_html:heading_result().
@@ -480,7 +451,6 @@ html_heading(Context1) ->
             pass
     end.
 
-%% @private
 -spec heading_id(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -493,7 +463,6 @@ heading_id(Context1) ->
             none
     end.
 
-%% @private
 -spec heading_id_for_rank(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -506,7 +475,6 @@ heading_id_for_rank(Context1) ->
             generated_heading_id(Context1)
     end.
 
-%% @private
 -spec generated_heading_id(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -524,7 +492,6 @@ generated_heading_id(Context1) ->
             {some, Id, Context2}
     end.
 
-%% @private
 -spec add_heading_anchor(Context, Id) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Id :: binary(),
@@ -539,7 +506,6 @@ add_heading_anchor(Context, Id) ->
             "\">", Content/bytes, "</span></h", Rank/bytes, ">">>,
     markdown_extension_html:replace_heading(Context, Html).
 
-%% @private
 -spec anchored_attributes(Attributes, Id) -> AnchoredAttributes when
     Attributes :: binary(), Id :: binary(), AnchoredAttributes :: binary().
 anchored_attributes(Attributes1, Id) ->
@@ -547,14 +513,12 @@ anchored_attributes(Attributes1, Id) ->
     Attributes2 = remove_attribute(<<"id">>, remove_attribute(<<"class">>, Attributes1)),
     <<" id=\"", Id/bytes, "\" class=\"", Class/bytes, "\"", Attributes2/bytes>>.
 
-%% @private
 -spec section_class(markdown_option:t(binary())) -> Class when Class :: binary().
 section_class(none) ->
     ?section_heading_class;
 section_class({some, Existing}) ->
     <<Existing/bytes, " ", ?section_heading_class/bytes>>.
 
-%% @private
 -spec attribute_value(Key, Attributes) -> Value when
     Key :: binary(), Attributes :: binary(), Value :: markdown_option:t(binary()).
 attribute_value(Key, Attributes) ->
@@ -566,13 +530,11 @@ attribute_value(Key, Attributes) ->
             none
     end.
 
-%% @private
 -spec remove_attribute(Key, Attributes) -> Attributes when Key :: binary(), Attributes :: binary().
 remove_attribute(Key, Attributes) ->
     Pattern = <<"\\s", Key/bytes, "=\"[^\"]*\"">>,
     re:replace(Attributes, Pattern, <<>>, [global, unicode, {return, binary}]).
 
-%% @private
 -spec text_to_id(Text) -> Id when Text :: unicode:unicode_binary(), Id :: binary().
 text_to_id(Text) ->
     WithoutDecimalRefs = re:replace(Text, <<"&#\\d+;">>, <<>>, [global, unicode, {return, binary}]),
@@ -584,7 +546,6 @@ text_to_id(Text) ->
     Dashed = re:replace(WithoutNamedRefs, <<"\\W+">>, <<"-">>, [global, unicode, ucp, {return, binary}]),
     string:lowercase(string:trim(Dashed, both, "-")).
 
-%% @private
 -spec with_suffix(BaseId, Count) -> Id when BaseId :: binary(), Count :: non_neg_integer(), Id :: binary().
 with_suffix(BaseId, 0) ->
     BaseId;

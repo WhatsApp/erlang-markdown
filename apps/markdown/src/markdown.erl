@@ -443,7 +443,6 @@ priv_dir() ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec columns() -> non_neg_integer().
 columns() ->
     case io:columns() of
@@ -451,7 +450,6 @@ columns() ->
         _ -> 80
     end.
 
-%% @private
 -spec enc() -> [{encoding, encoding()}].
 enc() ->
     case lists:keyfind(encoding, 1, markdown_types:dynamic_cast(io:getopts())) of

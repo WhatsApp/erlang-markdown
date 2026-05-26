@@ -224,7 +224,6 @@ test_to_mdast_accepts_castable_parse_options(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec assert_event_name(Name, Events, Message) -> ok when
     Name :: markdown_event:name(),
     Events :: markdown_vec:t(markdown_event:t()),
@@ -233,12 +232,10 @@ assert_event_name(Name, Events, Message) ->
     ?assert(lists:member(Name, event_names(Events)), Message),
     ok.
 
-%% @private
 -spec event_names(Events) -> Names when Events :: markdown_vec:t(markdown_event:t()), Names :: [markdown_event:name()].
 event_names(Events) ->
     [Name || #markdown_event{name = Name} <- markdown_vec:to_list(Events)].
 
-%% @private
 -spec node_children(Node) -> Children when
     Node :: markdown_mdast_node:t(),
     Children :: [markdown_mdast_node:t()].

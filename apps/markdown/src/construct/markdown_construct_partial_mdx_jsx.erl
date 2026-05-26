@@ -1341,7 +1341,6 @@ es_whitespace_eol_after(Tokenizer1 = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -doc """
 Check if a character can start a JSX identifier.
 """.
@@ -1351,7 +1350,6 @@ id_start_opt(none) ->
 id_start_opt({some, Code}) ->
     markdown_util_identifier:id_start(Code).
 
-%% @private
 -doc """
 Check if a character can continue a JSX identifier.
 """.
@@ -1361,14 +1359,12 @@ id_cont_opt(none) ->
 id_cont_opt({some, Code}) ->
     markdown_util_identifier:id_cont(Code, true).
 
-%% @private
 -spec current_is(Current, Code) -> boolean() when Current :: markdown_option:t(number()), Code :: number().
 current_is({some, Code}, Code) ->
     true;
 current_is(_, _) ->
     false.
 
-%% @private
 -doc """
 Crash because something happened `at`, with info on what was `expect`ed
 instead.

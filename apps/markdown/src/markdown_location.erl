@@ -133,7 +133,6 @@ to_point(Location = #markdown_location{}, Offset) when ?is_non_neg_integer(Offse
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec new(Bytes, Indices, Index) -> Location when
     Bytes :: binary(), Indices :: [Index], Index :: non_neg_integer(), Location :: t().
 new(<<$\r, $\n, Rest/bytes>>, Indices1, Index1) ->
@@ -157,7 +156,6 @@ new(<<>>, Indices1, Index1) ->
     Indices = array:fix(array:from_list(lists:reverse(Indices2))),
     #markdown_location{indices = Indices}.
 
-%% @private
 -spec relative_to_absolute(Stops, Relative, Index, OptionStop) -> OptionAbsolute when
     Stops :: [Stop],
     Stop :: markdown_stop:t(),
@@ -179,7 +177,6 @@ relative_to_absolute(_Stops, _Relative, _Index = 0, none) ->
     none.
 
 %% TODO: binary search here over a tuple.
-%% @private
 -spec to_point_index(Indices, Index, Size, Offset) -> Index when
     Indices :: array:array(markdown_unist_point:offset()),
     Index :: non_neg_integer(),

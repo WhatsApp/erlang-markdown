@@ -120,7 +120,6 @@ before(Tokenizer = #markdown_tokenizer{}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec before_associated(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 before_associated(Tokenizer1 = #markdown_tokenizer{}) ->
@@ -133,7 +132,6 @@ before_associated(Tokenizer1 = #markdown_tokenizer{}) ->
     State = markdown_state:retry(attribute_list_start),
     {Tokenizer3, State}.
 
-%% @private
 -spec can_associate(Events) -> boolean() when Events :: markdown_vec:t(markdown_event:t()).
 can_associate(Events) ->
     Size = markdown_vec:size(Events),
@@ -145,7 +143,6 @@ can_associate(Events) ->
                 false
         end.
 
-%% @private
 -spec has_association_event(Events, Index) -> boolean() when
     Events :: markdown_vec:t(markdown_event:t()), Index :: integer().
 has_association_event(_Events, Index) when Index < 0 ->

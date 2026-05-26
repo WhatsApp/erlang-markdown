@@ -55,7 +55,6 @@ parse_esm(Value) ->
 parse_expression(Value, Kind) ->
     parse_expression_impl(Value, Kind).
 
-%% @private
 -spec parse_expression_impl(Value, Kind) -> Signal when
     Value :: unicode:unicode_binary(), Kind :: markdown_mdx:expression_kind(), Signal :: markdown_mdx:signal().
 parse_expression_impl(Value, attribute_expression) ->
@@ -154,7 +153,6 @@ parse_expression_impl(Value, _Kind) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 %% Check if expression has a line comment without a newline before the end
 %% This causes EOF because the closing brace is consumed by the comment
 -spec check_line_comment_eof(Value) -> ok | {error, Offset} when
@@ -163,7 +161,6 @@ parse_expression_impl(Value, _Kind) ->
 check_line_comment_eof(Value) ->
     check_line_comment_eof_impl(Value, 0, false).
 
-%% @private
 -spec check_line_comment_eof_impl(Value, Offset, InLineComment) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
@@ -196,7 +193,6 @@ check_line_comment_eof_impl(<<"/*", Rest/binary>>, Offset, false) ->
 check_line_comment_eof_impl(<<_:8, Rest/binary>>, Offset, InLineComment) ->
     check_line_comment_eof_impl(Rest, Offset + 1, InLineComment).
 
-%% @private
 -spec skip_multiline_comment(Value, Offset) -> {ok, Rest, NewOffset} | eof when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
@@ -209,7 +205,6 @@ skip_multiline_comment(<<"*/", Rest/binary>>, Offset) ->
 skip_multiline_comment(<<_:8, Rest/binary>>, Offset) ->
     skip_multiline_comment(Rest, Offset + 1).
 
-%% @private
 %% Check if the value starts with a JavaScript statement keyword
 -spec check_for_statement(Value) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
@@ -241,7 +236,6 @@ check_for_statement(Value) ->
             ok
     end.
 
-%% @private
 -spec starts_with_keyword(Value, Keyword) -> boolean() when
     Value :: unicode:unicode_binary(),
     Keyword :: unicode:unicode_binary().
@@ -254,7 +248,6 @@ starts_with_keyword(Value, Keyword) ->
             false
     end.
 
-%% @private
 %% Check for incomplete expressions like "??" without operands
 -spec check_for_incomplete_expression(Value) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
@@ -275,14 +268,12 @@ check_for_incomplete_expression(Value) ->
             ok
     end.
 
-%% @private
 -spec remove_all_comments(Value) -> Result when
     Value :: unicode:unicode_binary(),
     Result :: unicode:unicode_binary().
 remove_all_comments(Value) ->
     remove_all_comments_impl(Value, <<>>).
 
-%% @private
 -spec remove_all_comments_impl(Value, Acc) -> Result when
     Value :: unicode:unicode_binary(),
     Acc :: unicode:unicode_binary(),
@@ -306,7 +297,6 @@ remove_all_comments_impl(<<"//", Rest/binary>>, Acc) ->
 remove_all_comments_impl(<<C:8, Rest/binary>>, Acc) ->
     remove_all_comments_impl(Rest, <<Acc/binary, C:8>>).
 
-%% @private
 -spec check_for_content_after_expression(Value) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer().
@@ -325,7 +315,6 @@ check_for_content_after_expression(Value) ->
             ok
     end.
 
-%% @private
 %% Check for invalid syntax characters like '<'
 -spec check_for_invalid_syntax(Value) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
@@ -333,7 +322,6 @@ check_for_content_after_expression(Value) ->
 check_for_invalid_syntax(Value) ->
     check_for_invalid_syntax_impl(Value, 0, false, false).
 
-%% @private
 -spec check_for_invalid_syntax_impl(Value, Offset, InString, InComment) -> ok | {error, Offset} when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
@@ -366,7 +354,6 @@ check_for_invalid_syntax_impl(<<"<", _/binary>>, Offset, false, false) ->
 check_for_invalid_syntax_impl(<<_:8, Rest/binary>>, Offset, InString, InComment) ->
     check_for_invalid_syntax_impl(Rest, Offset + 1, InString, InComment).
 
-%% @private
 %% Check for pattern: identifier/simple-expr followed by more complex content
 -spec check_content_pattern(Value) -> {found, Offset} | not_found when
     Value :: unicode:unicode_binary(),
@@ -388,7 +375,6 @@ check_content_pattern(Value) ->
             end
     end.
 
-%% @private
 %% Check for multiple identifiers separated by newlines
 -spec check_multiple_identifiers(Value) -> {found, Offset} | not_found when
     Value :: unicode:unicode_binary(),
@@ -408,7 +394,6 @@ check_multiple_identifiers(Value) ->
             not_found
     end.
 
-%% @private
 -spec check_if_separate_identifiers(Lines) -> boolean() when
     Lines :: [binary()].
 check_if_separate_identifiers([First | Rest]) ->
@@ -430,7 +415,6 @@ check_if_separate_identifiers([First | Rest]) ->
 check_if_separate_identifiers([]) ->
     false.
 
-%% @private
 -spec is_simple_identifier(Value) -> boolean() when
     Value :: binary().
 is_simple_identifier(<<>>) ->
@@ -439,7 +423,6 @@ is_simple_identifier(Value) ->
     % Check if value contains only identifier characters (alphanumeric + underscore)
     is_simple_identifier_impl(Value).
 
-%% @private
 -spec is_simple_identifier_impl(Value) -> boolean() when
     Value :: binary().
 is_simple_identifier_impl(<<>>) ->
@@ -454,14 +437,12 @@ is_simple_identifier_impl(<<C:8, Rest/binary>>) when
 is_simple_identifier_impl(_) ->
     false.
 
-%% @private
 -spec find_identifier_then_brace(Value) -> {found, Offset} | not_found when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer().
 find_identifier_then_brace(Value) ->
     find_identifier_then_brace(Value, 0, false, false).
 
-%% @private
 -spec find_identifier_then_brace(Value, Offset, SeenNonWS, SeenWS) -> {found, Offset} | not_found when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
@@ -490,7 +471,6 @@ find_identifier_then_brace(<<_:8, Rest/binary>>, Offset, false, false) ->
 find_identifier_then_brace(<<_:8, Rest/binary>>, Offset, SeenNonWS, SeenWS) ->
     find_identifier_then_brace(Rest, Offset + 1, SeenNonWS, SeenWS).
 
-%% @private
 -spec find_matching_brace(Value, Offset, Depth) -> {found, Offset} when
     Value :: unicode:unicode_binary(),
     Offset :: non_neg_integer(),
@@ -508,7 +488,6 @@ find_matching_brace(<<"}", Rest/binary>>, Offset, Depth) ->
 find_matching_brace(<<_:8, Rest/binary>>, Offset, Depth) ->
     find_matching_brace(Rest, Offset + 1, Depth).
 
-%% @private
 -spec validate_attribute_expression(Value) -> ok | {error, Message, Offset} when
     Value :: unicode:unicode_binary(),
     Message :: unicode:unicode_binary(),
@@ -546,7 +525,6 @@ validate_attribute_expression(Value) ->
             case_not_empty_spread(Trimmed, Value, ValueLen)
     end.
 
-%% @private
 -spec case_not_empty_spread(Trimmed, Value, ValueLen) -> ok | {error, Message, Offset} when
     Trimmed :: unicode:unicode_binary(),
     Value :: unicode:unicode_binary(),
@@ -584,7 +562,6 @@ case_not_empty_spread(Trimmed, Value, ValueLen) ->
             end
     end.
 
-%% @private
 -spec is_all_whitespace(Value) -> boolean() when
     Value :: unicode:unicode_binary().
 is_all_whitespace(<<>>) ->
@@ -594,7 +571,6 @@ is_all_whitespace(<<C:8, Rest/binary>>) when C =:= $\s orelse C =:= $\t orelse C
 is_all_whitespace(_) ->
     false.
 
-%% @private
 -spec is_clean_assignment(Trimmed, Original) -> boolean() when
     Trimmed :: unicode:unicode_binary(),
     Original :: unicode:unicode_binary().
@@ -626,7 +602,6 @@ is_clean_assignment(Trimmed, Original) ->
             end
     end.
 
-%% @private
 -spec validate_spread(Rest, ValueLen) -> ok | {error, Message, Offset} when
     Rest :: unicode:unicode_binary(),
     ValueLen :: non_neg_integer(),
@@ -662,7 +637,6 @@ validate_spread(Rest, ValueLen) ->
             end
     end.
 
-%% @private
 -spec validate_spread_content(Content) -> ok | {error, ErrorType} when
     Content :: unicode:unicode_binary(),
     ErrorType :: assignment | extra_content | comment_only.
@@ -691,14 +665,12 @@ validate_spread_content(Content) ->
             end
     end.
 
-%% @private
 -spec remove_comments(Value) -> Result when
     Value :: unicode:unicode_binary(),
     Result :: unicode:unicode_binary().
 remove_comments(Value) ->
     remove_comments(Value, <<>>).
 
-%% @private
 -spec remove_comments(Value, Acc) -> Result when
     Value :: unicode:unicode_binary(),
     Acc :: unicode:unicode_binary(),
@@ -726,19 +698,16 @@ remove_comments(<<"//", Rest/binary>>, Acc) ->
 remove_comments(<<C:8, Rest/binary>>, Acc) ->
     remove_comments(Rest, <<Acc/binary, C:8>>).
 
-%% @private
 -spec is_balanced(Value) -> boolean() when Value :: unicode:unicode_binary().
 is_balanced(Value) ->
     % Check if braces, brackets, and parentheses are balanced
     is_balanced(Value, 0, 0, 0, false).
 
-%% @private
 %% Check if braces are balanced while properly handling comments
 -spec is_balanced_with_comments(Value) -> boolean() when Value :: unicode:unicode_binary().
 is_balanced_with_comments(Value) ->
     is_balanced_with_comments_impl(Value, 0, 0, 0, false, false).
 
-%% @private
 -spec is_balanced_with_comments_impl(Value, BraceCount, BracketCount, ParenCount, InString, InComment) -> boolean() when
     Value :: unicode:unicode_binary(),
     BraceCount :: integer(),
@@ -803,7 +772,6 @@ is_balanced_with_comments_impl(<<")", Rest/binary>>, BraceCount, BracketCount, P
 is_balanced_with_comments_impl(<<_:8, Rest/binary>>, BraceCount, BracketCount, ParenCount, InString, InComment) ->
     is_balanced_with_comments_impl(Rest, BraceCount, BracketCount, ParenCount, InString, InComment).
 
-%% @private
 -spec is_balanced(Value, BraceCount, BracketCount, ParenCount, InString) -> boolean() when
     Value :: unicode:unicode_binary(),
     BraceCount :: integer(),

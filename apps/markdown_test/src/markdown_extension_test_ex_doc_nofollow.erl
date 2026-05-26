@@ -65,7 +65,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_link_attribute(Context) -> Result when
     Context :: markdown_extension_html:link_context(),
     Result :: markdown_extension_html:link_result().
@@ -80,7 +79,6 @@ html_link_attribute(Context1) ->
             pass
     end.
 
-%% @private
 -spec add_nofollow(Attributes) -> Attributes when Attributes :: binary().
 add_nofollow(Attributes) ->
     case binary:match(Attributes, <<" rel=">>) of
@@ -90,7 +88,6 @@ add_nofollow(Attributes) ->
             Attributes
     end.
 
-%% @private
 -spec nofollow(Destination) -> boolean() when Destination :: binary().
 nofollow(Destination) ->
     Lower = lower_ascii(Destination),
@@ -107,7 +104,6 @@ nofollow(Destination) ->
             false
     end.
 
-%% @private
 -spec official_host(Host) -> boolean() when Host :: binary().
 official_host(<<>>) ->
     false;
@@ -119,12 +115,10 @@ official_host(Host) ->
         [<<"hex.pm">>, <<"hexdocs.pm">>, <<"elixir-lang.org">>, <<"erlang.org">>]
     ).
 
-%% @private
 -spec take_host(Input) -> Host when Input :: binary(), Host :: binary().
 take_host(Input) ->
     take_host(Input, <<>>).
 
-%% @private
 -spec take_host(Input, Acc) -> Host when Input :: binary(), Acc :: binary(), Host :: binary().
 take_host(<<>>, Acc) ->
     Acc;
@@ -133,12 +127,10 @@ take_host(<<Byte, _Rest/bytes>>, Acc) when Byte =:= $/ orelse Byte =:= $? orelse
 take_host(<<Byte, Rest/bytes>>, Acc) ->
     take_host(Rest, <<Acc/bytes, Byte>>).
 
-%% @private
 -spec lower_ascii(Input) -> Output when Input :: binary(), Output :: binary().
 lower_ascii(Input) ->
     lower_ascii(Input, <<>>).
 
-%% @private
 -spec lower_ascii(Input, Acc) -> Output when Input :: binary(), Acc :: binary(), Output :: binary().
 lower_ascii(<<>>, Acc) ->
     Acc;
@@ -147,7 +139,6 @@ lower_ascii(<<Byte, Rest/bytes>>, Acc) when Byte >= $A andalso Byte =< $Z ->
 lower_ascii(<<Byte, Rest/bytes>>, Acc) ->
     lower_ascii(Rest, <<Acc/bytes, Byte>>).
 
-%% @private
 -spec binary_ends_with(Input, Suffix) -> boolean() when Input :: binary(), Suffix :: binary().
 binary_ends_with(Input, Suffix) when byte_size(Input) >= byte_size(Suffix) ->
     Start = byte_size(Input) - byte_size(Suffix),

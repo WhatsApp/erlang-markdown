@@ -507,7 +507,6 @@ resource_before(Tokenizer1 = #markdown_tokenizer{current = Current}) ->
             {Tokenizer1, State}
     end.
 
-%% @private
 -spec resource_before_whitespace(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 resource_before_whitespace(Tokenizer1) ->
@@ -863,7 +862,6 @@ resolve(Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1 = #mark
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec after__continue(Tokenizer, Id) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), Id :: unicode:unicode_binary(), State :: markdown_state:t().
 after__continue(
@@ -904,7 +902,6 @@ after__continue(
             {Tokenizer1, State}
     end.
 
-%% @private
 -doc """
 Inject links/images/footnotes.
 """.
@@ -916,7 +913,6 @@ inject_labels(Tokenizer, Labels) ->
     %% Add grouping events.
     inject_labels__loop(Tokenizer, Labels, 0).
 
-%% @private
 -spec inject_labels__empty_events(Tokenizer, Caret, Label) -> {Tokenizer, Caret} when
     Tokenizer :: markdown_tokenizer:t(),
     Caret :: markdown_vec:t(Event),
@@ -939,7 +935,6 @@ inject_labels__empty_events(
 inject_labels__empty_events(Tokenizer = #markdown_tokenizer{}, Caret = #markdown_vec{}, _Label = #markdown_label{}) ->
     {Tokenizer, Caret}.
 
-%% @private
 -spec inject_labels__gfm_footnote(Tokenizer, Caret, Label) -> {Tokenizer, Caret} when
     Tokenizer :: markdown_tokenizer:t(),
     Caret :: markdown_vec:t(Event),
@@ -977,7 +972,6 @@ inject_labels__gfm_footnote(
 inject_labels__gfm_footnote(Tokenizer = #markdown_tokenizer{}, Caret = #markdown_vec{}, _Label) ->
     {Tokenizer, Caret}.
 
-%% @private
 -spec inject_labels__loop(Tokenizer, Labels, Index) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     Labels :: markdown_vec:t(Label),
@@ -1034,7 +1028,6 @@ inject_labels__loop(Tokenizer1 = #markdown_tokenizer{}, Labels, Index) when
 inject_labels__loop(Tokenizer, _Labels, _Index) ->
     Tokenizer.
 
-%% @private
 -doc """
 Remove loose label starts.
 """.
@@ -1045,7 +1038,6 @@ Remove loose label starts.
 mark_as_data(Tokenizer, LabelStarts) ->
     mark_as_data__loop(Tokenizer, LabelStarts, 0).
 
-%% @private
 -spec mark_as_data__loop(Tokenizer, LabelStarts, Index) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     LabelStarts :: markdown_vec:t(LabelStart),
@@ -1071,14 +1063,12 @@ mark_as_data__loop(Tokenizer1 = #markdown_tokenizer{events = Events, map = EditM
 mark_as_data__loop(Tokenizer = #markdown_tokenizer{}, _LabelStart, _Index) ->
     Tokenizer.
 
-%% @private
 -spec resolve_label_text(Tokenizer) -> Tokenizer when Tokenizer :: markdown_tokenizer:t().
 resolve_label_text(Tokenizer1 = #markdown_tokenizer{events = Events1, map = EditMap1}) ->
     EditMap2 = resolve_label_text__loop(Events1, 0, EditMap1, none, 0),
     {EditMap3, Events2} = markdown_edit_map:consume(EditMap2, Events1),
     Tokenizer1#markdown_tokenizer{events = Events2, map = EditMap3}.
 
-%% @private
 -spec resolve_label_text__loop(Events, Index, EditMap, OptionStart, Depth) -> EditMap when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1111,7 +1101,6 @@ resolve_label_text__loop(Events1, Index, EditMap1, OptionStart1, Depth1) when
 resolve_label_text__loop(_Events, _Index, EditMap, _OptionStart, _Depth) ->
     EditMap.
 
-%% @private
 -spec resolve_label_text__replace(Events, EditMap, StartIndex, EndIndex, StartPoint, EndPoint) -> EditMap when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1136,7 +1125,6 @@ resolve_label_text__replace(Events, EditMap1, StartIndex, EndIndex, StartPoint, 
 resolve_label_text__replace(_Events, EditMap, _StartIndex, _EndIndex, _StartPoint, _EndPoint) ->
     EditMap.
 
-%% @private
 -spec resolve_label_text__needs_reparse(Events, Index, EndIndex) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

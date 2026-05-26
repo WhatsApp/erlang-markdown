@@ -87,7 +87,6 @@ parser_hooks(State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec code_span_content(Source) -> Content when
     Source :: binary(),
     Content :: unicode:unicode_binary().
@@ -96,7 +95,6 @@ code_span_content(Source) when byte_size(Source) >= 2 ->
     <<"`", Content:Size/binary, "`">> = Source,
     Content.
 
-%% @private
 -spec html_code_autolink(Context, State) -> Result when
     Context :: markdown_extension_html:context(),
     State :: state(),
@@ -109,7 +107,6 @@ html_code_autolink(Context1, State) ->
     {ok, Context3} = markdown_extension_html:append_text(Context2, Label),
     markdown_extension_html:append_safe_html(Context3, <<"</code></a>">>).
 
-%% @private
 -spec autolink(Content, State) -> Link when
     Content :: unicode:unicode_binary(),
     State :: state(),
@@ -142,7 +139,6 @@ autolink(<<"AutolinkTest.Hidden">>, _State) ->
 autolink(<<"AutolinkTest.Hidden.foo/1">>, _State) ->
     {<<"https://example.com/AutolinkTest.Hidden.html#foo/1">>, <<"AutolinkTest.Hidden.foo/1">>}.
 
-%% @private
 -spec code_link_destination_content(Destination) -> OptionContent when
     Destination :: binary(),
     OptionContent :: markdown_types:option(unicode:unicode_binary()).
@@ -159,7 +155,6 @@ code_link_destination_content(Destination) when byte_size(Destination) >= 2 ->
 code_link_destination_content(_Destination) ->
     none.
 
-%% @private
 -spec html_link_destination(Context, State) -> Result when
     Context :: markdown_extension_html:destination_context(),
     State :: state(),
@@ -177,7 +172,6 @@ html_link_destination(Context1, State) ->
             pass
     end.
 
-%% @private
 -spec parse_code_autolink(Context, State) -> Result when
     Context :: markdown_extension_parser:context(),
     State :: state(),
@@ -190,7 +184,6 @@ parse_code_autolink(Context1, State) ->
             none
     end.
 
-%% @private
 -spec parse_code_autolink_rest(Context, Rest, State) -> Result when
     Context :: markdown_extension_parser:context(),
     Rest :: binary(),
@@ -214,7 +207,6 @@ parse_code_autolink_rest(Context1, Rest, State) ->
             none
     end.
 
-%% @private
 -spec maybe_link(Content, State) -> OptionLink when
     Content :: unicode:unicode_binary(),
     State :: state(),
@@ -227,7 +219,6 @@ maybe_link(Content, State) ->
             maybe_link_content(Content, State)
     end.
 
-%% @private
 -spec maybe_link_content(Content, State) -> OptionLink when
     Content :: unicode:unicode_binary(),
     State :: state(),
@@ -261,7 +252,6 @@ maybe_link_content(<<"AutolinkTest.Hidden.foo/1">>, State) ->
 maybe_link_content(_Content, _State) ->
     none.
 
-%% @private
 -spec dependency_url(App, Default, State) -> Url when
     App :: atom(),
     Default :: unicode:unicode_binary(),
@@ -271,7 +261,6 @@ dependency_url(App, Default, State) ->
     Deps = maps:get(deps, State),
     trim_trailing_slash(maps:get(App, Deps, Default)).
 
-%% @private
 -spec trim_trailing_slash(Url) -> Trimmed when
     Url :: unicode:unicode_binary(),
     Trimmed :: unicode:unicode_binary().

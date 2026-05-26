@@ -230,7 +230,6 @@ value_test($#, Byte) -> ?is_ascii_digit(Byte).
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec decode_numeric_is_invalid(Char) -> IsInvalid when Char :: char(), IsInvalid :: boolean().
 decode_numeric_is_invalid(C) when
     (C >= $\0 andalso C =< $\x08) orelse (C =:= $\x0B) orelse (C >= $\x0E andalso C =< $\x1F)
@@ -244,7 +243,6 @@ decode_numeric_is_invalid(_) ->
     %% Lone surrogates, noncharacters, and out of range are handled by Erlang.
     false.
 
-%% @private
 -spec parse_loop(Value, Index, Len, Result, Start) -> FinalResult when
     Value :: binary(),
     Index :: non_neg_integer(),
@@ -296,7 +294,6 @@ parse_loop(Value, _Index, _Len, Result, Start) ->
     Remaining = binary:part(Value, Start, byte_size(Value) - Start),
     <<Result/binary, Remaining/binary>>.
 
-%% @private
 -spec find_value_end(Value, ValueStart, Len, Marker, ValueIndex, Max) -> FinalValueIndex when
     Value :: binary(),
     ValueStart :: non_neg_integer(),

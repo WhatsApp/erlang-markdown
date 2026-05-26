@@ -449,14 +449,12 @@ test_top_level_cast_helpers_preserve_profile_context(_Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec assert_contains(Haystack, Needle, Message) -> ok when
     Haystack :: binary(), Needle :: binary(), Message :: string().
 assert_contains(Haystack, Needle, Message) ->
     ?assertMatch({_, _}, binary:match(Haystack, Needle), Message),
     ok.
 
-%% @private
 -spec enable_constructs(Keys, Constructs) -> Constructs when
     Keys :: [markdown_construct_options:key()], Constructs :: markdown_construct_options:t().
 enable_constructs([Key | Keys], Constructs) ->
@@ -464,7 +462,6 @@ enable_constructs([Key | Keys], Constructs) ->
 enable_constructs([], Constructs) ->
     Constructs.
 
-%% @private
 -spec parse_mdx_expression(Value, Kind) -> Signal when
     Value :: unicode:unicode_binary(),
     Kind :: markdown_mdx:expression_kind(),
@@ -472,7 +469,6 @@ enable_constructs([], Constructs) ->
 parse_mdx_expression(_Value, _Kind) ->
     markdown_mdx_signal:ok().
 
-%% @private
 -spec parse_mdx_esm(Value) -> Signal when
     Value :: unicode:unicode_binary(), Signal :: markdown_mdx:signal().
 parse_mdx_esm(_Value) ->

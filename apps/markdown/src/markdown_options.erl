@@ -273,7 +273,6 @@ put(Options = #markdown_options{}, Key, Value, Config) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec apply_extensions(Options, OptionExtensions) -> Options when
     Options :: t(), OptionExtensions :: none | {some, markdown_extension_registry:t()}.
 apply_extensions(Options = #markdown_options{}, none) ->
@@ -281,7 +280,6 @@ apply_extensions(Options = #markdown_options{}, none) ->
 apply_extensions(Options = #markdown_options{}, {some, Extensions}) ->
     put_extensions(Options, Extensions).
 
-%% @private
 -spec cast_from_keyword_fold({Key, Value}, {Options, Config, OptionExtensions}) ->
     {Options, Config, OptionExtensions}
 when
@@ -297,7 +295,6 @@ cast_from_keyword_fold({Key, Value}, {Options, Config, OptionExtensions}) ->
     Options2 = put(Options, Key, Value, Config),
     {Options2, Config, OptionExtensions}.
 
-%% @private
 -spec cast_from_maps_fold(Key, Value, {Options, Config, OptionExtensions}) -> {Options, Config, OptionExtensions} when
     Key :: key(),
     Value :: castable_value(),
@@ -311,7 +308,6 @@ cast_from_maps_fold(Key, Value, {Options, Config, OptionExtensions}) ->
     Options2 = put(Options, Key, Value, Config),
     {Options2, Config, OptionExtensions}.
 
-%% @private
 -spec put_extensions(Options, Extensions) -> Options when
     Options :: t(), Extensions :: markdown_extension_registry:t().
 put_extensions(
@@ -323,13 +319,11 @@ put_extensions(
         compile = markdown_compile_options:put(CompileOptions, extensions, Extensions)
     }.
 
-%% @private
 -spec cast_extensions(Value) -> Extensions when
     Value :: dynamic(), Extensions :: markdown_extension_registry:t().
 cast_extensions(Value) ->
     markdown_extension_registry:new(markdown_types:dynamic_cast(Value)).
 
-%% @private
 -compile({inline, [key_to_index/1]}).
 -spec key_to_index(Key) -> Index when Key :: key(), Index :: pos_integer().
 key_to_index(parse) -> #markdown_options.parse;

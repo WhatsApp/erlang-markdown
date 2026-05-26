@@ -67,7 +67,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_heading(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: markdown_extension_html:heading_result().
@@ -79,7 +78,6 @@ html_heading(Context1) ->
             pass
     end.
 
-%% @private
 -spec heading_id(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -92,7 +90,6 @@ heading_id(Context1) ->
             none
     end.
 
-%% @private
 -spec heading_id_for_rank(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -105,7 +102,6 @@ heading_id_for_rank(Context1) ->
             generated_heading_id(Context1)
     end.
 
-%% @private
 -spec generated_heading_id(Context) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Result :: none | {some, Id :: binary(), Context :: markdown_extension_html:heading_context()}.
@@ -123,7 +119,6 @@ generated_heading_id(Context1) ->
             {some, Id, Context2}
     end.
 
-%% @private
 -spec add_fancy_anchor(Context, Id) -> Result when
     Context :: markdown_extension_html:heading_context(),
     Id :: binary(),
@@ -138,7 +133,6 @@ add_fancy_anchor(Context, Id) ->
             ?heading_text_class_name/bytes, "\">", Content/bytes, "</span></h", Rank/bytes, ">">>,
     markdown_extension_html:replace_heading(Context, Html).
 
-%% @private
 -spec fancy_attributes(Attributes, Id) -> FancyAttributes when
     Attributes :: binary(), Id :: binary(), FancyAttributes :: binary().
 fancy_attributes(Attributes1, Id) ->
@@ -146,14 +140,12 @@ fancy_attributes(Attributes1, Id) ->
     Attributes2 = remove_attribute(<<"id">>, remove_attribute(<<"class">>, Attributes1)),
     <<" id=\"", Id/bytes, "\" class=\"", Class/bytes, "\"", Attributes2/bytes>>.
 
-%% @private
 -spec section_class(markdown_option:t(binary())) -> Class when Class :: binary().
 section_class(none) ->
     ?section_header_class_name;
 section_class({some, Existing}) ->
     <<Existing/bytes, " ", ?section_header_class_name/bytes>>.
 
-%% @private
 -spec attribute_value(Key, Attributes) -> Value when
     Key :: binary(), Attributes :: binary(), Value :: markdown_option:t(binary()).
 attribute_value(Key, Attributes) ->
@@ -165,13 +157,11 @@ attribute_value(Key, Attributes) ->
             none
     end.
 
-%% @private
 -spec remove_attribute(Key, Attributes) -> Attributes when Key :: binary(), Attributes :: binary().
 remove_attribute(Key, Attributes) ->
     Pattern = <<"\\s", Key/bytes, "=\"[^\"]*\"">>,
     re:replace(Attributes, Pattern, <<>>, [global, unicode, {return, binary}]).
 
-%% @private
 -spec text_to_id(Text) -> Id when Text :: unicode:unicode_binary(), Id :: binary().
 text_to_id(Text) ->
     WithoutDecimalRefs = re:replace(Text, <<"&#\\d+;">>, <<>>, [global, unicode, {return, binary}]),
@@ -183,7 +173,6 @@ text_to_id(Text) ->
     Dashed = re:replace(WithoutNamedRefs, <<"\\W+">>, <<"-">>, [global, unicode, ucp, {return, binary}]),
     string:lowercase(string:trim(Dashed, both, "-")).
 
-%% @private
 -spec with_suffix(BaseId, Count) -> Id when BaseId :: binary(), Count :: non_neg_integer(), Id :: binary().
 with_suffix(BaseId, 0) ->
     BaseId;

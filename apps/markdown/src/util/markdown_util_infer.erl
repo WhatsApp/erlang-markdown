@@ -100,7 +100,6 @@ list_item_loose(Events = #markdown_vec{}, Index) when Index >= 0 andalso Index <
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec check_at_prefix(Events, Before) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Before :: markdown_vec:index().
 check_at_prefix(Events, Before) ->
@@ -115,7 +114,6 @@ check_at_prefix(Events, Before) ->
             false
     end.
 
-%% @private
 -spec check_empty_item_or_quote(Events, Before) -> empty_list_item | empty_block_quote | none when
     Events :: markdown_vec:t(markdown_event:t()), Before :: markdown_vec:index().
 check_empty_item_or_quote(Events, Before) ->
@@ -136,7 +134,6 @@ check_empty_item_or_quote(Events, Before) ->
             none
     end.
 
-%% @private
 -spec check_empty_item_or_quote_after_space(Events, Before) -> empty_list_item | empty_block_quote | none when
     Events :: markdown_vec:t(markdown_event:t()), Before :: markdown_vec:index().
 check_empty_item_or_quote_after_space(Events, Before) ->
@@ -159,7 +156,6 @@ check_empty_item_or_quote_after_space(Events, Before) ->
             none
     end.
 
-%% @private
 -spec check_empty_item_or_quote_direct(Events, Before) -> empty_list_item | empty_block_quote | none when
     Events :: markdown_vec:t(markdown_event:t()), Before :: markdown_vec:index().
 check_empty_item_or_quote_direct(Events, Before) ->
@@ -182,7 +178,6 @@ check_empty_item_or_quote_direct(Events, Before) ->
             none
     end.
 
-%% @private
 -spec gfm_table_align_loop(Events, Index, Align) -> Align when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -229,7 +224,6 @@ gfm_table_align_loop(Events, Index, Align1) when
             gfm_table_align_loop(Events, Index + 1, Align1)
     end.
 
-%% @private
 -spec list_item_loose_loop(Events, Index, Balance) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index(), Balance :: integer().
 list_item_loose_loop(Events, Index, Balance) ->
@@ -272,7 +266,6 @@ list_item_loose_loop(Events, Index, Balance) ->
             end
     end.
 
-%% @private
 -spec list_loose_loop(Events, Index, Balance, Name, IncludeItems) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),

@@ -65,7 +65,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_document(Context) -> Result when
     Context :: markdown_extension_html:document_context(),
     Result :: markdown_extension_html:document_result().
@@ -73,17 +72,14 @@ html_document(Context1) ->
     Html = markdown_extension_html:document_html(Context1),
     markdown_extension_html:replace_document(Context1, sectionize(Html)).
 
-%% @private
 -spec sectionize(Html) -> Html when Html :: binary().
 sectionize(Html) ->
     sectionize_nodes(top_level_nodes(Html)).
 
-%% @private
 -spec sectionize_nodes(Nodes) -> Html when Nodes :: [binary()], Html :: binary().
 sectionize_nodes(Nodes) ->
     erlang:iolist_to_binary(lists:reverse(sectionize_nodes(Nodes, []))).
 
-%% @private
 -spec sectionize_nodes(Nodes, Acc) -> Acc when Nodes :: [binary()], Acc :: [binary()].
 sectionize_nodes([], Acc) ->
     Acc;
@@ -97,7 +93,6 @@ sectionize_nodes([Node | Rest1], Acc) ->
             sectionize_nodes(Rest1, [Node | Acc])
     end.
 
-%% @private
 -spec render_section(Rank, Header, InnerHtml) -> Html when
     Rank :: 2..3,
     Header :: binary(),
@@ -108,7 +103,6 @@ render_section(Rank, Header, InnerHtml) ->
     Class = section_class(RankBinary, attribute_value(<<"class">>, Header)),
     <<"<section class=\"", Class/bytes, "\">", Header/bytes, InnerHtml/bytes, "</section>\n">>.
 
-%% @private
 -spec section_class(Rank, OptionClass) -> Class when
     Rank :: binary(),
     OptionClass :: markdown_option:t(binary()),
@@ -118,7 +112,6 @@ section_class(Rank, none) ->
 section_class(Rank, {some, Class}) ->
     <<"h", Rank/bytes, " ", Class/bytes>>.
 
-%% @private
 -spec take_until_same_rank(Nodes, Rank, Acc) -> {Inner, Rest} when
     Nodes :: [binary()],
     Rank :: 2..3,
@@ -135,12 +128,10 @@ take_until_same_rank(Nodes = [Node | Rest], Rank, Acc) ->
             take_until_same_rank(Rest, Rank, [Node | Acc])
     end.
 
-%% @private
 -spec top_level_nodes(Html) -> Nodes when Html :: binary(), Nodes :: [binary()].
 top_level_nodes(Html) ->
     top_level_nodes(Html, []).
 
-%% @private
 -spec top_level_nodes(Html, Acc) -> Nodes when Html :: binary(), Acc :: [binary()], Nodes :: [binary()].
 top_level_nodes(<<>>, Acc) ->
     lists:reverse(Acc);
@@ -148,7 +139,6 @@ top_level_nodes(Html, Acc) ->
     {Node, Rest} = take_node(Html),
     top_level_nodes(Rest, [Node | Acc]).
 
-%% @private
 -spec take_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_node(Html = <<"<", Rest/bytes>>) ->
     case tag_name(Rest) of
@@ -160,7 +150,6 @@ take_node(Html = <<"<", Rest/bytes>>) ->
 take_node(Html) ->
     take_text_node(Html).
 
-%% @private
 -spec take_tagged_node(Html, Tag) -> {Node, Rest} when
     Html :: binary(), Tag :: binary(), Node :: binary(), Rest :: binary().
 take_tagged_node(Html, Tag) ->
@@ -172,7 +161,6 @@ take_tagged_node(Html, Tag) ->
             take_until_tag_end(Html)
     end.
 
-%% @private
 -spec take_until_tag_end(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_until_tag_end(Html) ->
     case binary:match(Html, <<">">>) of
@@ -182,7 +170,6 @@ take_until_tag_end(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec take_text_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_text_node(Html) ->
     case binary:match(Html, <<"<">>) of
@@ -194,14 +181,12 @@ take_text_node(Html) ->
             {Html, <<>>}
     end.
 
-%% @private
 -spec take_with_line_ending(Html, Index) -> {Node, Rest} when
     Html :: binary(), Index :: non_neg_integer(), Node :: binary(), Rest :: binary().
 take_with_line_ending(Html, Index) ->
     {Node, Rest} = erlang:split_binary(Html, Index),
     take_line_ending(Node, Rest).
 
-%% @private
 -spec take_line_ending(Node, Rest) -> {Node, Rest} when Node :: binary(), Rest :: binary().
 take_line_ending(Node, <<"\r\n", Rest/bytes>>) ->
     {<<Node/bytes, "\r\n">>, Rest};
@@ -210,12 +195,10 @@ take_line_ending(Node, <<"\n", Rest/bytes>>) ->
 take_line_ending(Node, Rest) ->
     {Node, Rest}.
 
-%% @private
 -spec tag_name(Html) -> OptionTag when Html :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(Html) ->
     tag_name(Html, <<>>).
 
-%% @private
 -spec tag_name(Html, Acc) -> OptionTag when
     Html :: binary(), Acc :: binary(), OptionTag :: markdown_option:t(binary()).
 tag_name(<<Char, Rest/bytes>>, Acc) when Char >= $a, Char =< $z ->
@@ -227,7 +210,6 @@ tag_name(_Html, <<>>) ->
 tag_name(_Html, Acc) ->
     {some, Acc}.
 
-%% @private
 -spec heading_rank(Node) -> OptionRank when Node :: binary(), OptionRank :: markdown_option:t(1..6).
 heading_rank(<<"<h", Rank, ">", _Rest/bytes>>) when Rank >= $1, Rank =< $6 ->
     {some, Rank - $0};
@@ -236,7 +218,6 @@ heading_rank(<<"<h", Rank, " ", _Rest/bytes>>) when Rank >= $1, Rank =< $6 ->
 heading_rank(_Node) ->
     none.
 
-%% @private
 -spec attribute_value(Key, Html) -> Value when
     Key :: binary(), Html :: binary(), Value :: markdown_option:t(binary()).
 attribute_value(Key, Html) ->

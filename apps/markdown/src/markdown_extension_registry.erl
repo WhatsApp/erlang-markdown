@@ -106,7 +106,6 @@ parser_hooks(#markdown_extension_registry{entries = Entries}) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_html:hook()].
 html_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
     case erlang:function_exported(Module, html_hooks, 1) of
@@ -116,7 +115,6 @@ html_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
             []
     end.
 
-%% @private
 -spec mdast_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_mdast:hook()].
 mdast_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
     case erlang:function_exported(Module, mdast_hooks, 1) of
@@ -126,7 +124,6 @@ mdast_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
             []
     end.
 
-%% @private
 -spec merge_constructs_fold(Entry, Constructs) -> Constructs when
     Entry :: entry(), Constructs :: markdown_construct_options:t().
 merge_constructs_fold(
@@ -135,13 +132,11 @@ merge_constructs_fold(
 ) ->
     markdown_construct_options:new(Module:constructs(State), #{extend => Constructs}).
 
-%% @private
 -spec new_entries(CastableEntries) -> Entries when CastableEntries :: [castable_entry()], Entries :: [entry()].
 new_entries(CastableEntries) ->
     {Entries, _Seen} = lists:foldl(fun new_entries_fold/2, {[], #{}}, CastableEntries),
     lists:reverse(Entries).
 
-%% @private
 -spec new_entries_fold(CastableEntry, {Entries, Seen}) -> {Entries, Seen} when
     CastableEntry :: castable_entry(),
     Entries :: [entry()],
@@ -156,14 +151,12 @@ new_entries_fold(CastableEntry, {Entries, Seen}) ->
             {[Entry | Entries], Seen#{Module => true}}
     end.
 
-%% @private
 -spec normalize_entry(CastableEntry) -> Entry when CastableEntry :: castable_entry(), Entry :: entry().
 normalize_entry(Module) when is_atom(Module) ->
     normalize_entry(Module, #{});
 normalize_entry({Module, Options}) when is_atom(Module), is_map(Options) ->
     normalize_entry(Module, Options).
 
-%% @private
 -spec normalize_entry(Module, Options) -> Entry when Module :: module(), Options :: map(), Entry :: entry().
 normalize_entry(Module, Options) ->
     Id = Module:id(),
@@ -174,7 +167,6 @@ normalize_entry(Module, Options) ->
             erlang:error(badarg, [{Module, Options}])
     end.
 
-%% @private
 -spec parser_hooks_entry(Entry) -> Hooks when Entry :: entry(), Hooks :: [markdown_extension_parser:hook()].
 parser_hooks_entry(#markdown_extension_entry{module = Module, state = State}) ->
     case erlang:function_exported(Module, parser_hooks, 1) of

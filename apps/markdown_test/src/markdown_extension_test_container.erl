@@ -76,7 +76,6 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec close_container(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -93,13 +92,11 @@ close_container(Context1) ->
             none
     end.
 
-%% @private
 -spec closing_line(Line) -> boolean() when Line :: binary().
 closing_line(Line) ->
     RunLength = marker_run_length(Line),
     RunLength >= ?min_marker_size andalso only_space_or_tab(binary_part(Line, RunLength, byte_size(Line) - RunLength)).
 
-%% @private
 -spec closing_offset(Source, Offset) -> OptionOffset when
     Source :: binary(),
     Offset :: non_neg_integer(),
@@ -116,7 +113,6 @@ closing_offset(Source, Offset) when Offset < byte_size(Source) ->
 closing_offset(_Source, _Offset) ->
     none.
 
-%% @private
 -spec closing_source(Remaining) -> OptionSource when
     Remaining :: binary(),
     OptionSource :: markdown_types:option(binary()).
@@ -130,21 +126,18 @@ closing_source(Remaining) ->
             none
     end.
 
-%% @private
 -spec html_enter(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_enter(Context) ->
     markdown_extension_html:append_safe_html(Context, <<"<div class=\"name\">">>).
 
-%% @private
 -spec html_exit(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
 html_exit(Context) ->
     markdown_extension_html:append_safe_html(Context, <<"</div>">>).
 
-%% @private
 -spec line_bounds(Source, Offset) -> Bounds when
     Source :: binary(),
     Offset :: non_neg_integer(),
@@ -168,12 +161,10 @@ line_bounds(Source, _Offset) ->
     Size = byte_size(Source),
     {Size, Size}.
 
-%% @private
 -spec marker_run_length(Line) -> RunLength when Line :: binary(), RunLength :: non_neg_integer().
 marker_run_length(Line) ->
     marker_run_length(Line, 0).
 
-%% @private
 -spec marker_run_length(Line, Count) -> RunLength when
     Line :: binary(),
     Count :: non_neg_integer(),
@@ -183,7 +174,6 @@ marker_run_length(<<?marker_byte, Rest/bytes>>, Count) ->
 marker_run_length(_Line, Count) ->
     Count.
 
-%% @private
 -spec only_space_or_tab(Bytes) -> boolean() when Bytes :: binary().
 only_space_or_tab(<<$\s, Rest/bytes>>) ->
     only_space_or_tab(Rest);
@@ -194,7 +184,6 @@ only_space_or_tab(<<>>) ->
 only_space_or_tab(_Bytes) ->
     false.
 
-%% @private
 -spec opening(Source) -> Result when
     Source :: binary(),
     Result :: none | {ok, ContentStart :: non_neg_integer()}.
@@ -208,7 +197,6 @@ opening(Source) ->
             none
     end.
 
-%% @private
 -spec opening_marker_size(Line) -> OptionMarkerSize when
     Line :: binary(),
     OptionMarkerSize :: markdown_types:option(pos_integer()).
@@ -222,7 +210,6 @@ opening_marker_size(Line) ->
             none
     end.
 
-%% @private
 -spec parse_container(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -234,7 +221,6 @@ parse_container(Context) ->
             open_container(Context)
     end.
 
-%% @private
 -spec trim_start(Bytes) -> Trimmed when Bytes :: binary(), Trimmed :: binary().
 trim_start(<<$\s, Rest/bytes>>) ->
     trim_start(Rest);
@@ -243,7 +229,6 @@ trim_start(<<$\t, Rest/bytes>>) ->
 trim_start(Bytes) ->
     Bytes.
 
-%% @private
 -spec open_container(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -257,7 +242,6 @@ open_container(Context1) ->
             none
     end.
 
-%% @private
 -spec opening_source(Remaining) -> OptionSource when
     Remaining :: binary(),
     OptionSource :: markdown_types:option(binary()).
@@ -275,7 +259,6 @@ opening_source(Remaining) ->
             none
     end.
 
-%% @private
 -spec valid_opening_tail(Tail) -> boolean() when Tail :: binary().
 valid_opening_tail(Tail) when byte_size(Tail) >= byte_size(?container_name) ->
     NameSize = byte_size(?container_name),
@@ -289,7 +272,6 @@ valid_opening_tail(Tail) when byte_size(Tail) >= byte_size(?container_name) ->
 valid_opening_tail(_Tail) ->
     false.
 
-%% @private
 -spec is_space_or_tab(Byte) -> boolean() when Byte :: byte().
 is_space_or_tab($\s) ->
     true;

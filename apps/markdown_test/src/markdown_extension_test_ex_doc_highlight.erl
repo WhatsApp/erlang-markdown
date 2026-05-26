@@ -61,7 +61,6 @@ init(Options) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec html_code_block(Context) -> Result when
     Context :: markdown_extension_html:code_context(),
     Result :: markdown_extension_html:code_result().
@@ -83,7 +82,6 @@ html_code_block(Context1) ->
     >>,
     markdown_extension_html:replace_code_block(Context1, Html).
 
-%% @private
 -spec final_line_ending(Html) -> LineEnding when Html :: binary(), LineEnding :: binary().
 final_line_ending(Html) when byte_size(Html) >= 2 ->
     Size = byte_size(Html),
@@ -96,7 +94,6 @@ final_line_ending(Html) when byte_size(Html) >= 2 ->
 final_line_ending(Html) ->
     final_line_ending1(Html).
 
-%% @private
 -spec final_line_ending1(Html) -> LineEnding when Html :: binary(), LineEnding :: binary().
 final_line_ending1(<<>>) ->
     <<>>;
@@ -110,7 +107,6 @@ final_line_ending1(Html) ->
             <<>>
     end.
 
-%% @private
 -spec highlight(Language, Code) -> Html when
     Language :: binary(),
     Code :: binary(),
@@ -119,7 +115,6 @@ highlight(Language, Code) ->
     EncodedCode = markdown_util_encode:encode(Code, true),
     <<"<span data-language=\"", Language/bytes, "\">", EncodedCode/bytes, "</span>">>.
 
-%% @private
 -spec language(Context, Code) -> Language when
     Context :: markdown_extension_html:code_context(),
     Code :: binary(),
@@ -132,7 +127,6 @@ language(Context, Code) ->
             default_language(Code)
     end.
 
-%% @private
 -spec default_language(Code) -> Language when Code :: binary(), Language :: binary().
 default_language(<<"$ ", _Rest/bytes>>) ->
     <<"shell">>;

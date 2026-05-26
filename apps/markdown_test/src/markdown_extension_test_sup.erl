@@ -73,12 +73,10 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec content_valid(Content) -> boolean() when Content :: binary().
 content_valid(Content) ->
     not has_unescaped_whitespace(Content, 0).
 
-%% @private
 -spec consume_sup(Context, Source) -> Result when
     Context :: markdown_extension_parser:context(),
     Source :: binary(),
@@ -92,14 +90,12 @@ consume_sup(Context1, Source) ->
             none
     end.
 
-%% @private
 -spec find_closing(Bytes) -> OptionOffset when
     Bytes :: binary(),
     OptionOffset :: markdown_types:option(non_neg_integer()).
 find_closing(Bytes) ->
     find_closing(Bytes, 0, 0).
 
-%% @private
 -spec find_closing(Bytes, Offset, BackslashRun) -> OptionOffset when
     Bytes :: binary(),
     Offset :: non_neg_integer(),
@@ -114,7 +110,6 @@ find_closing(<<_Byte, Rest/bytes>>, Offset, _BackslashRun) ->
 find_closing(<<>>, _Offset, _BackslashRun) ->
     none.
 
-%% @private
 -spec has_unescaped_whitespace(Bytes, BackslashRun) -> boolean() when
     Bytes :: binary(),
     BackslashRun :: non_neg_integer().
@@ -134,7 +129,6 @@ has_unescaped_whitespace(<<_Byte, Rest/bytes>>, _BackslashRun) ->
 has_unescaped_whitespace(<<>>, _BackslashRun) ->
     false.
 
-%% @private
 -spec html_sup(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
@@ -146,7 +140,6 @@ html_sup(Context1) ->
     {ok, Context3} = markdown_extension_html:append_text(Context2, unescape(Content)),
     markdown_extension_html:append_safe_html(Context3, <<"</sup>">>).
 
-%% @private
 -spec is_escapable(Byte) -> boolean() when Byte :: byte().
 is_escapable($\s) ->
     true;
@@ -161,7 +154,6 @@ is_escapable(Byte) when Byte >= ${ andalso Byte =< $~ ->
 is_escapable(_Byte) ->
     false.
 
-%% @private
 -spec parse_sup(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -173,13 +165,11 @@ parse_sup(Context) ->
             none
     end.
 
-%% @private
 -spec sup_content(Source) -> Content when Source :: binary(), Content :: binary().
 sup_content(<<?marker, Rest/bytes>>) when byte_size(Rest) > 0 ->
     ContentSize = byte_size(Rest) - 1,
     binary:part(Rest, 0, ContentSize).
 
-%% @private
 -spec sup_source(Remaining) -> OptionSource when
     Remaining :: binary(),
     OptionSource :: markdown_types:option(binary()).
@@ -202,12 +192,10 @@ sup_source(<<?marker, ContentAndRest/bytes>>) ->
 sup_source(_Remaining) ->
     none.
 
-%% @private
 -spec unescape(Bytes) -> Unescaped when Bytes :: binary(), Unescaped :: binary().
 unescape(Bytes) ->
     list_to_binary(lists:reverse(unescape(Bytes, []))).
 
-%% @private
 -spec unescape(Bytes, Acc) -> Unescaped when
     Bytes :: binary(),
     Acc :: [byte()],

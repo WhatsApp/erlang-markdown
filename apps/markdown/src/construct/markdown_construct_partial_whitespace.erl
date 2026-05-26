@@ -117,7 +117,6 @@ resolve_whitespace(Tokenizer1 = #markdown_tokenizer{}, HardBreak, TrimWhole) whe
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
-%% @private
 -spec find_first_non_whitespace(Bytes, Index) -> Index when Bytes :: binary(), Index :: non_neg_integer().
 find_first_non_whitespace(Bytes, Index) when Index >= 0 andalso Index < byte_size(Bytes) ->
     case binary:at(Bytes, Index) of
@@ -129,7 +128,6 @@ find_first_non_whitespace(Bytes, Index) when Index >= 0 andalso Index < byte_siz
 find_first_non_whitespace(Bytes, Index) when is_binary(Bytes) andalso Index =:= byte_size(Bytes) ->
     Index.
 
-%% @private
 -spec find_last_non_whitespace(Bytes, Index, SpacesOnly) -> {Index, SpacesOnly} when
     Bytes :: binary(),
     Index :: non_neg_integer(),
@@ -148,7 +146,6 @@ find_last_non_whitespace(Bytes, Index, SpacesOnly) when
             {Index, SpacesOnly}
     end.
 
-%% @private
 -spec resolve_whitespace__events_loop(Tokenizer, HardBreak, TrimWhole, Index) -> Tokenizer when
     Tokenizer :: markdown_tokenizer:t(),
     HardBreak :: boolean(),
@@ -206,7 +203,6 @@ trim_data(
             Tokenizer2
     end.
 
-%% @private
 -spec trim_data_end(Tokenizer, Slice, ExitIndex, HardBreak) -> {cont | halt, {Tokenizer, Slice}} when
     Tokenizer :: markdown_tokenizer:t(),
     Slice :: markdown_slice:t(),
@@ -257,7 +253,6 @@ trim_data_end(
             {cont, {Tokenizer1, Slice1}}
     end.
 
-%% @private
 -spec trim_data_start(Tokenizer, Slice, ExitIndex) -> {cont | halt, {Tokenizer, Slice}} when
     Tokenizer :: markdown_tokenizer:t(),
     Slice :: markdown_slice:t(),
