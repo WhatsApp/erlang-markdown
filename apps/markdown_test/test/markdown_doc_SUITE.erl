@@ -681,6 +681,36 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         HtmlRuntime,
+        <<"function initSettingsModal()">>,
+        "combined HTML runtime should initialize the settings modal"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"id=\\\"settings-modal-content\\\"">>,
+        "combined HTML runtime should render settings modal content"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"id=\\\"modal-keyboard-shortcuts-tab\\\"">>,
+        "combined HTML runtime should render the keyboard shortcuts tab"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"name=\\\"theme\\\" class=\\\"settings-select\\\"">>,
+        "combined HTML runtime should render the settings theme select"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"storeSettings({tooltips:changeEvent.target.checked});">>,
+        "combined HTML runtime should persist tooltip settings"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function questionShortcut(event)">>,
+        "combined HTML runtime should open shortcut help from the question-mark shortcut"
+    ),
+    assert_contains(
+        HtmlRuntime,
         <<"https://www.erlang.org/doc/apps/">>,
         "combined HTML runtime should know static OTP documentation targets"
     ),
@@ -1352,6 +1382,16 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<"#settings-modal-content{margin-top:10px}">>,
+        "stylesheet should include settings modal body layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"#keyboard-shortcuts-content dl.shortcut-row{display:flex;">>,
+        "stylesheet should include keyboard shortcut row layout"
+    ),
+    assert_contains(
+        Stylesheet,
         <<".quick-switch-result:is(:hover,.selected)">>,
         "stylesheet should include quick-switch selection styling"
     ),
@@ -1793,6 +1833,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         Stylesheet,
+        <<"#settings-modal-content{margin-top:10px}">>,
+        "provider stylesheet should include settings modal body layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"#keyboard-shortcuts-content dl.shortcut-row{display:flex;">>,
+        "provider stylesheet should include keyboard shortcut row layout"
+    ),
+    assert_contains(
+        Stylesheet,
         <<".makeup .nc{color:var(--token-module)}">>,
         "provider stylesheet should retain Makeup token colors"
     ),
@@ -1887,6 +1937,16 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function initQuickSwitch()">>,
         "provider should emit quick-switch runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"function initSettingsModal()">>,
+        "provider should emit settings modal runtime in the combined asset"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"id=\\\"modal-keyboard-shortcuts-tab\\\"">>,
+        "provider settings modal should include the keyboard shortcuts tab"
     ),
     assert_contains(
         HtmlRuntime,
