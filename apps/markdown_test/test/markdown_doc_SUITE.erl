@@ -1022,6 +1022,26 @@ test_self_docs_writes_runtime_shell(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
+        <<"var sidebarWidth=\"sidebar_width\";var runtimeReady=\"runtime-ready\";">>,
+        "runtime bootstrap should share ExDoc's sidebar width storage key"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"document.body.style.setProperty(\"--sidebarWidth\",width+\"px\");">>,
+        "runtime bootstrap should apply persisted sidebar width before rendering the shell"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"sessionStorage.setItem(sidebarWidth,String(valid));">>,
+        "runtime bootstrap should persist valid sidebar resize widths"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"var observer=new ResizeObserver(function(entries){var entry=entries[0];">>,
+        "runtime bootstrap should watch sidebar resize changes"
+    ),
+    assert_contains(
+        ReadmeHtml,
         <<"body.dark{--bg:">>,
         "stylesheet should define dark-mode CSS variables"
     ),
@@ -1029,6 +1049,16 @@ test_self_docs_writes_runtime_shell(Config) ->
         ReadmeHtml,
         <<".runtime-ready:not(.sidebar-open) .content{margin-left:0}">>,
         "stylesheet should let the runtime collapse the sidebar"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"resize:horizontal;">>,
+        "stylesheet should expose the browser sidebar resize affordance"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<".sidebar-button{position:fixed;top:.75rem;left:calc(var(--sidebarWidth) - 2.1rem);">>,
+        "stylesheet should position the sidebar button from the dynamic width"
     ),
     assert_contains(
         ReadmeHtml,
