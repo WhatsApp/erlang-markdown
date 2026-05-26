@@ -394,7 +394,7 @@ render_extra_page(Extra, AppDir, OutputDir, RenderOptions) ->
             {ok, Page} = render_markdown_page(extra, Source, Output, Title, Markdown, RenderOptions),
             {ok, Page#{
                 search_entries =>
-                    [page_search_entry(<<"extras">>, Output, Title, Markdown)] ++
+                    [page_search_entry(<<"extras">>, Output, Title, page_search_doc(Page))] ++
                     page_section_search_entries(Page, <<"extras">>)
             }};
         {error, Reason} ->
@@ -746,6 +746,12 @@ module_search_intro(Body) ->
     Page :: rendered_page(), Type :: binary(), Entries :: [search_entry()].
 page_section_search_entries(#{output := Output, title := Title, body := Body}, Type) ->
     html_section_search_entries(output_ref(Output), page_section_title(Title, Body), Type, Body).
+
+%% @private
+-spec page_search_doc(Page) -> Doc when Page :: rendered_page(), Doc :: binary().
+page_search_doc(#{body := Body}) ->
+    {IntroHtml, _Rest} = section_html_until_next_heading(Body),
+    clean_search_html(IntroHtml).
 
 %% @private
 -spec module_doc_search_body(Page) -> Body when Page :: rendered_page(), Body :: binary().
@@ -1492,7 +1498,7 @@ search_runtime_script(SearchDataHref) ->
             "\"\");}\n",
             "function stemTerm(term){var rules=[[\"ational\",\"ate\"],[\"tional\",\"tion\"],[\"ization\",\"ize\"],",
             "[\"iveness\",\"ive\"],[\"fulness\",\"ful\"],[\"ousness\",\"ous\"],[\"ating\",\"\"],[\"ated\",\"\"],",
-            "[\"ator\",\"\"],[\"ates\",\"\"],[\"ate\",\"\"]];",
+            "[\"ator\",\"\"],[\"ates\",\"\"],[\"ate\",\"\"],[\"ic\",\"\"]];",
             "for(var i=0;i<rules.length;i++){var suffix=rules[i][0];if(term.length>suffix.length+2&&",
             "term.endsWith(suffix)){return term.slice(0,-suffix.length)+rules[i][1];}}",
             "if(term.length>4&&term.endsWith(\"ing\")){return term.slice(0,-3);}",

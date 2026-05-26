@@ -493,6 +493,11 @@ test_self_docs_generates_search_page(Config) ->
         "search data should include rendered extras"
     ),
     assert_contains(
+        SearchData,
+        <<"fixture_fun">>,
+        "extra page search docs should include the rendered pre-section body"
+    ),
+    assert_contains(
         HtmlRuntime,
         <<"Sorry, we couldn't find anything for ">>,
         "combined HTML runtime should have an ExDoc-like no-results state"
@@ -521,6 +526,11 @@ test_self_docs_generates_search_page(Config) ->
         HtmlRuntime,
         <<"function stemTerm(term)">>,
         "combined HTML runtime should stem search tokens for generated/generator matches"
+    ),
+    assert_contains(
+        HtmlRuntime,
+        <<"[\"ic\",\"\"]">>,
+        "combined HTML runtime should stem generic/generate matches like ExDoc search"
     ),
     assert_contains(
         HtmlRuntime,
@@ -1699,6 +1709,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         HtmlRuntime,
         <<"function stemTerm(term)">>,
         "provider combined HTML runtime should stem search terms"
+    ),
+    assert_contains(
+        SearchData,
+        <<"generated documentation">>,
+        "provider search should index full extra-page text for license search matches"
     ),
     assert_contains(
         HtmlRuntime,
