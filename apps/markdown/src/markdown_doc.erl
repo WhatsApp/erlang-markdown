@@ -62,7 +62,7 @@ Generate static documentation pages with this markdown renderer.
 }.
 -type function_id() :: {atom(), arity()}.
 -type type_id() :: {atom(), arity()}.
--type spec_kind() :: spec | type | opaque.
+-type spec_kind() :: spec | type | opaque | callback.
 -type api_spec() :: #{
     kind := spec_kind(),
     source := binary()
@@ -75,15 +75,25 @@ Generate static documentation pages with this markdown renderer.
     specs := [api_spec()]
 }.
 -type api_type() :: #{
+    kind := type | opaque,
     name := atom(),
     arity := arity(),
     doc := binary(),
     source_line := pos_integer() | undefined,
     declaration := api_spec()
 }.
+-type api_callback() :: #{
+    name := atom(),
+    arity := arity(),
+    doc := binary(),
+    optional := boolean(),
+    source_line := pos_integer() | undefined,
+    specs := [api_spec()]
+}.
 -type module_model() :: #{
     doc := binary(),
     source_line := pos_integer() | undefined,
+    callbacks := [api_callback()],
     functions := [api_function()],
     types := [api_type()]
 }.
@@ -496,7 +506,9 @@ render_module_page_inputs(
         Config,
         [
             Page#{
-                search_entries => module_search_entries(Module, Model, Output, module_doc_search_body(Page)),
+                search_entries => module_search_entries(
+                    Module, Model, Output, module_doc_search_body(Page), RenderOptions
+                ),
                 module => Module,
                 model => Model
             }
@@ -688,25 +700,46 @@ page_search_entry(Type, Output, Title, Doc) ->
     }.
 
 %% @private
--spec module_search_entries(Module, Model, Output, Body) -> Entries when
+-spec module_search_entries(Module, Model, Output, Body, RenderOptions) -> Entries when
     Module :: module(),
     Model :: module_model(),
     Output :: file:filename_all(),
     Body :: binary(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
     Entries :: [search_entry()].
-module_search_entries(Module, #{doc := Doc, functions := Functions, types := Types}, Output, Body) ->
+module_search_entries(
+    Module, #{callbacks := Callbacks, functions := Functions, types := Types}, Output, Body, RenderOptions
+) ->
     BaseRef = output_ref(Output),
     ModuleName = atom_to_binary(Module),
     ModuleEntry = #{
-        type => <<"module">>,
+        type => module_search_type(Callbacks),
         title => ModuleName,
-        doc => first_doc_paragraph(Doc),
+        doc => module_search_intro(Body),
         ref => BaseRef
     },
     [ModuleEntry] ++
         html_section_search_entries(BaseRef, ModuleName, <<"module">>, Body) ++
-        [function_search_entry(BaseRef, Module, Function) || Function <- Functions] ++
-        [type_search_entry(BaseRef, Module, Type) || Type <- Types].
+        lists:flatmap(
+            fun(Function) -> function_search_entries(BaseRef, Module, Function, RenderOptions) end, Functions
+        ) ++
+        lists:flatmap(fun(Type) -> type_search_entries(BaseRef, Module, Type, RenderOptions) end, Types) ++
+        lists:flatmap(
+            fun(Callback) -> callback_search_entries(BaseRef, Module, Callback, RenderOptions) end, Callbacks
+        ).
+
+%% @private
+-spec module_search_type(Callbacks) -> Type when Callbacks :: [api_callback()], Type :: binary().
+module_search_type([]) ->
+    <<"module">>;
+module_search_type([_Callback | _Callbacks]) ->
+    <<"behaviour">>.
+
+%% @private
+-spec module_search_intro(Body) -> Intro when Body :: binary(), Intro :: binary().
+module_search_intro(Body) ->
+    {IntroHtml, _Rest} = section_html_until_next_heading(html_after_first_h1(Body)),
+    clean_search_html(IntroHtml).
 
 %% @private
 -spec page_section_search_entries(Page, Type) -> Entries when
@@ -891,34 +924,155 @@ section_html_until_next_heading(Body) ->
     end.
 
 %% @private
--spec function_search_entry(BaseRef, Module, Function) -> Entry when
+-spec function_search_entries(BaseRef, Module, Function, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
     Function :: api_function(),
-    Entry :: search_entry().
-function_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}) ->
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Entries :: [search_entry()].
+function_search_entries(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}, RenderOptions) ->
     Label = api_label(Name, Arity),
-    #{
-        type => <<"function">>,
-        title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
-        doc => first_doc_paragraph(Doc),
-        ref => search_ref(BaseRef, function_anchor(Name, Arity))
-    }.
+    api_search_entries(BaseRef, Module, <<"function">>, function_anchor(Name, Arity), Label, Doc, RenderOptions).
 
 %% @private
--spec type_search_entry(BaseRef, Module, Type) -> Entry when
+-spec type_search_entries(BaseRef, Module, Type, RenderOptions) -> Entries when
     BaseRef :: binary(),
     Module :: module(),
     Type :: api_type(),
-    Entry :: search_entry().
-type_search_entry(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}) ->
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Entries :: [search_entry()].
+type_search_entries(BaseRef, Module, #{kind := Kind, name := Name, arity := Arity, doc := Doc}, RenderOptions) ->
     Label = api_label(Name, Arity),
-    #{
-        type => <<"type">>,
-        title => <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
-        doc => first_doc_paragraph(Doc),
-        ref => search_ref(BaseRef, type_anchor(Name, Arity))
-    }.
+    Type = api_type_search_type(Kind),
+    api_search_entries(BaseRef, Module, Type, type_anchor(Name, Arity), Label, Doc, RenderOptions).
+
+%% @private
+-spec callback_search_entries(BaseRef, Module, Callback, RenderOptions) -> Entries when
+    BaseRef :: binary(),
+    Module :: module(),
+    Callback :: api_callback(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Entries :: [search_entry()].
+callback_search_entries(BaseRef, Module, #{name := Name, arity := Arity, doc := Doc}, RenderOptions) ->
+    Label = api_label(Name, Arity),
+    api_search_entries(BaseRef, Module, <<"callback">>, callback_anchor(Name, Arity), Label, Doc, RenderOptions).
+
+%% @private
+-spec api_type_search_type(Kind) -> Type when Kind :: type | opaque, Type :: binary().
+api_type_search_type(type) ->
+    <<"type">>;
+api_type_search_type(opaque) ->
+    <<"opaque">>.
+
+%% @private
+-spec api_search_entries(BaseRef, Module, Type, Anchor, Label, Doc, RenderOptions) -> Entries when
+    BaseRef :: binary(),
+    Module :: module(),
+    Type :: binary(),
+    Anchor :: binary(),
+    Label :: binary(),
+    Doc :: binary(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Entries :: [search_entry()].
+api_search_entries(BaseRef, Module, Type, Anchor, Label, Doc, RenderOptions) ->
+    ParentTitle = <<(atom_to_binary(Module))/bytes, ".", Label/bytes>>,
+    Html = prefixed_doc_html(Doc, Anchor, RenderOptions),
+    {IntroHtml, _Rest} = section_html_until_next_heading(Html),
+    Entry = #{
+        type => Type,
+        title => ParentTitle,
+        doc => clean_search_html(IntroHtml),
+        ref => search_ref(BaseRef, Anchor)
+    },
+    [Entry | html_section_search_entries(BaseRef, ParentTitle, Type, Html)].
+
+%% @private
+-spec prefixed_doc_html(Doc, Prefix, RenderOptions) -> Html when
+    Doc :: binary(),
+    Prefix :: binary(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Html :: binary().
+prefixed_doc_html(<<>>, _Prefix, _RenderOptions) ->
+    <<>>;
+prefixed_doc_html(Doc, Prefix, RenderOptions) ->
+    {ok, Html} = markdown:to_html_with_options(Doc, RenderOptions),
+    prefix_heading_ids(Html, Prefix).
+
+%% @private
+-spec html_after_first_h1(Body) -> Html when Body :: binary(), Html :: binary().
+html_after_first_h1(Body) ->
+    case binary:match(Body, <<"</h1>">>) of
+        {End, CloseLength} ->
+            binary:part(Body, End + CloseLength, byte_size(Body) - End - CloseLength);
+        nomatch ->
+            Body
+    end.
+
+%% @private
+-spec prefix_heading_ids(Html, Prefix) -> Prefixed when Html :: binary(), Prefix :: binary(), Prefixed :: binary().
+prefix_heading_ids(Html, Prefix) ->
+    prefix_heading_ids(
+        prefix_heading_ids(Html, <<"<h2 id=\"">>, <<"</h2>">>, Prefix), <<"<h3 id=\"">>, <<"</h3>">>, Prefix
+    ).
+
+%% @private
+-spec prefix_heading_ids(Html, OpenTag, CloseTag, Prefix) -> Prefixed when
+    Html :: binary(), OpenTag :: binary(), CloseTag :: binary(), Prefix :: binary(), Prefixed :: binary().
+prefix_heading_ids(Html, OpenTag, CloseTag, Prefix) ->
+    prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, []).
+
+%% @private
+-spec prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, Acc) -> Prefixed when
+    Html :: binary(),
+    OpenTag :: binary(),
+    CloseTag :: binary(),
+    Prefix :: binary(),
+    Acc :: [iodata()],
+    Prefixed :: binary().
+prefix_heading_ids(Html, OpenTag, CloseTag, Prefix, Acc) ->
+    case binary:match(Html, OpenTag) of
+        {Start, OpenLength} ->
+            BeforeAndOpen = binary:part(Html, 0, Start + OpenLength),
+            AfterOpen = binary:part(Html, Start + OpenLength, byte_size(Html) - Start - OpenLength),
+            case prefixed_heading_tail(AfterOpen, CloseTag, Prefix) of
+                {ok, PrefixedId, Tail, Rest} ->
+                    prefix_heading_ids(Rest, OpenTag, CloseTag, Prefix, [Tail, PrefixedId, BeforeAndOpen | Acc]);
+                error ->
+                    iolist_to_binary(lists:reverse([Html | Acc]))
+            end;
+        nomatch ->
+            iolist_to_binary(lists:reverse([Html | Acc]))
+    end.
+
+%% @private
+-spec prefixed_heading_tail(Html, CloseTag, Prefix) -> Result when
+    Html :: binary(),
+    CloseTag :: binary(),
+    Prefix :: binary(),
+    Result :: {ok, PrefixedId :: binary(), Tail :: binary(), Rest :: binary()} | error.
+prefixed_heading_tail(Html, CloseTag, Prefix) ->
+    case binary:split(Html, <<"\"">>) of
+        [Id, AfterId] ->
+            PrefixedId = <<Prefix/bytes, "-", Id/bytes>>,
+            case binary:match(AfterId, CloseTag) of
+                {CloseStart, CloseLength} ->
+                    Tail = <<$", (binary:part(AfterId, 0, CloseStart + CloseLength))/bytes>>,
+                    Rest = binary:part(
+                        AfterId, CloseStart + CloseLength, byte_size(AfterId) - CloseStart - CloseLength
+                    ),
+                    {ok, PrefixedId, prefixed_heading_links(Tail, Id, PrefixedId), Rest};
+                nomatch ->
+                    error
+            end;
+        [_Unclosed] ->
+            error
+    end.
+
+%% @private
+-spec prefixed_heading_links(Html, Id, PrefixedId) -> Html2 when
+    Html :: binary(), Id :: binary(), PrefixedId :: binary(), Html2 :: binary().
+prefixed_heading_links(Html, Id, PrefixedId) ->
+    binary:replace(Html, <<"href=\"#", Id/bytes, "\"">>, <<"href=\"#", PrefixedId/bytes, "\"">>, [global]).
 
 %% @private
 -spec output_ref(Output) -> Ref when Output :: file:filename_all(), Ref :: binary().
@@ -966,7 +1120,7 @@ sidebar_nodes_json(Pages) ->
 sidebar_module_node_json(#{
     module := Module,
     title := Title,
-    model := #{functions := Functions, types := Types}
+    model := #{callbacks := Callbacks, functions := Functions, types := Types}
 }) ->
     Id = atom_to_binary(Module),
     [
@@ -975,20 +1129,24 @@ sidebar_module_node_json(#{
         ",\"deprecated\":false,\"group\":\"\",\"title\":",
         json_string(Title),
         ",\"sections\":[",
-        json_items(module_sidebar_sections(Functions, Types)),
+        json_items(module_sidebar_sections(Functions, Types, Callbacks)),
         "],\"nodeGroups\":[",
-        json_items(module_sidebar_node_groups(Functions, Types)),
+        json_items(module_sidebar_node_groups(Functions, Types, Callbacks)),
         "]}"
     ].
 
 %% @private
--spec module_sidebar_sections(Functions, Types) -> Sections when
-    Functions :: [api_function()], Types :: [api_type()], Sections :: [iodata()].
-module_sidebar_sections([], []) ->
+-spec module_sidebar_sections(Functions, Types, Callbacks) -> Sections when
+    Functions :: [api_function()],
+    Types :: [api_type()],
+    Callbacks :: [api_callback()],
+    Sections :: [iodata()].
+module_sidebar_sections([], [], []) ->
     [];
-module_sidebar_sections(Functions, Types) ->
+module_sidebar_sections(Functions, Types, Callbacks) ->
     [sidebar_section_json(<<"Summary">>, <<"summary">>)] ++
         module_sidebar_section(Types, <<"Types">>, <<"types">>) ++
+        module_sidebar_section(Callbacks, <<"Callbacks">>, <<"callbacks">>) ++
         module_sidebar_section(Functions, <<"Functions">>, <<"functions">>).
 
 %% @private
@@ -1005,10 +1163,14 @@ sidebar_section_json(Title, Anchor) ->
     ["{\"id\":", json_string(Title), ",\"anchor\":", json_string(Anchor), "}"].
 
 %% @private
--spec module_sidebar_node_groups(Functions, Types) -> Groups when
-    Functions :: [api_function()], Types :: [api_type()], Groups :: [iodata()].
-module_sidebar_node_groups(Functions, Types) ->
-    module_sidebar_type_group(Types) ++ module_sidebar_function_group(Functions).
+-spec module_sidebar_node_groups(Functions, Types, Callbacks) -> Groups when
+    Functions :: [api_function()],
+    Types :: [api_type()],
+    Callbacks :: [api_callback()],
+    Groups :: [iodata()].
+module_sidebar_node_groups(Functions, Types, Callbacks) ->
+    module_sidebar_type_group(Types) ++ module_sidebar_callback_group(Callbacks) ++
+        module_sidebar_function_group(Functions).
 
 %% @private
 -spec module_sidebar_type_group(Types) -> Groups when Types :: [api_type()], Groups :: [iodata()].
@@ -1030,6 +1192,18 @@ module_sidebar_function_group(Functions) ->
     ].
 
 %% @private
+-spec module_sidebar_callback_group(Callbacks) -> Groups when
+    Callbacks :: [api_callback()], Groups :: [iodata()].
+module_sidebar_callback_group([]) ->
+    [];
+module_sidebar_callback_group(Callbacks) ->
+    [
+        sidebar_node_group_json(
+            <<"Callbacks">>, <<"callbacks">>, [sidebar_callback_node_json(Callback) || Callback <- Callbacks]
+        )
+    ].
+
+%% @private
 -spec sidebar_node_group_json(Name, Key, Nodes) -> Json when
     Name :: binary(), Key :: binary(), Nodes :: [iodata()], Json :: iodata().
 sidebar_node_group_json(Name, Key, Nodes) ->
@@ -1047,6 +1221,13 @@ sidebar_node_group_json(Name, Key, Nodes) ->
 -spec sidebar_type_node_json(Type) -> Json when Type :: api_type(), Json :: iodata().
 sidebar_type_node_json(#{name := Name, arity := Arity}) ->
     sidebar_api_node_json(api_label(Name, Arity), type_summary_signature(Name, Arity), type_anchor(Name, Arity)).
+
+%% @private
+-spec sidebar_callback_node_json(Callback) -> Json when Callback :: api_callback(), Json :: iodata().
+sidebar_callback_node_json(#{name := Name, arity := Arity, specs := Specs}) ->
+    sidebar_api_node_json(
+        api_label(Name, Arity), callback_summary_signature(Name, Arity, Specs), callback_anchor(Name, Arity)
+    ).
 
 %% @private
 -spec sidebar_function_node_json(Function) -> Json when Function :: api_function(), Json :: iodata().
@@ -1825,6 +2006,7 @@ module_model(Source, SourceDir, HeaderRecords) ->
                     {ok, #{
                         doc => join_docs(doc_binaries(Forms)),
                         source_line => module_source_line(Forms),
+                        callbacks => callbacks(Forms),
                         functions => public_functions(Forms),
                         types => visible_types(Forms, Records)
                     }};
@@ -2090,17 +2272,26 @@ record_field_name(_Field) ->
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     LinkContext :: spec_link_context(),
     Markdown :: binary().
-module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, RenderOptions, LinkContext) ->
+module_markdown(
+    Module,
+    #{callbacks := Callbacks, doc := Doc, functions := Functions, types := Types},
+    RenderOptions,
+    LinkContext
+) ->
     ModuleName = atom_to_binary(Module),
     iolist_to_binary([
         "# ",
         ModuleName,
         "\n\n",
-        markdown_doc_section(Doc),
-        api_summary(Functions, Types, RenderOptions),
+        markdown_doc_section(Doc, RenderOptions),
+        api_summary(Functions, Types, Callbacks, RenderOptions),
         api_section(<<"types">>, <<"Types">>, <<"types-list">>, [
             api_type_markdown(Type, RenderOptions, LinkContext)
          || Type <- Types
+        ]),
+        api_section(<<"callbacks">>, <<"Callbacks">>, <<"callbacks-list">>, [
+            api_callback_markdown(Callback, RenderOptions, LinkContext)
+         || Callback <- Callbacks
         ]),
         api_section(<<"functions">>, <<"Functions">>, <<"functions-list">>, [
             api_function_markdown(Function, RenderOptions, LinkContext)
@@ -2109,19 +2300,23 @@ module_markdown(Module, #{doc := Doc, functions := Functions, types := Types}, R
     ]).
 
 %% @private
--spec markdown_doc_section(Doc) -> Markdown when Doc :: binary(), Markdown :: iodata().
-markdown_doc_section(<<>>) ->
-    [];
-markdown_doc_section(Doc) ->
-    [Doc, "\n\n"].
-
-%% @private
--spec api_summary(Functions, Types, RenderOptions) -> Markdown when
-    Functions :: [api_function()],
-    Types :: [api_type()],
+-spec markdown_doc_section(Doc, RenderOptions) -> Markdown when
+    Doc :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     Markdown :: iodata().
-api_summary(Functions, Types, RenderOptions) ->
+markdown_doc_section(<<>>, _RenderOptions) ->
+    [];
+markdown_doc_section(Doc, RenderOptions) ->
+    [prefixed_doc_html(Doc, <<"module">>, RenderOptions), "\n\n"].
+
+%% @private
+-spec api_summary(Functions, Types, Callbacks, RenderOptions) -> Markdown when
+    Functions :: [api_function()],
+    Types :: [api_type()],
+    Callbacks :: [api_callback()],
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_summary(Functions, Types, Callbacks, RenderOptions) ->
     TypesSummary = api_summary_block(
         <<"summary-types">>,
         <<"Types">>,
@@ -2134,7 +2329,13 @@ api_summary(Functions, Types, RenderOptions) ->
         <<"functions">>,
         [api_function_summary_row(Function, RenderOptions) || Function <- Functions]
     ),
-    case [Block || Block <- [TypesSummary, FunctionsSummary], Block =/= []] of
+    CallbacksSummary = api_summary_block(
+        <<"summary-callbacks">>,
+        <<"Callbacks">>,
+        <<"callbacks">>,
+        [api_callback_summary_row(Callback, RenderOptions) || Callback <- Callbacks]
+    ),
+    case [Block || Block <- [TypesSummary, CallbacksSummary, FunctionsSummary], Block =/= []] of
         [] ->
             [];
         Blocks ->
@@ -2180,6 +2381,18 @@ api_function_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Sp
     ).
 
 %% @private
+-spec api_callback_summary_row(Callback, RenderOptions) -> Markdown when
+    Callback :: api_callback(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    Markdown :: iodata().
+api_callback_summary_row(#{name := Name, arity := Arity, doc := Doc, specs := Specs}, RenderOptions) ->
+    api_summary_row(
+        callback_anchor(Name, Arity),
+        callback_summary_signature(Name, Arity, Specs),
+        summary_synopsis_html(Doc, RenderOptions)
+    ).
+
+%% @private
 -spec api_type_summary_row(Type) -> Markdown when Type :: api_type(), Markdown :: iodata().
 api_type_summary_row(#{name := Name, arity := Arity}) ->
     api_summary_row(type_anchor(Name, Arity), type_summary_signature(Name, Arity), []).
@@ -2213,6 +2426,12 @@ type_anchor(Name, Arity) ->
     <<"t:", Label/bytes>>.
 
 %% @private
+-spec callback_anchor(Name, Arity) -> Anchor when Name :: atom(), Arity :: arity(), Anchor :: binary().
+callback_anchor(Name, Arity) ->
+    Label = api_label(Name, Arity),
+    <<"c:", Label/bytes>>.
+
+%% @private
 -spec function_summary_signature(Name, Arity, Specs) -> Signature when
     Name :: atom(), Arity :: arity(), Specs :: [api_spec()], Signature :: binary().
 function_summary_signature(Name, Arity, [Spec | _Specs]) ->
@@ -2221,9 +2440,24 @@ function_summary_signature(Name, Arity, []) ->
     api_label(Name, Arity).
 
 %% @private
+-spec callback_summary_signature(Name, Arity, Specs) -> Signature when
+    Name :: atom(), Arity :: arity(), Specs :: [api_spec()], Signature :: binary().
+callback_summary_signature(Name, Arity, [Spec | _Specs]) ->
+    spec_signature(Spec, api_label(Name, Arity));
+callback_summary_signature(Name, Arity, []) ->
+    api_label(Name, Arity).
+
+%% @private
 -spec spec_signature(Spec, Fallback) -> Signature when
     Spec :: api_spec(), Fallback :: binary(), Signature :: binary().
 spec_signature(#{source := <<"-spec ", Rest/binary>>}, Fallback) ->
+    case binary:match(Rest, <<" ->">>) of
+        {End, _Length} when End > 0 ->
+            normalize_inline_whitespace(binary:part(Rest, 0, End));
+        _Other ->
+            Fallback
+    end;
+spec_signature(#{source := <<"-callback ", Rest/binary>>}, Fallback) ->
     case binary:match(Rest, <<" ->">>) of
         {End, _Length} when End > 0 ->
             normalize_inline_whitespace(binary:part(Rest, 0, End));
@@ -2329,6 +2563,28 @@ api_function_markdown(
     ).
 
 %% @private
+-spec api_callback_markdown(Callback, RenderOptions, LinkContext) -> Markdown when
+    Callback :: api_callback(),
+    RenderOptions :: markdown_options:t() | markdown_options:castable(),
+    LinkContext :: spec_link_context(),
+    Markdown :: iodata().
+api_callback_markdown(
+    #{name := Name, arity := Arity, doc := Doc, source_line := SourceLine, specs := Specs},
+    RenderOptions,
+    LinkContext
+) ->
+    api_detail_markdown(
+        <<"callback">>,
+        callback_anchor(Name, Arity),
+        callback_summary_signature(Name, Arity, Specs),
+        Specs,
+        Doc,
+        SourceLine,
+        RenderOptions,
+        LinkContext
+    ).
+
+%% @private
 -spec api_type_markdown(Type, RenderOptions, LinkContext) -> Markdown when
     Type :: api_type(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
@@ -2385,7 +2641,7 @@ api_detail_markdown(Kind, Anchor, Signature, Blocks, Doc, SourceLine, RenderOpti
         "</div>\n",
         "<section class=\"docstring\">\n",
         api_detail_specs(Blocks, LinkContext),
-        api_detail_doc(Doc, RenderOptions),
+        api_detail_doc(Doc, Anchor, RenderOptions),
         "</section>\n",
         "</section>\n\n"
     ].
@@ -2429,7 +2685,9 @@ spec_attribute_prefix(spec) ->
 spec_attribute_prefix(type) ->
     <<"-type">>;
 spec_attribute_prefix(opaque) ->
-    <<"-opaque">>.
+    <<"-opaque">>;
+spec_attribute_prefix(callback) ->
+    <<"-callback">>.
 
 %% @private
 -spec spec_attribute_rest(Prefix, Source) -> Rest when Prefix :: binary(), Source :: binary(), Rest :: binary().
@@ -2450,7 +2708,9 @@ spec_attribute_body(spec, Source, LinkContext) ->
 spec_attribute_body(type, Source, LinkContext) ->
     type_declaration_source_html(Source, LinkContext);
 spec_attribute_body(opaque, Source, LinkContext) ->
-    type_declaration_source_html(Source, LinkContext).
+    type_declaration_source_html(Source, LinkContext);
+spec_attribute_body(callback, Source, LinkContext) ->
+    spec_source_html(Source, LinkContext).
 
 %% @private
 -spec type_declaration_source_html(Source, LinkContext) -> Html when
@@ -2762,15 +3022,62 @@ spec_escape_char(Char) ->
     <<Char>>.
 
 %% @private
--spec api_detail_doc(Doc, RenderOptions) -> Html when
+-spec api_detail_doc(Doc, Prefix, RenderOptions) -> Html when
     Doc :: binary(),
+    Prefix :: binary(),
     RenderOptions :: markdown_options:t() | markdown_options:castable(),
     Html :: iodata().
-api_detail_doc(<<>>, _RenderOptions) ->
+api_detail_doc(<<>>, _Prefix, _RenderOptions) ->
     [];
-api_detail_doc(Doc, RenderOptions) ->
-    {ok, Html} = markdown:to_html_with_options(Doc, RenderOptions),
-    Html.
+api_detail_doc(Doc, Prefix, RenderOptions) ->
+    prefixed_doc_html(Doc, Prefix, RenderOptions).
+
+%% @private
+-spec callbacks(Forms) -> Callbacks when Forms :: [parsed_form()], Callbacks :: [api_callback()].
+callbacks(Forms) ->
+    callbacks(Forms, optional_callbacks(Forms), [], []).
+
+%% @private
+-spec callbacks(Forms, Optional, PendingDocs, Acc) -> Callbacks when
+    Forms :: [parsed_form()],
+    Optional :: #{function_id() => true},
+    PendingDocs :: [binary()],
+    Acc :: [api_callback()],
+    Callbacks :: [api_callback()].
+callbacks([{attribute, _Anno, doc, Doc} | Forms], Optional, PendingDocs, Acc) ->
+    callbacks(Forms, Optional, add_pending_doc(Doc, PendingDocs), Acc);
+callbacks([Form = {attribute, _Anno, callback, {{Name, Arity}, _Spec}} | Forms], Optional, PendingDocs, Acc) ->
+    Id = {Name, Arity},
+    Callback = #{
+        name => Name,
+        arity => Arity,
+        doc => pending_doc(PendingDocs),
+        source_line => form_source_line(Form),
+        optional => maps:is_key(Id, Optional),
+        specs => [spec_block(callback, Form)]
+    },
+    callbacks(Forms, Optional, [], [Callback | Acc]);
+callbacks([{function, _Anno, _Name, _Arity, _Clauses} | Forms], Optional, _PendingDocs, Acc) ->
+    callbacks(Forms, Optional, [], Acc);
+callbacks([_Form | Forms], Optional, PendingDocs, Acc) ->
+    callbacks(Forms, Optional, PendingDocs, Acc);
+callbacks([], _Optional, _PendingDocs, Acc) ->
+    lists:reverse(Acc).
+
+%% @private
+-spec optional_callbacks(Forms) -> Optional when Forms :: [parsed_form()], Optional :: #{function_id() => true}.
+optional_callbacks(Forms) ->
+    optional_callbacks(Forms, #{}).
+
+%% @private
+-spec optional_callbacks(Forms, Acc) -> Optional when
+    Forms :: [parsed_form()], Acc :: #{function_id() => true}, Optional :: #{function_id() => true}.
+optional_callbacks([{attribute, _Anno, optional_callbacks, Callbacks} | Forms], Acc) ->
+    optional_callbacks(Forms, add_exports(Callbacks, Acc));
+optional_callbacks([_Form | Forms], Acc) ->
+    optional_callbacks(Forms, Acc);
+optional_callbacks([], Acc) ->
+    Acc.
 
 %% @private
 -spec public_functions(Forms) -> Functions when Forms :: [parsed_form()], Functions :: [api_function()].
@@ -2865,7 +3172,7 @@ type_declarations([], _Records, _PendingDocs, Acc) ->
 
 %% @private
 -spec type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) -> Declaration when
-    Kind :: spec_kind(),
+    Kind :: type | opaque,
     Form :: parsed_form(),
     Name :: atom(),
     Type :: parsed_form(),
@@ -2879,6 +3186,7 @@ type_declaration(Kind, Form, Name, Type, Args, Records, PendingDocs) ->
         id => {Name, Arity},
         refs => local_type_refs(Type),
         api => #{
+            kind => Kind,
             name => Name,
             arity => Arity,
             doc => pending_doc(PendingDocs),

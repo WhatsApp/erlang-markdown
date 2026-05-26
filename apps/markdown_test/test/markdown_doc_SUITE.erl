@@ -339,7 +339,7 @@ test_self_docs_generates_default_module_pages(Config) ->
     assert_contains(
         FixtureHtml,
         <<
-            "<h2 id=\"module-reference\" class=\"section-heading\"><a href=\"#module-reference\" ",
+            "<h2 id=\"module-module-reference\" class=\"section-heading\"><a href=\"#module-module-reference\" ",
             "class=\"hover-link\"><i class=\"ri-link-m\" aria-hidden=\"true\"></i></a>",
             "<span class=\"text\">Module Reference</span></h2>"
         >>,
@@ -474,7 +474,7 @@ test_self_docs_generates_search_page(Config) ->
     ),
     assert_contains(
         SearchData,
-        <<"\"ref\":\"markdown_doc_fixture.html#module-reference\"">>,
+        <<"\"ref\":\"markdown_doc_fixture.html#module-module-reference\"">>,
         "module documentation section search refs should target rendered heading anchors"
     ),
     assert_contains(
@@ -1461,7 +1461,9 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ReadmePath = filename:join(OutputDir, "readme.html"),
     IndexPath = filename:join(OutputDir, "index.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc.html"),
+    MarkdownPath = filename:join(OutputDir, "markdown.html"),
     OptionsPath = filename:join(OutputDir, "markdown_options.html"),
+    ExtensionPath = filename:join(OutputDir, "markdown_extension.html"),
     ConstructPath = filename:join(OutputDir, "markdown_construct_attention.html"),
     HtmlPath = filename:join(OutputDir, "markdown_html.html"),
     MdastPath = filename:join(OutputDir, "markdown_mdast_blockquote.html"),
@@ -1482,7 +1484,9 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
     ?assert(filelib:is_file(IndexPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ModulePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(MarkdownPath), binary_to_list(Output)),
     ?assert(filelib:is_file(OptionsPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(ExtensionPath), binary_to_list(Output)),
     ?assert(filelib:is_file(ConstructPath), binary_to_list(Output)),
     ?assert(filelib:is_file(HtmlPath), binary_to_list(Output)),
     ?assert(filelib:is_file(MdastPath), binary_to_list(Output)),
@@ -1502,7 +1506,9 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
+    {ok, MarkdownHtml} = file:read_file(MarkdownPath),
     {ok, OptionsHtml} = file:read_file(OptionsPath),
+    {ok, ExtensionHtml} = file:read_file(ExtensionPath),
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, SearchHtml} = file:read_file(SearchPath),
@@ -1736,8 +1742,43 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ),
     assert_contains(
         SearchData,
-        <<"\"ref\":\"markdown_construct_autolink.html#html\"">>,
+        <<"\"ref\":\"markdown_construct_autolink.html#module-html\"">>,
         "provider search should include module documentation section entries"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"ref\":\"markdown.html#to_html/1-examples\"">>,
+        "provider search should include API child-section entries"
+    ),
+    assert_contains(
+        MarkdownHtml,
+        <<"<h2 id=\"to_html/1-examples\" class=\"section-heading\">">>,
+        "provider API child-section anchors should match search refs"
+    ),
+    assert_contains(
+        ExtensionHtml,
+        <<"<section id=\"callbacks\" class=\"details-list\">">>,
+        "provider behaviour modules should render callback sections"
+    ),
+    assert_contains(
+        ExtensionHtml,
+        <<"<section class=\"detail\" id=\"c:id/0\">">>,
+        "provider callback details should expose ExDoc-style anchors"
+    ),
+    assert_contains(
+        SearchData,
+        <<"{\"type\":\"behaviour\",\"title\":\"markdown_extension\"">>,
+        "provider search should classify behaviour modules"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"type\":\"callback\",\"title\":\"markdown_extension.id/0\"">>,
+        "provider search should include callback entries"
+    ),
+    assert_contains(
+        SearchData,
+        <<"\"type\":\"opaque\",\"title\":\"markdown_extension_html.context/0\"">>,
+        "provider search should classify opaque types"
     ),
     assert_contains(
         SearchData,
@@ -1799,7 +1840,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         ModuleHtml,
         <<
             "https://github.com/WhatsApp/erlang-markdown/blob/v1.0.0/apps/markdown/src/",
-            "markdown_doc.erl#L181"
+            "markdown_doc.erl#L191"
         >>,
         "provider function details should link to the source function line"
     ),
