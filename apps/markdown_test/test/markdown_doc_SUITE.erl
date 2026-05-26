@@ -306,16 +306,17 @@ test_self_docs_generates_default_module_pages(Config) ->
     ExpectedOutputs = [filename:join(OutputDir, atom_to_list(Module) ++ ".html") || Module <- Modules],
     ModuleOutputs = [Output || #{kind := module, output := Output} <- Pages],
     ?assertEqual(ExpectedOutputs, ModuleOutputs, "module pages should follow the default module order"),
-    ReadmePath = filename:join(OutputDir, "readme.html"),
     FixturePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     NestedPath = filename:join(OutputDir, "markdown_doc_nested_fixture.html"),
-    {ok, ReadmeHtml} = file:read_file(ReadmePath),
+    SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
+    {ok, SidebarData} = file:read_file(SidebarDataPath),
     {ok, FixtureHtml} = file:read_file(FixturePath),
     {ok, NestedHtml} = file:read_file(NestedPath),
-    assert_contains(
-        ReadmeHtml,
-        module_navigation_html(Modules),
-        "module navigation should list every default module in order"
+    assert_order(
+        SidebarData,
+        <<"\"id\":\"markdown_doc_fixture\"">>,
+        <<"\"id\":\"markdown_doc_nested_fixture\"">>,
+        "sidebar data should list every default module in order"
     ),
     assert_contains(
         FixtureHtml,
@@ -373,11 +374,13 @@ test_self_docs_generates_search_page(Config) ->
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     SearchRuntimePath = filename:join([OutputDir, "dist", "search.js"]),
+    SidebarRuntimePath = filename:join([OutputDir, "dist", "sidebar.js"]),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     {ok, SearchHtml} = file:read_file(SearchPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
     {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
+    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     assert_contains(
         ReadmeHtml,
@@ -475,6 +478,21 @@ test_self_docs_generates_search_page(Config) ->
         "generated pages should link external sidebar data"
     ),
     assert_contains(
+        ReadmeHtml,
+        <<"<script defer src=\"dist/sidebar.js\"></script>">>,
+        "generated pages should load the sidebar runtime asset"
+    ),
+    assert_contains(
+        SidebarRuntime,
+        <<"function renderSidebar()">>,
+        "sidebar runtime should render the visible sidebar from the data asset"
+    ),
+    assert_contains(
+        SidebarRuntime,
+        <<"window.sidebarNodes||{modules:[],extras:[]}">>,
+        "sidebar runtime should read external sidebarNodes"
+    ),
+    assert_contains(
         SidebarData,
         <<"sidebarNodes={\"modules\":[">>,
         "sidebar data asset should expose ExDoc-shaped sidebar nodes"
@@ -540,14 +558,14 @@ test_self_docs_generates_auxiliary_pages(Config) ->
     ?assert(filelib:is_file(NotFoundPath)),
     ?assert(filelib:is_file(CodeOfConductPath)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
-    ReadmePath = filename:join(OutputDir, "readme.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
+    SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
-    {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, _SearchHtml} = file:read_file(SearchPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
+    {ok, SidebarData} = file:read_file(SidebarDataPath),
     assert_contains(
         ApiHtml,
         <<"<main class=\"content page-extra\" id=\"main\" data-type=\"extras\">">>,
@@ -590,12 +608,9 @@ test_self_docs_generates_auxiliary_pages(Config) ->
         "API Reference should link to the project source root"
     ),
     assert_contains(
-        ReadmeHtml,
-        <<
-            "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"api-reference.html\">",
-            "API Reference</a></li>"
-        >>,
-        "Pages navigation should include API Reference"
+        SidebarData,
+        <<"\"id\":\"api-reference\",\"group\":\"\",\"title\":\"API Reference\"">>,
+        "sidebar data should include API Reference"
     ),
     assert_contains(NotFoundHtml, <<"<meta name=\"robots\" content=\"noindex\">">>, "404 should be noindexed"),
     assert_contains(NotFoundHtml, <<"Page not found">>, "404 should explain that the page was not found"),
@@ -1038,79 +1053,90 @@ test_self_docs_writes_current_sidebar_navigation(Config) ->
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
     NestedModulePath = filename:join(OutputDir, "markdown_doc_nested_fixture.html"),
     ApiPath = filename:join(OutputDir, "api-reference.html"),
+    SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
+    SidebarRuntimePath = filename:join([OutputDir, "dist", "sidebar.js"]),
     {ok, ModuleHtml} = file:read_file(ModulePath),
     {ok, NestedModuleHtml} = file:read_file(NestedModulePath),
     {ok, ApiHtml} = file:read_file(ApiPath),
+    {ok, SidebarData} = file:read_file(SidebarDataPath),
+    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
     assert_contains(
         ModuleHtml,
         <<
-            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" ",
-            "href=\"markdown_doc_fixture.html\" aria-current=\"page\">markdown_doc_fixture</a>"
+            "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\" ",
+            "data-current-id=\"markdown_doc_fixture\" data-current-ref=\"markdown_doc_fixture.html\">"
         >>,
-        "module pages should mark the current module in the sidebar"
+        "module pages should expose the current page to the sidebar runtime"
     ),
     assert_contains(
         ModuleHtml,
-        <<"<ul class=\"sidebar-sublist sidebar-local\">">>,
-        "current module pages should expand with local sidebar navigation"
+        <<"<ul id=\"sidebar-list-nav\" class=\"sidebar-list-nav\" role=\"tablist\" data-extras=\"\"></ul>">>,
+        "module pages should render an ExDoc-shaped runtime sidebar tab shell"
     ),
     assert_contains(
         ModuleHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#summary\">Summary</a>">>,
-        "current module sidebar should link to the summary section"
+        <<"<div id=\"sidebar-list-content\" class=\"sidebar-scroll\"></div>">>,
+        "module pages should leave visible sidebar links for the runtime to fill"
     ),
     assert_contains(
-        ModuleHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#types\">Types</a>">>,
-        "current module sidebar should link to the type section"
+        SidebarRuntime,
+        <<"link.setAttribute(\"aria-current\",\"page\");">>,
+        "sidebar runtime should mark the active page link"
     ),
     assert_contains(
-        ModuleHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#t:public_type/0\" title=\"public_type()\" ",
-            "translate=\"no\">public_type()</a>">>,
-        "current module sidebar should link to public type anchors"
+        SidebarRuntime,
+        <<"var list=makeEl(\"ul\",\"sidebar-sublist sidebar-local\");">>,
+        "sidebar runtime should expand current pages with local navigation"
     ),
     assert_contains(
-        ModuleHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#functions\">Functions</a>">>,
-        "current module sidebar should link to the function section"
+        SidebarRuntime,
+        <<"link.setAttribute(\"translate\",\"no\");">>,
+        "sidebar runtime should preserve translate markers for API links"
     ),
     assert_contains(
-        ModuleHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#documented/1\" title=\"documented(binary())\" ",
-            "translate=\"no\">documented(binary())</a>">>,
-        "current module sidebar should link to public function anchors"
+        SidebarData,
+        <<"\"anchor\":\"summary\"">>,
+        "sidebar data should include the summary section"
     ),
     assert_contains(
-        ModuleHtml,
-        <<"<a class=\"sidebar-link\" href=\"markdown_doc_nested_fixture.html\">markdown_doc_nested_fixture</a></li>">>,
-        "non-current modules should stay collapsed in the sidebar"
+        SidebarData,
+        <<"\"anchor\":\"types\"">>,
+        "sidebar data should include the type section"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"t:public_type/0\"">>,
+        "sidebar data should include public type anchors"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"functions\"">>,
+        "sidebar data should include the function section"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"anchor\":\"documented/1\"">>,
+        "sidebar data should include public function anchors"
     ),
     ?assertEqual(
-        1,
-        length(binary:matches(ModuleHtml, <<"<ul class=\"sidebar-sublist sidebar-local\">">>)),
-        "only the current page should render a local sidebar list"
+        nomatch,
+        binary:match(ModuleHtml, <<"<li class=\"sidebar-listItem current\">">>),
+        "current sidebar entries should be runtime-rendered, not duplicated in page HTML"
     ),
     assert_contains(
         NestedModuleHtml,
-        <<
-            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" ",
-            "href=\"markdown_doc_nested_fixture.html\" aria-current=\"page\">markdown_doc_nested_fixture</a>"
-        >>,
-        "the active marker should follow the rendered module page"
+        <<"data-current-id=\"markdown_doc_nested_fixture\" data-current-ref=\"markdown_doc_nested_fixture.html\"">>,
+        "the current-page marker should follow the rendered module shell"
     ),
     assert_contains(
         ApiHtml,
-        <<
-            "<li class=\"sidebar-listItem current\"><a class=\"sidebar-link active\" href=\"api-reference.html\" ",
-            "aria-current=\"page\">API Reference</a>"
-        >>,
-        "API Reference should mark its page sidebar link as current"
+        <<"data-current-id=\"api-reference\" data-current-ref=\"api-reference.html\"">>,
+        "API Reference should expose its current page to the sidebar runtime"
     ),
     assert_contains(
-        ApiHtml,
-        <<"<a class=\"sidebar-local-link\" href=\"#modules\">Modules</a>">>,
-        "API Reference should expose its Modules section in the current-page sidebar"
+        SidebarData,
+        <<"\"id\":\"Modules\",\"anchor\":\"modules\"">>,
+        "API Reference should expose its Modules section in sidebar data"
     ).
 
 -spec test_self_docs_writes_navigation_and_source_links(Config) -> markdown_test:testcase() when
@@ -1130,7 +1156,10 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
+        <<
+            "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\" ",
+            "data-current-id=\"readme\" data-current-ref=\"readme.html\">"
+        >>,
         "should add ExDoc-like sidebar navigation"
     ),
     assert_contains(
@@ -1160,16 +1189,8 @@ test_self_docs_writes_navigation_and_source_links(Config) ->
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"index.html\">README</a></li>">>,
-        "should link the configured main page through index.html"
-    ),
-    assert_contains(
-        ReadmeHtml,
-        <<
-            "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"markdown_doc_fixture.html\">",
-            "markdown_doc_fixture</a></li>"
-        >>,
-        "should list generated module pages"
+        <<"<script defer src=\"dist/sidebar.js\"></script>">>,
+        "should load sidebar navigation from the runtime asset"
     ),
     assert_contains(
         ReadmeHtml,
@@ -1250,6 +1271,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     SearchRuntimePath = filename:join([OutputDir, "dist", "search.js"]),
+    SidebarRuntimePath = filename:join([OutputDir, "dist", "sidebar.js"]),
     CodeOfConductPath = filename:join(OutputDir, "code_of_conduct.html"),
     OldCodeOfConductPath = filename:join(OutputDir, "code-of-conduct.html"),
     ?assert(filelib:is_file(ReadmePath), binary_to_list(Output)),
@@ -1265,6 +1287,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchRuntimePath), binary_to_list(Output)),
+    ?assert(filelib:is_file(SidebarRuntimePath), binary_to_list(Output)),
     ?assert(filelib:is_file(CodeOfConductPath), binary_to_list(Output)),
     ?assertNot(filelib:is_file(OldCodeOfConductPath)),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
@@ -1276,16 +1299,20 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
     {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
+    {ok, SidebarRuntime} = file:read_file(SidebarRuntimePath),
     assert_contains(Output, <<"Generated 176 documentation pages">>, "provider should report generated page count"),
     assert_contains(
         ReadmeHtml,
-        <<"<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">">>,
+        <<
+            "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\" ",
+            "data-current-id=\"readme\" data-current-ref=\"readme.html\">"
+        >>,
         "provider command should generate navigable HTML"
     ),
     assert_contains(
         ReadmeHtml,
-        <<"<a class=\"sidebar-link\" href=\"markdown_construct_attention.html\">markdown_construct_attention</a>">>,
-        "provider sidebar should include discovered nested source modules"
+        <<"<script defer src=\"dist/sidebar.js\"></script>">>,
+        "provider pages should load the sidebar runtime asset"
     ),
     assert_contains(
         ApiHtml,
@@ -1325,6 +1352,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         "provider should emit the browser search-page runtime"
     ),
     assert_contains(
+        SidebarRuntime,
+        <<"function renderSidebar()">>,
+        "provider should emit the browser sidebar runtime"
+    ),
+    assert_contains(
         SearchData,
         <<"{\"type\":\"module\",\"title\":\"markdown_html\"">>,
         "provider search should include discovered source modules"
@@ -1348,6 +1380,11 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
         SidebarData,
         <<"\"id\":\"markdown_doc\"">>,
         "provider sidebar data should include module nodes"
+    ),
+    assert_contains(
+        SidebarData,
+        <<"\"id\":\"markdown_construct_attention\"">>,
+        "provider sidebar data should include discovered nested source modules"
     ),
     assert_contains(
         SidebarData,
@@ -1623,24 +1660,6 @@ documented_spec(markdown_doc_fixture) ->
     >>;
 documented_spec(_Module) ->
     <<"-spec documented(binary()) -> {ok, public_type()}.\n">>.
-
-%% @private
--spec module_navigation_html(Modules) -> Html when Modules :: [module()], Html :: binary().
-module_navigation_html(Modules) ->
-    Items = iolist_to_binary([module_navigation_item(Module) || Module <- Modules]),
-    <<"<h2 class=\"sidebar-sectionTitle\">Modules</h2>\n<ul class=\"sidebar-list\">\n", Items/bytes, "</ul>\n">>.
-
-%% @private
--spec module_navigation_item(Module) -> Html when Module :: module(), Html :: binary().
-module_navigation_item(Module) ->
-    ModuleName = atom_to_binary(Module),
-    <<
-        "<li class=\"sidebar-listItem\"><a class=\"sidebar-link\" href=\"",
-        ModuleName/bytes,
-        ".html\">",
-        ModuleName/bytes,
-        "</a></li>\n"
-    >>.
 
 %% @private
 -spec project_root() -> file:filename().

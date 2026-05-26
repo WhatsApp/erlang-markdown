@@ -1130,6 +1130,85 @@ search_runtime_script() ->
     >>.
 
 %% @private
+-spec sidebar_runtime_script() -> Script when Script :: binary().
+sidebar_runtime_script() ->
+    <<
+        "(function(){\n",
+        "function nodes(){return window.sidebarNodes||{modules:[],extras:[]};}\n",
+        "function text(value){return (value||\"\").toString();}\n",
+        "function clear(node){while(node&&node.firstChild){node.removeChild(node.firstChild);}}\n",
+        "function currentId(root){return root.dataset.currentId||pathId();}\n",
+        "function pathId(){var file=(window.location.pathname.split(\"/\").pop()||\"index.html\");",
+        "return file.replace(/\\.html$/,\"\");}\n",
+        "function hrefFor(node){return text(node.id)+\".html\";}\n",
+        "function hasNode(items,id){return items.some(function(item){return text(item.id)===id;});}\n",
+        "function currentTab(root,data){var id=currentId(root);",
+        "return hasNode(data.modules||[],id)?\"modules\":\"pages\";}\n",
+        "function makeEl(name,className){var el=document.createElement(name);",
+        "if(className){el.className=className;}return el;}\n",
+        "function makeLink(className,href,label){var link=makeEl(\"a\",className);",
+        "link.setAttribute(\"href\",href);link.textContent=label;return link;}\n",
+        "function addTab(tabList,root,key,label,active){var item=makeEl(\"li\",\"sidebar-list-nav-item\");",
+        "item.setAttribute(\"role\",\"presentation\");var button=makeEl(\"button\",\"sidebar-tab\");",
+        "button.type=\"button\";button.setAttribute(\"role\",\"tab\");button.dataset.sidebarTab=key;",
+        "button.textContent=label;button.addEventListener(\"click\",function(){setTab(root,key);});",
+        "item.appendChild(button);tabList.appendChild(item);setTabState(item,button,active);}\n",
+        "function setTabState(item,button,active){item.classList.toggle(\"active\",active);",
+        "button.setAttribute(\"aria-selected\",active?\"true\":\"false\");button.tabIndex=active?0:-1;}\n",
+        "function setTab(root,key){var tabs=root.querySelectorAll(\"[data-sidebar-tab]\");",
+        "for(var i=0;i<tabs.length;i++){var button=tabs[i];",
+        "setTabState(button.parentElement,button,button.dataset.sidebarTab===key);}",
+        "var panels=root.querySelectorAll(\"[data-sidebar-panel]\");",
+        "for(var j=0;j<panels.length;j++){var panel=panels[j];",
+        "panel.hidden=panel.dataset.sidebarPanel!==key;}}\n",
+        "function renderTabs(root,data,active){var tabList=document.getElementById(\"sidebar-list-nav\");",
+        "if(!tabList){return;}var extras=data.extras||[];var modules=data.modules||[];",
+        "clear(tabList);if(extras.length>0){addTab(tabList,root,\"pages\",\"Pages\",active===\"pages\");}",
+        "if(modules.length>0){addTab(tabList,root,\"modules\",\"Modules\",active===\"modules\");}}\n",
+        "function renderPanel(root,key,title,items,active){",
+        "var container=document.getElementById(\"sidebar-list-content\");",
+        "if(!container){return;}var section=makeEl(\"section\",\"sidebar-section sidebar-panel\");",
+        "section.dataset.sidebarPanel=key;section.hidden=key!==active;",
+        "var heading=makeEl(\"h2\",\"sidebar-sectionTitle\");heading.textContent=title;",
+        "var list=makeEl(\"ul\",\"sidebar-list\");var id=currentId(root);",
+        "items.forEach(function(item){addItem(list,item,text(item.id)===id);});",
+        "section.appendChild(heading);section.appendChild(list);container.appendChild(section);}\n",
+        "function addItem(list,item,current){var li=makeEl(\"li\",current?",
+        "\"sidebar-listItem current\":\"sidebar-listItem\");",
+        "var link=makeLink(current?\"sidebar-link active\":\"sidebar-link\",hrefFor(item),text(item.title||item.id));",
+        "if(current){link.setAttribute(\"aria-current\",\"page\");}",
+        "li.appendChild(link);if(current){addLocalLinks(li,item);}list.appendChild(li);}\n",
+        "function addLocalLinks(parent,item){var links=localLinks(item);if(links.length===0){return;}",
+        "var list=makeEl(\"ul\",\"sidebar-sublist sidebar-local\");",
+        "links.forEach(function(link){list.appendChild(link);});parent.appendChild(list);}\n",
+        "function localLinks(item){if(Array.isArray(item.sections)){return moduleLocalLinks(item);}",
+        "if(Array.isArray(item.headers)){return item.headers.map(function(header){",
+        "return localLink(text(header.anchor),text(header.id),[]);});}return [];}\n",
+        "function moduleLocalLinks(item){return item.sections.map(function(section){",
+        "var group=findGroup(item,text(section.anchor));var children=[];",
+        "if(group){children=group.nodes.map(function(node){return apiLocalLink(node);});}",
+        "return localLink(text(section.anchor),text(section.id),children);});}\n",
+        "function findGroup(item,key){var groups=item.nodeGroups||[];",
+        "for(var i=0;i<groups.length;i++){if(text(groups[i].key)===key){return groups[i];}}return null;}\n",
+        "function localLink(anchor,label,children){var li=makeEl(\"li\",\"sidebar-subitem\");",
+        "li.appendChild(makeLink(\"sidebar-local-link\",\"#\"+anchor,label));",
+        "if(children.length>0){var list=makeEl(\"ul\",\"sidebar-sublist\");",
+        "children.forEach(function(child){list.appendChild(child);});li.appendChild(list);}return li;}\n",
+        "function apiLocalLink(node){var li=makeEl(\"li\",\"sidebar-subitem\");",
+        "var link=makeLink(\"sidebar-local-link\",\"#\"+text(node.anchor),text(node.title));",
+        "link.setAttribute(\"title\",text(node.title));link.setAttribute(\"translate\",\"no\");",
+        "li.appendChild(link);return li;}\n",
+        "function renderSidebar(){var root=document.getElementById(\"sidebar\");if(!root){return;}",
+        "var data=nodes();var active=currentTab(root,data);renderTabs(root,data,active);",
+        "var container=document.getElementById(\"sidebar-list-content\");clear(container);",
+        "renderPanel(root,\"pages\",\"Pages\",data.extras||[],active);",
+        "renderPanel(root,\"modules\",\"Modules\",data.modules||[],active);}\n",
+        "if(document.readyState===\"loading\"){document.addEventListener(\"DOMContentLoaded\",renderSidebar);}",
+        "else{renderSidebar();}\n",
+        "})();\n"
+    >>.
+
+%% @private
 -spec main_page(Main, Pages) -> {ok, rendered_page()} | not_found when Main :: binary(), Pages :: [rendered_page()].
 main_page(Main, Pages) ->
     main_page_loop(binary_to_list(Main), Pages).
@@ -1183,7 +1262,13 @@ write_runtime_asset_files(DistDir, Pages) ->
             case write_runtime_asset(SidebarPath, ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]) of
                 ok ->
                     SearchScriptPath = filename:join(DistDir, "search.js"),
-                    write_runtime_asset(SearchScriptPath, search_runtime_script());
+                    case write_runtime_asset(SearchScriptPath, search_runtime_script()) of
+                        ok ->
+                            SidebarScriptPath = filename:join(DistDir, "sidebar.js"),
+                            write_runtime_asset(SidebarScriptPath, sidebar_runtime_script());
+                        Error = {error, _Reason} ->
+                            Error
+                    end;
                 Error = {error, _Reason} ->
                     Error
             end;
@@ -2705,10 +2790,14 @@ join_docs([Doc | Docs]) ->
 -spec navigation_html(CurrentPage, Pages) -> Html when
     CurrentPage :: rendered_page(), Pages :: [rendered_page()], Html :: binary().
 navigation_html(CurrentPage, Pages) ->
-    PageItems = nav_items(CurrentPage, page_nav_pages(Pages)),
-    ModuleItems = nav_items(CurrentPage, kind_pages(module, Pages)),
+    CurrentId = markdown_util_encode:encode(sidebar_current_id(CurrentPage, Pages), true),
+    CurrentRef = markdown_util_encode:encode(output_ref(maps:get(output, CurrentPage)), true),
     <<
-        "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\">\n",
+        "<nav id=\"sidebar\" class=\"sidebar\" aria-label=\"Documentation\" data-current-id=\"",
+        CurrentId/bytes,
+        "\" data-current-ref=\"",
+        CurrentRef/bytes,
+        "\">\n",
         "<div class=\"sidebar-header\">\n",
         "<div class=\"sidebar-projectInfo\">\n",
         "<div>\n",
@@ -2716,207 +2805,36 @@ navigation_html(CurrentPage, Pages) ->
         "<div class=\"sidebar-projectVersion\" translate=\"no\">v1.0.0</div>\n",
         "</div>\n",
         "</div>\n",
-        "<div class=\"sidebar-list-nav\" role=\"tablist\">\n",
-        "<span class=\"sidebar-list-nav-item active\">Pages</span>\n",
-        "<span class=\"sidebar-list-nav-item\">Modules</span>\n",
+        "<ul id=\"sidebar-list-nav\" class=\"sidebar-list-nav\" role=\"tablist\" data-extras=\"\"></ul>\n",
         "</div>\n",
-        "</div>\n",
-        "<div class=\"sidebar-scroll\">\n",
-        "<section class=\"sidebar-section\">\n",
-        "<h2 class=\"sidebar-sectionTitle\">Pages</h2>\n",
-        "<ul class=\"sidebar-list\">\n",
-        PageItems/bytes,
-        "</ul>\n",
-        "</section>\n",
-        "<section class=\"sidebar-section\">\n",
-        "<h2 class=\"sidebar-sectionTitle\">Modules</h2>\n",
-        "<ul class=\"sidebar-list\">\n",
-        ModuleItems/bytes,
-        "</ul>\n",
-        "</section>\n",
-        "</div>\n",
+        "<div id=\"sidebar-list-content\" class=\"sidebar-scroll\"></div>\n",
         "</nav>\n"
     >>.
 
 %% @private
--spec page_nav_pages(Pages) -> NavPages when Pages :: [rendered_page()], NavPages :: [rendered_page()].
-page_nav_pages(Pages) ->
-    MainSources = [Source || #{kind := index, source := Source} <- Pages],
-    [
-        Page
-     || Page = #{kind := Kind, source := Source} <- Pages,
-        (Kind =:= index) orelse
-            (Kind =:= api_reference) orelse
-            (Kind =:= extra andalso not lists:member(Source, MainSources))
-    ].
+-spec sidebar_current_id(CurrentPage, Pages) -> Id when
+    CurrentPage :: rendered_page(), Pages :: [rendered_page()], Id :: binary().
+sidebar_current_id(#{kind := index, source := Source, output := Output}, Pages) ->
+    case
+        [
+            ExtraOutput
+         || #{kind := extra, source := ExtraSource, output := ExtraOutput} <- Pages,
+            ExtraSource =:= Source
+        ]
+    of
+        [ExtraOutput | _Rest] ->
+            output_id(ExtraOutput);
+        [] ->
+            output_id(Output)
+    end;
+sidebar_current_id(#{output := Output}, _Pages) ->
+    output_id(Output).
 
 %% @private
 -spec kind_pages(Kind, Pages) -> NavPages when
     Kind :: page_kind(), Pages :: [rendered_page()], NavPages :: [rendered_page()].
 kind_pages(Kind, Pages) ->
     [Page || Page = #{kind := PageKind} <- Pages, PageKind =:= Kind].
-
-%% @private
--spec nav_items(CurrentPage, Pages) -> Html when
-    CurrentPage :: rendered_page(), Pages :: [rendered_page()], Html :: binary().
-nav_items(CurrentPage, Pages) ->
-    iolist_to_binary([nav_item(CurrentPage, Page) || Page <- Pages]).
-
-%% @private
--spec nav_item(CurrentPage, Page) -> Html when
-    CurrentPage :: rendered_page(), Page :: rendered_page(), Html :: binary().
-nav_item(CurrentPage, Page = #{output := Output, title := Title}) ->
-    Href = markdown_util_encode:encode(path_binary(filename:basename(path_string(Output))), true),
-    EscapedTitle = markdown_util_encode:encode(Title, true),
-    Current = same_output(CurrentPage, Page),
-    ItemClass = nav_item_class(Current),
-    LinkClass = nav_link_class(Current),
-    CurrentAttr = nav_current_attr(Current),
-    LocalNav = current_page_nav(Current, Page),
-    <<
-        "<li class=\"",
-        ItemClass/bytes,
-        "\"><a class=\"",
-        LinkClass/bytes,
-        "\" href=\"",
-        Href/bytes,
-        "\"",
-        CurrentAttr/bytes,
-        ">",
-        EscapedTitle/bytes,
-        "</a>",
-        LocalNav/bytes,
-        "</li>\n"
-    >>.
-
-%% @private
--spec same_output(PageA, PageB) -> boolean() when PageA :: rendered_page(), PageB :: rendered_page().
-same_output(#{output := Output}, #{output := Output}) ->
-    true;
-same_output(_PageA, _PageB) ->
-    false.
-
-%% @private
--spec nav_item_class(Current) -> Class when Current :: boolean(), Class :: binary().
-nav_item_class(true) ->
-    <<"sidebar-listItem current">>;
-nav_item_class(false) ->
-    <<"sidebar-listItem">>.
-
-%% @private
--spec nav_link_class(Current) -> Class when Current :: boolean(), Class :: binary().
-nav_link_class(true) ->
-    <<"sidebar-link active">>;
-nav_link_class(false) ->
-    <<"sidebar-link">>.
-
-%% @private
--spec nav_current_attr(Current) -> Attr when Current :: boolean(), Attr :: binary().
-nav_current_attr(true) ->
-    <<" aria-current=\"page\"">>;
-nav_current_attr(false) ->
-    <<>>.
-
-%% @private
--spec current_page_nav(Current, Page) -> Html when
-    Current :: boolean(), Page :: rendered_page(), Html :: binary().
-current_page_nav(false, _Page) ->
-    <<>>;
-current_page_nav(true, Page) ->
-    Items = current_page_nav_items(Page),
-    case Items of
-        [] ->
-            <<>>;
-        _Items ->
-            iolist_to_binary(["\n<ul class=\"sidebar-sublist sidebar-local\">\n", Items, "</ul>\n"])
-    end.
-
-%% @private
--spec current_page_nav_items(Page) -> Items when Page :: rendered_page(), Items :: [iodata()].
-current_page_nav_items(#{kind := api_reference}) ->
-    [local_nav_item(<<"modules">>, <<"Modules">>)];
-current_page_nav_items(#{kind := module, model := #{functions := Functions, types := Types}}) ->
-    Summary = current_page_summary_nav(Functions, Types),
-    TypeItems = current_page_type_nav(Types),
-    FunctionItems = current_page_function_nav(Functions),
-    Summary ++ TypeItems ++ FunctionItems;
-current_page_nav_items(_Page) ->
-    [].
-
-%% @private
--spec current_page_summary_nav(Functions, Types) -> Items when
-    Functions :: [api_function()], Types :: [api_type()], Items :: [iodata()].
-current_page_summary_nav([], []) ->
-    [];
-current_page_summary_nav(_Functions, _Types) ->
-    [local_nav_item(<<"summary">>, <<"Summary">>)].
-
-%% @private
--spec current_page_type_nav(Types) -> Items when Types :: [api_type()], Items :: [iodata()].
-current_page_type_nav([]) ->
-    [];
-current_page_type_nav(Types) ->
-    [
-        local_nav_item(<<"types">>, <<"Types">>, [
-            local_api_nav_item(type_anchor(Name, Arity), type_summary_signature(Name, Arity))
-         || #{name := Name, arity := Arity} <- Types
-        ])
-    ].
-
-%% @private
--spec current_page_function_nav(Functions) -> Items when Functions :: [api_function()], Items :: [iodata()].
-current_page_function_nav([]) ->
-    [];
-current_page_function_nav(Functions) ->
-    [
-        local_nav_item(<<"functions">>, <<"Functions">>, [
-            local_api_nav_item(function_anchor(Name, Arity), function_summary_signature(Name, Arity, Specs))
-         || #{name := Name, arity := Arity, specs := Specs} <- Functions
-        ])
-    ].
-
-%% @private
--spec local_nav_item(Anchor, Label) -> Html when Anchor :: binary(), Label :: binary(), Html :: iodata().
-local_nav_item(Anchor, Label) ->
-    local_nav_item(Anchor, Label, []).
-
-%% @private
--spec local_nav_item(Anchor, Label, Children) -> Html when
-    Anchor :: binary(), Label :: binary(), Children :: [iodata()], Html :: iodata().
-local_nav_item(Anchor, Label, Children) ->
-    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
-    EscapedLabel = markdown_util_encode:encode(Label, true),
-    [
-        "<li class=\"sidebar-subitem\"><a class=\"sidebar-local-link\" href=\"#",
-        EscapedAnchor,
-        "\">",
-        EscapedLabel,
-        "</a>",
-        local_nav_children(Children),
-        "</li>\n"
-    ].
-
-%% @private
--spec local_api_nav_item(Anchor, Label) -> Html when Anchor :: binary(), Label :: binary(), Html :: iodata().
-local_api_nav_item(Anchor, Label) ->
-    EscapedAnchor = markdown_util_encode:encode(Anchor, true),
-    EscapedLabel = markdown_util_encode:encode(Label, true),
-    [
-        "<li class=\"sidebar-subitem\"><a class=\"sidebar-local-link\" href=\"#",
-        EscapedAnchor,
-        "\" title=\"",
-        EscapedLabel,
-        "\" translate=\"no\">",
-        EscapedLabel,
-        "</a></li>\n"
-    ].
-
-%% @private
--spec local_nav_children(Children) -> Html when Children :: [iodata()], Html :: iodata().
-local_nav_children([]) ->
-    [];
-local_nav_children(Children) ->
-    ["\n<ul class=\"sidebar-sublist\">\n", Children, "</ul>\n"].
 
 %% @private
 -spec source_link(Page, ProjectRoot, Config) -> SourceUrl when
@@ -3091,6 +3009,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
 asset_links_html() ->
     <<
         "<script defer src=\"dist/sidebar_items.js\"></script>\n",
+        "<script defer src=\"dist/sidebar.js\"></script>\n",
         "<script defer src=\"dist/search.js\"></script>\n"
     >>.
 
@@ -3263,9 +3182,12 @@ stylesheet_html() ->
         ".sidebar-header{padding:.65rem .75rem 0}.sidebar-projectName{display:block;",
         "color:var(--heading);text-decoration:none;font-size:1.15rem;font-weight:700;line-height:1.15}",
         ".sidebar-projectVersion{font-size:.8rem;color:var(--sidebar-version)}.sidebar-list-nav{display:flex;gap:1rem;",
-        "margin-top:1.1rem;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:.75rem;",
-        "letter-spacing:.04em;color:var(--sidebar-muted)}.sidebar-list-nav-item{padding:.55rem 0}",
+        "margin:1.1rem 0 0;padding:0;list-style:none;border-bottom:1px solid var(--border);",
+        "text-transform:uppercase;font-size:.75rem;letter-spacing:.04em;color:var(--sidebar-muted)}",
+        ".sidebar-list-nav-item{padding:.55rem 0}",
         ".sidebar-list-nav-item.active{color:var(--heading);border-bottom:2px solid var(--accent)}",
+        ".sidebar-tab{border:0;background:transparent;color:inherit;font:inherit;text-transform:inherit;",
+        "letter-spacing:inherit;padding:0;cursor:pointer}",
         ".sidebar-scroll{padding:.6rem .75rem 2rem}",
         ".sidebar-section{margin-bottom:.9rem}.sidebar-sectionTitle{margin:.35rem 0 .45rem;font-size:.82rem;",
         "font-weight:700;text-transform:none;color:var(--heading)}.sidebar-list{list-style:none;margin:0;padding:0}",
