@@ -988,8 +988,16 @@ test_self_docs_writes_runtime_shell(Config) ->
     {ok, _Pages} = markdown_doc:generate(Root, OutputDir, #{modules => [markdown_doc_fixture]}),
     ReadmePath = filename:join(OutputDir, "readme.html"),
     ModulePath = filename:join(OutputDir, "markdown_doc_fixture.html"),
+    StylesheetPath = filename:join([OutputDir, "dist", "html-erlang.css"]),
     {ok, ReadmeHtml} = file:read_file(ReadmePath),
     {ok, ModuleHtml} = file:read_file(ModulePath),
+    {ok, Stylesheet} = file:read_file(StylesheetPath),
+    assert_contains(
+        ReadmeHtml,
+        <<"<link rel=\"stylesheet\" href=\"dist/html-erlang.css\">">>,
+        "pages should load generated stylesheet asset"
+    ),
+    ?assertEqual(nomatch, binary:match(ReadmeHtml, <<"<style>">>), "pages should not inline the stylesheet"),
     assert_contains(
         ReadmeHtml,
         <<"<body>\n<script>\n(function(){">>,
@@ -1041,22 +1049,22 @@ test_self_docs_writes_runtime_shell(Config) ->
         "runtime bootstrap should watch sidebar resize changes"
     ),
     assert_contains(
-        ReadmeHtml,
+        Stylesheet,
         <<"body.dark{--bg:">>,
         "stylesheet should define dark-mode CSS variables"
     ),
     assert_contains(
-        ReadmeHtml,
+        Stylesheet,
         <<".runtime-ready:not(.sidebar-open) .content{margin-left:0}">>,
         "stylesheet should let the runtime collapse the sidebar"
     ),
     assert_contains(
-        ReadmeHtml,
+        Stylesheet,
         <<"resize:horizontal;">>,
         "stylesheet should expose the browser sidebar resize affordance"
     ),
     assert_contains(
-        ReadmeHtml,
+        Stylesheet,
         <<".sidebar-button{position:fixed;top:.75rem;left:calc(var(--sidebarWidth) - 2.1rem);">>,
         "stylesheet should position the sidebar button from the dynamic width"
     ),
@@ -1298,6 +1306,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ApiPath = filename:join(OutputDir, "api-reference.html"),
     NotFoundPath = filename:join(OutputDir, "404.html"),
     SearchPath = filename:join(OutputDir, "search.html"),
+    StylesheetPath = filename:join([OutputDir, "dist", "html-erlang.css"]),
     SearchDataPath = filename:join([OutputDir, "dist", "search_data.js"]),
     SidebarDataPath = filename:join([OutputDir, "dist", "sidebar_items.js"]),
     SearchRuntimePath = filename:join([OutputDir, "dist", "search.js"]),
@@ -1314,6 +1323,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     ?assert(filelib:is_file(ApiPath), binary_to_list(Output)),
     ?assert(filelib:is_file(NotFoundPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchPath), binary_to_list(Output)),
+    ?assert(filelib:is_file(StylesheetPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SidebarDataPath), binary_to_list(Output)),
     ?assert(filelib:is_file(SearchRuntimePath), binary_to_list(Output)),
@@ -1326,6 +1336,7 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
     {ok, ApiHtml} = file:read_file(ApiPath),
     {ok, NotFoundHtml} = file:read_file(NotFoundPath),
     {ok, SearchHtml} = file:read_file(SearchPath),
+    {ok, Stylesheet} = file:read_file(StylesheetPath),
     {ok, SearchData} = file:read_file(SearchDataPath),
     {ok, SidebarData} = file:read_file(SidebarDataPath),
     {ok, SearchRuntime} = file:read_file(SearchRuntimePath),
@@ -1338,6 +1349,42 @@ test_rebar3_markdown_doc_command_generates_docs(Config) ->
             "data-current-id=\"readme\" data-current-ref=\"readme.html\">"
         >>,
         "provider command should generate navigable HTML"
+    ),
+    assert_contains(
+        ReadmeHtml,
+        <<"<link rel=\"stylesheet\" href=\"dist/html-erlang.css\">">>,
+        "provider pages should load the generated stylesheet asset"
+    ),
+    ?assertEqual(nomatch, binary:match(ReadmeHtml, <<"<style>">>), "provider pages should not inline stylesheet CSS"),
+    assert_contains(
+        Stylesheet,
+        <<"--sidebarWidth:16rem">>,
+        "provider stylesheet should retain sidebar width variables"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<"body.dark{--bg:">>,
+        "provider stylesheet should retain dark-mode variables"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".top-search{position:sticky;">>,
+        "provider stylesheet should retain top search layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".autocomplete{display:none;">>,
+        "provider stylesheet should retain autocomplete layout"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".makeup .nc{color:var(--token-module)}">>,
+        "provider stylesheet should retain Makeup token colors"
+    ),
+    assert_contains(
+        Stylesheet,
+        <<".ri-link-m::before{content:\"#\"}">>,
+        "provider stylesheet should retain temporary Remix icon fallback"
     ),
     assert_contains(
         ReadmeHtml,

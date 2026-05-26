@@ -1254,27 +1254,25 @@ write_runtime_assets([#{output := Output} | _Rest] = Pages) ->
 -spec write_runtime_asset_files(DistDir, Pages) -> ok | {error, dynamic()} when
     DistDir :: file:filename_all(), Pages :: [rendered_page()].
 write_runtime_asset_files(DistDir, Pages) ->
-    SearchDataPath = filename:join(DistDir, "search_data.js"),
-    SearchData = ["searchData=", search_data_json(search_entries(Pages)), ";\n"],
-    case write_runtime_asset(SearchDataPath, SearchData) of
+    write_runtime_asset_list([
+        {filename:join(DistDir, "html-erlang.css"), stylesheet_css()},
+        {filename:join(DistDir, "search_data.js"), ["searchData=", search_data_json(search_entries(Pages)), ";\n"]},
+        {filename:join(DistDir, "sidebar_items.js"), ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]},
+        {filename:join(DistDir, "search.js"), search_runtime_script()},
+        {filename:join(DistDir, "sidebar.js"), sidebar_runtime_script()}
+    ]).
+
+%% @private
+-spec write_runtime_asset_list(Assets) -> ok | {error, dynamic()} when Assets :: [{file:filename_all(), iodata()}].
+write_runtime_asset_list([{Path, Body} | Assets]) ->
+    case write_runtime_asset(Path, Body) of
         ok ->
-            SidebarPath = filename:join(DistDir, "sidebar_items.js"),
-            case write_runtime_asset(SidebarPath, ["sidebarNodes=", sidebar_nodes_json(Pages), ";\n"]) of
-                ok ->
-                    SearchScriptPath = filename:join(DistDir, "search.js"),
-                    case write_runtime_asset(SearchScriptPath, search_runtime_script()) of
-                        ok ->
-                            SidebarScriptPath = filename:join(DistDir, "sidebar.js"),
-                            write_runtime_asset(SidebarScriptPath, sidebar_runtime_script());
-                        Error = {error, _Reason} ->
-                            Error
-                    end;
-                Error = {error, _Reason} ->
-                    Error
-            end;
+            write_runtime_asset_list(Assets);
         Error = {error, _Reason} ->
             Error
-    end.
+    end;
+write_runtime_asset_list([]) ->
+    ok.
 
 %% @private
 -spec write_runtime_asset(Path, Body) -> ok | {error, dynamic()} when
@@ -2978,7 +2976,6 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
         EscapedTitle/bytes,
         " - markdown v1.0.0",
         "</title>\n",
-        (stylesheet_html())/bytes,
         (asset_links_html())/bytes,
         "</head>\n",
         "<body>\n",
@@ -3008,6 +3005,7 @@ html_page(#{kind := Kind, title := Title, body := Body}, Navigation, SourceLink)
 -spec asset_links_html() -> Html when Html :: binary().
 asset_links_html() ->
     <<
+        "<link rel=\"stylesheet\" href=\"dist/html-erlang.css\">\n",
         "<script defer src=\"dist/sidebar_items.js\"></script>\n",
         "<script defer src=\"dist/sidebar.js\"></script>\n",
         "<script defer src=\"dist/search.js\"></script>\n"
@@ -3170,10 +3168,9 @@ top_search_html() ->
     >>.
 
 %% @private
--spec stylesheet_html() -> binary().
-stylesheet_html() ->
+-spec stylesheet_css() -> binary().
+stylesheet_css() ->
     <<
-        "<style>\n",
         ":root{--sidebarWidth:16rem;--sidebarMinWidth:15rem;--sidebarMaxWidth:50vw;",
         "--bg:#fff;--sidebar:#eef3f8;--text:#1f2933;--muted:#687789;",
         "--border:#d7e0ea;--link:#0969da;--code:#f6f8fa;--accent:#d32f2f;--heading:#111827;",
@@ -3296,8 +3293,7 @@ stylesheet_html() ->
         ".sidebar-button{display:none}.content{margin-left:0!important}",
         ".content-inner{padding:0 1rem 3rem}.top-search{position:static}.autocomplete{right:0}",
         ".engine-name{display:none}.summary-row{grid-template-columns:1fr;gap:.25rem}",
-        ".search-result{grid-template-columns:1fr}.search-result-doc{grid-column:1}}\n",
-        "</style>\n"
+        ".search-result{grid-template-columns:1fr}.search-result-doc{grid-column:1}}\n"
     >>.
 
 %% @private
