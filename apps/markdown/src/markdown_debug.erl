@@ -328,6 +328,8 @@ walk(T, AccIn, Fun) when is_function(Fun, 2) ->
             walk_normalize(Fun({retry, V}, AccIn), AccIn);
         {some, V} ->
             walk_normalize(Fun({some, V}, AccIn), AccIn);
+        #markdown_vec{} ->
+            walk(markdown_vec:to_list(T), AccIn, Fun);
         _ when ?is_maybe_record(T) ->
             RecordTag = element(1, T),
             RecordSize = tuple_size(T) - 1,
@@ -625,9 +627,8 @@ erlang_debug_fmt(Event, Formatter1) ->
             {cont, Formatter2};
         {record_head, markdown_vec, _Size, _Fields} ->
             cont;
-        {record_elem, markdown_vec, _Index, items, Items} ->
-            List = [Item || {some, Item} <- array:to_list(Items)],
-            walk(List, Formatter1, fun erlang_debug_fmt/2);
+        {record_elem, markdown_vec, _Index, items, _Items} ->
+            cont;
         {record_elem, markdown_vec, _Index, size, _Size} ->
             cont;
         {record_tail, markdown_vec, _Size} ->
@@ -935,9 +936,8 @@ rust_debug_fmt(Event, Formatter1) ->
             {cont, Formatter2};
         {record_head, markdown_vec, _Size, _Fields} ->
             cont;
-        {record_elem, markdown_vec, _Index, items, Items} ->
-            List = [Item || {some, Item} <- array:to_list(Items)],
-            walk(List, Formatter1, fun rust_debug_fmt/2);
+        {record_elem, markdown_vec, _Index, items, _Items} ->
+            cont;
         {record_elem, markdown_vec, _Index, size, _Size} ->
             cont;
         {record_tail, markdown_vec, _Size} ->

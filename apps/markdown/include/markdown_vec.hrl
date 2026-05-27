@@ -32,7 +32,7 @@
 
 -record(markdown_vec, {
     size :: non_neg_integer(),
-    items :: array:array(none | {some, markdown_vec:item()})
+    items :: markdown_vec:items(markdown_vec:item())
 }).
 
 -define(markdown_vec_size(X), ((X)#markdown_vec.size)).
