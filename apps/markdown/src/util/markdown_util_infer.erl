@@ -227,7 +227,7 @@ gfm_table_align_loop(Events, Index, Align1) when
 -spec list_item_loose_loop(Events, Index, Balance) -> boolean() when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index(), Balance :: integer().
 list_item_loose_loop(Events, Index, Balance) ->
-    case Index < markdown_vec:size(Events) of
+    case Index < ?markdown_vec_size(Events) of
         false ->
             false;
         true ->
@@ -274,7 +274,7 @@ list_item_loose_loop(Events, Index, Balance) ->
     Name :: atom(),
     IncludeItems :: boolean().
 list_loose_loop(Events, Index, Balance, Name, IncludeItems) ->
-    case Index < markdown_vec:size(Events) of
+    case Index < ?markdown_vec_size(Events) of
         false ->
             false;
         true ->
