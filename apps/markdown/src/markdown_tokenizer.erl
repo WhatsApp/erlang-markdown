@@ -130,13 +130,14 @@ Each state function is expected to call this to signal that this code is
 used, or call a next function.
 """.
 -spec consume(Tokenizer) -> Tokenizer when Tokenizer :: t().
-consume(Tokenizer1 = #markdown_tokenizer{consumed = false}) ->
-    Tokenizer2 = move_one(Tokenizer1),
+consume(Tokenizer1 = #markdown_tokenizer{consumed = false, current_action = OptionAction}) ->
+    Tokenizer2 = move_one(Tokenizer1, OptionAction),
     Tokenizer3 = Tokenizer2#markdown_tokenizer{
         previous = Tokenizer2#markdown_tokenizer.current,
         %% While we’re not at eof, it is at least better to not have the
         %% same current code as `previous` *and* `current`.
         current = none,
+        current_action = none,
         %% Mark as consumed.
         consumed = true
     },
@@ -504,11 +505,28 @@ enter_impl(
 -doc """
 Prepare for a next byte to get consumed.
 """.
--spec expect(Tokenizer, OptionByte) -> Tokenizer when Tokenizer :: t(), OptionByte :: markdown_types:option(byte()).
-expect(Tokenizer1 = #markdown_tokenizer{consumed = true}, OptionByte) when ?is_option_u8(OptionByte) ->
+-spec expect(Tokenizer, Action) -> Tokenizer when
+    Tokenizer :: t(),
+    Action :: {normal, byte()} | {insert, byte()} | none.
+expect(Tokenizer1 = #markdown_tokenizer{consumed = true}, none) ->
     Tokenizer2 = Tokenizer1#markdown_tokenizer{
         consumed = false,
-        current = OptionByte
+        current = none,
+        current_action = none
+    },
+    Tokenizer2;
+expect(Tokenizer1 = #markdown_tokenizer{consumed = true}, Action = {normal, Byte}) ->
+    Tokenizer2 = Tokenizer1#markdown_tokenizer{
+        consumed = false,
+        current = {some, Byte},
+        current_action = {some, Action}
+    },
+    Tokenizer2;
+expect(Tokenizer1 = #markdown_tokenizer{consumed = true}, Action = {insert, Byte}) ->
+    Tokenizer2 = Tokenizer1#markdown_tokenizer{
+        consumed = false,
+        current = {some, Byte},
+        current_action = {some, Action}
     },
     Tokenizer2.
 
@@ -572,7 +590,30 @@ move_one(
         point = Point1
     }
 ) ->
-    case byte_action(Bytes, Point1) of
+    move_one_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, byte_action(Bytes, Point1)).
+
+-spec move_one(Tokenizer, OptionAction) -> Tokenizer when
+    Tokenizer :: t(),
+    OptionAction :: markdown_types:option(byte_action()).
+move_one(
+    Tokenizer1 = #markdown_tokenizer{
+        column_start = ColumnStart1 = #markdown_vec{size = ColumnStart1Length},
+        first_line = FirstLine
+    },
+    {some, Action}
+) ->
+    move_one_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, Action);
+move_one(Tokenizer1 = #markdown_tokenizer{}, none) ->
+    move_one(Tokenizer1).
+
+-spec move_one_action(Tokenizer, ColumnStart, ColumnStartLength, FirstLine, Action) -> Tokenizer when
+    Tokenizer :: t(),
+    ColumnStart :: markdown_vec:t(markdown_index:t()),
+    ColumnStartLength :: non_neg_integer(),
+    FirstLine :: markdown_point:line(),
+    Action :: byte_action().
+move_one_action(Tokenizer1 = #markdown_tokenizer{point = Point1}, ColumnStart1, ColumnStart1Length, FirstLine, Action) ->
+    case Action of
         ignore ->
             Point2 = Point1#markdown_point{
                 offset = Point1#markdown_point.offset + 1
@@ -746,22 +787,20 @@ push_impl_loop(
                 break ->
                     {Tokenizer1, State1};
                 {some, ignore} ->
-                    Tokenizer2 = move_one(Tokenizer1),
+                    Tokenizer2 = move_one(Tokenizer1, {some, ignore}),
                     % io:format("\n\n[~w] AFTER next(~ts)\n~ts\n~ts\n", [
                     %     markdown:counter_get(), markdown_debug:rust_debug_string(Name), markdown_debug:rust_debug_string(State1), markdown_debug:rust_debug_string(Tokenizer2)
                     % ]),
                     push_impl_loop(Tokenizer2, To, State1, Flush);
                 _ ->
-                    OptionByte =
+                    Action =
                         case MaybeOptionAction of
-                            {some, {insert, Byte}} ->
-                                {some, Byte};
-                            {some, {normal, Byte}} ->
-                                {some, Byte};
+                            {some, Action0} ->
+                                Action0;
                             none ->
                                 none
                         end,
-                    Tokenizer2 = expect(Tokenizer1, OptionByte),
+                    Tokenizer2 = expect(Tokenizer1, Action),
                     % io:format("\n\n[~w] BEFORE call(~ts)\n~ts\n~ts\n", [
                     %     markdown:counter_get(), markdown_debug:rust_debug_string(Name), markdown_debug:rust_debug_string(State1), markdown_debug:rust_debug_string(Tokenizer2)
                     % ]),

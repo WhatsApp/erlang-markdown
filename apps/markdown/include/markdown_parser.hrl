@@ -1220,6 +1220,8 @@
     attempts = markdown_vec:new() :: markdown_vec:t(markdown_attempt:t()),
     %% Current byte.
     current = none :: markdown_types:option(byte()),
+    %% Current byte action, when already computed for this byte.
+    current_action = none :: markdown_types:option(markdown_tokenizer:byte_action()),
     %% Previous byte.
     previous = none :: markdown_types:option(byte()),
     %% Current relative and absolute place in the file.
