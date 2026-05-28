@@ -11,7 +11,7 @@ defmodule ExDoc.Formatter.HTML do
     File.mkdir_p!(config.output)
 
     asset_files = Assets.copy_dist!(config.output)
-    sidebar_items = write_sidebar_items!(config)
+    sidebar_items = write_sidebar_items!(config, modules, extras)
     docs_config = write_docs_config!(config)
 
     extra_files =
@@ -63,16 +63,22 @@ defmodule ExDoc.Formatter.HTML do
 
   defp normalize_config(config) do
     defaults = %{
+      api_reference: true,
       authors: nil,
       before_closing_body_tag: &__MODULE__.before_closing_tag/1,
       before_closing_footer_tag: &__MODULE__.before_closing_tag/1,
       before_closing_head_tag: &__MODULE__.before_closing_tag/1,
       canonical: nil,
+      extra_section: "Pages",
       favicon: nil,
       footer: true,
       formatters: ["html"],
+      homepage_url: nil,
+      logo: nil,
+      main: "api-reference",
       package: nil,
-      proglang: :erlang
+      proglang: :erlang,
+      search: [%{name: "Default", help: "In-browser search", url: "search.html?q="}]
     }
 
     defaults
@@ -90,8 +96,18 @@ defmodule ExDoc.Formatter.HTML do
   defp normalize_proglang("erlang"), do: :erlang
   defp normalize_proglang(_other), do: :erlang
 
-  defp write_sidebar_items!(config) do
-    content = "sidebarNodes={extras:[],modules:[],tasks:[]};\n"
+  defp write_sidebar_items!(config, modules, extras) do
+    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
+    content = Templates.create_sidebar_items(config, modules, tasks, extras)
+
+    # The head template resolves the sidebar payload by glob and takes the
+    # first match, so drop any stale digest-named file from a previous run
+    # before writing the current one.
+    config.output
+    |> Path.join("dist/sidebar_items-*.js")
+    |> Path.wildcard()
+    |> Enum.each(&File.rm!/1)
+
     write!(config, "dist/sidebar_items-#{digest(content)}.js", content)
   end
 

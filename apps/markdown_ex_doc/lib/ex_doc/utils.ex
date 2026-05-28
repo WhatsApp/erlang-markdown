@@ -18,4 +18,74 @@ defmodule ExDoc.Utils do
     |> String.trim("-")
     |> String.downcase()
   end
+
+  @doc """
+  A very simple JSON encoder.
+
+  Mirrors upstream `ExDoc.Utils.to_json/1` so we can serialize sidebar data
+  without taking on a JSON dependency. Map keys must be atoms; they are emitted
+  in Erlang term order, matching upstream output exactly.
+  """
+  @spec to_json(term()) :: iodata()
+  def to_json(nil), do: "null"
+  def to_json(true), do: "true"
+  def to_json(false), do: "false"
+
+  def to_json(map) when is_map(map) do
+    mapped =
+      Enum.map_intersperse(Map.to_list(map), ?,, fn {key, value} ->
+        [key |> Atom.to_string() |> inspect(), ?:, to_json(value)]
+      end)
+
+    [?{, mapped, ?}]
+  end
+
+  def to_json(list) when is_list(list) do
+    mapped = Enum.map_intersperse(list, ?,, &to_json/1)
+    [?[, mapped, ?]]
+  end
+
+  def to_json(atom) when is_atom(atom) do
+    atom |> Atom.to_string() |> inspect()
+  end
+
+  def to_json(binary) when is_binary(binary) do
+    to_json_string(binary, "\"")
+  end
+
+  def to_json(integer) when is_integer(integer) do
+    Integer.to_string(integer)
+  end
+
+  defp to_json_string(<<?\b, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\b">>)
+
+  defp to_json_string(<<?\t, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\t">>)
+
+  defp to_json_string(<<?\n, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\n">>)
+
+  defp to_json_string(<<?\f, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\f">>)
+
+  defp to_json_string(<<?\r, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\r">>)
+
+  defp to_json_string(<<?\\, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\\\">>)
+
+  defp to_json_string(<<?", rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, "\\\"">>)
+
+  defp to_json_string(<<x, rest::binary>>, acc) when x <= 0x000F,
+    do: to_json_string(rest, <<acc::binary, "\\u000", Integer.to_string(x, 16)::binary>>)
+
+  defp to_json_string(<<x, rest::binary>>, acc) when x <= 0x001F,
+    do: to_json_string(rest, <<acc::binary, "\\u00", Integer.to_string(x, 16)::binary>>)
+
+  defp to_json_string(<<x, rest::binary>>, acc),
+    do: to_json_string(rest, <<acc::binary, x>>)
+
+  defp to_json_string(<<>>, acc), do: <<acc::binary, "\"">>
 end

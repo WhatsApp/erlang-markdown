@@ -23,12 +23,20 @@ defmodule ExDoc.Formatter.HTML.Templates do
     trim: true
   )
 
+  EEx.function_from_file(
+    :def,
+    :sidebar_template,
+    Path.join(@template_dir, "sidebar_template.eex"),
+    [:config, :type],
+    trim: true
+  )
+
   @spec index_template(map(), [ExDoc.ModuleNode.t()], [ExDoc.ExtraNode.t() | ExDoc.URLNode.t()]) ::
           String.t()
   def index_template(config, modules, extras \\ []) do
     """
     #{head_template(config, "API Reference", false)}
-    #{page_open("api-reference", "extras")}
+    #{sidebar_template(config, :extra)}
           <h1>#{h(config.project)} <small>v#{h(config.version)}</small></h1>
           <p class="project-main">Documentation entry point: <code>#{h(config.main)}</code></p>
           #{source_link(config)}
@@ -49,7 +57,7 @@ defmodule ExDoc.Formatter.HTML.Templates do
 
     """
     #{head_template(config, module.title, false)}
-    #{page_open("module", "modules")}
+    #{sidebar_template(config, module.type)}
           <nav class="breadcrumbs">#{breadcrumb_links(config, extras)}</nav>
           <h1>#{h(module.title)}</h1>
           #{module_source_link(module)}
@@ -63,7 +71,7 @@ defmodule ExDoc.Formatter.HTML.Templates do
   def extra_template(config, extra) do
     """
     #{head_template(config, extra.title, false)}
-    #{page_open("extra extra-type-#{h(extra.type)}", "extras")}
+    #{sidebar_template(config, extra.type)}
           <nav class="breadcrumbs"><a href="index.html">#{h(config.project)}</a></nav>
           <h1>#{extra_title(extra)}</h1>
           #{extra_source_link(extra)}
@@ -72,15 +80,118 @@ defmodule ExDoc.Formatter.HTML.Templates do
     """
   end
 
+  @doc """
+  Builds the `sidebarNodes=` JS payload consumed by the HTML bundle.
+
+  Mirrors upstream `ExDoc.Formatter.HTML.Templates.create_sidebar_items/4`:
+  modules/tasks become navigation node groups, extras (and external URL nodes)
+  become the "extras" list, prefixed by the synthetic API Reference entry.
+  """
+  @spec create_sidebar_items(map(), [ExDoc.ModuleNode.t()], [ExDoc.ModuleNode.t()], [
+          ExDoc.ExtraNode.t() | ExDoc.URLNode.t()
+        ]) :: iodata()
+  def create_sidebar_items(config, modules, tasks, extras) do
+    nodes =
+      [modules: modules, tasks: tasks]
+      |> Enum.map(&sidebar_module/1)
+      |> Map.new()
+      |> Map.put(:extras, api_reference(config, modules, tasks) ++ sidebar_extras(extras))
+
+    ["sidebarNodes=" | ExDoc.Utils.to_json(nodes)]
+  end
+
+  defp api_reference(%{api_reference: false}, _modules, _tasks), do: []
+
+  defp api_reference(_config, modules, tasks) do
+    headers =
+      if(modules != [], do: [%{id: "Modules", anchor: "modules"}], else: []) ++
+        if(tasks != [], do: [%{id: "Mix Tasks", anchor: "tasks"}], else: [])
+
+    [%{id: "api-reference", title: "API Reference", group: "", headers: headers}]
+  end
+
+  defp sidebar_extras(extras) do
+    for extra <- extras do
+      %{id: id, title: title, group: group} = extra
+      item = %{id: to_string(id), title: to_string(title), group: to_string(group)}
+
+      case extra do
+        %ExDoc.URLNode{url: url} when is_binary(url) ->
+          Map.put(item, :url, url)
+
+        _ ->
+          Map.put(item, :headers, headers(extra.doc))
+      end
+    end
+  end
+
+  defp sidebar_module({id, modules}) do
+    modules =
+      for module <- modules do
+        groups =
+          case module.docs_groups do
+            [] -> []
+            entries -> [nodeGroups: Enum.map(entries, &sidebar_entries/1)]
+          end
+
+        pairs =
+          for key <- [:id, :title, :nested_title, :nested_context],
+              value = Map.get(module, key),
+              do: {key, value}
+
+        others = [
+          deprecated: not is_nil(module.deprecated),
+          sections: headers(module.doc || []),
+          group: to_string(module.group)
+        ]
+
+        Map.new(groups ++ pairs ++ others)
+      end
+
+    {id, modules}
+  end
+
+  defp sidebar_entries(group) do
+    nodes =
+      for node <- group.docs do
+        id =
+          if "struct" in node.annotations do
+            node.signature
+          else
+            if node.name == nil do
+              "nil/#{node.arity}"
+            else
+              "#{node.name}/#{node.arity}"
+            end
+          end
+
+        deprecated? = not is_nil(node.deprecated)
+
+        %{id: id, title: node.signature, anchor: URI.encode(node.id), deprecated: deprecated?}
+      end
+
+    %{key: ExDoc.Utils.text_to_id(group.title), name: group.title, nodes: nodes}
+  end
+
+  defp headers(doc) do
+    doc
+    |> DocAST.extract_headers_with_ids([:h2])
+    |> Enum.map(fn {:h2, text, anchor} -> %{id: text, anchor: anchor} end)
+  end
+
   defp favicon_path(%{favicon: favicon}), do: "assets/favicon#{Path.extname(favicon)}"
 
-  defp page_open(class, type) do
-    """
-    <div class="body-wrapper">
-      <main class="content page-#{class}" id="main" data-type="#{type}">
-        <div id="content" class="content-inner">
-    """
-  end
+  defp logo_path(%{logo: logo}), do: "assets/logo#{Path.extname(logo)}"
+
+  defp sidebar_type(:exception), do: "modules"
+  defp sidebar_type(:module), do: "modules"
+  defp sidebar_type(:behaviour), do: "modules"
+  defp sidebar_type(:protocol), do: "modules"
+  defp sidebar_type(:task), do: "tasks"
+  defp sidebar_type(:search), do: "search"
+  defp sidebar_type(:cheatmd), do: "extras"
+  defp sidebar_type(:livemd), do: "extras"
+  defp sidebar_type(:extra), do: "extras"
 
   defp breadcrumb_links(config, extras) do
     case Enum.find(extras, &match?(%ExDoc.ExtraNode{id: id} when is_binary(id), &1)) do

@@ -8,11 +8,12 @@ markdown parser as the only production markdown engine.
 | Markdown parser adapter | done | Same-VM Erlang parser adapter covers CommonMark plus current GFM extensions. |
 | Extras | done | Markdown extras render as standalone pages; configured main extra renders at `index.html`. |
 | Main page | done | `:main` from config selects the index extra when present, otherwise the API index. |
-| Module pages | partial | Edoc chunks render module and doc entries; upstream summary/detail templates are still pending. |
+| Module pages | partial | Edoc chunks render module and doc entries; upstream summary/detail templates are still pending. Sidebar `nodeGroups` are populated, but per-module `sections` stay empty until the retriever adds ids to moduledoc H2 headers. |
 | Asset bundle | done | Pinned upstream HTML CSS, JS, and fonts copy into `doc/dist/`. |
-| Head/footer template | partial | Upstream head/footer templates are compiled and wrapped around current MVP bodies; full sidebar shell is pending. |
-| Sidebar JSON | pending | Current run writes a stub sidebar payload only so the upstream head assets load. |
-| Search index | pending | Search assets are present, but search data and search page generation are not ported yet. |
+| Head/footer template | done | Upstream head, sidebar, and footer templates are compiled and wrap every page (`body-wrapper`/`main`/`content-inner` opened by the sidebar shell, closed by the footer). |
+| Sidebar shell | done | Upstream `sidebar_template.eex` ported verbatim; pages emit the real navigation/search shell (`#sidebar`, `#sidebar-list-nav`, `.top-search`). |
+| Sidebar JSON | done | `create_sidebar_items/4` emits real `sidebarNodes` (API Reference, modules with Types/Functions/Callbacks node groups, extras, and external URL nodes) via a ported `ExDoc.Utils.to_json/1`. Stale payloads are pruned each run. |
+| Search index | partial | The search shell and engine selector render with the default engine; the `search.html` page and `search_data-*.js` payload are not generated yet. |
 | Autolinks | pending | Upstream module/function/type autolink pass is not ported yet. |
 | Admonitions | pending | Adapter emits raw parsed content; upstream admonition fixup is not ported yet. |
 | Makeup highlighting | pending | CSS/JS assets are copied, but formatter-side highlighting is not ported yet. |

@@ -76,6 +76,31 @@ defmodule ExDoc.DocAST do
   end
 
   @doc """
+  Extracts the headers that carry anchors (ids) in them.
+
+  Returns `[{tag, text, id}]` in document order for every header whose tag is
+  in `headers` and which has a non-empty `id` attribute. Mirrors upstream
+  `ExDoc.DocAST.extract_headers_with_ids/2`, implemented here on top of
+  `map_reduce_tags/3` (same post-order traversal as upstream `reduce_tags/3`).
+  """
+  @spec extract_headers_with_ids(term(), [atom()]) :: [{atom(), String.t(), String.t()}]
+  def extract_headers_with_ids(ast, headers) do
+    {_ast, acc} =
+      map_reduce_tags(ast, [], fn {tag, attrs, inner, _meta} = node, acc ->
+        with true <- tag in headers,
+             id = Keyword.get(attrs, :id, ""),
+             content = text(inner),
+             true <- id != "" and content != "" do
+          {node, [{tag, content, id} | acc]}
+        else
+          _ -> {node, acc}
+        end
+      end)
+
+    Enum.reverse(acc)
+  end
+
+  @doc """
   Walks the AST tag-by-tag, threading an accumulator.
   """
   @spec map_reduce_tags(term(), term(), function()) :: {term(), term()}
