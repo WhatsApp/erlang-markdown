@@ -42,8 +42,15 @@ Benchmark entry point for Markdown parser and renderer cases.
 -type bench_case() :: #{
     name := atom(),
     input := atom(),
-    operation := atom(),
+    operation := operation(),
+    input_bytes := non_neg_integer(),
     run := fun(() -> non_neg_integer())
+}.
+-type operation() :: parse | parse_html.
+-type fixture() :: #{
+    name := atom(),
+    bytes := binary(),
+    source := map()
 }.
 -type metric_summary() :: #{
     min := integer(),
@@ -65,42 +72,42 @@ Benchmark entry point for Markdown parser and renderer cases.
 
 -spec run() -> ok.
 run() ->
-    run(default_input_path(), default_output_path()).
+    run(default_output_path()).
 
 -spec run(OutputPath) -> ok when OutputPath :: file:filename_all().
 run(OutputPath) ->
-    run(default_input_path(), OutputPath).
+    run_with_fixtures(fixture_registry(), OutputPath).
 
 -spec run(InputPath, OutputPath) -> ok when InputPath :: file:filename_all(), OutputPath :: file:filename_all().
 run(InputPath, OutputPath) ->
-    run(
-        InputPath,
-        OutputPath,
-        env_pos_integer("MARKDOWN_BENCH_ITERATIONS", ?DEFAULT_ITERATIONS),
-        env_pos_integer("MARKDOWN_BENCH_WARMUP", ?DEFAULT_WARMUP)
-    ).
+    run_with_fixtures([read_file_fixture(custom, InputPath)], OutputPath).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
--spec run(InputPath, OutputPath, Iterations, Warmup) -> ok when
-    InputPath :: file:filename_all(),
+-spec run_with_fixtures(Fixtures, OutputPath) -> ok when
+    Fixtures :: [fixture()], OutputPath :: file:filename_all().
+run_with_fixtures(Fixtures, OutputPath) ->
+    run_with_fixtures(
+        Fixtures,
+        OutputPath,
+        env_pos_integer("MARKDOWN_BENCH_ITERATIONS", ?DEFAULT_ITERATIONS),
+        env_pos_integer("MARKDOWN_BENCH_WARMUP", ?DEFAULT_WARMUP)
+    ).
+
+-spec run_with_fixtures(Fixtures, OutputPath, Iterations, Warmup) -> ok when
+    Fixtures :: [fixture()],
     OutputPath :: file:filename_all(),
     Iterations :: pos_integer(),
     Warmup :: non_neg_integer().
-run(InputPath, OutputPath, Iterations, Warmup) ->
-    {InputBytes, InputAbsPath} = read_input(InputPath),
-    Cases = benchmark_cases(InputBytes),
+run_with_fixtures(Fixtures, OutputPath, Iterations, Warmup) ->
+    Cases = benchmark_cases(Fixtures),
     Results = run_cases(Cases, Iterations, Warmup),
-    Artifact = artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results),
+    Artifact = artifact(Fixtures, Iterations, Warmup, Results),
     ok = write_artifact(OutputPath, Artifact),
     io:format("wrote benchmark artifact: ~ts~n", [OutputPath]),
     ok.
-
--spec default_input_path() -> file:filename_all().
-default_input_path() ->
-    env_path("MARKDOWN_BENCH_INPUT", ?DEFAULT_INPUT).
 
 -spec default_output_path() -> file:filename_all().
 default_output_path() ->
@@ -127,37 +134,66 @@ parse_pos_integer(Value, Default) ->
         _ -> Default
     end.
 
--spec read_input(InputPath) -> {InputBytes, InputAbsPath} when
-    InputPath :: file:filename_all(), InputBytes :: binary(), InputAbsPath :: file:filename_all().
-read_input(InputPath) ->
+-spec fixture_registry() -> [fixture()].
+fixture_registry() ->
+    case os:getenv("MARKDOWN_BENCH_INPUT") of
+        false ->
+            [
+                read_file_fixture(readme, ?DEFAULT_INPUT),
+                read_file_fixture(commonmark_spec, "codegen/commonmark-spec.txt")
+            ];
+        InputPath ->
+            [read_file_fixture(custom, InputPath)]
+    end.
+
+-spec read_file_fixture(Name, InputPath) -> fixture() when Name :: atom(), InputPath :: file:filename_all().
+read_file_fixture(Name, InputPath) ->
     InputAbsPath = filename:absname(InputPath),
     {ok, InputBytes} = file:read_file(InputAbsPath),
-    {InputBytes, InputAbsPath}.
-
--spec benchmark_cases(InputBytes) -> [bench_case()] when InputBytes :: binary().
-benchmark_cases(InputBytes) ->
-    [
-        #{
-            name => readme_parse,
-            input => readme,
-            operation => parse,
-            run => fun() -> parse_readme(InputBytes) end
-        },
-        #{
-            name => readme_html,
-            input => readme,
-            operation => parse_html,
-            run => fun() -> html_readme(InputBytes) end
+    #{
+        name => Name,
+        bytes => InputBytes,
+        source => #{
+            kind => file,
+            path => path_to_binary(InputAbsPath)
         }
-    ].
+    }.
 
--spec parse_readme(InputBytes) -> EventCount when InputBytes :: binary(), EventCount :: non_neg_integer().
-parse_readme(InputBytes) ->
+-spec benchmark_cases(Fixtures) -> [bench_case()] when Fixtures :: [fixture()].
+benchmark_cases(Fixtures) ->
+    Operations = [parse, parse_html],
+    [benchmark_case(Fixture, Operation) || Fixture <- Fixtures, Operation <- Operations].
+
+-spec benchmark_case(Fixture, Operation) -> bench_case() when Fixture :: fixture(), Operation :: operation().
+benchmark_case(Fixture, Operation) ->
+    InputName = maps:get(name, Fixture),
+    InputBytes = maps:get(bytes, Fixture),
+    #{
+        name => case_name(InputName, Operation),
+        input => InputName,
+        operation => Operation,
+        input_bytes => byte_size(InputBytes),
+        run => fun() -> run_operation(Operation, InputBytes) end
+    }.
+
+-spec case_name(InputName, Operation) -> atom() when InputName :: atom(), Operation :: operation().
+case_name(InputName, Operation) ->
+    list_to_atom(atom_to_list(InputName) ++ "_" ++ atom_to_list(Operation)).
+
+-spec run_operation(Operation, InputBytes) -> Result when
+    Operation :: operation(), InputBytes :: binary(), Result :: non_neg_integer().
+run_operation(parse, InputBytes) ->
+    parse_events(InputBytes);
+run_operation(parse_html, InputBytes) ->
+    html_bytes(InputBytes).
+
+-spec parse_events(InputBytes) -> EventCount when InputBytes :: binary(), EventCount :: non_neg_integer().
+parse_events(InputBytes) ->
     {ok, {Events, _ParseState}} = markdown:parse(InputBytes),
     markdown_vec:size(Events).
 
--spec html_readme(InputBytes) -> HtmlBytes when InputBytes :: binary(), HtmlBytes :: non_neg_integer().
-html_readme(InputBytes) ->
+-spec html_bytes(InputBytes) -> HtmlBytes when InputBytes :: binary(), HtmlBytes :: non_neg_integer().
+html_bytes(InputBytes) ->
     {ok, Html} = markdown:to_html(InputBytes),
     byte_size(Html).
 
@@ -179,6 +215,7 @@ run_case(Case, Iterations, Warmup) ->
         name => maps:get(name, Case),
         input => maps:get(input, Case),
         operation => maps:get(operation, Case),
+        input_bytes => maps:get(input_bytes, Case),
         samples => length(Samples),
         result => maps:get(result, hd(Samples))
     }.
@@ -269,28 +306,32 @@ percentile_sorted(Sorted, Percent) ->
     Index = max(1, min(Length, ((Length * Percent) + 99) div 100)),
     lists:nth(Index, Sorted).
 
--spec artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results) -> Artifact when
-    InputAbsPath :: file:filename_all(),
-    InputBytes :: binary(),
+-spec artifact(Fixtures, Iterations, Warmup, Results) -> Artifact when
+    Fixtures :: [fixture()],
     Iterations :: pos_integer(),
     Warmup :: non_neg_integer(),
     Results :: [map()],
     Artifact :: {markdown_bench_result, map()}.
-artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results) ->
+artifact(Fixtures, Iterations, Warmup, Results) ->
     {markdown_bench_result, #{
-        version => 1,
+        version => 2,
         generated_at_unix_seconds => erlang:system_time(second),
         otp_release => erlang:system_info(otp_release),
         erts_version => erlang:system_info(version),
         schedulers_online => erlang:system_info(schedulers_online),
-        input => #{
-            path => path_to_binary(InputAbsPath),
-            bytes => byte_size(InputBytes)
-        },
+        inputs => [fixture_metadata(Fixture) || Fixture <- Fixtures],
         iterations => Iterations,
         warmup => Warmup,
         cases => Results
     }}.
+
+-spec fixture_metadata(Fixture) -> map() when Fixture :: fixture().
+fixture_metadata(Fixture) ->
+    #{
+        name => maps:get(name, Fixture),
+        bytes => byte_size(maps:get(bytes, Fixture)),
+        source => maps:get(source, Fixture)
+    }.
 
 -spec path_to_binary(Path) -> binary() when Path :: file:filename_all().
 path_to_binary(Path) ->
