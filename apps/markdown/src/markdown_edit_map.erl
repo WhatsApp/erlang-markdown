@@ -328,7 +328,7 @@ This fixes links in case there are events removed or added between them.
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()}.
 shift_links(Events1 = #markdown_vec{}, Jumps = #markdown_vec{}) ->
-    shift_links_loop(Events1, Jumps, 0, 0, 0, 0).
+    shift_links_loop(Events1, Jumps, shift_links_jump_state(Jumps, 0), 0, 0, 0).
 
 % /// Shift `previous` and `next` links according to `jumps`.
 % ///
@@ -373,30 +373,41 @@ shift_links(Events1 = #markdown_vec{}, Jumps = #markdown_vec{}) ->
 %     }
 % }
 
--spec shift_links_loop(Events, Jumps, JumpIndex, Index, Add, Rm) -> Events when
+-spec shift_links_jump_state(Jumps, JumpIndex) -> JumpState when
+    Jumps :: markdown_vec:t(Jump),
+    Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},
+    JumpIndex :: non_neg_integer(),
+    JumpState :: none | {JumpIndex, Jump}.
+shift_links_jump_state(Jumps = #markdown_vec{size = JumpsLength}, JumpIndex) when JumpIndex < JumpsLength ->
+    {JumpIndex, markdown_vec:get(Jumps, JumpIndex)};
+shift_links_jump_state(_Jumps = #markdown_vec{}, _JumpIndex) ->
+    none.
+
+-spec shift_links_loop(Events, Jumps, JumpState, Index, Add, Rm) -> Events when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},
+    JumpState :: none | {JumpIndex, Jump},
     JumpIndex :: non_neg_integer(),
     Index :: non_neg_integer(),
     Add :: markdown_types:usize(),
     Rm :: markdown_types:usize().
 shift_links_loop(
-    Events1 = #markdown_vec{size = EventsLength}, Jumps = #markdown_vec{}, JumpIndex1, Index, Add1, Rm1
+    Events1 = #markdown_vec{size = EventsLength}, Jumps = #markdown_vec{}, JumpState1, Index, Add1, Rm1
 ) when Index < EventsLength ->
     % io:format("\n\n[~w] INSIDE[before] edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events1)]),
-    % io:format("\n\n[~w] BEFORE edit_map:consume:jump_index\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string({JumpIndex1, Index, Add1, Rm1})]),
-    {JumpIndex2, Add2, Rm2} = shift_links_update_jumps(Jumps, JumpIndex1, Index, Add1, Rm1),
-    % io:format("\n\n[~w] AFTER edit_map:consume:jump_index\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string({JumpIndex2, Index, Add2, Rm2})]),
+    % io:format("\n\n[~w] BEFORE edit_map:consume:jump_index\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string({JumpState1, Index, Add1, Rm1})]),
+    {JumpState2, Add2, Rm2} = shift_links_update_jumps(Jumps, JumpState1, Index, Add1, Rm1),
+    % io:format("\n\n[~w] AFTER edit_map:consume:jump_index\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string({JumpState2, Index, Add2, Rm2})]),
     case Rm2 > Rm1 of
         true ->
             % Ignore items that will be removed.
-            shift_links_loop(Events1, Jumps, JumpIndex2, Index + (Rm2 - Rm1), Add2, Rm2);
+            shift_links_loop(Events1, Jumps, JumpState2, Index + (Rm2 - Rm1), Add2, Rm2);
         false ->
             case markdown_vec:get(Events1, Index) of
                 #markdown_event{link = {some, #markdown_event_link{next = {some, Next}}}} ->
-                    % io:format("\n\n[~w] INSIDE[0] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpIndex2, Add2, Rm2, markdown_debug:rust_debug_string(Events1)]),
+                    % io:format("\n\n[~w] INSIDE[0] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpState2, Add2, Rm2, markdown_debug:rust_debug_string(Events1)]),
                     Events2 = markdown_vec:update(Events1, Next, fun(
                         NextEvent1 = #markdown_event{link = {some, NextLink1}}
                     ) ->
@@ -404,40 +415,36 @@ shift_links_loop(
                         NextEvent2 = NextEvent1#markdown_event{link = {some, NextLink2}},
                         NextEvent2
                     end),
-                    % io:format("\n\n[~w] INSIDE[1] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpIndex2, Add2, Rm2, markdown_debug:rust_debug_string(Events2)]),
-                    {JumpIndex3, Add3, Rm3} = shift_links_update_jumps(Jumps, JumpIndex2, Next, Add2, Rm2),
+                    % io:format("\n\n[~w] INSIDE[1] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpState2, Add2, Rm2, markdown_debug:rust_debug_string(Events2)]),
+                    {JumpState3, Add3, Rm3} = shift_links_update_jumps(Jumps, JumpState2, Next, Add2, Rm2),
                     Events3 = markdown_vec:update(Events2, Index, fun(Event1 = #markdown_event{link = {some, Link1}}) ->
                         Link2 = Link1#markdown_event_link{next = {some, Next + (Add3 - Rm3)}},
                         Event2 = Event1#markdown_event{link = {some, Link2}},
                         Event2
                     end),
-                    % io:format("\n\n[~w] INSIDE[2] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpIndex3, Add3, Rm3, markdown_debug:rust_debug_string(Events3)]),
+                    % io:format("\n\n[~w] INSIDE[2] edit_map:consume:shift_links(index=~w, next=~w, jump_index=~w, add=~w, rm=~w)\n\n~ts\n\n", [markdown:counter_get(), Index, Next, JumpState3, Add3, Rm3, markdown_debug:rust_debug_string(Events3)]),
                     % io:format("\n\n[~w] INSIDE[after] edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events3)]),
-                    shift_links_loop(Events3, Jumps, JumpIndex3, Next, Add3, Rm3);
+                    shift_links_loop(Events3, Jumps, JumpState3, Next, Add3, Rm3);
                 _ ->
-                    shift_links_loop(Events1, Jumps, JumpIndex2, Index + 1, Add2, Rm2)
+                    shift_links_loop(Events1, Jumps, JumpState2, Index + 1, Add2, Rm2)
             end
     end;
-shift_links_loop(Events, _Jumps, _JumpIndex, _Index, _Add, _Rm) ->
+shift_links_loop(Events, _Jumps, _JumpState, _Index, _Add, _Rm) ->
     Events.
 
--spec shift_links_update_jumps(Jumps, JumpIndex, Index, Add, Rm) -> {JumpIndex, Add, Rm} when
+-spec shift_links_update_jumps(Jumps, JumpState, Index, Add, Rm) -> {JumpState, Add, Rm} when
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},
+    JumpState :: none | {JumpIndex, Jump},
     JumpIndex :: non_neg_integer(),
     Index :: non_neg_integer(),
     Add :: markdown_types:usize(),
     Rm :: markdown_types:usize().
-shift_links_update_jumps(Jumps = #markdown_vec{size = JumpsLength}, JumpIndex, Index, Add1, Rm1) when
-    JumpIndex < JumpsLength
+shift_links_update_jumps(
+    Jumps = #markdown_vec{}, {JumpIndex, {JumpAt, JumpRm, JumpAdd}}, Index, _Add, _Rm
+) when
+    JumpAt =< Index
 ->
-    case markdown_vec:get(Jumps, JumpIndex) of
-        {JumpAt, JumpRm, JumpAdd} when JumpAt =< Index ->
-            Add2 = JumpAdd,
-            Rm2 = JumpRm,
-            shift_links_update_jumps(Jumps, JumpIndex + 1, Index, Add2, Rm2);
-        _ ->
-            {JumpIndex, Add1, Rm1}
-    end;
-shift_links_update_jumps(_Jumps = #markdown_vec{}, JumpIndex, _Index, Add, Rm) ->
-    {JumpIndex, Add, Rm}.
+    shift_links_update_jumps(Jumps, shift_links_jump_state(Jumps, JumpIndex + 1), Index, JumpAdd, JumpRm);
+shift_links_update_jumps(_Jumps = #markdown_vec{}, JumpState, _Index, Add, Rm) ->
+    {JumpState, Add, Rm}.
