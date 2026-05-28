@@ -1,0 +1,307 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_bench).
+-moduledoc """
+Benchmark entry point for Markdown parser and renderer cases.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+%% API
+-export([
+    run/0,
+    run/1,
+    run/2
+]).
+
+%% Types
+-type bench_case() :: #{
+    name := atom(),
+    input := atom(),
+    operation := atom(),
+    run := fun(() -> non_neg_integer())
+}.
+-type metric_summary() :: #{
+    min := integer(),
+    median := integer(),
+    p99 := integer(),
+    max := integer()
+}.
+-type sample() :: #{atom() => integer()}.
+
+%% Macros
+-define(DEFAULT_INPUT, "README.md").
+-define(DEFAULT_OUTPUT, "_build/bench/markdown_bench/results.term").
+-define(DEFAULT_ITERATIONS, 31).
+-define(DEFAULT_WARMUP, 3).
+
+%%%=============================================================================
+%%% API functions
+%%%=============================================================================
+
+-spec run() -> ok.
+run() ->
+    run(default_input_path(), default_output_path()).
+
+-spec run(OutputPath) -> ok when OutputPath :: file:filename_all().
+run(OutputPath) ->
+    run(default_input_path(), OutputPath).
+
+-spec run(InputPath, OutputPath) -> ok when InputPath :: file:filename_all(), OutputPath :: file:filename_all().
+run(InputPath, OutputPath) ->
+    run(
+        InputPath,
+        OutputPath,
+        env_pos_integer("MARKDOWN_BENCH_ITERATIONS", ?DEFAULT_ITERATIONS),
+        env_pos_integer("MARKDOWN_BENCH_WARMUP", ?DEFAULT_WARMUP)
+    ).
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+-spec run(InputPath, OutputPath, Iterations, Warmup) -> ok when
+    InputPath :: file:filename_all(),
+    OutputPath :: file:filename_all(),
+    Iterations :: pos_integer(),
+    Warmup :: non_neg_integer().
+run(InputPath, OutputPath, Iterations, Warmup) ->
+    {InputBytes, InputAbsPath} = read_input(InputPath),
+    Cases = benchmark_cases(InputBytes),
+    Results = run_cases(Cases, Iterations, Warmup),
+    Artifact = artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results),
+    ok = write_artifact(OutputPath, Artifact),
+    io:format("wrote benchmark artifact: ~ts~n", [OutputPath]),
+    ok.
+
+-spec default_input_path() -> file:filename_all().
+default_input_path() ->
+    env_path("MARKDOWN_BENCH_INPUT", ?DEFAULT_INPUT).
+
+-spec default_output_path() -> file:filename_all().
+default_output_path() ->
+    env_path("MARKDOWN_BENCH_OUTPUT", ?DEFAULT_OUTPUT).
+
+-spec env_path(Name, Default) -> file:filename_all() when Name :: string(), Default :: file:filename_all().
+env_path(Name, Default) ->
+    case os:getenv(Name) of
+        false -> Default;
+        Path -> Path
+    end.
+
+-spec env_pos_integer(Name, Default) -> pos_integer() when Name :: string(), Default :: pos_integer().
+env_pos_integer(Name, Default) ->
+    case os:getenv(Name) of
+        false -> Default;
+        Value -> parse_pos_integer(Value, Default)
+    end.
+
+-spec parse_pos_integer(Value, Default) -> pos_integer() when Value :: string(), Default :: pos_integer().
+parse_pos_integer(Value, Default) ->
+    case string:to_integer(Value) of
+        {Integer, []} when Integer > 0 -> Integer;
+        _ -> Default
+    end.
+
+-spec read_input(InputPath) -> {InputBytes, InputAbsPath} when
+    InputPath :: file:filename_all(), InputBytes :: binary(), InputAbsPath :: file:filename_all().
+read_input(InputPath) ->
+    InputAbsPath = filename:absname(InputPath),
+    {ok, InputBytes} = file:read_file(InputAbsPath),
+    {InputBytes, InputAbsPath}.
+
+-spec benchmark_cases(InputBytes) -> [bench_case()] when InputBytes :: binary().
+benchmark_cases(InputBytes) ->
+    [
+        #{
+            name => readme_parse,
+            input => readme,
+            operation => parse,
+            run => fun() -> parse_readme(InputBytes) end
+        },
+        #{
+            name => readme_html,
+            input => readme,
+            operation => parse_html,
+            run => fun() -> html_readme(InputBytes) end
+        }
+    ].
+
+-spec parse_readme(InputBytes) -> EventCount when InputBytes :: binary(), EventCount :: non_neg_integer().
+parse_readme(InputBytes) ->
+    {ok, {Events, _ParseState}} = markdown:parse(InputBytes),
+    markdown_vec:size(Events).
+
+-spec html_readme(InputBytes) -> HtmlBytes when InputBytes :: binary(), HtmlBytes :: non_neg_integer().
+html_readme(InputBytes) ->
+    {ok, Html} = markdown:to_html(InputBytes),
+    byte_size(Html).
+
+-spec run_cases(Cases, Iterations, Warmup) -> Results when
+    Cases :: [bench_case()],
+    Iterations :: pos_integer(),
+    Warmup :: non_neg_integer(),
+    Results :: [map()].
+run_cases(Cases, Iterations, Warmup) ->
+    [run_case(Case, Iterations, Warmup) || Case <- Cases].
+
+-spec run_case(Case, Iterations, Warmup) -> Result when
+    Case :: bench_case(), Iterations :: pos_integer(), Warmup :: non_neg_integer(), Result :: map().
+run_case(Case, Iterations, Warmup) ->
+    ok = warmup(Case, Warmup),
+    Samples = run_samples(Case, Iterations),
+    Summary = summarize_samples(Samples),
+    Summary#{
+        name => maps:get(name, Case),
+        input => maps:get(input, Case),
+        operation => maps:get(operation, Case),
+        samples => length(Samples),
+        result => maps:get(result, hd(Samples))
+    }.
+
+-spec warmup(Case, Count) -> ok when Case :: bench_case(), Count :: non_neg_integer().
+warmup(_Case, 0) ->
+    ok;
+warmup(Case, Count) when Count > 0 ->
+    Run = maps:get(run, Case),
+    _Result = Run(),
+    warmup(Case, Count - 1).
+
+-spec run_samples(Case, Iterations) -> Samples when
+    Case :: bench_case(), Iterations :: pos_integer(), Samples :: [sample()].
+run_samples(Case, Iterations) ->
+    [measure(Case) || _ <- lists:seq(1, Iterations)].
+
+-spec measure(Case) -> Sample when Case :: bench_case(), Sample :: sample().
+measure(Case) ->
+    Run = maps:get(run, Case),
+    erlang:garbage_collect(),
+    MemoryBefore = process_info_integer(memory),
+    TotalHeapBefore = process_info_integer(total_heap_size),
+    ReductionsBefore = process_info_integer(reductions),
+    {GcCountBefore, GcWordsBefore} = gc_statistics(),
+    Start = erlang:monotonic_time(microsecond),
+    Result = Run(),
+    Stop = erlang:monotonic_time(microsecond),
+    ReductionsAfter = process_info_integer(reductions),
+    MemoryAfter = process_info_integer(memory),
+    TotalHeapAfter = process_info_integer(total_heap_size),
+    {GcCountAfter, GcWordsAfter} = gc_statistics(),
+    #{
+        time_microseconds => Stop - Start,
+        reductions => ReductionsAfter - ReductionsBefore,
+        memory_before_bytes => MemoryBefore,
+        memory_after_bytes => MemoryAfter,
+        memory_delta_bytes => MemoryAfter - MemoryBefore,
+        total_heap_size_before_words => TotalHeapBefore,
+        total_heap_size_after_words => TotalHeapAfter,
+        gc_count => GcCountAfter - GcCountBefore,
+        gc_words_reclaimed => GcWordsAfter - GcWordsBefore,
+        result => Result
+    }.
+
+-spec process_info_integer(Item) -> Value when
+    Item :: memory | total_heap_size | reductions, Value :: integer().
+process_info_integer(Item) ->
+    {Item, Value} = erlang:process_info(self(), Item),
+    Value.
+
+-spec gc_statistics() -> {Count, WordsReclaimed} when Count :: non_neg_integer(), WordsReclaimed :: non_neg_integer().
+gc_statistics() ->
+    {Count, WordsReclaimed, _Unused} = erlang:statistics(garbage_collection),
+    {Count, WordsReclaimed}.
+
+-spec summarize_samples(Samples) -> Summary when Samples :: [sample()], Summary :: map().
+summarize_samples(Samples = [_ | _]) ->
+    #{
+        time_microseconds => summarize_sample_metric(time_microseconds, Samples),
+        reductions => summarize_sample_metric(reductions, Samples),
+        memory_after_bytes => summarize_sample_metric(memory_after_bytes, Samples),
+        memory_delta_bytes => summarize_sample_metric(memory_delta_bytes, Samples),
+        total_heap_size_after_words => summarize_sample_metric(total_heap_size_after_words, Samples),
+        gc_count => summarize_sample_metric(gc_count, Samples),
+        gc_words_reclaimed => summarize_sample_metric(gc_words_reclaimed, Samples)
+    }.
+
+-spec summarize_sample_metric(Key, Samples) -> Summary when
+    Key :: atom(), Samples :: [sample()], Summary :: metric_summary().
+summarize_sample_metric(Key, Samples) ->
+    summarize_metric([maps:get(Key, Sample) || Sample <- Samples]).
+
+-spec summarize_metric(Values) -> Summary when Values :: [integer(), ...], Summary :: metric_summary().
+summarize_metric(Values) ->
+    Sorted = lists:sort(Values),
+    #{
+        min => hd(Sorted),
+        median => percentile_sorted(Sorted, 50),
+        p99 => percentile_sorted(Sorted, 99),
+        max => lists:last(Sorted)
+    }.
+
+-spec percentile_sorted(Sorted, Percent) -> Value when
+    Sorted :: [integer(), ...], Percent :: pos_integer(), Value :: integer().
+percentile_sorted(Sorted, Percent) ->
+    Length = length(Sorted),
+    Index = max(1, min(Length, ((Length * Percent) + 99) div 100)),
+    lists:nth(Index, Sorted).
+
+-spec artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results) -> Artifact when
+    InputAbsPath :: file:filename_all(),
+    InputBytes :: binary(),
+    Iterations :: pos_integer(),
+    Warmup :: non_neg_integer(),
+    Results :: [map()],
+    Artifact :: {markdown_bench_result, map()}.
+artifact(InputAbsPath, InputBytes, Iterations, Warmup, Results) ->
+    {markdown_bench_result, #{
+        version => 1,
+        generated_at_unix_seconds => erlang:system_time(second),
+        otp_release => erlang:system_info(otp_release),
+        erts_version => erlang:system_info(version),
+        schedulers_online => erlang:system_info(schedulers_online),
+        input => #{
+            path => path_to_binary(InputAbsPath),
+            bytes => byte_size(InputBytes)
+        },
+        iterations => Iterations,
+        warmup => Warmup,
+        cases => Results
+    }}.
+
+-spec path_to_binary(Path) -> binary() when Path :: file:filename_all().
+path_to_binary(Path) ->
+    case unicode:characters_to_binary(Path) of
+        Binary when is_binary(Binary) -> Binary;
+        {error, Encoded, _Rest} -> Encoded;
+        {incomplete, Encoded, _Rest} -> Encoded
+    end.
+
+-spec write_artifact(OutputPath, Artifact) -> ok when
+    OutputPath :: file:filename_all(), Artifact :: {markdown_bench_result, map()}.
+write_artifact(OutputPath, Artifact) ->
+    ok = filelib:ensure_dir(OutputPath),
+    ok = file:write_file(OutputPath, io_lib:format("~tp.~n", [Artifact])).

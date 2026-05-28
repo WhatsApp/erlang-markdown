@@ -27,7 +27,7 @@ PROJECT_VERSION = 1.0.0
 
 include erlang.mk
 
-.PHONY: cover eqwalizer distclean-eqwalizer self-docs
+.PHONY: bench cover eqwalizer distclean-eqwalizer self-docs
 
 # Arch detection.
 
@@ -75,6 +75,13 @@ help::
 
 self-docs:
 	$(verbose) rebar3 markdown_doc
+
+BENCH_OUTPUT ?= _build/bench/markdown_bench/results.term
+
+bench:
+	$(verbose) rebar3 compile
+	$(verbose) MARKDOWN_BENCH_OUTPUT="$(BENCH_OUTPUT)" erl -noshell -pa _build/default/lib/*/ebin \
+		-eval 'markdown_bench:run(), halt().'
 
 cover:
 	$(verbose) rebar3 ct --cover
@@ -154,18 +161,18 @@ endif
 
 erlfmt: $(ERLFMT)
 	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_test}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_test}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_test}/test/**/*.config' \
+		'apps/{markdown,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'apps/{markdown,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
+		'apps/{markdown,markdown_test,markdown_bench}/test/**/*.config' \
 		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'
 
 erlfmt-check: $(ERLFMT)
 	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_test}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_test}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_test}/test/**/*.config' \
+		'apps/{markdown,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'apps/{markdown,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
+		'apps/{markdown,markdown_test,markdown_bench}/test/**/*.config' \
 		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'
