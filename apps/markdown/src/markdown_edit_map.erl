@@ -120,10 +120,14 @@ consume(EditMap = #markdown_edit_map{map = #markdown_vec{size = 0}}, Events = #m
 consume(EditMap = #markdown_edit_map{map = Map1}, Events1 = #markdown_vec{}) ->
     % io:format("\n\n[~w] BEFORE edit_map:consume\n\n~ts\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(EditMap), markdown_debug:rust_debug_string(Events1)]),
     %% Calculate jumps: where items in the current list move to.
-    {Jumps, _AddAcc, _RemoveAcc} = consume__calculate_jumps(Map1),
+    {Jumps, _AddAcc, _RemoveAcc, NeedsShift} = consume__calculate_jumps(Map1),
     % io:format("\n\n[~w] JUMPS edit_map:consume\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Jumps)]),
     % io:format("\n\n[~w] BEFORE edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events1)]),
-    Events2 = shift_links(Events1, Jumps),
+    Events2 =
+        case NeedsShift of
+            true -> shift_links(Events1, Jumps);
+            false -> Events1
+        end,
     % io:format("\n\n[~w] AFTER edit_map:consume:shift_links\n\n~ts\n\n", [markdown:counter_get(), markdown_debug:rust_debug_string(Events2)]),
     MapIterator1 = markdown_vec:iterator(Map1),
     Events3 = consume__rewrite_events(MapIterator1, Events2, 0, []),
@@ -254,33 +258,38 @@ add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before) ->
         end,
     {At, MapRemove2, MapAddVec2}.
 
--spec consume__calculate_jumps(MapVec) -> {Jumps, AddAcc, RemoveAcc} when
+-spec consume__calculate_jumps(MapVec) -> {Jumps, AddAcc, RemoveAcc, NeedsShift} when
     MapVec :: markdown_vec:t(MapEntry),
     MapEntry :: {markdown_types:usize(), markdown_types:usize(), markdown_vec:t(markdown_event:t())},
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},
     AddAcc :: markdown_types:usize(),
-    RemoveAcc :: markdown_types:usize().
+    RemoveAcc :: markdown_types:usize(),
+    NeedsShift :: boolean().
 consume__calculate_jumps(MapVec = #markdown_vec{}) ->
     Jumps = markdown_vec:new(),
-    consume__calculate_jumps_loop(markdown_vec:iterator(MapVec), Jumps, 0, 0).
+    consume__calculate_jumps_loop(markdown_vec:iterator(MapVec), Jumps, 0, 0, false).
 
--spec consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) -> {Jumps, AddAcc, RemoveAcc} when
+-spec consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc, NeedsShift) ->
+    {Jumps, AddAcc, RemoveAcc, NeedsShift}
+when
     MapIterator :: markdown_vec:iterator(MapEntry),
     MapEntry :: {markdown_types:usize(), markdown_types:usize(), markdown_vec:t(markdown_event:t())},
     Jumps :: markdown_vec:t(Jump),
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()},
     AddAcc :: markdown_types:usize(),
-    RemoveAcc :: markdown_types:usize().
-consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc) ->
+    RemoveAcc :: markdown_types:usize(),
+    NeedsShift :: boolean().
+consume__calculate_jumps_loop(MapIterator, Jumps, AddAcc, RemoveAcc, NeedsShift) ->
     case markdown_vec:next(MapIterator) of
         none ->
-            {Jumps, AddAcc, RemoveAcc};
+            {Jumps, AddAcc, RemoveAcc, NeedsShift};
         {_Index, {At, Remove, Add}, NextMapIterator} ->
             NewRemoveAcc = RemoveAcc + Remove,
             NewAddAcc = AddAcc + markdown_vec:size(Add),
+            NewNeedsShift = NeedsShift orelse NewAddAcc =/= NewRemoveAcc,
             NewJumps = markdown_vec:push(Jumps, {At, NewRemoveAcc, NewAddAcc}),
-            consume__calculate_jumps_loop(NextMapIterator, NewJumps, NewAddAcc, NewRemoveAcc)
+            consume__calculate_jumps_loop(NextMapIterator, NewJumps, NewAddAcc, NewRemoveAcc, NewNeedsShift)
     end.
 
 -spec consume__rewrite_events(MapIterator, InEvents, Index, Acc) -> OutEvents when
@@ -393,6 +402,27 @@ shift_links_jump_state(_Jumps = #markdown_vec{}, _JumpIndex) ->
     Index :: non_neg_integer(),
     Add :: markdown_types:usize(),
     Rm :: markdown_types:usize().
+shift_links_loop(Events1 = #markdown_vec{size = EventsLength}, Jumps = #markdown_vec{}, none, Index, Add, Rm) when
+    Index < EventsLength
+->
+    case markdown_vec:get(Events1, Index) of
+        #markdown_event{link = {some, #markdown_event_link{next = {some, Next}}}} ->
+            Events2 = markdown_vec:update(Events1, Next, fun(
+                NextEvent1 = #markdown_event{link = {some, NextLink1}}
+            ) ->
+                NextLink2 = NextLink1#markdown_event_link{previous = {some, Index + (Add - Rm)}},
+                NextEvent2 = NextEvent1#markdown_event{link = {some, NextLink2}},
+                NextEvent2
+            end),
+            Events3 = markdown_vec:update(Events2, Index, fun(Event1 = #markdown_event{link = {some, Link1}}) ->
+                Link2 = Link1#markdown_event_link{next = {some, Next + (Add - Rm)}},
+                Event2 = Event1#markdown_event{link = {some, Link2}},
+                Event2
+            end),
+            shift_links_loop(Events3, Jumps, none, Next, Add, Rm);
+        _ ->
+            shift_links_loop(Events1, Jumps, none, Index + 1, Add, Rm)
+    end;
 shift_links_loop(
     Events1 = #markdown_vec{size = EventsLength}, Jumps = #markdown_vec{}, JumpState1, Index, Add1, Rm1
 ) when Index < EventsLength ->
