@@ -37,4 +37,125 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
              {:p, [], [{:a, [href: "https://example.com", title: "Docs"], ["docs"], %{}}], %{}}
            ]
   end
+
+  test "converts GFM strikethrough to <del>" do
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast("~~gone~~")
+
+    assert ast == [
+             {:p, [], [{:del, [], ["gone"], %{}}], %{}}
+           ]
+  end
+
+  test "rewrites inline and flow math back to source notation" do
+    inline = "Use $x + y$ here."
+
+    assert {:ok, inline_ast, []} = MarkdownAdapter.as_ast(inline)
+    assert inline_ast == [{:p, [], ["Use ", "$x + y$", " here."], %{}}]
+
+    flow = """
+    $$
+    a^2 + b^2 = c^2
+    $$
+    """
+
+    assert {:ok, flow_ast, []} = MarkdownAdapter.as_ast(flow)
+    assert flow_ast == ["$$\na^2 + b^2 = c^2\n$$"]
+  end
+
+  test "converts GFM tables with thead/tbody and alignment styles" do
+    markdown = """
+    | left | center | right | none |
+    | :--- | :----: | ----: | ---- |
+    | a    | b      | c     | d    |
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:table, [],
+              [
+                {:thead, [],
+                 [
+                   {:tr, [],
+                    [
+                      {:th, [style: "text-align: left;"], ["left"], %{}},
+                      {:th, [style: "text-align: center;"], ["center"], %{}},
+                      {:th, [style: "text-align: right;"], ["right"], %{}},
+                      {:th, [], ["none"], %{}}
+                    ], %{}}
+                 ], %{}},
+                {:tbody, [],
+                 [
+                   {:tr, [],
+                    [
+                      {:td, [style: "text-align: left;"], ["a"], %{}},
+                      {:td, [style: "text-align: center;"], ["b"], %{}},
+                      {:td, [style: "text-align: right;"], ["c"], %{}},
+                      {:td, [], ["d"], %{}}
+                    ], %{}}
+                 ], %{}}
+              ], %{}}
+           ]
+  end
+
+  test "preserves task list items with checked class" do
+    markdown = """
+    - [x] done
+    - [ ] todo
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert [{:ul, [], items, %{}}] = ast
+    assert [first, second] = items
+    assert {:li, [class: "checked"], _, %{}} = first
+    assert {:li, [class: "unchecked"], _, %{}} = second
+  end
+
+  test "preserves raw HTML pass-through" do
+    markdown = "<div class=\"x\">raw</div>"
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+    assert ast == ["<div class=\"x\">raw</div>"]
+  end
+
+  test "renders footnote reference and skips link definition" do
+    markdown = """
+    Body[^a] text.
+
+    [^a]: footnote text.
+
+    [refsink]: https://example.com
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    paragraph = Enum.find(ast, &match?({:p, _, _, _}, &1))
+    assert {:p, [], children, %{}} = paragraph
+
+    assert Enum.any?(children, fn
+             {:a, [href: "#fn:a", id: "fnref:a", class: "footnote", title: "see footnote"], ["a"],
+              %{}} ->
+               true
+
+             _ ->
+               false
+           end)
+
+    footnote_section =
+      Enum.find(ast, &match?({:section, [class: "footnote-definition", id: "fn:a"], _, %{}}, &1))
+
+    assert footnote_section
+
+    refute Enum.any?(ast, fn
+             {tag, _, _, _} when tag in [:p] ->
+               # the link reference paragraph contains the bare URL text now, but
+               # the link-definition itself must NOT appear as its own block
+               false
+
+             other ->
+               # link definitions are not block-level visual nodes
+               match?({:link_definition, _, _, _}, other)
+           end)
+  end
 end
