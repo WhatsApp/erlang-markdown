@@ -216,15 +216,16 @@ contains(Vec = #markdown_vec{}, Item) ->
 
 -doc "Return the first item; the vector must be non-empty.".
 -spec first(Vec) -> Item when Vec :: t(Item), Item :: item().
-first(Vec = #markdown_vec{size = Size}) when Size > 0 ->
-    get(Vec, 0).
+first(#markdown_vec{items = Items, size = Size}) when Size > 0 ->
+    {some, Item} = tree_get(Items, 0),
+    Item.
 
 -doc "Return `{some, Item}` for the first item, or `none` for an empty vector.".
 -spec first_option(Vec) -> OptionItem when Vec :: t(Item), Item :: item(), OptionItem :: markdown_types:option(Item).
 first_option(#markdown_vec{size = 0}) ->
     none;
-first_option(Vec = #markdown_vec{}) ->
-    {some, first(Vec)}.
+first_option(#markdown_vec{items = Items, size = Size}) when Size > 0 ->
+    tree_get(Items, 0).
 
 -doc "Flatten one level by replacing nested vectors with their items.".
 -spec flatten(Vec) -> FlattenedVec when
@@ -314,15 +315,16 @@ iterator(Vec = #markdown_vec{}, OrderFun) when is_function(OrderFun, 4) ->
 
 -doc "Return the last item; the vector must be non-empty.".
 -spec last(Vec) -> Item when Vec :: t(Item), Item :: item().
-last(Vec = #markdown_vec{size = Size}) when Size > 0 ->
-    get(Vec, Size - 1).
+last(#markdown_vec{items = Items, size = Size}) when Size > 0 ->
+    {some, Item} = tree_get(Items, Size - 1),
+    Item.
 
 -doc "Return `{some, Item}` for the last item, or `none` for an empty vector.".
 -spec last_option(Vec) -> OptionItem when Vec :: t(Item), Item :: item(), OptionItem :: markdown_types:option(Item).
 last_option(#markdown_vec{size = 0}) ->
     none;
-last_option(Vec = #markdown_vec{}) ->
-    {some, last(Vec)}.
+last_option(#markdown_vec{items = Items, size = Size}) when Size > 0 ->
+    tree_get(Items, Size - 1).
 
 -doc "Map each item with its zero-based index into a canonical vector.".
 -spec map(VecIn, MapFun) -> VecOut when
