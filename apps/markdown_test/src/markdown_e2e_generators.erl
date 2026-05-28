@@ -93,7 +93,7 @@ commonmark_block_quote() ->
 
 -spec commonmark_fenced_code() -> proper_types:type().
 commonmark_fenced_code() ->
-    ?LET(Code, plain_text(), fenced_code_to_binary(Code)).
+    ?LET(Lines, non_empty(mostly_small_list(plain_text())), fenced_code_to_binary(Lines)).
 
 %%%=============================================================================
 %%% Internal functions
@@ -142,8 +142,9 @@ ordered_list_to_binary(Items) ->
 block_quote_to_binary(Text) ->
     <<"> ", Text/bytes>>.
 
--spec fenced_code_to_binary(binary()) -> binary().
-fenced_code_to_binary(Code) ->
+-spec fenced_code_to_binary([binary()]) -> binary().
+fenced_code_to_binary(Lines) ->
+    Code = lines_to_binary(Lines),
     <<"```\n", Code/bytes, "\n```">>.
 
 -spec plain_text() -> proper_types:type().
@@ -176,3 +177,7 @@ words_to_binary([Word]) ->
 words_to_binary([Word | Rest]) ->
     RestBinary = words_to_binary(Rest),
     <<Word/bytes, " ", RestBinary/bytes>>.
+
+-spec lines_to_binary([binary()]) -> binary().
+lines_to_binary(Lines) ->
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).

@@ -98,8 +98,15 @@ end_per_group(_Group, _Config) ->
 -spec test_smoke_commonmark_html_matches(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_smoke_commonmark_html_matches(_Config) ->
-    Markdown =
-        <<"# Hello\n\n- one\n- two\n\n1. first\n2. second\n\n> quoted words\n\n```\ncode words\n```\n\nPlain words">>,
+    Markdown = iolist_to_binary([
+        "# Hello\n\n",
+        "- one\n- two\n\n",
+        "1. first\n2. second\n\n",
+        "> quoted words\n\n",
+        "```\ncode words\n```\n\n",
+        "```\nalpha\nbeta\n```\n\n",
+        "Plain words"
+    ]),
     {ok, MarkdownHtml} = markdown:to_html(Markdown),
     {ok, PandocHtml} = markdown_e2e_pandoc:to_html(Markdown),
     ?assert(
