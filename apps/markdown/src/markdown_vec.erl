@@ -1343,6 +1343,36 @@ range_to_leaves_shift_right_one(Items, Start, Count, Leaves1) ->
     Item :: item().
 copy_leaf_entries(_SourceLeaf, _SourcePosition, 0, Leaf, Position, Leaves) ->
     {Leaf, Position, Leaves};
+copy_leaf_entries(SourceLeaf, SourcePosition, Count, Leaf1, Position1, Leaves1) when
+    Count >= 8 andalso SourcePosition + 8 =< ?LEAFSIZE andalso Position1 + 8 =< ?LEAFSIZE
+->
+    Leaf2 = setelement(Position1 + 1, Leaf1, element(SourcePosition + 1, SourceLeaf)),
+    Leaf3 = setelement(Position1 + 2, Leaf2, element(SourcePosition + 2, SourceLeaf)),
+    Leaf4 = setelement(Position1 + 3, Leaf3, element(SourcePosition + 3, SourceLeaf)),
+    Leaf5 = setelement(Position1 + 4, Leaf4, element(SourcePosition + 4, SourceLeaf)),
+    Leaf6 = setelement(Position1 + 5, Leaf5, element(SourcePosition + 5, SourceLeaf)),
+    Leaf7 = setelement(Position1 + 6, Leaf6, element(SourcePosition + 6, SourceLeaf)),
+    Leaf8 = setelement(Position1 + 7, Leaf7, element(SourcePosition + 7, SourceLeaf)),
+    Leaf9 = setelement(Position1 + 8, Leaf8, element(SourcePosition + 8, SourceLeaf)),
+    case Position1 + 8 of
+        ?LEAFSIZE ->
+            copy_leaf_entries(SourceLeaf, SourcePosition + 8, Count - 8, empty_tree(), 0, [Leaf9 | Leaves1]);
+        Position2 ->
+            copy_leaf_entries(SourceLeaf, SourcePosition + 8, Count - 8, Leaf9, Position2, Leaves1)
+    end;
+copy_leaf_entries(SourceLeaf, SourcePosition, Count, Leaf1, Position1, Leaves1) when
+    Count >= 4 andalso SourcePosition + 4 =< ?LEAFSIZE andalso Position1 + 4 =< ?LEAFSIZE
+->
+    Leaf2 = setelement(Position1 + 1, Leaf1, element(SourcePosition + 1, SourceLeaf)),
+    Leaf3 = setelement(Position1 + 2, Leaf2, element(SourcePosition + 2, SourceLeaf)),
+    Leaf4 = setelement(Position1 + 3, Leaf3, element(SourcePosition + 3, SourceLeaf)),
+    Leaf5 = setelement(Position1 + 4, Leaf4, element(SourcePosition + 4, SourceLeaf)),
+    case Position1 + 4 of
+        ?LEAFSIZE ->
+            copy_leaf_entries(SourceLeaf, SourcePosition + 4, Count - 4, empty_tree(), 0, [Leaf5 | Leaves1]);
+        Position2 ->
+            copy_leaf_entries(SourceLeaf, SourcePosition + 4, Count - 4, Leaf5, Position2, Leaves1)
+    end;
 copy_leaf_entries(SourceLeaf, SourcePosition, Count, Leaf1, Position1, Leaves1) when Count > 0 ->
     Entry = element(SourcePosition + 1, SourceLeaf),
     {Leaf2, Position2, Leaves2} = put_leaf_entry(Entry, Leaf1, Position1, Leaves1),
