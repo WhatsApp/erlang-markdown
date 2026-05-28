@@ -41,6 +41,8 @@ rendered HTML and parsed MDAST.
 -export([
     prop_block_ial_attaches_mdast_attributes/0,
     prop_block_ial_renders_html_attributes/0,
+    prop_full_reference_image_ial_attaches_mdast_attributes/0,
+    prop_full_reference_image_ial_renders_html_attributes/0,
     prop_reference_image_ial_attaches_mdast_attributes/0,
     prop_reference_image_ial_renders_html_attributes/0,
     prop_span_ial_attaches_mdast_attributes/0,
@@ -99,6 +101,22 @@ prop_reference_image_ial_attaches_mdast_attributes() ->
         Case,
         markdown_ial_generators:reference_image_ial(),
         reference_image_ial_attaches_mdast_attributes(Case)
+    ).
+
+-spec prop_full_reference_image_ial_renders_html_attributes() -> proper:test().
+prop_full_reference_image_ial_renders_html_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:full_reference_image_ial(),
+        reference_image_ial_renders_html_attributes(Case)
+    ).
+
+-spec prop_full_reference_image_ial_attaches_mdast_attributes() -> proper:test().
+prop_full_reference_image_ial_attaches_mdast_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:full_reference_image_ial(),
+        reference_image_ial_attaches_mdast_attributes(Case, full)
     ).
 
 %%%=============================================================================
@@ -171,17 +189,31 @@ reference_image_ial_renders_html_attributes(_) ->
 reference_image_ial_attaches_mdast_attributes({Markdown, Alt, Identifier, Url, Title, ExpectedAttributes}) when
     is_binary(Markdown)
 ->
+    reference_image_ial_attaches_mdast_attributes(
+        {Markdown, Alt, Identifier, Url, Title, ExpectedAttributes},
+        shortcut
+    );
+reference_image_ial_attaches_mdast_attributes(_) ->
+    false.
+
+-spec reference_image_ial_attaches_mdast_attributes(
+    markdown_ial_generators:reference_image_ial_case(),
+    markdown_mdast_reference:kind()
+) -> boolean().
+reference_image_ial_attaches_mdast_attributes({Markdown, Alt, Identifier, Url, Title, ExpectedAttributes}, Kind) when
+    is_binary(Markdown)
+->
     Options = markdown_parse_options:default(#{extensions => [markdown_ial]}),
     {ok, Root} = markdown:to_mdast(Markdown, Options),
     case reference_image_nodes(Root) of
         {some, {Definition, ImageReference}} ->
             definition_matches(Identifier, Url, Title, Definition) andalso
-                image_reference_matches(Alt, Identifier, ImageReference) andalso
+                image_reference_matches(Alt, Identifier, Kind, ImageReference) andalso
                 markdown_ial:attributes(ImageReference) =:= ExpectedAttributes;
         none ->
             false
     end;
-reference_image_ial_attaches_mdast_attributes(_) ->
+reference_image_ial_attaches_mdast_attributes(_, _) ->
     false.
 
 -spec block_tag_in_html(markdown_ial_generators:block_kind(), binary()) -> boolean().
@@ -318,19 +350,21 @@ definition_matches(Identifier, Url, Title, #markdown_mdast_node{
 definition_matches(_, _, _, _) ->
     false.
 
--spec image_reference_matches(Alt, Identifier, markdown_mdast_node:t()) -> boolean() when
+-spec image_reference_matches(Alt, Identifier, markdown_mdast_reference:kind(), markdown_mdast_node:t()) ->
+    boolean()
+when
     Alt :: binary(),
     Identifier :: binary().
-image_reference_matches(Alt, Identifier, #markdown_mdast_node{
+image_reference_matches(Alt, Identifier, Kind, #markdown_mdast_node{
     inner = #markdown_mdast_image_reference{
         alt = Alt,
-        reference_kind = shortcut,
+        reference_kind = Kind,
         identifier = Identifier,
         label = {some, Identifier}
     }
 }) ->
     true;
-image_reference_matches(_, _, _) ->
+image_reference_matches(_, _, _, _) ->
     false.
 
 -spec child_text(markdown_vec:t(markdown_mdast_node:t())) -> markdown_option:t(binary()).
