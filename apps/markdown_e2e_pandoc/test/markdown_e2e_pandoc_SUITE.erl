@@ -98,7 +98,7 @@ end_per_group(_Group, _Config) ->
 -spec test_smoke_commonmark_html_matches(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_smoke_commonmark_html_matches(_Config) ->
-    Markdown = <<"# Hello\n\n- one\n- two\n\nPlain words">>,
+    Markdown = <<"# Hello\n\n- one\n- two\n\n1. first\n2. second\n\nPlain words">>,
     {ok, MarkdownHtml} = markdown:to_html(Markdown),
     {ok, PandocHtml} = markdown_e2e_pandoc:to_html(Markdown),
     ?assert(

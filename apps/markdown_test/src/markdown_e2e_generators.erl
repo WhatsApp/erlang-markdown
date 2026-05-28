@@ -94,7 +94,8 @@ commonmark_block() ->
     frequency([
         {8, commonmark_paragraph()},
         {3, commonmark_heading()},
-        {2, commonmark_unordered_list()}
+        {2, commonmark_unordered_list()},
+        {2, commonmark_ordered_list()}
     ]).
 
 -spec blocks_to_binary([binary()]) -> binary().
