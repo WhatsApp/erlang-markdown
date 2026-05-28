@@ -1499,6 +1499,16 @@ shift_left_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
     Item :: item().
 shift_left_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
     Leaves;
+shift_left_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
+    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    Leaf1 = leaf_shift_left_one(Left0, Right1),
+    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
+    Leaf2 = leaf_shift_left_one(Right1, Right2),
+    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
+    Leaf3 = leaf_shift_left_one(Right2, Right3),
+    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
+    Leaf4 = leaf_shift_left_one(Right3, Right4),
+    shift_left_one_leaves_loop(Items, LeafIndex + 4, Count - 4, Right4, [Leaf4, Leaf3, Leaf2, Leaf1 | Leaves]);
 shift_left_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
     Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
     shift_left_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_left_one(Left, Right) | Leaves]).
@@ -1526,6 +1536,16 @@ shift_right_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
     Item :: item().
 shift_right_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
     Leaves;
+shift_right_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
+    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    Leaf1 = leaf_shift_right_one(Left0, Right1),
+    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
+    Leaf2 = leaf_shift_right_one(Right1, Right2),
+    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
+    Leaf3 = leaf_shift_right_one(Right2, Right3),
+    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
+    Leaf4 = leaf_shift_right_one(Right3, Right4),
+    shift_right_one_leaves_loop(Items, LeafIndex + 4, Count - 4, Right4, [Leaf4, Leaf3, Leaf2, Leaf1 | Leaves]);
 shift_right_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
     Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
     shift_right_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_right_one(Left, Right) | Leaves]).
