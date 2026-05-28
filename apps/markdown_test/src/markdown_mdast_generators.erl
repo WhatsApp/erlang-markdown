@@ -42,6 +42,7 @@ and leave position information unset.
 -export([
     root/0,
     roundtrip_root/0,
+    roundtrip_flow/0,
     flow/0,
     container/0,
     paragraph/0,

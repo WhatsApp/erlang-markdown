@@ -26,7 +26,7 @@
 CT suite for basic MDAST generator properties.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-28"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -53,7 +53,8 @@ CT suite for basic MDAST generator properties.
     prop_normalize_is_idempotent/1,
     prop_equivalent_to_normalized/1,
     prop_parsed_document_normalizes_positions/1,
-    prop_generated_root_serializes_and_parses/1
+    prop_generated_root_serializes_and_parses/1,
+    prop_stateful_generated_root_serializes_and_parses/1
 ]).
 
 %%%=============================================================================
@@ -71,7 +72,8 @@ all() ->
         prop_normalize_is_idempotent,
         prop_equivalent_to_normalized,
         prop_parsed_document_normalizes_positions,
-        prop_generated_root_serializes_and_parses
+        prop_generated_root_serializes_and_parses,
+        prop_stateful_generated_root_serializes_and_parses
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -174,4 +176,12 @@ prop_generated_root_serializes_and_parses(_Config) ->
     markdown_proper:quickcheck(
         markdown_mdast_basic_prop:prop_generated_root_serializes_and_parses(),
         [{numtests, 150}]
+    ).
+
+-spec prop_stateful_generated_root_serializes_and_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_stateful_generated_root_serializes_and_parses(Config) ->
+    markdown_proper:quickcheck(
+        markdown_mdast_basic_prop:prop_stateful_generated_root_serializes_and_parses(Config),
+        [{numtests, 50}]
     ).

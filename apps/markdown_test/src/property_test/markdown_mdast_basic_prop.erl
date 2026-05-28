@@ -27,10 +27,11 @@ PropEr properties for basic MDAST generation.
 
 The first MDAST properties are structural: generated nodes should use the
 expected public record shape, keep positions unset, expose container children
-through `markdown_mdast_node:children/1`, and stringify to binaries.
+through `markdown_mdast_node:children/1`, stringify to binaries, and round trip
+through the parser for the supported markdown subset.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-28"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -48,8 +49,12 @@ through `markdown_mdast_node:children/1`, and stringify to binaries.
     prop_normalize_is_idempotent/0,
     prop_equivalent_to_normalized/0,
     prop_parsed_document_normalizes_positions/0,
-    prop_generated_root_serializes_and_parses/0
+    prop_generated_root_serializes_and_parses/0,
+    prop_stateful_generated_root_serializes_and_parses/1
 ]).
+
+%% Macros
+-define(STATEM, markdown_mdast_basic_statem).
 
 %%%=============================================================================
 %%% Properties
@@ -90,6 +95,17 @@ prop_parsed_document_normalizes_positions() ->
 -spec prop_generated_root_serializes_and_parses() -> proper:test().
 prop_generated_root_serializes_and_parses() ->
     ?FORALL(Node, markdown_mdast_generators:roundtrip_root(), generated_root_serializes_and_parses(Node)).
+
+-spec prop_stateful_generated_root_serializes_and_parses(ct_suite:ct_config()) -> proper:test().
+prop_stateful_generated_root_serializes_and_parses(Config) ->
+    ?FORALL(
+        Commands,
+        resize(8, commands(?STATEM)),
+        begin
+            RunResult = {_History, _State, _Result} = run_commands(?STATEM, Commands),
+            markdown_proper:present_result(?MODULE, Commands, RunResult, Config)
+        end
+    ).
 
 %%%=============================================================================
 %%% Internal functions
