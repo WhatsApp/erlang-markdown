@@ -47,6 +47,34 @@ defmodule ExDoc.RetrieverTest do
            } = hd(Enum.at(groups, 1).docs)
   end
 
+  test "anchors markdown moduledoc and doc-entry headers with prefixed ids", %{tmp: tmp} do
+    chunks = Path.join(tmp, "chunks")
+    File.mkdir_p!(chunks)
+
+    chunk =
+      {:docs_v1, [file: ~c"md_module.erl", location: 1], :erlang, "text/markdown",
+       %{"en" => "# Title\n\n## Usage\n\nUse it.\n\n### Sub\n\nMore.\n"}, %{},
+       [
+         {{:function, :hello, 1}, [file: ~c"md_module.erl", location: 12], ["hello(Name)"],
+          %{"en" => "Intro.\n\n## Notes\n\nNote body.\n"}, %{signature: []}}
+       ]}
+
+    File.write!(Path.join(chunks, "md_module.chunk"), :erlang.term_to_binary(chunk))
+
+    assert [%ModuleNode{} = module] = Retriever.docs_from_chunks(chunks)
+
+    assert ExDoc.DocAST.extract_headers_with_ids(module.doc, [:h2, :h3]) == [
+             {:h2, "Usage", "module-usage"},
+             {:h3, "Sub", "module-sub"}
+           ]
+
+    [%DocNode{id: "hello/1"} = entry] = Enum.flat_map(module.docs_groups, & &1.docs)
+
+    assert ExDoc.DocAST.extract_headers_with_ids(entry.doc, [:h2]) == [
+             {:h2, "Notes", "hello/1-notes"}
+           ]
+  end
+
   test "derives docs chunk directory from an ebin directory", %{tmp: tmp} do
     ebin = Path.join(tmp, "ebin")
     chunks = Path.join([tmp, "doc", "chunks"])

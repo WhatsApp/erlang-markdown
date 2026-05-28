@@ -15,6 +15,18 @@ defmodule ExDoc.Utils do
   end
 
   @doc """
+  Strips HTML tags from `text`, replacing each tag with `replace_with`.
+
+  Mirrors upstream `ExDoc.Utils.strip_tags/2`; used to turn rendered or
+  markdown fragments into plain search text.
+  """
+  @spec strip_tags(String.t(), String.t()) :: String.t()
+  def strip_tags(text, replace_with \\ "") when is_binary(text) do
+    clean_html_regex = ~r/<\/?\s*[a-zA-Z]+(?:[^>=]|='[^']*'|="[^"]*"|=[^'"][^\s>]*)*>/
+    String.replace(text, clean_html_regex, replace_with)
+  end
+
+  @doc """
   Generates a stable, URL-friendly ID from a string.
 
   Mirrors upstream `ExDoc.Utils.text_to_id/1` closely so generated anchors

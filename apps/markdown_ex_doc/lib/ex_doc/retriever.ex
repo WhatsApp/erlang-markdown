@@ -43,7 +43,7 @@ defmodule ExDoc.Retriever do
            :erlang.binary_to_term(binary) do
       {source_file, source_path} = source_paths(anno, opts)
       line = anno_line(anno)
-      doc = parse_doc(moduledoc, format, opts)
+      doc = moduledoc |> parse_doc(format, opts) |> normalize_doc_ast("module-")
 
       docs =
         entries
@@ -106,7 +106,7 @@ defmodule ExDoc.Retriever do
             name: name,
             arity: arity,
             deprecated: metadata[:deprecated],
-            doc: parse_doc(source_doc, format, opts),
+            doc: source_doc |> parse_doc(format, opts) |> normalize_doc_ast(id <> "-"),
             source_doc: normalize_source_doc(source_doc),
             type: type,
             signature: format_signature(signature),
@@ -152,6 +152,13 @@ defmodule ExDoc.Retriever do
 
   defp id_for(:callback, name, arity), do: "c:#{name}/#{arity}"
   defp id_for(_type, name, arity), do: "#{name}/#{arity}"
+
+  # Mirrors upstream `ExDoc.Retriever.normalize_doc_ast/2`: anchor moduledoc and
+  # doc-entry H2/H3 headers so the sidebar `sections` and search section split can
+  # reference them. `prefix` is `"module-"` for moduledocs and `id <> "-"` for
+  # individual doc entries.
+  defp normalize_doc_ast(nil, _prefix), do: nil
+  defp normalize_doc_ast(ast, prefix), do: DocAST.add_ids_to_headers(ast, [:h2, :h3], prefix)
 
   defp parse_doc(:none, _format, _opts), do: nil
   defp parse_doc(map, _format, _opts) when map == %{}, do: nil

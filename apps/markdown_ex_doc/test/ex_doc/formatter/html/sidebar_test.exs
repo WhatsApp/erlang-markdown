@@ -122,6 +122,35 @@ defmodule ExDoc.Formatter.HTML.SidebarTest do
       refute content =~ "api-reference"
       assert content =~ ~s("extras":[])
     end
+
+    test "populates module sections from anchored moduledoc headers" do
+      modules = [
+        %ModuleNode{
+          id: "demo_module",
+          title: "demo_module",
+          type: :module,
+          doc: [
+            {:p, [], ["Intro."], %{}},
+            {:h2, [id: "module-usage"], ["Usage"], %{}},
+            {:h2, [id: "module-config"], ["Config"], %{}}
+          ],
+          docs_groups: []
+        }
+      ]
+
+      data =
+        %{api_reference: false}
+        |> Templates.create_sidebar_items(modules, [], [])
+        |> decode_sidebar()
+
+      assert [module] = data["modules"]
+      assert module["id"] == "demo_module"
+
+      assert module["sections"] == [
+               %{"anchor" => "module-usage", "id" => "Usage"},
+               %{"anchor" => "module-config", "id" => "Config"}
+             ]
+    end
   end
 
   describe "end-to-end sidebar shell + data" do
@@ -207,6 +236,11 @@ defmodule ExDoc.Formatter.HTML.SidebarTest do
       refute File.exists?(stale)
       assert File.read!(hd(remaining)) =~ ~s("id":"demo_module")
     end
+  end
+
+  defp decode_sidebar(iodata) do
+    "sidebarNodes=" <> json = IO.iodata_to_binary(iodata)
+    JSON.decode!(json)
   end
 
   defp write_chunk(tmp, module) do
