@@ -26,6 +26,7 @@
 -moduledoc #{created => "2025-03-05", modified => "2025-03-05"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
+-compile({inline, [byte_action/2, expect/2, move_one/2, move_one_action/5]}).
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_const.hrl").
