@@ -23,16 +23,19 @@
 %%% % @format
 -module(markdown_util_normalize_identifier_SUITE).
 -moduledoc """
+CT entry points for `markdown_util_normalize_identifier`.
 
+Properties and their generators live in
+`markdown_util_normalize_identifier_prop`; this suite holds the CT wrapper plus
+fixed assertion cases for identifier normalization behavior.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
+-moduledoc #{created => "2026-05-24", modified => "2026-05-27"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
 
 -include_lib("stdlib/include/assert.hrl").
--include_lib("proper/include/proper.hrl").
 
 -behaviour(ct_suite).
 
@@ -117,14 +120,10 @@ test_normalize_identifier_collapses_markdown_whitespace(_Config) ->
 -spec test_normalize_identifier_properties(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_normalize_identifier_properties(_Config) ->
-    ?assertEqual(
-        true,
-        proper:quickcheck(
-            prop_normalize_identifier_ascii_contracts(),
-            [{numtests, 150}, {to_file, user}]
-        )
-    ),
-    ok.
+    markdown_proper:quickcheck(
+        markdown_util_normalize_identifier_prop:prop_normalize_identifier_ascii_contracts(),
+        [{numtests, 150}]
+    ).
 
 -spec test_identifier_wrapper_contracts(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
@@ -152,71 +151,3 @@ test_normalize_identifier_preserves_space_in_reference_matching(_Config) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
-
--spec prop_normalize_identifier_ascii_contracts() -> proper:outer_test().
-prop_normalize_identifier_ascii_contracts() ->
-    ?FORALL(Value, bounded_ascii_identifier(), normalize_identifier_ascii_contracts(Value)).
-
--spec bounded_ascii_identifier() -> proper_types:type().
-bounded_ascii_identifier() ->
-    ?LET(Chars, resize(24, list(ascii_identifier_byte())), ascii_identifier_binary(Chars)).
-
--spec ascii_identifier_byte() -> proper_types:type().
-ascii_identifier_byte() ->
-    frequency([
-        {8, range($a, $z)},
-        {8, range($A, $Z)},
-        {6, range($0, $9)},
-        {5, elements([$\s, $\t, $\r, $\n])},
-        {1, elements([$_, $-, $.])}
-    ]).
-
--spec ascii_identifier_binary(Value) -> binary() when Value :: term().
-ascii_identifier_binary(Value) ->
-    ascii_identifier_binary(Value, <<>>).
-
--spec ascii_identifier_binary(Value, Acc) -> binary() when Value :: term(), Acc :: binary().
-ascii_identifier_binary([], Acc) ->
-    Acc;
-ascii_identifier_binary([Char | Rest], Acc) when is_integer(Char) andalso Char >= 0 andalso Char =< 255 ->
-    ascii_identifier_binary(Rest, <<Acc/bytes, Char:8>>);
-ascii_identifier_binary([_Char | Rest], Acc) ->
-    ascii_identifier_binary(Rest, Acc);
-ascii_identifier_binary(_Value, _Acc) ->
-    <<>>.
-
--spec normalize_identifier_ascii_contracts(Value) -> boolean() when Value :: term().
-normalize_identifier_ascii_contracts(Value) when is_binary(Value) ->
-    normalize_identifier_binary_contracts(Value);
-normalize_identifier_ascii_contracts(_Value) ->
-    false.
-
--spec normalize_identifier_binary_contracts(Value) -> boolean() when Value :: binary().
-normalize_identifier_binary_contracts(Value) ->
-    Normalized = markdown_util_normalize_identifier:normalize_identifier(Value),
-    Surrounded = surround_with_markdown_whitespace(Value),
-    Normalized =:= markdown_util_normalize_identifier:normalize_identifier(Normalized) andalso
-        Normalized =:= markdown_util_normalize_identifier:normalize_identifier(Surrounded) andalso
-        no_edge_space(Normalized) andalso
-        no_markdown_line_whitespace(Normalized) andalso
-        no_adjacent_spaces(Normalized).
-
--spec surround_with_markdown_whitespace(Value) -> binary() when Value :: binary().
-surround_with_markdown_whitespace(Value) ->
-    <<$\s, $\t, $\r, $\n, Value/bytes, $\n, $\r, $\t, $\s>>.
-
--spec no_edge_space(Value) -> boolean() when Value :: binary().
-no_edge_space(<<>>) ->
-    true;
-no_edge_space(<<$\s, _Rest/bytes>>) ->
-    false;
-no_edge_space(Value) ->
-    binary:last(Value) =/= $\s.
-
--spec no_markdown_line_whitespace(Value) -> boolean() when Value :: binary().
-no_markdown_line_whitespace(Value) ->
-    nomatch =:= binary:match(Value, [<<"\t">>, <<"\r">>, <<"\n">>]).
-
--spec no_adjacent_spaces(Value) -> boolean() when Value :: binary().
-no_adjacent_spaces(Value) ->
-    nomatch =:= binary:match(Value, <<"  ">>).
