@@ -206,9 +206,43 @@ gen_chunks(State, App) ->
     State2 = rebar_state:project_apps(State1, [App1]),
     case providers:do(Prv, State2) of
         {ok, State3} ->
+            ok = write_docs_chunks(App1, OutDir),
             {State3, App1, OutDir};
         {error, Err} ->
             ?RAISE({gen_chunks, Err})
+    end.
+
+-spec write_docs_chunks(rebar_app_info:t(), file:filename()) -> ok.
+write_docs_chunks(App, OutDir) ->
+    AppName = rebar_utils:to_list(rebar_app_info:name(App)),
+    ChunksDir = filename:join(OutDir, "chunks"),
+    ok = filelib:ensure_dir(filename:join(ChunksDir, ".keep")),
+    EbinDirs = docs_ebin_dirs(App, AppName),
+    BeamFiles = lists:append([filelib:wildcard(filename:join(EbinDir, "*.beam")) || EbinDir <- EbinDirs]),
+    lists:foreach(fun(BeamFile) -> maybe_write_docs_chunk(BeamFile, ChunksDir) end, BeamFiles).
+
+-spec docs_ebin_dirs(rebar_app_info:t(), string()) -> [file:filename()].
+docs_ebin_dirs(App, AppName) ->
+    EbinDir = rebar_app_info:ebin_dir(App),
+    DefaultEbinDir =
+        case filename:split(EbinDir) of
+            ["_build", _Profile, "lib", AppName, "ebin"] ->
+                filename:join(["_build", "default", "lib", AppName, "ebin"]);
+            _ ->
+                filename:join(["_build", "default", "lib", AppName, "ebin"])
+        end,
+    lists:usort([DefaultEbinDir, EbinDir]).
+
+-spec maybe_write_docs_chunk(file:filename(), file:filename()) -> ok.
+maybe_write_docs_chunk(BeamFile, ChunksDir) ->
+    case beam_lib:chunks(BeamFile, ["Docs"]) of
+        {ok, {Module, [{"Docs", DocsBin}]}} ->
+            ChunkFile = filename:join(ChunksDir, atom_to_list(Module) ++ ".chunk"),
+            ok = file:write_file(ChunkFile, term_to_binary(binary_to_term(DocsBin)));
+        {error, beam_lib, {unknown_chunk, _BeamFile, "Docs"}} ->
+            ok;
+        {error, beam_lib, {file_error, _BeamFile, enoent}} ->
+            ok
     end.
 
 -spec run_markdown_ex_doc(rebar_state:t(), rebar_app_info:t(), file:filename()) -> ok.

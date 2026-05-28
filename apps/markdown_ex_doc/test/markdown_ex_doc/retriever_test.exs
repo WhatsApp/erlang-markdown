@@ -75,6 +75,30 @@ defmodule ExDoc.RetrieverTest do
            ]
   end
 
+  test "parses EEP-59 binary markdown docs from compiler Docs chunks", %{tmp: tmp} do
+    chunks = Path.join(tmp, "chunks")
+    File.mkdir_p!(chunks)
+
+    chunk =
+      {:docs_v1, 1, :erlang, <<"text/markdown">>, :none, %{},
+       [
+         {{:function, :to_html, 1}, {10, 1}, [<<"to_html(MarkdownInput)">>],
+          %{
+            <<"en">> =>
+              <<"Turn markdown into HTML.\n\nCompiles markdown to HTML according to `CommonMark`.">>
+          }, %{signature: []}}
+       ]}
+
+    File.write!(Path.join(chunks, "markdown.chunk"), :erlang.term_to_binary(chunk))
+
+    assert [%ModuleNode{} = module] = Retriever.docs_from_chunks(chunks)
+    [%DocNode{id: "to_html/1"} = entry] = Enum.flat_map(module.docs_groups, & &1.docs)
+
+    html = ExDoc.DocAST.to_html(entry.doc)
+    assert html =~ "Turn markdown into HTML."
+    assert html =~ "<code>CommonMark</code>"
+  end
+
   test "derives docs chunk directory from an ebin directory", %{tmp: tmp} do
     ebin = Path.join(tmp, "ebin")
     chunks = Path.join([tmp, "doc", "chunks"])
