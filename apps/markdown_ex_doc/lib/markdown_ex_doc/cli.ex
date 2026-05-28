@@ -10,6 +10,7 @@ defmodule MarkdownExDoc.CLI do
     output: :string,
     package: :string,
     paths: [:keep, :string],
+    proglang: :string,
     quiet: :boolean,
     source_ref: :string
   ]
@@ -40,10 +41,14 @@ defmodule MarkdownExDoc.CLI do
         prepend_code_paths(ebin_dir, opts)
         config = read_config(opts[:config])
         formatters = pick_formatters(opts, config)
-        merged = Keyword.merge(config, scalar_opts(opts))
+        formatter_names = Enum.map(formatters, &to_string/1)
+
+        merged =
+          config |> Keyword.merge(scalar_opts(opts)) |> Keyword.put(:formatters, formatter_names)
+
         output = merged[:output] || "doc"
 
-        Enum.each(formatters, fn formatter ->
+        Enum.each(formatter_names, fn formatter ->
           render_formatter(formatter, project, version, ebin_dir, output, merged)
         end)
 
@@ -124,6 +129,10 @@ defmodule MarkdownExDoc.CLI do
           language: string_opt(opts[:language], "en"),
           main: string_opt(opts[:main], "api-reference"),
           output: to_string(output),
+          canonical: string_opt(opts[:canonical], nil),
+          formatters: List.wrap(opts[:formatters] || ["html"]),
+          package: string_opt(opts[:package], nil),
+          proglang: proglang_opt(opts[:proglang]),
           source_url: string_opt(opts[:source_url], nil)
         },
         modules,
@@ -174,4 +183,10 @@ defmodule MarkdownExDoc.CLI do
   defp string_opt(value, _default) when is_binary(value), do: value
   defp string_opt(value, _default) when is_atom(value), do: Atom.to_string(value)
   defp string_opt(value, _default), do: to_string(value)
+
+  defp proglang_opt(:elixir), do: :elixir
+  defp proglang_opt(:erlang), do: :erlang
+  defp proglang_opt("elixir"), do: :elixir
+  defp proglang_opt("erlang"), do: :erlang
+  defp proglang_opt(_other), do: :erlang
 end

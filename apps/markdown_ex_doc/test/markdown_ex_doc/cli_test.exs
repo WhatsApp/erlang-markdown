@@ -37,10 +37,55 @@ defmodule MarkdownExDoc.CLITest do
     index = Path.join(output, "index.html")
     assert File.exists?(index)
     contents = File.read!(index)
-    assert contents =~ "<title>demo v1.2.3</title>"
+    assert contents =~ "<title>API Reference — demo v1.2.3</title>"
+    assert contents =~ ~s(<meta charset="utf-8">)
+    assert contents =~ ~s(<meta name="viewport" content="width=device-width, initial-scale=1.0">)
+    assert contents =~ ~s(<link rel="stylesheet" href="dist/html-erlang-)
+    assert contents =~ ~s(<script defer src="dist/sidebar_items-)
+    assert contents =~ ~s(<script defer src="docs_config.js"></script>)
     assert contents =~ "Documentation entry point"
     refute contents =~ "markdown-ex-doc-stub"
     refute File.exists?(Path.join(output, "stub.epub"))
+  end
+
+  test "copies the bundled upstream html assets", %{tmp: tmp} do
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.2.3",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "-f",
+        "html"
+      ])
+    end)
+
+    source_dist = Path.expand("../../priv/dist", __DIR__)
+
+    source_files =
+      source_dist
+      |> File.ls!()
+      |> Enum.sort()
+
+    copied_files =
+      output
+      |> Path.join("dist")
+      |> File.ls!()
+
+    copied_asset_files =
+      copied_files
+      |> Enum.reject(&String.starts_with?(&1, "sidebar_items-"))
+      |> Enum.sort()
+
+    assert copied_asset_files == source_files
+    assert Enum.any?(copied_files, &String.match?(&1, ~r/^sidebar_items-[A-F0-9]+\.js$/))
+    assert File.exists?(Path.join(output, "docs_config.js"))
   end
 
   test "merges docs.config file options", %{tmp: tmp} do
@@ -141,12 +186,12 @@ defmodule MarkdownExDoc.CLITest do
     license = File.read!(Path.join(output, "license.html"))
     index = File.read!(Path.join(output, "index.html"))
 
-    assert readme =~ "<title>Project README - demo v1.0.0</title>"
+    assert readme =~ "<title>Project README — demo v1.0.0</title>"
     assert readme =~ "Welcome to the project."
-    assert license =~ "<title>License - demo v1.0.0</title>"
+    assert license =~ "<title>License — demo v1.0.0</title>"
     assert license =~ "All rights reserved."
 
-    assert index =~ "<title>Project README - demo v1.0.0</title>"
+    assert index =~ "<title>Project README — demo v1.0.0</title>"
     assert index =~ "Welcome to the project."
   end
 

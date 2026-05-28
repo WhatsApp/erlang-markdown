@@ -1,28 +1,40 @@
 defmodule ExDoc.Formatter.HTML.Templates do
   @moduledoc false
+  require EEx
 
   alias ExDoc.DocAST
+  alias ExDoc.Formatter.HTML.Assets
+
+  @template_dir Path.expand("templates", __DIR__)
+
+  EEx.function_from_file(
+    :def,
+    :head_template,
+    Path.join(@template_dir, "head_template.eex"),
+    [:config, :title, :noindex],
+    trim: true
+  )
+
+  EEx.function_from_file(
+    :def,
+    :footer_template,
+    Path.join(@template_dir, "footer_template.eex"),
+    [:config, :source_path],
+    trim: true
+  )
 
   @spec index_template(map(), [ExDoc.ModuleNode.t()], [ExDoc.ExtraNode.t() | ExDoc.URLNode.t()]) ::
           String.t()
   def index_template(config, modules, extras \\ []) do
     """
-    <!DOCTYPE html>
-    <html lang="#{h(config.language)}">
-      <head>
-        <meta charset="utf-8" />
-        <title>#{h(config.project)} v#{h(config.version)}</title>
-      </head>
-      <body class="ex-doc">
-        <main class="content">
+    #{head_template(config, "API Reference", false)}
+    #{page_open("api-reference", "extras")}
           <h1>#{h(config.project)} <small>v#{h(config.version)}</small></h1>
           <p class="project-main">Documentation entry point: <code>#{h(config.main)}</code></p>
           #{source_link(config)}
           #{extras_section(extras)}
           #{modules_section(modules)}
-        </main>
-      </body>
-    </html>
+    #{footer_template(config, nil)}
     """
   end
 
@@ -36,43 +48,37 @@ defmodule ExDoc.Formatter.HTML.Templates do
       |> Enum.join("\n")
 
     """
-    <!DOCTYPE html>
-    <html lang="#{h(config.language)}">
-      <head>
-        <meta charset="utf-8" />
-        <title>#{h(module.title)} - #{h(config.project)} v#{h(config.version)}</title>
-      </head>
-      <body class="ex-doc module-page">
-        <main class="content">
+    #{head_template(config, module.title, false)}
+    #{page_open("module", "modules")}
           <nav class="breadcrumbs">#{breadcrumb_links(config, extras)}</nav>
           <h1>#{h(module.title)}</h1>
           #{module_source_link(module)}
           #{doc_block(module.doc)}
     #{groups}
-        </main>
-      </body>
-    </html>
+    #{footer_template(config, module.source_path)}
     """
   end
 
   @spec extra_template(map(), ExDoc.ExtraNode.t()) :: String.t()
   def extra_template(config, extra) do
     """
-    <!DOCTYPE html>
-    <html lang="#{h(config.language)}">
-      <head>
-        <meta charset="utf-8" />
-        <title>#{h(extra.title)} - #{h(config.project)} v#{h(config.version)}</title>
-      </head>
-      <body class="ex-doc extra-page extra-type-#{h(extra.type)}">
-        <main class="content">
+    #{head_template(config, extra.title, false)}
+    #{page_open("extra extra-type-#{h(extra.type)}", "extras")}
           <nav class="breadcrumbs"><a href="index.html">#{h(config.project)}</a></nav>
           <h1>#{extra_title(extra)}</h1>
           #{extra_source_link(extra)}
           #{doc_block(extra.doc)}
-        </main>
-      </body>
-    </html>
+    #{footer_template(config, extra.source_path)}
+    """
+  end
+
+  defp favicon_path(%{favicon: favicon}), do: "assets/favicon#{Path.extname(favicon)}"
+
+  defp page_open(class, type) do
+    """
+    <div class="body-wrapper">
+      <main class="content page-#{class}" id="main" data-type="#{type}">
+        <div id="content" class="content-inner">
     """
   end
 
