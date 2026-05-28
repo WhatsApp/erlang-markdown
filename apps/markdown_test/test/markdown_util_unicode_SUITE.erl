@@ -32,7 +32,6 @@
 -oncall("whatsapp_clr").
 
 -include_lib("stdlib/include/assert.hrl").
--include_lib("proper/include/proper.hrl").
 
 -behaviour(ct_suite).
 
@@ -111,12 +110,9 @@ end_per_group(_Group, _Config) ->
 -spec test_unicode_ascii_classifier_properties(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_unicode_ascii_classifier_properties(_Config) ->
-    ?assertEqual(
-        true,
-        proper:quickcheck(
-            prop_ascii_classifier_contracts(),
-            [{numtests, 150}, {to_file, user}]
-        )
+    markdown_proper:quickcheck(
+        markdown_util_unicode_prop:prop_ascii_classifier_contracts(),
+        [{numtests, 150}]
     ),
     ok.
 
@@ -129,12 +125,9 @@ test_unicode_sample_contracts(_Config) ->
 -spec test_unicode_wrapper_split_properties(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_unicode_wrapper_split_properties(_Config) ->
-    ?assertEqual(
-        true,
-        proper:quickcheck(
-            prop_wrapper_split_contracts(),
-            [{numtests, 150}, {to_file, user}]
-        )
+    markdown_proper:quickcheck(
+        markdown_util_unicode_prop:prop_wrapper_split_contracts(),
+        [{numtests, 150}]
     ),
     ok.
 
@@ -147,41 +140,6 @@ test_unicode_bad_input_contracts(_Config) ->
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
-
--spec prop_ascii_classifier_contracts() -> proper:outer_test().
-prop_ascii_classifier_contracts() ->
-    ?FORALL(Char, range(0, 127), ascii_classifier_contracts(Char)).
-
--spec prop_wrapper_split_contracts() -> proper:outer_test().
-prop_wrapper_split_contracts() ->
-    ?FORALL(Char, bounded_codepoint(), wrapper_split_contracts(Char)).
-
--spec bounded_codepoint() -> proper_types:type().
-bounded_codepoint() ->
-    range(-16, 16#110010).
-
--spec ascii_classifier_contracts(Value) -> boolean() when Value :: term().
-ascii_classifier_contracts(Value) when is_integer(Value) ->
-    markdown_util_unicode:is_id_start_ascii(Value) =:= expected_ascii_id_start(Value) andalso
-        markdown_util_unicode:is_id_start(Value) =:= expected_ascii_id_start(Value) andalso
-        markdown_util_unicode:is_id_start_unicode(Value) =:= false andalso
-        markdown_util_unicode:is_id_continue_ascii(Value) =:= expected_ascii_id_continue(Value) andalso
-        markdown_util_unicode:is_id_continue(Value) =:= expected_ascii_id_continue(Value) andalso
-        markdown_util_unicode:is_id_continue_unicode(Value) =:= false andalso
-        markdown_util_unicode:is_punctuation(Value) =:= expected_ascii_punctuation(Value) andalso
-        markdown_util_unicode:is_whitespace(Value) =:= expected_ascii_whitespace(Value);
-ascii_classifier_contracts(_Value) ->
-    false.
-
--spec wrapper_split_contracts(Value) -> boolean() when Value :: term().
-wrapper_split_contracts(Value) when is_integer(Value) ->
-    markdown_util_unicode:is_id_start(Value) =:=
-        (markdown_util_unicode:is_id_start_ascii(Value) orelse markdown_util_unicode:is_id_start_unicode(Value)) andalso
-        markdown_util_unicode:is_id_continue(Value) =:=
-            (markdown_util_unicode:is_id_continue_ascii(Value) orelse
-                markdown_util_unicode:is_id_continue_unicode(Value));
-wrapper_split_contracts(_Value) ->
-    false.
 
 -spec unicode_samples() -> [classification_sample()].
 unicode_samples() ->
@@ -266,29 +224,3 @@ call_classifier(Function, Value) ->
         true -> true;
         false -> false
     end.
-
--spec expected_ascii_id_start(Value) -> boolean() when Value :: integer().
-expected_ascii_id_start(Value) ->
-    (Value >= $A andalso Value =< $Z) orelse
-        (Value >= $a andalso Value =< $z).
-
--spec expected_ascii_id_continue(Value) -> boolean() when Value :: integer().
-expected_ascii_id_continue(Value) ->
-    expected_ascii_id_start(Value) orelse
-        (Value >= $0 andalso Value =< $9) orelse
-        Value =:= $_.
-
--spec expected_ascii_punctuation(Value) -> boolean() when Value :: integer().
-expected_ascii_punctuation(Value) ->
-    (Value >= $! andalso Value =< $/) orelse
-        (Value >= $: andalso Value =< $@) orelse
-        (Value >= $[ andalso Value =< $`) orelse
-        (Value >= ${ andalso Value =< $~).
-
--spec expected_ascii_whitespace(Value) -> boolean() when Value :: integer().
-expected_ascii_whitespace($\s) ->
-    true;
-expected_ascii_whitespace(Value) when Value >= 16#09 andalso Value =< 16#0D ->
-    true;
-expected_ascii_whitespace(_Value) ->
-    false.
