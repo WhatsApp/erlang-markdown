@@ -122,9 +122,28 @@ preserved.
 %% Internal Types
 -type segment(Item) :: {range, index(), non_neg_integer()} | {item, Item}.
 -type entry(Item) :: none | {some, Item}.
+-type leaf_tuple(Type) ::
+    {
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type,
+        Type
+    }.
 -type elements(_Type) :: dynamic().
 
--type leaf(_Item) :: dynamic().
+-type leaf(Item) :: leaf_tuple(entry(Item)).
 -type root() :: root(item()).
 -type root(Item) :: elements(entry(Item)).
 -type tree() :: tree(item()).
@@ -551,7 +570,7 @@ sort_by_key(Vec = #markdown_vec{}, KeyFun) when is_function(KeyFun, 2) ->
 split_off(Vec = #markdown_vec{}, 0) ->
     {new(), Vec};
 split_off(Vec = #markdown_vec{size = Size}, Index) when Index > 0 andalso Index < Size ->
-    {truncate(Vec, Index), range_to_vec(Vec, Index, Size - Index)};
+    {range_to_vec(Vec, 0, Index), range_to_vec(Vec, Index, Size - Index)};
 split_off(Vec = #markdown_vec{size = Size}, Size) ->
     {Vec, new()}.
 
@@ -638,12 +657,8 @@ update_last(Vec1 = #markdown_vec{size = Size}, UpdateFun) when Size > 0 andalso 
 -compile(
     {inline, [
         empty_tree/0,
-        leaf_shift_left_one/2,
-        leaf_shift_right_one/2,
         min_int/2,
-        root_bits_for_size/1,
         tree_get/2,
-        tree_get_leaf/2,
         tree_set/3
     ]}
 ).
@@ -1308,7 +1323,8 @@ range_to_leaves(Items, Start, Count, Leaf1, Position1, Leaves1) ->
 range_to_leaves_shift_left_one(Items, Start, Count, Leaves1) ->
     FullLeafCount = Count bsr ?SHIFT,
     Consumed = FullLeafCount bsl ?SHIFT,
-    Leaves2 = shift_left_one_leaves(Items, Start bsr ?SHIFT, FullLeafCount, Leaves1),
+    SourceLeaves = source_leaf_list(Items, Start bsr ?SHIFT, FullLeafCount + 1),
+    Leaves2 = shift_left_one_leaves(SourceLeaves, FullLeafCount, Leaves1),
     range_to_leaves(Items, Start + Consumed, Count - Consumed, empty_tree(), 0, Leaves2).
 
 -spec range_to_leaves_shift_right_one(Items, Start, Count, Leaves) -> {Leaf, Position, LeavesOut} when
@@ -1323,7 +1339,8 @@ range_to_leaves_shift_left_one(Items, Start, Count, Leaves1) ->
 range_to_leaves_shift_right_one(Items, Start, Count, Leaves1) ->
     FullLeafCount = Count bsr ?SHIFT,
     Consumed = FullLeafCount bsl ?SHIFT,
-    Leaves2 = shift_right_one_leaves(Items, Start bsr ?SHIFT, FullLeafCount, Leaves1),
+    SourceLeaves = source_leaf_list(Items, Start bsr ?SHIFT, FullLeafCount + 1),
+    Leaves2 = shift_right_one_leaves(SourceLeaves, FullLeafCount, Leaves1),
     range_to_leaves(Items, Start + Consumed, Count - Consumed, empty_tree(), 0, Leaves2).
 
 -spec copy_leaf_entries(SourceLeaf, SourcePosition, Count, Leaf, Position, Leaves) -> {Leaf, Position, Leaves} when
@@ -1449,18 +1466,8 @@ range_to_vec(Vec = #markdown_vec{}, Start, Count) ->
 -spec root_bits_for_size(Size) -> Bits when Size :: non_neg_integer(), Bits :: non_neg_integer().
 root_bits_for_size(0) ->
     0;
-root_bits_for_size(Size) when Size > 0 andalso Size =< 16 ->
-    0;
-root_bits_for_size(Size) when Size > 0 andalso Size =< 256 ->
-    4;
-root_bits_for_size(Size) when Size > 0 andalso Size =< 4096 ->
-    8;
-root_bits_for_size(Size) when Size > 0 andalso Size =< 65536 ->
-    12;
-root_bits_for_size(Size) when Size > 0 andalso Size =< 1048576 ->
-    16;
-root_bits_for_size(Size) when Size > 1048576 ->
-    root_bits_for_index(Size - 1, 16).
+root_bits_for_size(Size) when Size > 0 ->
+    root_bits_for_index(Size - 1, 0).
 
 -spec root_bits_for_index(Index, Bits) -> Bits when
     Index :: non_neg_integer(), Bits :: non_neg_integer().
@@ -1476,79 +1483,27 @@ shrink_root(Root, Bits, Bits) ->
 shrink_root(Root, Bits, TargetBits) when Bits > TargetBits ->
     shrink_root(element(1, Root), Bits - ?SHIFT, TargetBits).
 
--spec shift_left_one_leaves(Items, LeafIndex, Count, LeavesIn) -> LeavesOut when
-    Items :: tree(Item),
-    LeafIndex :: index(),
+-spec shift_left_one_leaves(SourceLeaves, Count, LeavesIn) -> LeavesOut when
+    SourceLeaves :: [leaf(Item)],
     Count :: non_neg_integer(),
     LeavesIn :: [root(Item)],
     LeavesOut :: [root(Item)],
     Item :: item().
-shift_left_one_leaves(_Items, _LeafIndex, 0, Leaves) ->
+shift_left_one_leaves(_SourceLeaves, 0, Leaves) ->
     Leaves;
-shift_left_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
-    Left = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    shift_left_one_leaves_loop(Items, LeafIndex + 1, Count, Left, Leaves).
+shift_left_one_leaves([Left, Right | SourceLeaves], Count, Leaves) when Count > 0 ->
+    shift_left_one_leaves([Right | SourceLeaves], Count - 1, [leaf_shift_left_one(Left, Right) | Leaves]).
 
--spec shift_left_one_leaves_loop(Items, LeafIndex, Count, Left, LeavesIn) -> LeavesOut when
-    Items :: tree(Item),
-    LeafIndex :: index(),
-    Count :: non_neg_integer(),
-    Left :: leaf(Item),
-    LeavesIn :: [root(Item)],
-    LeavesOut :: [root(Item)],
-    Item :: item().
-shift_left_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
-    Leaves;
-shift_left_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
-    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    Leaf1 = leaf_shift_left_one(Left0, Right1),
-    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
-    Leaf2 = leaf_shift_left_one(Right1, Right2),
-    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
-    Leaf3 = leaf_shift_left_one(Right2, Right3),
-    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
-    Leaf4 = leaf_shift_left_one(Right3, Right4),
-    shift_left_one_leaves_loop(Items, LeafIndex + 4, Count - 4, Right4, [Leaf4, Leaf3, Leaf2, Leaf1 | Leaves]);
-shift_left_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
-    Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    shift_left_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_left_one(Left, Right) | Leaves]).
-
--spec shift_right_one_leaves(Items, LeafIndex, Count, LeavesIn) -> LeavesOut when
-    Items :: tree(Item),
-    LeafIndex :: index(),
+-spec shift_right_one_leaves(SourceLeaves, Count, LeavesIn) -> LeavesOut when
+    SourceLeaves :: [leaf(Item)],
     Count :: non_neg_integer(),
     LeavesIn :: [root(Item)],
     LeavesOut :: [root(Item)],
     Item :: item().
-shift_right_one_leaves(_Items, _LeafIndex, 0, Leaves) ->
+shift_right_one_leaves(_SourceLeaves, 0, Leaves) ->
     Leaves;
-shift_right_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
-    Left = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    shift_right_one_leaves_loop(Items, LeafIndex + 1, Count, Left, Leaves).
-
--spec shift_right_one_leaves_loop(Items, LeafIndex, Count, Left, LeavesIn) -> LeavesOut when
-    Items :: tree(Item),
-    LeafIndex :: index(),
-    Count :: non_neg_integer(),
-    Left :: leaf(Item),
-    LeavesIn :: [root(Item)],
-    LeavesOut :: [root(Item)],
-    Item :: item().
-shift_right_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
-    Leaves;
-shift_right_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
-    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    Leaf1 = leaf_shift_right_one(Left0, Right1),
-    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
-    Leaf2 = leaf_shift_right_one(Right1, Right2),
-    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
-    Leaf3 = leaf_shift_right_one(Right2, Right3),
-    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
-    Leaf4 = leaf_shift_right_one(Right3, Right4),
-    shift_right_one_leaves_loop(Items, LeafIndex + 4, Count - 4, Right4, [Leaf4, Leaf3, Leaf2, Leaf1 | Leaves]);
-shift_right_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
-    Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    shift_right_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_right_one(Left, Right) | Leaves]).
+shift_right_one_leaves([Left, Right | SourceLeaves], Count, Leaves) when Count > 0 ->
+    shift_right_one_leaves([Right | SourceLeaves], Count - 1, [leaf_shift_right_one(Left, Right) | Leaves]).
 
 -spec source_ranges_to_leaves(Ranges) -> Leaves when
     Ranges :: [{tree(Item), index(), non_neg_integer()}], Leaves :: [root(Item)], Item :: item().
@@ -1572,6 +1527,24 @@ source_ranges_to_leaves([], Leaf, Position, Leaves) ->
 source_ranges_to_leaves([{Items, Start, Count} | Ranges], Leaf1, Position1, Leaves1) ->
     {Leaf2, Position2, Leaves2} = range_to_leaves(Items, Start, Count, Leaf1, Position1, Leaves1),
     source_ranges_to_leaves(Ranges, Leaf2, Position2, Leaves2).
+
+-spec source_leaf_list(Items, LeafIndex, Count) -> Leaves when
+    Items :: tree(Item), LeafIndex :: index(), Count :: non_neg_integer(), Leaves :: [leaf(Item)], Item :: item().
+source_leaf_list(Items, LeafIndex, Count) ->
+    lists:reverse(source_leaf_list(Items, LeafIndex, Count, [])).
+
+-spec source_leaf_list(Items, LeafIndex, Count, Acc) -> Leaves when
+    Items :: tree(Item),
+    LeafIndex :: index(),
+    Count :: non_neg_integer(),
+    Acc :: [leaf(Item)],
+    Leaves :: [leaf(Item)],
+    Item :: item().
+source_leaf_list(_Items, _LeafIndex, 0, Leaves) ->
+    Leaves;
+source_leaf_list(Items, LeafIndex, Count, Leaves) when Count > 0 ->
+    Leaf = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    source_leaf_list(Items, LeafIndex + 1, Count - 1, [Leaf | Leaves]).
 
 -spec segments_to_vec(Vec, Segments, Size) -> NewVec when
     Vec :: t(Item),
@@ -1892,20 +1865,6 @@ tree_foldr_while_node(Node, Bits, Start, Count, Function, Acc) when Bits > 0 ->
 
 -spec tree_get(Items, Index) -> Entry when
     Items :: tree(), Index :: index(), Entry :: entry(Item), Item :: item().
-tree_get({0, Root}, Index) ->
-    element((Index band ?MASK) + 1, Root);
-tree_get({4, Root}, Index) ->
-    Child = element(((Index bsr 4) band ?MASK) + 1, Root),
-    element((Index band ?MASK) + 1, Child);
-tree_get({8, Root}, Index) ->
-    Child1 = element(((Index bsr 8) band ?MASK) + 1, Root),
-    Child2 = element(((Index bsr 4) band ?MASK) + 1, Child1),
-    element((Index band ?MASK) + 1, Child2);
-tree_get({12, Root}, Index) ->
-    Child1 = element(((Index bsr 12) band ?MASK) + 1, Root),
-    Child2 = element(((Index bsr 8) band ?MASK) + 1, Child1),
-    Child3 = element(((Index bsr 4) band ?MASK) + 1, Child2),
-    element((Index band ?MASK) + 1, Child3);
 tree_get({Bits, Root}, Index) ->
     tree_get_node(Root, Bits, Index).
 
@@ -1923,17 +1882,6 @@ tree_get_node(Node, Bits, Index) when Bits > 0 ->
 
 -spec tree_get_leaf(Items, Index) -> Leaf when
     Items :: tree(Item), Index :: index(), Leaf :: leaf(Item), Item :: item().
-tree_get_leaf({0, Root}, _Index) ->
-    Root;
-tree_get_leaf({4, Root}, Index) ->
-    element(((Index bsr 4) band ?MASK) + 1, Root);
-tree_get_leaf({8, Root}, Index) ->
-    Child1 = element(((Index bsr 8) band ?MASK) + 1, Root),
-    element(((Index bsr 4) band ?MASK) + 1, Child1);
-tree_get_leaf({12, Root}, Index) ->
-    Child1 = element(((Index bsr 12) band ?MASK) + 1, Root),
-    Child2 = element(((Index bsr 8) band ?MASK) + 1, Child1),
-    element(((Index bsr 4) band ?MASK) + 1, Child2);
 tree_get_leaf({Bits, Root}, Index) ->
     tree_get_leaf_node(Root, Bits, Index).
 
@@ -1947,60 +1895,6 @@ tree_get_leaf_node(Node, Bits, Index) when Bits > 0 ->
 
 -spec tree_set(Items, Index, Entry) -> Items when
     Items :: tree(), Index :: index(), Entry :: entry(Item), Item :: item().
-tree_set({0, Root1}, Index, Entry) ->
-    Root2 = setelement((Index band ?MASK) + 1, Root1, Entry),
-    {0, Root2};
-tree_set({4, Root1}, Index, Entry) ->
-    ChildIndex1 = (Index bsr 4) band ?MASK,
-    Child1 =
-        case element(ChildIndex1 + 1, Root1) of
-            none -> empty_tree();
-            Child1A -> Child1A
-        end,
-    Child2 = setelement((Index band ?MASK) + 1, Child1, Entry),
-    Root2 = setelement(ChildIndex1 + 1, Root1, Child2),
-    {4, Root2};
-tree_set({8, Root1}, Index, Entry) ->
-    ChildIndex1 = (Index bsr 8) band ?MASK,
-    Child1 =
-        case element(ChildIndex1 + 1, Root1) of
-            none -> empty_tree();
-            Child1A -> Child1A
-        end,
-    ChildIndex2 = (Index bsr 4) band ?MASK,
-    Child2 =
-        case element(ChildIndex2 + 1, Child1) of
-            none -> empty_tree();
-            Child2A -> Child2A
-        end,
-    Child3 = setelement((Index band ?MASK) + 1, Child2, Entry),
-    Child4 = setelement(ChildIndex2 + 1, Child1, Child3),
-    Root2 = setelement(ChildIndex1 + 1, Root1, Child4),
-    {8, Root2};
-tree_set({12, Root1}, Index, Entry) ->
-    ChildIndex1 = (Index bsr 12) band ?MASK,
-    Child1 =
-        case element(ChildIndex1 + 1, Root1) of
-            none -> empty_tree();
-            Child1A -> Child1A
-        end,
-    ChildIndex2 = (Index bsr 8) band ?MASK,
-    Child2 =
-        case element(ChildIndex2 + 1, Child1) of
-            none -> empty_tree();
-            Child2A -> Child2A
-        end,
-    ChildIndex3 = (Index bsr 4) band ?MASK,
-    Child3 =
-        case element(ChildIndex3 + 1, Child2) of
-            none -> empty_tree();
-            Child3A -> Child3A
-        end,
-    Child4 = setelement((Index band ?MASK) + 1, Child3, Entry),
-    Child5 = setelement(ChildIndex3 + 1, Child2, Child4),
-    Child6 = setelement(ChildIndex2 + 1, Child1, Child5),
-    Root2 = setelement(ChildIndex1 + 1, Root1, Child6),
-    {12, Root2};
 tree_set({Bits, Root1}, Index, Entry) ->
     Root2 = tree_set_node(Root1, Bits, Index, Entry),
     {Bits, Root2}.
