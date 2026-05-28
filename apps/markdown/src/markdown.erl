@@ -410,7 +410,6 @@ JSX, expressions, or ESM are written.
 to_mdast(MarkdownInput, ParseOptions = #markdown_parse_options{}) when is_binary(MarkdownInput) ->
     case markdown_parser:parse(MarkdownInput, ParseOptions) of
         {ok, {Events, ParseState}} ->
-            io:format("~ts\n", [markdown_debug:rust_debug_string(Events)]),
             Bytes = markdown_parse_state:bytes(ParseState),
             Extensions = ParseState#markdown_parse_state.options#markdown_parse_options.extensions,
             markdown_mdast:compile(Events, Bytes, Extensions);

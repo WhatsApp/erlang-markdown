@@ -491,7 +491,6 @@ enter(CompileContext1 = #markdown_mdast_compile_context{events = Events, index =
             on_enter_thematic_break(CompileContext1);
         % %% otherwise
         _ ->
-            io:format("~ts\n", [markdown_debug:rust_debug_string(Event)]),
             {ok, CompileContext1}
     end.
 
@@ -1506,7 +1505,6 @@ exit(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = 
             on_exit_resource_title_string(CompileContext1);
         %% otherwise
         _ ->
-            io:format("~ts\n", [markdown_debug:rust_debug_string(Event)]),
             {ok, CompileContext1}
     end.
 

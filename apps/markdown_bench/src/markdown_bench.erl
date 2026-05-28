@@ -46,7 +46,7 @@ Benchmark entry point for Markdown parser and renderer cases.
     input_bytes := non_neg_integer(),
     run := fun(() -> non_neg_integer())
 }.
--type operation() :: parse | parse_html.
+-type operation() :: parse | parse_html | mdast_compile.
 -type fixture() :: #{
     name := atom(),
     bytes := binary(),
@@ -102,8 +102,7 @@ run_with_fixtures(Fixtures, OutputPath) ->
     Iterations :: pos_integer(),
     Warmup :: non_neg_integer().
 run_with_fixtures(Fixtures, OutputPath, Iterations, Warmup) ->
-    Cases = benchmark_cases(Fixtures),
-    Results = run_cases(Cases, Iterations, Warmup),
+    Results = run_fixture_cases(Fixtures, Iterations, Warmup),
     Artifact = artifact(Fixtures, Iterations, Warmup, Results),
     ok = write_artifact(OutputPath, Artifact),
     io:format("wrote benchmark artifact: ~ts~n", [OutputPath]),
@@ -294,12 +293,34 @@ ial_block(Block) ->
         "\"}\n\n"
     ].
 
--spec benchmark_cases(Fixtures) -> [bench_case()] when Fixtures :: [fixture()].
-benchmark_cases(Fixtures) ->
-    Operations = [parse, parse_html],
-    [benchmark_case(Fixture, Operation) || Fixture <- Fixtures, Operation <- Operations].
+-spec run_fixture_cases(Fixtures, Iterations, Warmup) -> Results when
+    Fixtures :: [fixture()],
+    Iterations :: pos_integer(),
+    Warmup :: non_neg_integer(),
+    Results :: [map()].
+run_fixture_cases(Fixtures, Iterations, Warmup) ->
+    [
+        run_case(benchmark_case(Fixture, Operation), Iterations, Warmup)
+     || Fixture <- Fixtures, Operation <- benchmark_operations()
+    ].
+
+-spec benchmark_operations() -> [operation()].
+benchmark_operations() ->
+    [parse, parse_html, mdast_compile].
 
 -spec benchmark_case(Fixture, Operation) -> bench_case() when Fixture :: fixture(), Operation :: operation().
+benchmark_case(Fixture, mdast_compile) ->
+    InputName = maps:get(name, Fixture),
+    InputBytes = maps:get(bytes, Fixture),
+    {Events, ParseState} = parse_input(InputBytes),
+    Bytes = markdown_parse_state:bytes(ParseState),
+    #{
+        name => case_name(InputName, mdast_compile),
+        input => InputName,
+        operation => mdast_compile,
+        input_bytes => byte_size(InputBytes),
+        run => fun() -> mdast_compile_success(Events, Bytes) end
+    };
 benchmark_case(Fixture, Operation) ->
     InputName = maps:get(name, Fixture),
     InputBytes = maps:get(bytes, Fixture),
@@ -324,21 +345,27 @@ run_operation(parse_html, InputBytes) ->
 
 -spec parse_events(InputBytes) -> EventCount when InputBytes :: binary(), EventCount :: non_neg_integer().
 parse_events(InputBytes) ->
-    {ok, {Events, _ParseState}} = markdown:parse(InputBytes),
+    {Events, _ParseState} = parse_input(InputBytes),
     markdown_vec:size(Events).
+
+-spec parse_input(InputBytes) -> {Events, ParseState} when
+    InputBytes :: binary(),
+    Events :: markdown_vec:t(markdown_event:t()),
+    ParseState :: markdown_parse_state:t().
+parse_input(InputBytes) ->
+    {ok, {Events, ParseState}} = markdown:parse(InputBytes),
+    {Events, ParseState}.
 
 -spec html_bytes(InputBytes) -> HtmlBytes when InputBytes :: binary(), HtmlBytes :: non_neg_integer().
 html_bytes(InputBytes) ->
     {ok, Html} = markdown:to_html(InputBytes),
     byte_size(Html).
 
--spec run_cases(Cases, Iterations, Warmup) -> Results when
-    Cases :: [bench_case()],
-    Iterations :: pos_integer(),
-    Warmup :: non_neg_integer(),
-    Results :: [map()].
-run_cases(Cases, Iterations, Warmup) ->
-    [run_case(Case, Iterations, Warmup) || Case <- Cases].
+-spec mdast_compile_success(Events, Bytes) -> Result when
+    Events :: markdown_vec:t(markdown_event:t()), Bytes :: binary(), Result :: non_neg_integer().
+mdast_compile_success(Events, Bytes) ->
+    {ok, _Node} = markdown_mdast:compile(Events, Bytes),
+    1.
 
 -spec run_case(Case, Iterations, Warmup) -> Result when
     Case :: bench_case(), Iterations :: pos_integer(), Warmup :: non_neg_integer(), Result :: map().
