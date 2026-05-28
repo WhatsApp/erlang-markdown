@@ -151,7 +151,7 @@ subtokenize(Events1 = #markdown_vec{}, ParseState = #markdown_parse_state{}, Opt
     AccRm = 0,
     AccAdd = 0,
     {{Events2, EditMap2}, Result} = subtokenize__events_loop(
-        0, Events1, ParseState, OptionFilter, EditMap1, Subresult1, AccRm, AccAdd
+        0, Events1, ParseState, OptionFilter, EditMap1, Subresult1, AccRm, AccAdd, 0
     ),
     case Result of
         {ok, Subresult2} ->
@@ -396,9 +396,10 @@ divide_events__slice_loop(SlicesIterator1, EditMap1 = #markdown_edit_map{}, Chil
             divide_events__slice_loop(SlicesIterator2, EditMap2, ChildEvents2, EventsLen)
     end.
 
--spec subtokenize__event(Event, Index, Events, ParseState, EditMap, Subresult, AccRm, AccAdd) ->
+-spec subtokenize__event(Event, TextInsideLabel, Index, Events, ParseState, EditMap, Subresult, AccRm, AccAdd) ->
     {{Events, EditMap}, Result}
 when
+    TextInsideLabel :: boolean(),
     Index :: markdown_vec:index(),
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -409,7 +410,7 @@ when
     AccAdd :: markdown_types:usize(),
     Result :: {ok, {Subresult, AccRm, AccAdd}} | {error, Message},
     Message :: markdown_message:t().
-subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccRm1, AccAdd1) ->
+subtokenize__event(Event, TextInsideLabel, Index, Events1, ParseState, EditMap1, Subresult1, AccRm1, AccAdd1) ->
     #markdown_event{link = {some, #markdown_event_link{content = LinkContent}}} = Event,
     %% Index into `events` pointing to a chunk.
     LinkIndex = {some, Index},
@@ -426,9 +427,8 @@ subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccR
             _ -> text_start
         end
     ),
-    TextInsideLabel = LinkContent =:= text andalso subtokenize__inside_label_text(Events1, Index),
     TokenizeState2 =
-        case TextInsideLabel of
+        case LinkContent =:= text andalso TextInsideLabel of
             true -> TokenizeState1#markdown_tokenize_state{text_inside_label = true};
             false -> TokenizeState1
         end,
@@ -482,7 +482,9 @@ subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccR
             {{Events1, EditMap1}, {error, Message}}
     end.
 
--spec subtokenize__events_loop(Index, Events, ParseState, OptionFilter, EditMap, Subresult, AccRm, AccAdd) ->
+-spec subtokenize__events_loop(
+    Index, Events, ParseState, OptionFilter, EditMap, Subresult, AccRm, AccAdd, LabelTextDepth
+) ->
     {{Events, EditMap}, Result}
 when
     Index :: markdown_vec:index(),
@@ -495,9 +497,12 @@ when
     Subresult :: markdown_subresult:t(),
     AccRm :: markdown_types:usize(),
     AccAdd :: markdown_types:usize(),
+    LabelTextDepth :: non_neg_integer(),
     Result :: {ok, Subresult} | {error, Message},
     Message :: markdown_message:t().
-subtokenize__events_loop(Index, Events1, ParseState, OptionFilter, EditMap1, Subresult1, AccRm1, AccAdd1) when
+subtokenize__events_loop(
+    Index, Events1, ParseState, OptionFilter, EditMap1, Subresult1, AccRm1, AccAdd1, LabelTextDepth1
+) when
     Index >= 0 andalso Index < ?markdown_vec_size(Events1)
 ->
     Event = markdown_vec:get(Events1, Index),
@@ -517,7 +522,10 @@ subtokenize__events_loop(Index, Events1, ParseState, OptionFilter, EditMap1, Sub
                         %% BEGIN: assertions
                         ?assertNotEqual(flow, LinkContent, "cannot use flow as subcontent yet"),
                         %% END: assertions
-                        subtokenize__event(Event, Index, Events1, ParseState, EditMap1, Subresult1, AccRm1, AccAdd1);
+                        TextInsideLabel = LabelTextDepth1 > 0,
+                        subtokenize__event(
+                            Event, TextInsideLabel, Index, Events1, ParseState, EditMap1, Subresult1, AccRm1, AccAdd1
+                        );
                     _ ->
                         {{Events1, EditMap1}, {ok, {Subresult1, AccRm1, AccAdd1}}}
                 end;
@@ -526,39 +534,27 @@ subtokenize__events_loop(Index, Events1, ParseState, OptionFilter, EditMap1, Sub
         end,
     case Result of
         {ok, {Subresult2, AccRm2, AccAdd2}} ->
+            LabelTextDepth2 = subtokenize__label_text_depth(Event, LabelTextDepth1),
             % io:format("\n\n[~w] AFTER subtokenize:event(index=~w, acc_rm=~w, acc_add=~w)\n~ts\n~ts\n\n", [markdown:counter_get(), Index + 1, AccRm2, AccAdd2, markdown_debug:rust_debug_string(Event), markdown_debug:rust_debug_string(EditMap2)]),
             subtokenize__events_loop(
-                Index + 1, Events2, ParseState, OptionFilter, EditMap2, Subresult2, AccRm2, AccAdd2
+                Index + 1, Events2, ParseState, OptionFilter, EditMap2, Subresult2, AccRm2, AccAdd2, LabelTextDepth2
             );
         {error, _Message} ->
             {{Events2, EditMap2}, Result}
     end;
-subtokenize__events_loop(_Index, Events, _ParseState, _OptionFilter, EditMap, Subresult, _AccRm, _AccAdd) ->
+subtokenize__events_loop(
+    _Index, Events, _ParseState, _OptionFilter, EditMap, Subresult, _AccRm, _AccAdd, _LabelTextDepth
+) ->
     {{Events, EditMap}, {ok, Subresult}}.
 
--spec subtokenize__inside_label_text(Events, Index) -> boolean() when
-    Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_vec:index().
-subtokenize__inside_label_text(Events, Index) ->
-    subtokenize__inside_label_text_loop(Events, Index - 1, 0).
-
--spec subtokenize__inside_label_text_loop(Events, Index, Depth) -> boolean() when
-    Events :: markdown_vec:t(Event),
-    Event :: markdown_event:t(),
-    Index :: integer(),
-    Depth :: non_neg_integer().
-subtokenize__inside_label_text_loop(Events, Index, Depth) when Index >= 0 ->
-    case markdown_vec:get(Events, Index) of
-        #markdown_event{kind = 'exit', name = label_text} ->
-            subtokenize__inside_label_text_loop(Events, Index - 1, Depth + 1);
-        #markdown_event{kind = 'enter', name = label_text} when Depth =:= 0 ->
-            true;
-        #markdown_event{kind = 'enter', name = label_text} ->
-            subtokenize__inside_label_text_loop(Events, Index - 1, Depth - 1);
-        _ ->
-            subtokenize__inside_label_text_loop(Events, Index - 1, Depth)
-    end;
-subtokenize__inside_label_text_loop(_Events, _Index, _Depth) ->
-    false.
+-spec subtokenize__label_text_depth(Event, Depth) -> Depth when
+    Event :: markdown_event:t(), Depth :: non_neg_integer().
+subtokenize__label_text_depth(#markdown_event{kind = 'enter', name = label_text}, Depth) ->
+    Depth + 1;
+subtokenize__label_text_depth(#markdown_event{kind = 'exit', name = label_text}, Depth) when Depth > 0 ->
+    Depth - 1;
+subtokenize__label_text_depth(_Event, Depth) ->
+    Depth.
 
 -spec subtokenize__link_while(OptionIndex, Events, Tokenizer, State) -> {Tokenizer, State} when
     OptionIndex :: markdown_types:option(Index),
