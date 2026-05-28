@@ -1858,6 +1858,20 @@ tree_foldr_while_node(Node, Bits, Start, Count, Function, Acc) when Bits > 0 ->
 
 -spec tree_get(Items, Index) -> Entry when
     Items :: tree(), Index :: index(), Entry :: entry(Item), Item :: item().
+tree_get({0, Root}, Index) ->
+    element((Index band ?MASK) + 1, Root);
+tree_get({4, Root}, Index) ->
+    Child = element(((Index bsr 4) band ?MASK) + 1, Root),
+    element((Index band ?MASK) + 1, Child);
+tree_get({8, Root}, Index) ->
+    Child1 = element(((Index bsr 8) band ?MASK) + 1, Root),
+    Child2 = element(((Index bsr 4) band ?MASK) + 1, Child1),
+    element((Index band ?MASK) + 1, Child2);
+tree_get({12, Root}, Index) ->
+    Child1 = element(((Index bsr 12) band ?MASK) + 1, Root),
+    Child2 = element(((Index bsr 8) band ?MASK) + 1, Child1),
+    Child3 = element(((Index bsr 4) band ?MASK) + 1, Child2),
+    element((Index band ?MASK) + 1, Child3);
 tree_get({Bits, Root}, Index) ->
     tree_get_node(Root, Bits, Index).
 
@@ -1875,6 +1889,17 @@ tree_get_node(Node, Bits, Index) when Bits > 0 ->
 
 -spec tree_get_leaf(Items, Index) -> Leaf when
     Items :: tree(Item), Index :: index(), Leaf :: leaf(Item), Item :: item().
+tree_get_leaf({0, Root}, _Index) ->
+    Root;
+tree_get_leaf({4, Root}, Index) ->
+    element(((Index bsr 4) band ?MASK) + 1, Root);
+tree_get_leaf({8, Root}, Index) ->
+    Child1 = element(((Index bsr 8) band ?MASK) + 1, Root),
+    element(((Index bsr 4) band ?MASK) + 1, Child1);
+tree_get_leaf({12, Root}, Index) ->
+    Child1 = element(((Index bsr 12) band ?MASK) + 1, Root),
+    Child2 = element(((Index bsr 8) band ?MASK) + 1, Child1),
+    element(((Index bsr 4) band ?MASK) + 1, Child2);
 tree_get_leaf({Bits, Root}, Index) ->
     tree_get_leaf_node(Root, Bits, Index).
 
