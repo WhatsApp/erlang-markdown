@@ -9,15 +9,18 @@ Run the default fixture registry from the repository root:
 make bench
 ```
 
-The default registry includes `README.md` and `codegen/commonmark-spec.txt`.
-Each fixture gets parser and parse+HTML rows. The command writes an Erlang term
-artifact to `_build/bench/markdown_bench/results.term`. Override the output
-path with `BENCH_OUTPUT=/path/to/results.term make bench`.
+The default registry includes `README.md`, `codegen/commonmark-spec.txt`, and a
+small set of deterministic synthetic stress fixtures. Each fixture gets parser
+and parse+HTML rows. The command writes an Erlang term artifact to
+`_build/bench/markdown_bench/results.term`. Override the output path with
+`BENCH_OUTPUT=/path/to/results.term make bench`.
 
 Runtime knobs:
 
 - `MARKDOWN_BENCH_INPUT`: run a single custom Markdown file instead of the
   default registry
+- `MARKDOWN_BENCH_SUITE`: run `all`, `real`, or `synthetic` fixture groups,
+  default `all`
 - `MARKDOWN_BENCH_ITERATIONS`: measured samples per case, default `31`
 - `MARKDOWN_BENCH_WARMUP`: warmup runs per case, default `3`
 

@@ -138,13 +138,31 @@ parse_pos_integer(Value, Default) ->
 fixture_registry() ->
     case os:getenv("MARKDOWN_BENCH_INPUT") of
         false ->
-            [
-                read_file_fixture(readme, ?DEFAULT_INPUT),
-                read_file_fixture(commonmark_spec, "codegen/commonmark-spec.txt")
-            ];
+            default_fixture_registry();
         InputPath ->
             [read_file_fixture(custom, InputPath)]
     end.
+
+-spec default_fixture_registry() -> [fixture()].
+default_fixture_registry() ->
+    case os:getenv("MARKDOWN_BENCH_SUITE") of
+        false -> all_fixtures();
+        "all" -> all_fixtures();
+        "real" -> real_fixtures();
+        "synthetic" -> synthetic_fixtures();
+        _Other -> all_fixtures()
+    end.
+
+-spec all_fixtures() -> [fixture()].
+all_fixtures() ->
+    real_fixtures() ++ synthetic_fixtures().
+
+-spec real_fixtures() -> [fixture()].
+real_fixtures() ->
+    [
+        read_file_fixture(readme, ?DEFAULT_INPUT),
+        read_file_fixture(commonmark_spec, "codegen/commonmark-spec.txt")
+    ].
 
 -spec read_file_fixture(Name, InputPath) -> fixture() when Name :: atom(), InputPath :: file:filename_all().
 read_file_fixture(Name, InputPath) ->
@@ -158,6 +176,123 @@ read_file_fixture(Name, InputPath) ->
             path => path_to_binary(InputAbsPath)
         }
     }.
+
+-spec synthetic_fixtures() -> [fixture()].
+synthetic_fixtures() ->
+    [
+        synthetic_fixture(deep_list, deep_list_fixture(160), <<"160 nested unordered list items">>),
+        synthetic_fixture(
+            long_line_emphasis, long_line_emphasis_fixture(2048), <<"Long single paragraph with many delimiter runs">>
+        ),
+        synthetic_fixture(code_fence_heavy, code_fence_heavy_fixture(256, 4), <<"Many fenced Erlang code blocks">>),
+        synthetic_fixture(table_grid, table_grid_fixture(160, 16), <<"Large pipe-table-shaped grid">>),
+        synthetic_fixture(ial_stress, ial_stress_fixture(256), <<"Many Earmark-style IAL-decorated blocks">>)
+    ].
+
+-spec synthetic_fixture(Name, InputBytes, Description) -> fixture() when
+    Name :: atom(), InputBytes :: binary(), Description :: binary().
+synthetic_fixture(Name, InputBytes, Description) ->
+    #{
+        name => Name,
+        bytes => InputBytes,
+        source => #{
+            kind => synthetic,
+            generator => Name,
+            description => Description
+        }
+    }.
+
+-spec deep_list_fixture(Depth) -> binary() when Depth :: pos_integer().
+deep_list_fixture(Depth) ->
+    iolist_to_binary([deep_list_line(Index) || Index <- lists:seq(1, Depth)]).
+
+-spec deep_list_line(Index) -> iodata() when Index :: pos_integer().
+deep_list_line(Index) ->
+    Indent = lists:duplicate((Index - 1) * 2, $\s),
+    [Indent, "- item ", integer_to_binary(Index), $\n].
+
+-spec long_line_emphasis_fixture(Repeats) -> binary() when Repeats :: pos_integer().
+long_line_emphasis_fixture(Repeats) ->
+    iolist_to_binary([
+        "Paragraph ",
+        lists:duplicate(Repeats, "*a_"),
+        " closing markers ",
+        lists:duplicate(Repeats div 4, "*_"),
+        $\n
+    ]).
+
+-spec code_fence_heavy_fixture(Blocks, LinesPerBlock) -> binary() when
+    Blocks :: pos_integer(), LinesPerBlock :: pos_integer().
+code_fence_heavy_fixture(Blocks, LinesPerBlock) ->
+    iolist_to_binary([code_fence_block(Block, LinesPerBlock) || Block <- lists:seq(1, Blocks)]).
+
+-spec code_fence_block(Block, LinesPerBlock) -> iodata() when
+    Block :: pos_integer(), LinesPerBlock :: pos_integer().
+code_fence_block(Block, LinesPerBlock) ->
+    [
+        "```erlang\n",
+        [code_fence_line(Block, Line) || Line <- lists:seq(1, LinesPerBlock)],
+        "```\n\n"
+    ].
+
+-spec code_fence_line(Block, Line) -> iodata() when Block :: pos_integer(), Line :: pos_integer().
+code_fence_line(Block, Line) ->
+    [
+        "%% block ",
+        integer_to_binary(Block),
+        " line ",
+        integer_to_binary(Line),
+        " = markdown_bench\n"
+    ].
+
+-spec table_grid_fixture(Rows, Columns) -> binary() when Rows :: pos_integer(), Columns :: pos_integer().
+table_grid_fixture(Rows, Columns) ->
+    iolist_to_binary([
+        table_row(<<"h">>, 0, Columns),
+        table_separator(Columns),
+        [table_row(<<"r">>, Row, Columns) || Row <- lists:seq(1, Rows)]
+    ]).
+
+-spec table_row(Prefix, Row, Columns) -> iodata() when
+    Prefix :: binary(), Row :: non_neg_integer(), Columns :: pos_integer().
+table_row(Prefix, Row, Columns) ->
+    [$|, [table_cell(Prefix, Row, Column) || Column <- lists:seq(1, Columns)], $\n].
+
+-spec table_cell(Prefix, Row, Column) -> iodata() when
+    Prefix :: binary(), Row :: non_neg_integer(), Column :: pos_integer().
+table_cell(Prefix, Row, Column) ->
+    [$\s, Prefix, integer_to_binary(Row), $_, integer_to_binary(Column), " |"].
+
+-spec table_separator(Columns) -> iodata() when Columns :: pos_integer().
+table_separator(Columns) ->
+    [$|, lists:duplicate(Columns, " --- |"), $\n].
+
+-spec ial_stress_fixture(Blocks) -> binary() when Blocks :: pos_integer().
+ial_stress_fixture(Blocks) ->
+    iolist_to_binary([ial_block(Block) || Block <- lists:seq(1, Blocks)]).
+
+-spec ial_block(Block) -> iodata() when Block :: pos_integer().
+ial_block(Block) ->
+    BlockBin = integer_to_binary(Block),
+    [
+        "## Heading ",
+        BlockBin,
+        "\n{: #heading-",
+        BlockBin,
+        " .bench .stress data-index=\"",
+        BlockBin,
+        "\"}\n\n",
+        "Paragraph with [link ",
+        BlockBin,
+        "](https://example.com/",
+        BlockBin,
+        ") and `code ",
+        BlockBin,
+        "`.\n",
+        "{: .para data-kind=\"ial\" data-index=\"",
+        BlockBin,
+        "\"}\n\n"
+    ].
 
 -spec benchmark_cases(Fixtures) -> [bench_case()] when Fixtures :: [fixture()].
 benchmark_cases(Fixtures) ->
