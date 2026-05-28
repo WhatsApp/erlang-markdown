@@ -255,6 +255,39 @@ defmodule ExDoc.DocAST do
   defp do_text(_other, _joiner), do: ""
 
   @doc """
+  Wraps a list of HTML nodes into `<section>` tags whenever `headers` returns true.
+  """
+  @spec sectionize(term(), [atom()]) :: term()
+  def sectionize(list, headers), do: sectionize(list, headers, [])
+
+  defp sectionize(list, headers, acc) do
+    case pivot(list, acc, headers) do
+      {acc, {header_tag, header_attrs, _, _} = header, rest} ->
+        {inner, rest} = Enum.split_while(rest, &not_tag?(&1, header_tag))
+        class = String.trim_trailing("#{header_tag} #{header_attrs[:class]}")
+        section = {:section, [class: class], [header | sectionize(inner, headers, [])], %{}}
+        sectionize(rest, headers, [section | acc])
+
+      acc ->
+        acc
+    end
+  end
+
+  defp not_tag?({tag, _, _, _}, tag), do: false
+  defp not_tag?(_, _tag), do: true
+
+  defp pivot([{tag, _, _, _} = head | tail], acc, headers) do
+    if tag in headers do
+      {acc, head, tail}
+    else
+      pivot(tail, [head | acc], headers)
+    end
+  end
+
+  defp pivot([head | tail], acc, headers), do: pivot(tail, [head | acc], headers)
+  defp pivot([], acc, _headers), do: Enum.reverse(acc)
+
+  @doc """
   Compute a synopsis from a document by looking at its first paragraph.
   """
   @spec synopsis(term()) :: String.t()

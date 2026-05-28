@@ -24,6 +24,32 @@ defmodule ExDoc.DocASTTest do
     assert DocAST.highlight(ast, @erlang) == ast
   end
 
+  test "sectionizes nested h2 and h3 ranges" do
+    ast = [
+      {:p, [], ["Intro"], %{}},
+      {:h2, [id: "getting-started"], ["Getting started"], %{}},
+      {:p, [], ["First section"], %{}},
+      {:h3, [id: "hello-world"], ["Hello world"], %{}},
+      {:p, [], ["Card"], %{}},
+      {:h2, [id: "types"], ["Types"], %{}}
+    ]
+
+    assert DocAST.sectionize(ast, [:h2, :h3]) == [
+             {:p, [], ["Intro"], %{}},
+             {:section, [class: "h2"],
+              [
+                {:h2, [id: "getting-started"], ["Getting started"], %{}},
+                {:p, [], ["First section"], %{}},
+                {:section, [class: "h3"],
+                 [
+                   {:h3, [id: "hello-world"], ["Hello world"], %{}},
+                   {:p, [], ["Card"], %{}}
+                 ], %{}}
+              ], %{}},
+             {:section, [class: "h2"], [{:h2, [id: "types"], ["Types"], %{}}], %{}}
+           ]
+  end
+
   test "highlights shell prompts for unclassified dollar-prefixed blocks" do
     ast = {:pre, [], [{:code, [], ["$ rebar3 ct"], %{}}], %{}}
 

@@ -210,6 +210,54 @@ defmodule MarkdownExDoc.CLITest do
     assert index =~ "Welcome to the project."
   end
 
+  test "renders cheatmd extras with cheatsheet sections", %{tmp: tmp} do
+    File.write!(Path.join(tmp, "guide.cheatmd"), """
+    # Guide
+
+    ## Getting started
+
+    ### Hello world
+
+    ```erlang
+    hello() -> ok.
+    ```
+
+    ## Types
+    """)
+
+    config = Path.join(tmp, "docs.config")
+    File.write!(config, ~S({extras, [<<"guide.cheatmd">>]}.
+))
+
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.0.0",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config,
+        "-f",
+        "html"
+      ])
+    end)
+
+    page = File.read!(Path.join(output, "guide.html"))
+
+    assert page =~ ~s(<main class="content page-cheatmd" id="main" data-type="extras">)
+    assert page =~ ~s(title="Print Cheatsheet")
+    assert page =~ ~s(<section class="h2"><h2 id="getting-started" class="section-heading">)
+    assert page =~ ~s(<section class="h3"><h3 id="hello-world" class="section-heading">)
+    assert page =~ ~s(<section class="h2"><h2 id="types" class="section-heading">)
+    assert page =~ ~s(class="makeup erlang")
+  end
+
   test "falls back to module index when main extra is missing", %{tmp: tmp} do
     File.write!(Path.join(tmp, "README.md"), "# README\n")
     config = Path.join(tmp, "docs.config")

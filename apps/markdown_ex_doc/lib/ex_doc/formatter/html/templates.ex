@@ -102,8 +102,9 @@ defmodule ExDoc.Formatter.HTML.Templates do
     #{sidebar_template(config, extra.type)}
           <nav class="breadcrumbs"><a href="index.html">#{h(config.project)}</a></nav>
           <h1>#{extra_title(extra)}</h1>
+          #{cheatsheet_print_link(extra)}
           #{extra_source_link(extra)}
-          #{doc_block(extra.doc)}
+          #{doc_block(extra)}
     #{footer_template(config, extra.source_path)}
     """
   end
@@ -240,6 +241,33 @@ defmodule ExDoc.Formatter.HTML.Templates do
 
   defp extra_source_link(extra) do
     ~s(<p class="source-link"><a href="#{h(extra.source_url)}">View source</a></p>)
+  end
+
+  defp cheatsheet_print_link(%ExDoc.ExtraNode{type: :cheatmd}) do
+    """
+    <a onclick="window.print()" title="Print Cheatsheet" class="icon-action" rel="print">
+      <i class="ri-printer-line" aria-hidden="true"></i>
+      <span class="sr-only">Print Cheatsheet</span>
+    </a>
+    """
+  end
+
+  defp cheatsheet_print_link(_extra), do: ""
+
+  defp doc_block(%ExDoc.ExtraNode{doc: nil}),
+    do: ~s(<p class="doc-empty">No documentation available.</p>)
+
+  defp doc_block(%ExDoc.ExtraNode{type: :cheatmd, doc: doc}) do
+    doc =
+      doc
+      |> DocAST.sectionize([:h2, :h3])
+      |> render_doc()
+
+    ~s(<div class="doc">#{doc}</div>)
+  end
+
+  defp doc_block(%ExDoc.ExtraNode{doc: doc}) do
+    ~s(<div class="doc">#{render_doc(doc)}</div>)
   end
 
   defp doc_block(nil), do: ~s(<p class="doc-empty">No documentation available.</p>)
