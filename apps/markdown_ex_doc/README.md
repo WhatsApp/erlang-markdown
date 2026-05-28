@@ -41,8 +41,30 @@ This project is a spike in progress. The adapter currently converts the
 common MDAST node shapes ExDoc needs (paragraphs, headings, emphasis,
 strong, code blocks, links, images, lists with task-list checkbox state,
 GFM tables with alignment, strikethrough, footnote references, raw HTML
-pass-through, and rewritten math). The ExDoc formatter, retriever, asset
-pipeline, and `rebar3 ex_doc` integration are still upstream-only. Track
-the parity scoreboard in `PARITY.md` once it exists.
+pass-through, and rewritten math). The local `rebar3 ex_doc` plugin
+(`plugins/rebar3_ex_doc/`) now drives this Mix project end-to-end and
+produces a doc tree under each app's `doc/` directory. The HTML
+formatter is still a stub `index.html` page — porting the real ExDoc
+retriever, formatter, asset pipeline, and search index is the next
+slice. Track the parity scoreboard in `PARITY.md` once it exists.
 
 See `ADAPTER.md` for the MDAST → HTML AST shape contract.
+
+## Generating docs
+
+From the umbrella root:
+
+```
+rebar3 ex_doc -a markdown
+```
+
+The umbrella plugin compiles the project, runs `edoc` to generate
+chunks, writes `docs.config`, and then shells out to
+`mix markdown_ex_doc` (a thin Mix task that delegates to
+`MarkdownExDoc.CLI.main/1`). The current stub formatter writes
+`apps/markdown/doc/index.html` plus a placeholder `stub.epub`; both
+will be replaced by real HTML/ePub formatters in a follow-up slice.
+
+The plugin keeps the upstream `rebar3_ex_doc` option surface (`-a`,
+`-o`, `--language`, `-l`, `-f`, `-n`, plus per-app `ex_doc` config)
+so the existing `apps/*/rebar.config` continues to work unchanged.

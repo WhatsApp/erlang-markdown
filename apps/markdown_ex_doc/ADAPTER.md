@@ -20,6 +20,13 @@ beams are missing, it first runs `rebar3 compile` at the umbrella root. That
 keeps Mix from evaluating the sibling rebar config as a dependency while still
 testing the adapter against the compiled umbrella application.
 
+The umbrella's local `plugins/rebar3_ex_doc/` provider hands work off here via
+the `mix markdown_ex_doc` task (`Mix.Tasks.MarkdownExDoc`). The task uses the
+same `prepare_umbrella` shape as `mix test` — prepend umbrella ebins, call
+`rebar3 compile` if `:markdown` isn't loadable yet — then delegates to
+`MarkdownExDoc.CLI.main/1` with the upstream `ExDoc.CLI`-shaped argv
+(`[project, version, ebin_dir | switches]`).
+
 ## Options
 
 - `:gfm` (boolean, default `true`) — turns on GFM constructs (tables,
