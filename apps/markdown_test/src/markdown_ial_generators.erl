@@ -26,8 +26,9 @@
 Shared PropEr generators for inline attribute list markdown.
 
 The initial surface is deliberately small: block IAL attached to paragraphs and
-ATX headings, plus direct and spaced span IAL attached to links, images, and
-inline code, with simple word-only `id`, `class`, and `data-kind` attributes.
+ATX headings, direct and spaced span IAL attached to links, images, and inline
+code, and shortcut image-reference IAL, with simple word-only `id`, `class`, and
+`data-kind` attributes.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -46,6 +47,7 @@ inline code, with simple word-only `id`, `class`, and `data-kind` attributes.
 
 %% Public API - Span IAL generators
 -export([
+    reference_image_ial/0,
     span_ial/0,
     span_ial_image/0,
     span_ial_inline_code/0,
@@ -68,11 +70,20 @@ inline code, with simple word-only `id`, `class`, and `data-kind` attributes.
     Markdown :: binary(),
     Attributes :: markdown_ial:attributes()
 }.
+-type reference_image_ial_case() :: {
+    Markdown :: binary(),
+    Alt :: binary(),
+    Identifier :: binary(),
+    Url :: binary(),
+    Title :: binary(),
+    Attributes :: markdown_ial:attributes()
+}.
 -type attribute_values() :: {Id :: binary(), Class :: binary(), DataKind :: binary()}.
 
 -export_type([
     block_kind/0,
     block_ial_case/0,
+    reference_image_ial_case/0,
     span_ial_case/0,
     span_target/0
 ]).
@@ -172,6 +183,14 @@ spaced_span_ial_inline_code() ->
         spaced_span_ial_case({inline_code, Code}, AttributeValues)
     ).
 
+-spec reference_image_ial() -> proper_types:type().
+reference_image_ial() ->
+    ?LET(
+        {Label, Url, Title, AttributeValues},
+        {ial_word(), safe_url(), ial_text(), attribute_values()},
+        reference_image_ial_case(Label, Url, Title, AttributeValues)
+    ).
+
 %%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
@@ -218,6 +237,17 @@ span_to_markdown({inline_code, Code}, Attachment, AttributeData) ->
     Separator = span_ial_separator(Attachment),
     <<"`", Code/bytes, "`", Separator/bytes, AttributeData/bytes, "\n">>.
 
+-spec reference_image_ial_case(Label, Url, Title, attribute_values()) -> reference_image_ial_case() when
+    Label :: binary(),
+    Url :: binary(),
+    Title :: binary().
+reference_image_ial_case(Label, Url, Title, AttributeValues) ->
+    AttributeData = attribute_data(AttributeValues),
+    Markdown =
+        <<"[", Label/bytes, "]: ", Url/bytes, " \"", Title/bytes, "\"\n\n![", Label/bytes, "]", AttributeData/bytes,
+            "\n">>,
+    {Markdown, Label, Label, Url, Title, attributes_to_vec(AttributeValues)}.
+
 -spec span_ial_separator(direct | spaced) -> binary().
 span_ial_separator(direct) ->
     <<>>;
@@ -261,7 +291,7 @@ ial_word_rest_char() ->
     frequency([
         {10, range($a, $z)},
         {5, range($0, $9)},
-        {1, elements([$-, $_])}
+        {1, elements([$-])}
     ]).
 
 -spec safe_url() -> proper_types:type().

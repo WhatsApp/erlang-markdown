@@ -41,6 +41,8 @@ rendered HTML and parsed MDAST.
 -export([
     prop_block_ial_attaches_mdast_attributes/0,
     prop_block_ial_renders_html_attributes/0,
+    prop_reference_image_ial_attaches_mdast_attributes/0,
+    prop_reference_image_ial_renders_html_attributes/0,
     prop_span_ial_attaches_mdast_attributes/0,
     prop_span_ial_renders_html_attributes/0,
     prop_spaced_span_ial_attaches_mdast_attributes/0,
@@ -81,6 +83,22 @@ prop_spaced_span_ial_attaches_mdast_attributes() ->
         Case,
         markdown_ial_generators:spaced_span_ial(),
         span_ial_attaches_mdast_attributes(Case)
+    ).
+
+-spec prop_reference_image_ial_renders_html_attributes() -> proper:test().
+prop_reference_image_ial_renders_html_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:reference_image_ial(),
+        reference_image_ial_renders_html_attributes(Case)
+    ).
+
+-spec prop_reference_image_ial_attaches_mdast_attributes() -> proper:test().
+prop_reference_image_ial_attaches_mdast_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:reference_image_ial(),
+        reference_image_ial_attaches_mdast_attributes(Case)
     ).
 
 %%%=============================================================================
@@ -135,6 +153,37 @@ span_ial_attaches_mdast_attributes({Target, Markdown, ExpectedAttributes}) when 
 span_ial_attaches_mdast_attributes(_) ->
     false.
 
+-spec reference_image_ial_renders_html_attributes(markdown_ial_generators:reference_image_ial_case()) ->
+    boolean().
+reference_image_ial_renders_html_attributes({Markdown, Alt, _Identifier, Url, Title, ExpectedAttributes}) when
+    is_binary(Markdown)
+->
+    Options = markdown_options:default(#{extensions => [markdown_ial]}),
+    {ok, Html} = markdown:to_html_with_options(Markdown, Options),
+    is_binary(Html) andalso
+        image_reference_in_html(Alt, Url, Title, Html) andalso
+        attributes_in_html(ExpectedAttributes, Html);
+reference_image_ial_renders_html_attributes(_) ->
+    false.
+
+-spec reference_image_ial_attaches_mdast_attributes(markdown_ial_generators:reference_image_ial_case()) ->
+    boolean().
+reference_image_ial_attaches_mdast_attributes({Markdown, Alt, Identifier, Url, Title, ExpectedAttributes}) when
+    is_binary(Markdown)
+->
+    Options = markdown_parse_options:default(#{extensions => [markdown_ial]}),
+    {ok, Root} = markdown:to_mdast(Markdown, Options),
+    case reference_image_nodes(Root) of
+        {some, {Definition, ImageReference}} ->
+            definition_matches(Identifier, Url, Title, Definition) andalso
+                image_reference_matches(Alt, Identifier, ImageReference) andalso
+                markdown_ial:attributes(ImageReference) =:= ExpectedAttributes;
+        none ->
+            false
+    end;
+reference_image_ial_attaches_mdast_attributes(_) ->
+    false.
+
 -spec block_tag_in_html(markdown_ial_generators:block_kind(), binary()) -> boolean().
 block_tag_in_html(paragraph, Html) ->
     binary:match(Html, <<"<p">>) =/= nomatch;
@@ -154,6 +203,17 @@ span_target_in_html({image, Alt, Url}, Html) ->
 span_target_in_html({inline_code, Code}, Html) ->
     binary:match(Html, <<"<code">>) =/= nomatch andalso
         binary:match(Html, Code) =/= nomatch.
+
+-spec image_reference_in_html(Alt, Url, Title, Html) -> boolean() when
+    Alt :: binary(),
+    Url :: binary(),
+    Title :: binary(),
+    Html :: binary().
+image_reference_in_html(Alt, Url, Title, Html) ->
+    binary:match(Html, <<"<img">>) =/= nomatch andalso
+        binary:match(Html, <<" src=\"", Url/bytes, "\"">>) =/= nomatch andalso
+        binary:match(Html, <<" alt=\"", Alt/bytes, "\"">>) =/= nomatch andalso
+        binary:match(Html, <<" title=\"", Title/bytes, "\"">>) =/= nomatch.
 
 -spec attributes_in_html(markdown_ial:attributes(), binary()) -> boolean().
 attributes_in_html(Attributes, Html) ->
@@ -188,6 +248,36 @@ first_paragraph_child(Root) ->
             none
     end.
 
+-spec reference_image_nodes(markdown_mdast_node:t()) ->
+    markdown_option:t({markdown_mdast_node:t(), markdown_mdast_node:t()}).
+reference_image_nodes(#markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}) ->
+    case markdown_vec:to_list(Children) of
+        [Definition = #markdown_mdast_node{inner = #markdown_mdast_definition{}}, Paragraph] ->
+            case Paragraph of
+                #markdown_mdast_node{inner = #markdown_mdast_paragraph{children = ParagraphChildren}} ->
+                    reference_image_child(Definition, ParagraphChildren);
+                _ ->
+                    none
+            end;
+        _ ->
+            none
+    end;
+reference_image_nodes(_) ->
+    none.
+
+-spec reference_image_child(Definition, Children) ->
+    markdown_option:t({markdown_mdast_node:t(), markdown_mdast_node:t()})
+when
+    Definition :: markdown_mdast_node:t(),
+    Children :: markdown_vec:t(markdown_mdast_node:t()).
+reference_image_child(Definition, Children) ->
+    case markdown_vec:to_list(Children) of
+        [ImageReference = #markdown_mdast_node{inner = #markdown_mdast_image_reference{}}] ->
+            {some, {Definition, ImageReference}};
+        _ ->
+            none
+    end.
+
 -spec block_kind_matches(markdown_ial_generators:block_kind(), markdown_mdast_node:t()) -> boolean().
 block_kind_matches(paragraph, #markdown_mdast_node{inner = #markdown_mdast_paragraph{}}) ->
     true;
@@ -210,6 +300,37 @@ span_target_matches({inline_code, Code}, #markdown_mdast_node{
 }) ->
     true;
 span_target_matches(_, _) ->
+    false.
+
+-spec definition_matches(Identifier, Url, Title, markdown_mdast_node:t()) -> boolean() when
+    Identifier :: binary(),
+    Url :: binary(),
+    Title :: binary().
+definition_matches(Identifier, Url, Title, #markdown_mdast_node{
+    inner = #markdown_mdast_definition{
+        identifier = Identifier,
+        label = {some, Identifier},
+        url = Url,
+        title = {some, Title}
+    }
+}) ->
+    true;
+definition_matches(_, _, _, _) ->
+    false.
+
+-spec image_reference_matches(Alt, Identifier, markdown_mdast_node:t()) -> boolean() when
+    Alt :: binary(),
+    Identifier :: binary().
+image_reference_matches(Alt, Identifier, #markdown_mdast_node{
+    inner = #markdown_mdast_image_reference{
+        alt = Alt,
+        reference_kind = shortcut,
+        identifier = Identifier,
+        label = {some, Identifier}
+    }
+}) ->
+    true;
+image_reference_matches(_, _, _) ->
     false.
 
 -spec child_text(markdown_vec:t(markdown_mdast_node:t())) -> markdown_option:t(binary()).
