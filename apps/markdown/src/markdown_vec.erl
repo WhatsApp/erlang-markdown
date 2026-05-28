@@ -639,6 +639,7 @@ update_last(Vec1 = #markdown_vec{size = Size}, UpdateFun) when Size > 0 andalso 
     {inline, [
         empty_tree/0,
         min_int/2,
+        root_bits_for_size/1,
         tree_get/2,
         tree_set/3
     ]}
@@ -1445,8 +1446,18 @@ range_to_vec(Vec = #markdown_vec{}, Start, Count) ->
 -spec root_bits_for_size(Size) -> Bits when Size :: non_neg_integer(), Bits :: non_neg_integer().
 root_bits_for_size(0) ->
     0;
-root_bits_for_size(Size) when Size > 0 ->
-    root_bits_for_index(Size - 1, 0).
+root_bits_for_size(Size) when Size > 0 andalso Size =< 16 ->
+    0;
+root_bits_for_size(Size) when Size > 0 andalso Size =< 256 ->
+    4;
+root_bits_for_size(Size) when Size > 0 andalso Size =< 4096 ->
+    8;
+root_bits_for_size(Size) when Size > 0 andalso Size =< 65536 ->
+    12;
+root_bits_for_size(Size) when Size > 0 andalso Size =< 1048576 ->
+    16;
+root_bits_for_size(Size) when Size > 1048576 ->
+    root_bits_for_index(Size - 1, 16).
 
 -spec root_bits_for_index(Index, Bits) -> Bits when
     Index :: non_neg_integer(), Bits :: non_neg_integer().
