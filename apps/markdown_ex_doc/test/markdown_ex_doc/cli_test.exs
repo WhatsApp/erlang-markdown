@@ -81,10 +81,12 @@ defmodule MarkdownExDoc.CLITest do
     copied_asset_files =
       copied_files
       |> Enum.reject(&String.starts_with?(&1, "sidebar_items-"))
+      |> Enum.reject(&String.starts_with?(&1, "search_data-"))
       |> Enum.sort()
 
     assert copied_asset_files == source_files
     assert Enum.any?(copied_files, &String.match?(&1, ~r/^sidebar_items-[A-F0-9]+\.js$/))
+    assert Enum.any?(copied_files, &String.match?(&1, ~r/^search_data-[A-F0-9]+\.js$/))
     assert File.exists?(Path.join(output, "docs_config.js"))
   end
 
@@ -160,27 +162,20 @@ defmodule MarkdownExDoc.CLITest do
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
 
-    cwd = File.cwd!()
-    File.cd!(tmp)
-
-    try do
-      capture_io(fn ->
-        MarkdownExDoc.CLI.main([
-          "demo",
-          "1.0.0",
-          ebin,
-          "--quiet",
-          "--output",
-          output,
-          "--config",
-          config,
-          "-f",
-          "html"
-        ])
-      end)
-    after
-      File.cd!(cwd)
-    end
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.0.0",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config,
+        "-f",
+        "html"
+      ])
+    end)
 
     readme = File.read!(Path.join(output, "readme.html"))
     license = File.read!(Path.join(output, "license.html"))
@@ -206,27 +201,21 @@ defmodule MarkdownExDoc.CLITest do
     output = Path.join(tmp, "doc")
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
-    cwd = File.cwd!()
-    File.cd!(tmp)
 
-    try do
-      capture_io(fn ->
-        MarkdownExDoc.CLI.main([
-          "demo",
-          "1.0.0",
-          ebin,
-          "--quiet",
-          "--output",
-          output,
-          "--config",
-          config,
-          "-f",
-          "html"
-        ])
-      end)
-    after
-      File.cd!(cwd)
-    end
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.0.0",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config,
+        "-f",
+        "html"
+      ])
+    end)
 
     index = File.read!(Path.join(output, "index.html"))
     assert index =~ "Documentation entry point"

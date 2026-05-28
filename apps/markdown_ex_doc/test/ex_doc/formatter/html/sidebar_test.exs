@@ -133,27 +133,20 @@ defmodule ExDoc.Formatter.HTML.SidebarTest do
       ebin = write_chunk(tmp, :demo_module)
       output = Path.join(tmp, "doc")
 
-      cwd = File.cwd!()
-      File.cd!(tmp)
-
-      try do
-        capture_io(fn ->
-          MarkdownExDoc.CLI.main([
-            "demo",
-            "1.0.0",
-            ebin,
-            "--quiet",
-            "--output",
-            output,
-            "--config",
-            config,
-            "-f",
-            "html"
-          ])
-        end)
-      after
-        File.cd!(cwd)
-      end
+      capture_io(fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "1.0.0",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "--config",
+          config,
+          "-f",
+          "html"
+        ])
+      end)
 
       [sidebar_file] = Path.wildcard(Path.join(output, "dist/sidebar_items-*.js"))
       sidebar = File.read!(sidebar_file)

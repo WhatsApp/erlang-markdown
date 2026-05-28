@@ -31,6 +31,14 @@ defmodule ExDoc.Formatter.HTML.Templates do
     trim: true
   )
 
+  EEx.function_from_file(
+    :def,
+    :search_template,
+    Path.join(@template_dir, "search_template.eex"),
+    [:config],
+    trim: true
+  )
+
   @spec index_template(map(), [ExDoc.ModuleNode.t()], [ExDoc.ExtraNode.t() | ExDoc.URLNode.t()]) ::
           String.t()
   def index_template(config, modules, extras \\ []) do

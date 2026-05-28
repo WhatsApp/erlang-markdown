@@ -13,7 +13,7 @@ markdown parser as the only production markdown engine.
 | Head/footer template | done | Upstream head, sidebar, and footer templates are compiled and wrap every page (`body-wrapper`/`main`/`content-inner` opened by the sidebar shell, closed by the footer). |
 | Sidebar shell | done | Upstream `sidebar_template.eex` ported verbatim; pages emit the real navigation/search shell (`#sidebar`, `#sidebar-list-nav`, `.top-search`). |
 | Sidebar JSON | done | `create_sidebar_items/4` emits real `sidebarNodes` (API Reference, modules with Types/Functions/Callbacks node groups, extras, and external URL nodes) via a ported `ExDoc.Utils.to_json/1`. Stale payloads are pruned each run. |
-| Search index | partial | The search shell and engine selector render with the default engine; the `search.html` page and `search_data-*.js` payload are not generated yet. |
+| Search index | partial | `search.html` and `search_data-*.js` are generated and stale payloads are pruned; the MVP records cover modules, doc entries, and extras, but upstream section splitting / `ExtraNode.search_data` extraction is still pending. |
 | Autolinks | pending | Upstream module/function/type autolink pass is not ported yet. |
 | Admonitions | pending | Adapter emits raw parsed content; upstream admonition fixup is not ported yet. |
 | Makeup highlighting | pending | CSS/JS assets are copied, but formatter-side highlighting is not ported yet. |

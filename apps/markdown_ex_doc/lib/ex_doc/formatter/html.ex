@@ -2,6 +2,7 @@ defmodule ExDoc.Formatter.HTML do
   @moduledoc false
 
   alias ExDoc.Formatter.HTML.Assets
+  alias ExDoc.Formatter.HTML.SearchData
   alias ExDoc.Formatter.HTML.Templates
 
   @spec run(map(), [ExDoc.ModuleNode.t()], [ExDoc.ExtraNode.t() | ExDoc.URLNode.t()]) ::
@@ -12,6 +13,8 @@ defmodule ExDoc.Formatter.HTML do
 
     asset_files = Assets.copy_dist!(config.output)
     sidebar_items = write_sidebar_items!(config, modules, extras)
+    search_data = write_search_data!(config, modules, extras)
+    search = write!(config, "search.html", Templates.search_template(config))
     docs_config = write_docs_config!(config)
 
     extra_files =
@@ -43,7 +46,9 @@ defmodule ExDoc.Formatter.HTML do
 
     %{
       entrypoint: index,
-      build: asset_files ++ [sidebar_items, docs_config, index | extra_files ++ module_files]
+      build:
+        asset_files ++
+          [sidebar_items, search_data, docs_config, search, index | extra_files ++ module_files]
     }
   end
 
@@ -99,16 +104,23 @@ defmodule ExDoc.Formatter.HTML do
   defp write_sidebar_items!(config, modules, extras) do
     {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
     content = Templates.create_sidebar_items(config, modules, tasks, extras)
+    write_revved!(config, "dist/sidebar_items-*.js", "dist/sidebar_items", content)
+  end
 
-    # The head template resolves the sidebar payload by glob and takes the
-    # first match, so drop any stale digest-named file from a previous run
-    # before writing the current one.
+  defp write_search_data!(config, modules, extras) do
+    content = SearchData.create(modules, extras, config.proglang)
+    write_revved!(config, "dist/search_data-*.js", "dist/search_data", content)
+  end
+
+  defp write_revved!(config, stale_pattern, basename, content) do
+    # The templates resolve revved payloads by glob and take the first match,
+    # so drop stale digest-named files before writing the current one.
     config.output
-    |> Path.join("dist/sidebar_items-*.js")
+    |> Path.join(stale_pattern)
     |> Path.wildcard()
     |> Enum.each(&File.rm!/1)
 
-    write!(config, "dist/sidebar_items-#{digest(content)}.js", content)
+    write!(config, "#{basename}-#{digest(content)}.js", content)
   end
 
   defp write_docs_config!(config) do
