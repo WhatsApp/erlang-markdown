@@ -200,16 +200,18 @@ resolve(Tokenizer1) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
--spec find_opener(Tokenizer, Sequences, Close, Open, NextIndex) -> {Tokenizer, Sequences, NextIndex} when
+-spec find_opener(Tokenizer, Sequences, SequenceClose, Close, Open, NextIndex) ->
+    {Tokenizer, Sequences, NextIndex}
+when
     Tokenizer :: markdown_tokenizer:t(),
     Sequences :: markdown_vec:t(Sequence),
     Sequence :: markdown_sequence:t(),
+    SequenceClose :: Sequence,
     Close :: markdown_types:usize(),
     Open :: markdown_types:usize(),
     NextIndex :: markdown_types:usize().
-find_opener(Tokenizer1, Sequences1, Close, Open1, NextIndex1) when Open1 > 0 ->
+find_opener(Tokenizer1, Sequences1, SequenceClose, Close, Open1, NextIndex1) when Open1 > 0 ->
     Open2 = Open1 - 1,
-    SequenceClose = markdown_vec:get(Sequences1, Close),
     SequenceOpen = markdown_vec:get(Sequences1, Open2),
 
     % io:format("\n\n[~w] INSPECT resolve:attention:find_opener:inside(open=~w, close=~w, next_index=~w)\n~ts\n~ts\n\n", [markdown:counter_get(), Open2, Close, NextIndex1, markdown_debug:rust_debug_string(SequenceClose), markdown_debug:rust_debug_string(SequenceOpen)]),
@@ -245,10 +247,10 @@ find_opener(Tokenizer1, Sequences1, Close, Open1, NextIndex1) when Open1 > 0 ->
             case CannotMatchDueToSizeRules orelse CannotMatchDueToGfmRules of
                 % true when CannotMatchDueToSizeRules =:= true ->
                 %     io:format("\n\n[~w] INSIDE[A] resolve:attention:match_sequences(open=~w, close=~w, next_index=~w)\n~ts\n\n", [markdown:counter_get(), Open2, Close, NextIndex1, markdown_debug:rust_debug_string(Sequences1)]),
-                %     find_opener(Tokenizer1, Sequences1, Close, Open2, NextIndex1);
+                %     find_opener(Tokenizer1, Sequences1, SequenceClose, Close, Open2, NextIndex1);
                 true ->
                     % io:format("\n\n[~w] INSIDE[B] resolve:attention:match_sequences(open=~w, close=~w, next_index=~w)\n~ts\n\n", [markdown:counter_get(), Open2, Close, NextIndex1, markdown_debug:rust_debug_string(Sequences1)]),
-                    find_opener(Tokenizer1, Sequences1, Close, Open2, NextIndex1);
+                    find_opener(Tokenizer1, Sequences1, SequenceClose, Close, Open2, NextIndex1);
                 false ->
                     %% We found a match!
                     % io:format("\n\n[~w:~w] BEFORE resolve:attention:match_sequences(open=~w, close=~w, next_index=~w)\n~ts\n\n", [markdown:counter_get(), markdown:stack_push(), Open2, Close, NextIndex1, markdown_debug:rust_debug_string(Sequences1)]),
@@ -257,9 +259,9 @@ find_opener(Tokenizer1, Sequences1, Close, Open1, NextIndex1) when Open1 > 0 ->
                     {Tokenizer2, Sequences2, NextIndex2}
             end;
         false ->
-            find_opener(Tokenizer1, Sequences1, Close, Open2, NextIndex1)
+            find_opener(Tokenizer1, Sequences1, SequenceClose, Close, Open2, NextIndex1)
     end;
-find_opener(Tokenizer, Sequences, _Close, _Open, NextIndex) ->
+find_opener(Tokenizer, Sequences, _SequenceClose, _Close, _Open, NextIndex) ->
     {Tokenizer, Sequences, NextIndex}.
 
 -doc """
@@ -613,7 +615,8 @@ match_sequences_loop(Tokenizer1, Sequences1, Close) when Close >= 0 andalso Clos
     case SequenceClose of
         #markdown_sequence{close = true} ->
             % io:format("\n\n[~w] INSPECT resolve:attention:find_opener(open=~w, close=~w, next_index=~w)\n~ts\n\n", [markdown:counter_get(), Close, Close, NextIndex1, markdown_debug:rust_debug_string(Sequences1)]),
-            {Tokenizer2, Sequences2, NextIndex2} = find_opener(Tokenizer1, Sequences1, Close, Close, NextIndex1),
+            {Tokenizer2, Sequences2, NextIndex2} =
+                find_opener(Tokenizer1, Sequences1, SequenceClose, Close, Close, NextIndex1),
             match_sequences_loop(Tokenizer2, Sequences2, NextIndex2);
         _ ->
             match_sequences_loop(Tokenizer1, Sequences1, NextIndex1)
