@@ -320,11 +320,26 @@ consume__rewrite_events(MapIterator1, InEvents = #markdown_vec{}, Index, Acc1) -
     Index :: markdown_types:usize(),
     End :: markdown_types:usize(),
     Acc :: [Event].
+consume__copy_events(Events = #markdown_vec{size = End}, 0, End, Acc) when End > 0 ->
+    markdown_vec:reduce(Events, Acc, fun consume__copy_event/3);
+consume__copy_events(Events, Index, End, Acc) when Index + 4 =< End ->
+    Event1 = markdown_vec:get(Events, Index),
+    Event2 = markdown_vec:get(Events, Index + 1),
+    Event3 = markdown_vec:get(Events, Index + 2),
+    Event4 = markdown_vec:get(Events, Index + 3),
+    consume__copy_events(Events, Index + 4, End, [Event4, Event3, Event2, Event1 | Acc]);
 consume__copy_events(Events, Index, End, Acc) when Index < End ->
     Event = markdown_vec:get(Events, Index),
     consume__copy_events(Events, Index + 1, End, [Event | Acc]);
 consume__copy_events(_Events, _Index, _End, Acc) ->
     Acc.
+
+-spec consume__copy_event(Index, Event, Acc) -> Acc when
+    Index :: markdown_vec:index(),
+    Event :: markdown_event:t(),
+    Acc :: [Event].
+consume__copy_event(_Index, Event, Acc) ->
+    [Event | Acc].
 
 -doc """
 Shift `previous` and `next` links according to `jumps`.
