@@ -1013,11 +1013,21 @@ Handle [`Enter`][Kind::Enter]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordere
 """.
 -spec on_enter_list(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
 on_enter_list(
-    CompileContext1 = #markdown_html_compile_context{events = Events, index = Index, tight_stack = TightStack1}
+    CompileContext1 = #markdown_html_compile_context{
+        events = Events,
+        index = Index,
+        list_depth = ListDepth1,
+        list_looseness = OptionListLooseness1,
+        tight_stack = TightStack1
+    }
 ) ->
-    Loose = markdown_util_infer:list_loose(Events, Index, true),
+    ListDepth2 = ListDepth1 + 1,
+    OptionListLooseness2 = markdown_util_infer:maybe_cache_list_looseness(Events, OptionListLooseness1, ListDepth2),
+    Loose = markdown_util_infer:list_loose_with_cache(Events, OptionListLooseness2, Index, true),
     TightStack2 = markdown_vec:push(TightStack1, not Loose),
-    CompileContext2 = CompileContext1#markdown_html_compile_context{tight_stack = TightStack2},
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        list_depth = ListDepth2, list_looseness = OptionListLooseness2, tight_stack = TightStack2
+    },
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
     %% Note: no `>`.
     CompileContext4 = markdown_html_compile_context:push(
@@ -2181,10 +2191,14 @@ Handle [`Exit`][Kind::Exit]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordered`
 """.
 -spec on_exit_list(CompileContext) -> CompileContext when CompileContext :: markdown_html_compile_context:t().
 on_exit_list(
-    CompileContext1 = #markdown_html_compile_context{events = Events, index = Index, tight_stack = TightStack1}
+    CompileContext1 = #markdown_html_compile_context{
+        events = Events, index = Index, list_depth = ListDepth1, tight_stack = TightStack1
+    }
 ) ->
     {TightStack2, _} = markdown_vec:pop_option(TightStack1),
-    CompileContext2 = CompileContext1#markdown_html_compile_context{tight_stack = TightStack2},
+    CompileContext2 = CompileContext1#markdown_html_compile_context{
+        list_depth = ListDepth1 - 1, tight_stack = TightStack2
+    },
     CompileContext3 = markdown_html_compile_context:line_ending(CompileContext2),
     CompileContext4 = markdown_html_compile_context:push(
         CompileContext3,

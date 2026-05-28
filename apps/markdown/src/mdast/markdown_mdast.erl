@@ -855,28 +855,41 @@ Handle [`Enter`][Kind::Enter]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordere
 """.
 -spec on_enter_list(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
-on_enter_list(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
+on_enter_list(
+    CompileContext1 = #markdown_mdast_compile_context{
+        events = Events, index = Index, list_depth = ListDepth1, list_looseness = OptionListLooseness1
+    }
+) ->
+    ListDepth2 = ListDepth1 + 1,
+    OptionListLooseness2 = markdown_util_infer:maybe_cache_list_looseness(Events, OptionListLooseness1, ListDepth2),
+    CompileContext2 = CompileContext1#markdown_mdast_compile_context{
+        list_depth = ListDepth2, list_looseness = OptionListLooseness2
+    },
     Event = markdown_vec:get(Events, Index),
     Ordered = Event#markdown_event.name =:= list_ordered,
-    Spread = markdown_util_infer:list_loose(Events, Index, false),
+    Spread = markdown_util_infer:list_loose_with_cache(Events, OptionListLooseness2, Index, false),
     List = (markdown_mdast_list:new())#markdown_mdast_list{
         ordered = Ordered,
         spread = Spread
     },
-    CompileContext2 =
+    CompileContext3 =
         markdown_mdast_compile_context:tail_push(
-            CompileContext1,
+            CompileContext2,
             markdown_mdast_node:list(List)
         ),
-    {ok, CompileContext2}.
+    {ok, CompileContext3}.
 
 -doc """
 Handle [`Enter`][Kind::Enter]:[`ListItem`][Name::ListItem].
 """.
 -spec on_enter_list_item(CompileContext) -> {ok, CompileContext} when
     CompileContext :: markdown_mdast_compile_context:t().
-on_enter_list_item(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index}) ->
-    Spread = markdown_util_infer:list_item_loose(Events, Index),
+on_enter_list_item(
+    CompileContext1 = #markdown_mdast_compile_context{
+        events = Events, index = Index, list_looseness = OptionListLooseness
+    }
+) ->
+    Spread = markdown_util_infer:list_item_loose_with_cache(Events, OptionListLooseness, Index),
     ListItem = (markdown_mdast_list_item:new())#markdown_mdast_list_item{spread = Spread},
     CompileContext2 =
         markdown_mdast_compile_context:tail_push(
@@ -1305,9 +1318,9 @@ exit(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = 
         heading_atx ->
             on_exit(CompileContext1);
         list_ordered ->
-            on_exit(CompileContext1);
+            on_exit_list(CompileContext1);
         list_unordered ->
-            on_exit(CompileContext1);
+            on_exit_list(CompileContext1);
         paragraph ->
             on_exit(CompileContext1);
         strong ->
@@ -1515,6 +1528,15 @@ Handle [`Exit`][Kind::Exit]:`*`.
     CompileContext :: markdown_mdast_compile_context:t(), Message :: markdown_message:t().
 on_exit(CompileContext1 = #markdown_mdast_compile_context{}) ->
     markdown_mdast_compile_context:tail_pop(CompileContext1).
+
+-doc """
+Handle [`Exit`][Kind::Exit]:{[`ListOrdered`][Name::ListOrdered],[`ListUnordered`][Name::ListUnordered]}.
+""".
+-spec on_exit_list(CompileContext) -> {ok, CompileContext} | {error, Message} when
+    CompileContext :: markdown_mdast_compile_context:t(), Message :: markdown_message:t().
+on_exit_list(CompileContext1 = #markdown_mdast_compile_context{list_depth = ListDepth1}) ->
+    CompileContext2 = CompileContext1#markdown_mdast_compile_context{list_depth = ListDepth1 - 1},
+    on_exit(CompileContext2).
 
 -doc """
 Handle [`Exit`][Kind::Exit]:[`AutolinkEmail`][Name::AutolinkEmail].

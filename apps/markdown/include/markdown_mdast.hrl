@@ -108,6 +108,10 @@
     events :: markdown_vec:t(markdown_event:t()),
     %%% List of bytes.
     bytes :: binary(),
+    %%% Cached list/list-item looseness inferred from events.
+    list_looseness = none :: markdown_option:t(markdown_util_infer:list_looseness()),
+    %%% Current list nesting depth.
+    list_depth = 0 :: non_neg_integer(),
     %%% Registered extensions.
     extensions = markdown_extension_registry:default() :: markdown_extension_registry:t(),
     %% Fields used by handlers to track the things they need to track to
