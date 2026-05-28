@@ -179,9 +179,15 @@ add_impl_map(Map1, At, Remove, AddVec1, Before) ->
             markdown_vec:set(Map1, markdown_vec:size(Map1) - 1, MapEntry);
         {some, {LastAt, _MapRemove, _MapAddVec}} when At > LastAt ->
             markdown_vec:push(Map1, {At, Remove, AddVec1});
-        {some, {_LastAt, _MapRemove, _MapAddVec}} ->
-            MapIterator = markdown_vec:iterator(Map1),
-            add_impl_loop(MapIterator, Map1, At, Remove, AddVec1, Before)
+        {some, {LastAt, _MapRemove, _MapAddVec}} ->
+            case markdown_vec:first_option(Map1) of
+                {some, {FirstAt, _FirstMapRemove, _FirstMapAddVec}} when At - FirstAt > LastAt - At ->
+                    MapIterator = markdown_vec:iterator(Map1, reversed),
+                    add_impl_loop_reversed(MapIterator, Map1, At, Remove, AddVec1, Before);
+                _ ->
+                    MapIterator = markdown_vec:iterator(Map1),
+                    add_impl_loop(MapIterator, Map1, At, Remove, AddVec1, Before)
+            end
     end.
 
 -spec add_impl_loop(MapIterator, Map, At, Remove, AddVec, Before) -> Map when
@@ -204,6 +210,28 @@ add_impl_loop(MapIterator1, Map1, At, Remove, AddVec1, Before) ->
             markdown_vec:insert(Map1, Index, {At, Remove, AddVec1});
         {_Index, _, MapIterator2} ->
             add_impl_loop(MapIterator2, Map1, At, Remove, AddVec1, Before)
+    end.
+
+-spec add_impl_loop_reversed(MapIterator, Map, At, Remove, AddVec, Before) -> Map when
+    MapIterator :: markdown_vec:iterator(Entry),
+    Entry :: {At, Remove, AddVec},
+    Map :: markdown_vec:t(Entry),
+    At :: markdown_types:usize(),
+    Remove :: markdown_types:usize(),
+    AddVec :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Before :: boolean().
+add_impl_loop_reversed(MapIterator1, Map1, At, Remove, AddVec1, Before) ->
+    case markdown_vec:next(MapIterator1) of
+        none ->
+            markdown_vec:insert(Map1, 0, {At, Remove, AddVec1});
+        {Index, {At, MapRemove1, MapAddVec1}, _MapIterator2} ->
+            MapEntry = add_impl_merge(At, Remove, AddVec1, MapRemove1, MapAddVec1, Before),
+            markdown_vec:set(Map1, Index, MapEntry);
+        {Index, {MapAt, _MapRemove, _MapAddVec}, _MapIterator2} when At > MapAt ->
+            markdown_vec:insert(Map1, Index + 1, {At, Remove, AddVec1});
+        {_Index, _, MapIterator2} ->
+            add_impl_loop_reversed(MapIterator2, Map1, At, Remove, AddVec1, Before)
     end.
 
 -spec add_impl_merge(At, Remove, AddVec, MapRemove, MapAddVec, Before) -> Entry when
