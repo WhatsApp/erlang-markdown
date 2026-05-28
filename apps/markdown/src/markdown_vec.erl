@@ -638,9 +638,12 @@ update_last(Vec1 = #markdown_vec{size = Size}, UpdateFun) when Size > 0 andalso 
 -compile(
     {inline, [
         empty_tree/0,
+        leaf_shift_left_one/2,
+        leaf_shift_right_one/2,
         min_int/2,
         root_bits_for_size/1,
         tree_get/2,
+        tree_get_leaf/2,
         tree_set/3
     ]}
 ).
