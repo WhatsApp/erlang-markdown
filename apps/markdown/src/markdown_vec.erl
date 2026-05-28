@@ -122,49 +122,9 @@ preserved.
 %% Internal Types
 -type segment(Item) :: {range, index(), non_neg_integer()} | {item, Item}.
 -type entry(Item) :: none | {some, Item}.
--type leaf_tuple(Type) ::
-    {
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type,
-        Type
-    }.
--type element_tuple(Type) ::
-    leaf_tuple(Type)
-    | none
-    | {
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type),
-        element_tuple(Type)
-    }.
--type elements(Type) :: none | element_tuple(Type).
+-type elements(_Type) :: dynamic().
 
--type leaf(Item) :: leaf_tuple(entry(Item)).
+-type leaf(_Item) :: dynamic().
 -type root() :: root(item()).
 -type root(Item) :: elements(entry(Item)).
 -type tree() :: tree(item()).
@@ -1545,8 +1505,6 @@ source_ranges_to_leaves(Ranges) ->
     Item :: item().
 source_ranges_to_leaves([], Leaf, Position, Leaves) ->
     {Leaf, Position, Leaves};
-source_ranges_to_leaves([{_Items, _Start, 0} | Ranges], Leaf, Position, Leaves) ->
-    source_ranges_to_leaves(Ranges, Leaf, Position, Leaves);
 source_ranges_to_leaves([{Items, Start, Count} | Ranges], Leaf1, Position1, Leaves1) ->
     {Leaf2, Position2, Leaves2} = range_to_leaves(Items, Start, Count, Leaf1, Position1, Leaves1),
     source_ranges_to_leaves(Ranges, Leaf2, Position2, Leaves2).
@@ -1817,8 +1775,6 @@ tree_foldr_children(Node, Bits, Start, ChildIndex, ChildCount, ChildCapacity, Fu
     AccIn :: dynamic(),
     AccOut :: dynamic(),
     Item :: item().
-tree_foldr_node(_Node, _Bits, _Start, 0, _Function, Acc) ->
-    Acc;
 tree_foldr_node(Leaf, 0, Start, Count, Function, Acc) ->
     leaf_foldr(Leaf, Count - 1, Start, Function, Acc);
 tree_foldr_node(Node, Bits, Start, Count, Function, Acc) when Bits > 0 ->
@@ -1879,8 +1835,6 @@ tree_foldr_while_children(Node, Bits, Start, ChildIndex, ChildCount, ChildCapaci
     AccIn :: dynamic(),
     AccOut :: dynamic(),
     Item :: item().
-tree_foldr_while_node(_Node, _Bits, _Start, 0, _Function, Acc) ->
-    {cont, Acc};
 tree_foldr_while_node(Leaf, 0, Start, Count, Function, Acc) ->
     leaf_foldr_while(Leaf, Count - 1, Start, Function, Acc);
 tree_foldr_while_node(Node, Bits, Start, Count, Function, Acc) when Bits > 0 ->
