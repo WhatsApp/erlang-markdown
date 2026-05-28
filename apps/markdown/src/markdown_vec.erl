@@ -1927,6 +1927,60 @@ tree_get_leaf_node(Node, Bits, Index) when Bits > 0 ->
 
 -spec tree_set(Items, Index, Entry) -> Items when
     Items :: tree(), Index :: index(), Entry :: entry(Item), Item :: item().
+tree_set({0, Root1}, Index, Entry) ->
+    Root2 = setelement((Index band ?MASK) + 1, Root1, Entry),
+    {0, Root2};
+tree_set({4, Root1}, Index, Entry) ->
+    ChildIndex1 = (Index bsr 4) band ?MASK,
+    Child1 =
+        case element(ChildIndex1 + 1, Root1) of
+            none -> empty_tree();
+            Child1A -> Child1A
+        end,
+    Child2 = setelement((Index band ?MASK) + 1, Child1, Entry),
+    Root2 = setelement(ChildIndex1 + 1, Root1, Child2),
+    {4, Root2};
+tree_set({8, Root1}, Index, Entry) ->
+    ChildIndex1 = (Index bsr 8) band ?MASK,
+    Child1 =
+        case element(ChildIndex1 + 1, Root1) of
+            none -> empty_tree();
+            Child1A -> Child1A
+        end,
+    ChildIndex2 = (Index bsr 4) band ?MASK,
+    Child2 =
+        case element(ChildIndex2 + 1, Child1) of
+            none -> empty_tree();
+            Child2A -> Child2A
+        end,
+    Child3 = setelement((Index band ?MASK) + 1, Child2, Entry),
+    Child4 = setelement(ChildIndex2 + 1, Child1, Child3),
+    Root2 = setelement(ChildIndex1 + 1, Root1, Child4),
+    {8, Root2};
+tree_set({12, Root1}, Index, Entry) ->
+    ChildIndex1 = (Index bsr 12) band ?MASK,
+    Child1 =
+        case element(ChildIndex1 + 1, Root1) of
+            none -> empty_tree();
+            Child1A -> Child1A
+        end,
+    ChildIndex2 = (Index bsr 8) band ?MASK,
+    Child2 =
+        case element(ChildIndex2 + 1, Child1) of
+            none -> empty_tree();
+            Child2A -> Child2A
+        end,
+    ChildIndex3 = (Index bsr 4) band ?MASK,
+    Child3 =
+        case element(ChildIndex3 + 1, Child2) of
+            none -> empty_tree();
+            Child3A -> Child3A
+        end,
+    Child4 = setelement((Index band ?MASK) + 1, Child3, Entry),
+    Child5 = setelement(ChildIndex3 + 1, Child2, Child4),
+    Child6 = setelement(ChildIndex2 + 1, Child1, Child5),
+    Root2 = setelement(ChildIndex1 + 1, Root1, Child6),
+    {12, Root2};
 tree_set({Bits, Root1}, Index, Entry) ->
     Root2 = tree_set_node(Root1, Bits, Index, Entry),
     {Bits, Root2}.
