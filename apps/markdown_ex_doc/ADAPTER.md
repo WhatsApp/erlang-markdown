@@ -13,6 +13,13 @@ the same BEAM VM. There is no port, NIF, shell-out, or second markdown parser.
 - `MarkdownExDoc.MarkdownAdapter.available?/0` returns true when the Erlang
   `:markdown` application is loadable.
 
+## Build wiring
+
+`mix test` prepends `_build/default/lib/*/ebin` to the code path; when those
+beams are missing, it first runs `rebar3 compile` at the umbrella root. That
+keeps Mix from evaluating the sibling rebar config as a dependency while still
+testing the adapter against the compiled umbrella application.
+
 ## Options
 
 - `:gfm` (boolean, default `true`) — turns on GFM constructs (tables,

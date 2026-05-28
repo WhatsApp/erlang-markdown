@@ -19,17 +19,10 @@ HTML AST tuples is documented in `ADAPTER.md`.
 
 ## Build
 
-The umbrella owns the Erlang code paths. Compile the umbrella first; that
-populates `_build/default/lib/*/ebin`, and `markdown_ex_doc`'s tests prepend
-those paths so calls into `:markdown` resolve at runtime.
-
-From the umbrella root:
-
-```
-rebar3 compile
-```
-
-Then, from this directory:
+The umbrella owns the Erlang code paths. `mix test` prepends
+`_build/default/lib/*/ebin` so calls into `:markdown` resolve at runtime; if
+those beams are not present yet, it first runs `rebar3 compile` at the
+umbrella root. From this directory:
 
 ```
 mix compile
@@ -37,12 +30,10 @@ mix test
 mix format
 ```
 
-`mix test` will fail with an undefined-module error if the umbrella has not
-been compiled — that is the signal to run `rebar3 compile` first. A direct
-`{:markdown, path: "../markdown"}` Mix dependency is intentionally not used:
-Mix evaluates the sibling `rebar.config.script` without rebar3 helper
-modules loaded, which then attempts to fetch test-only dependencies and
-fails. Compiling through rebar3 sidesteps that path.
+A direct `{:markdown, path: "../markdown"}` Mix dependency is intentionally
+not used: Mix evaluates the sibling `rebar.config.script` without rebar3
+helper modules loaded, which then attempts to fetch test-only dependencies
+and fails. Compiling through rebar3 sidesteps that path.
 
 ## Status
 
