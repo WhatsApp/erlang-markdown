@@ -1,0 +1,118 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_ial_prop).
+-moduledoc """
+PropEr properties for generated inline attribute list markdown.
+
+These properties check that generated block IAL attaches to the target block in
+both rendered HTML and parsed MDAST.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("markdown/include/markdown_mdast.hrl").
+-include_lib("markdown_test/include/proper_markdown_test.hrl").
+
+%% Properties
+-export([
+    prop_block_ial_attaches_mdast_attributes/0,
+    prop_block_ial_renders_html_attributes/0
+]).
+
+%%%=============================================================================
+%%% Properties
+%%%=============================================================================
+
+-spec prop_block_ial_renders_html_attributes() -> proper:test().
+prop_block_ial_renders_html_attributes() ->
+    ?FORALL(Case, markdown_ial_generators:block_ial(), block_ial_renders_html_attributes(Case)).
+
+-spec prop_block_ial_attaches_mdast_attributes() -> proper:test().
+prop_block_ial_attaches_mdast_attributes() ->
+    ?FORALL(Case, markdown_ial_generators:block_ial(), block_ial_attaches_mdast_attributes(Case)).
+
+%%%=============================================================================
+%%% Internal functions
+%%%=============================================================================
+
+-spec block_ial_renders_html_attributes(markdown_ial_generators:block_ial_case()) -> boolean().
+block_ial_renders_html_attributes({Kind, Markdown, ExpectedAttributes}) when is_binary(Markdown) ->
+    Options = markdown_options:default(#{extensions => [markdown_ial]}),
+    {ok, Html} = markdown:to_html_with_options(Markdown, Options),
+    is_binary(Html) andalso
+        block_tag_in_html(Kind, Html) andalso
+        attributes_in_html(ExpectedAttributes, Html);
+block_ial_renders_html_attributes(_) ->
+    false.
+
+-spec block_ial_attaches_mdast_attributes(markdown_ial_generators:block_ial_case()) -> boolean().
+block_ial_attaches_mdast_attributes({Kind, Markdown, ExpectedAttributes}) when is_binary(Markdown) ->
+    Options = markdown_parse_options:default(#{extensions => [markdown_ial]}),
+    {ok, Root} = markdown:to_mdast(Markdown, Options),
+    case first_root_child(Root) of
+        {some, Child} ->
+            block_kind_matches(Kind, Child) andalso
+                markdown_ial:attributes(Child) =:= ExpectedAttributes;
+        none ->
+            false
+    end;
+block_ial_attaches_mdast_attributes(_) ->
+    false.
+
+-spec block_tag_in_html(markdown_ial_generators:block_kind(), binary()) -> boolean().
+block_tag_in_html(paragraph, Html) ->
+    binary:match(Html, <<"<p">>) =/= nomatch;
+block_tag_in_html({heading, Depth}, Html) ->
+    DepthBin = integer_to_binary(Depth),
+    binary:match(Html, <<"<h", DepthBin/bytes>>) =/= nomatch.
+
+-spec attributes_in_html(markdown_ial:attributes(), binary()) -> boolean().
+attributes_in_html(Attributes, Html) ->
+    lists:all(fun(Attribute) -> attribute_in_html(Attribute, Html) end, markdown_vec:to_list(Attributes)).
+
+-spec attribute_in_html(markdown_mdast_attribute:t(), binary()) -> boolean().
+attribute_in_html(#markdown_mdast_attribute{name = Name, value = Value}, Html) ->
+    binary:match(Html, <<" ", Name/bytes, "=\"", Value/bytes, "\"">>) =/= nomatch.
+
+-spec first_root_child(markdown_mdast_node:t()) -> markdown_option:t(markdown_mdast_node:t()).
+first_root_child(#markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}) ->
+    case markdown_vec:size(Children) of
+        1 ->
+            markdown_vec:get_option(Children, 0);
+        _ ->
+            none
+    end;
+first_root_child(_) ->
+    none.
+
+-spec block_kind_matches(markdown_ial_generators:block_kind(), markdown_mdast_node:t()) -> boolean().
+block_kind_matches(paragraph, #markdown_mdast_node{inner = #markdown_mdast_paragraph{}}) ->
+    true;
+block_kind_matches({heading, Depth}, #markdown_mdast_node{inner = #markdown_mdast_heading{depth = Depth}}) ->
+    true;
+block_kind_matches(_, _) ->
+    false.

@@ -1,0 +1,150 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_ial_generators).
+-moduledoc """
+Shared PropEr generators for inline attribute list markdown.
+
+The initial surface is deliberately small: block IAL attached to paragraphs and
+ATX headings, with simple word-only `id`, `class`, and `data-kind` attributes.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("markdown_test/include/proper_markdown_test.hrl").
+
+%% Public API - Block IAL generators
+-export([
+    block_ial/0,
+    block_ial_heading/0,
+    block_ial_paragraph/0
+]).
+
+%% Types
+-type block_kind() :: paragraph | {heading, 1..6}.
+-type block_ial_case() :: {block_kind(), Markdown :: binary(), Attributes :: markdown_ial:attributes()}.
+-type attribute_values() :: {Id :: binary(), Class :: binary(), DataKind :: binary()}.
+
+-export_type([
+    block_kind/0,
+    block_ial_case/0
+]).
+
+%%%=============================================================================
+%%% Block IAL generators
+%%%=============================================================================
+
+-spec block_ial() -> proper_types:type().
+block_ial() ->
+    frequency([
+        {2, block_ial_paragraph()},
+        {1, block_ial_heading()}
+    ]).
+
+-spec block_ial_paragraph() -> proper_types:type().
+block_ial_paragraph() ->
+    ?LET(
+        {Text, AttributeValues},
+        {ial_text(), attribute_values()},
+        block_ial_case(paragraph, Text, AttributeValues)
+    ).
+
+-spec block_ial_heading() -> proper_types:type().
+block_ial_heading() ->
+    ?LET(
+        {Depth, Text, AttributeValues},
+        {range(1, 6), ial_text(), attribute_values()},
+        block_ial_case({heading, Depth}, Text, AttributeValues)
+    ).
+
+%%%=============================================================================
+%%% Internal functions
+%%%=============================================================================
+
+-spec block_ial_case(block_kind(), Text, attribute_values()) -> block_ial_case() when
+    Text :: binary().
+block_ial_case(Kind, Text, AttributeValues) ->
+    AttributeData = attribute_data(AttributeValues),
+    {Kind, block_to_markdown(Kind, Text, AttributeData), attributes_to_vec(AttributeValues)}.
+
+-spec block_to_markdown(block_kind(), Text, AttributeData) -> Markdown when
+    Text :: binary(),
+    AttributeData :: binary(),
+    Markdown :: binary().
+block_to_markdown(paragraph, Text, AttributeData) ->
+    <<Text/bytes, "\n", AttributeData/bytes, "\n">>;
+block_to_markdown({heading, Depth}, Text, AttributeData) ->
+    Prefix = binary:copy(<<"#">>, Depth),
+    <<Prefix/bytes, " ", Text/bytes, "\n", AttributeData/bytes, "\n">>.
+
+-spec attribute_values() -> proper_types:raw_type().
+attribute_values() ->
+    {ial_word(), ial_word(), ial_word()}.
+
+-spec attribute_data(attribute_values()) -> binary().
+attribute_data({Id, Class, DataKind}) ->
+    <<"{:#", Id/bytes, " .", Class/bytes, " data-kind=", DataKind/bytes, "}">>.
+
+-spec attributes_to_vec(attribute_values()) -> markdown_ial:attributes().
+attributes_to_vec({Id, Class, DataKind}) ->
+    markdown_vec:from_list([
+        markdown_mdast_attribute:new(<<"id">>, Id),
+        markdown_mdast_attribute:new(<<"class">>, Class),
+        markdown_mdast_attribute:new(<<"data-kind">>, DataKind)
+    ]).
+
+-spec ial_text() -> proper_types:type().
+ial_text() ->
+    ?LET(
+        Words,
+        non_empty(mostly_small_list(ial_word())),
+        words_to_binary(Words)
+    ).
+
+-spec ial_word() -> proper_types:type().
+ial_word() ->
+    ?LET(
+        {First, Rest},
+        {range($a, $z), resize(7, list(ial_word_rest_char()))},
+        list_to_binary([First | Rest])
+    ).
+
+-spec ial_word_rest_char() -> proper_types:type().
+ial_word_rest_char() ->
+    frequency([
+        {10, range($a, $z)},
+        {5, range($0, $9)},
+        {1, elements([$-, $_])}
+    ]).
+
+-spec words_to_binary([binary()]) -> binary().
+words_to_binary([]) ->
+    <<>>;
+words_to_binary([Word]) ->
+    Word;
+words_to_binary([Word | Rest]) ->
+    RestBinary = words_to_binary(Rest),
+    <<Word/bytes, " ", RestBinary/bytes>>.
