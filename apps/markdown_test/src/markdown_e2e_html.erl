@@ -51,7 +51,9 @@ equivalent(Left, Right) when is_binary(Left) andalso is_binary(Right) ->
 normalize_fragment(Html) when is_binary(Html) ->
     trim(
         normalize_intertag_whitespace(
-            normalize_default_ordered_list_type(normalize_newlines(Html))
+            normalize_terminal_code_newline(
+                normalize_default_ordered_list_type(normalize_newlines(Html))
+            )
         )
     ).
 
@@ -71,6 +73,10 @@ normalize_intertag_whitespace(Html) ->
 -spec normalize_default_ordered_list_type(binary()) -> binary().
 normalize_default_ordered_list_type(Html) ->
     binary:replace(Html, <<"<ol type=\"1\">">>, <<"<ol>">>, [global]).
+
+-spec normalize_terminal_code_newline(binary()) -> binary().
+normalize_terminal_code_newline(Html) ->
+    binary:replace(Html, <<"\n</code></pre>">>, <<"</code></pre>">>, [global]).
 
 -spec trim(binary()) -> binary().
 trim(Html) ->

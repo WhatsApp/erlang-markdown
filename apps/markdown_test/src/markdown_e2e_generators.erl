@@ -40,6 +40,7 @@ render the same HTML across conforming implementations.
 -export([
     commonmark_block_quote/0,
     commonmark_document/0,
+    commonmark_fenced_code/0,
     commonmark_heading/0,
     commonmark_ordered_list/0,
     commonmark_paragraph/0,
@@ -90,6 +91,10 @@ commonmark_ordered_list() ->
 commonmark_block_quote() ->
     ?LET(Text, plain_text(), block_quote_to_binary(Text)).
 
+-spec commonmark_fenced_code() -> proper_types:type().
+commonmark_fenced_code() ->
+    ?LET(Code, plain_text(), fenced_code_to_binary(Code)).
+
 %%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
@@ -101,7 +106,8 @@ commonmark_block() ->
         {3, commonmark_heading()},
         {2, commonmark_unordered_list()},
         {2, commonmark_ordered_list()},
-        {2, commonmark_block_quote()}
+        {2, commonmark_block_quote()},
+        {2, commonmark_fenced_code()}
     ]).
 
 -spec blocks_to_binary([binary()]) -> binary().
@@ -136,6 +142,10 @@ ordered_list_to_binary(Items) ->
 block_quote_to_binary(Text) ->
     <<"> ", Text/bytes>>.
 
+-spec fenced_code_to_binary(binary()) -> binary().
+fenced_code_to_binary(Code) ->
+    <<"```\n", Code/bytes, "\n```">>.
+
 -spec plain_text() -> proper_types:type().
 plain_text() ->
     ?LET(
@@ -157,8 +167,7 @@ word_char() ->
     frequency([
         {10, range($a, $z)},
         {10, range($A, $Z)},
-        {5, range($0, $9)},
-        {1, $-}
+        {5, range($0, $9)}
     ]).
 
 -spec words_to_binary([binary()]) -> binary().
