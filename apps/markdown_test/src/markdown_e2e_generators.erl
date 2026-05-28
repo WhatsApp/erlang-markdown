@@ -38,6 +38,7 @@ render the same HTML across conforming implementations.
 
 %% Public API
 -export([
+    commonmark_block_quote/0,
     commonmark_document/0,
     commonmark_heading/0,
     commonmark_ordered_list/0,
@@ -85,6 +86,10 @@ commonmark_ordered_list() ->
         ordered_list_to_binary(Items)
     ).
 
+-spec commonmark_block_quote() -> proper_types:type().
+commonmark_block_quote() ->
+    ?LET(Text, plain_text(), block_quote_to_binary(Text)).
+
 %%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
@@ -95,7 +100,8 @@ commonmark_block() ->
         {8, commonmark_paragraph()},
         {3, commonmark_heading()},
         {2, commonmark_unordered_list()},
-        {2, commonmark_ordered_list()}
+        {2, commonmark_ordered_list()},
+        {2, commonmark_block_quote()}
     ]).
 
 -spec blocks_to_binary([binary()]) -> binary().
@@ -125,6 +131,10 @@ ordered_list_to_binary(Items) ->
         Items
     ),
     iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec block_quote_to_binary(binary()) -> binary().
+block_quote_to_binary(Text) ->
+    <<"> ", Text/bytes>>.
 
 -spec plain_text() -> proper_types:type().
 plain_text() ->
