@@ -1304,8 +1304,7 @@ range_to_leaves(Items, Start, Count, Leaf1, Position1, Leaves1) ->
 range_to_leaves_shift_left_one(Items, Start, Count, Leaves1) ->
     FullLeafCount = Count bsr ?SHIFT,
     Consumed = FullLeafCount bsl ?SHIFT,
-    SourceLeaves = source_leaf_list(Items, Start bsr ?SHIFT, FullLeafCount + 1),
-    Leaves2 = shift_left_one_leaves(SourceLeaves, FullLeafCount, Leaves1),
+    Leaves2 = shift_left_one_leaves(Items, Start bsr ?SHIFT, FullLeafCount, Leaves1),
     range_to_leaves(Items, Start + Consumed, Count - Consumed, empty_tree(), 0, Leaves2).
 
 -spec range_to_leaves_shift_right_one(Items, Start, Count, Leaves) -> {Leaf, Position, LeavesOut} when
@@ -1320,8 +1319,7 @@ range_to_leaves_shift_left_one(Items, Start, Count, Leaves1) ->
 range_to_leaves_shift_right_one(Items, Start, Count, Leaves1) ->
     FullLeafCount = Count bsr ?SHIFT,
     Consumed = FullLeafCount bsl ?SHIFT,
-    SourceLeaves = source_leaf_list(Items, Start bsr ?SHIFT, FullLeafCount + 1),
-    Leaves2 = shift_right_one_leaves(SourceLeaves, FullLeafCount, Leaves1),
+    Leaves2 = shift_right_one_leaves(Items, Start bsr ?SHIFT, FullLeafCount, Leaves1),
     range_to_leaves(Items, Start + Consumed, Count - Consumed, empty_tree(), 0, Leaves2).
 
 -spec copy_leaf_entries(SourceLeaf, SourcePosition, Count, Leaf, Position, Leaves) -> {Leaf, Position, Leaves} when
@@ -1464,27 +1462,59 @@ shrink_root(Root, Bits, Bits) ->
 shrink_root(Root, Bits, TargetBits) when Bits > TargetBits ->
     shrink_root(element(1, Root), Bits - ?SHIFT, TargetBits).
 
--spec shift_left_one_leaves(SourceLeaves, Count, LeavesIn) -> LeavesOut when
-    SourceLeaves :: [leaf(Item)],
+-spec shift_left_one_leaves(Items, LeafIndex, Count, LeavesIn) -> LeavesOut when
+    Items :: tree(Item),
+    LeafIndex :: index(),
     Count :: non_neg_integer(),
     LeavesIn :: [root(Item)],
     LeavesOut :: [root(Item)],
     Item :: item().
-shift_left_one_leaves(_SourceLeaves, 0, Leaves) ->
+shift_left_one_leaves(_Items, _LeafIndex, 0, Leaves) ->
     Leaves;
-shift_left_one_leaves([Left, Right | SourceLeaves], Count, Leaves) when Count > 0 ->
-    shift_left_one_leaves([Right | SourceLeaves], Count - 1, [leaf_shift_left_one(Left, Right) | Leaves]).
+shift_left_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
+    Left = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    shift_left_one_leaves_loop(Items, LeafIndex + 1, Count, Left, Leaves).
 
--spec shift_right_one_leaves(SourceLeaves, Count, LeavesIn) -> LeavesOut when
-    SourceLeaves :: [leaf(Item)],
+-spec shift_left_one_leaves_loop(Items, LeafIndex, Count, Left, LeavesIn) -> LeavesOut when
+    Items :: tree(Item),
+    LeafIndex :: index(),
+    Count :: non_neg_integer(),
+    Left :: leaf(Item),
+    LeavesIn :: [root(Item)],
+    LeavesOut :: [root(Item)],
+    Item :: item().
+shift_left_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
+    Leaves;
+shift_left_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
+    Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    shift_left_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_left_one(Left, Right) | Leaves]).
+
+-spec shift_right_one_leaves(Items, LeafIndex, Count, LeavesIn) -> LeavesOut when
+    Items :: tree(Item),
+    LeafIndex :: index(),
     Count :: non_neg_integer(),
     LeavesIn :: [root(Item)],
     LeavesOut :: [root(Item)],
     Item :: item().
-shift_right_one_leaves(_SourceLeaves, 0, Leaves) ->
+shift_right_one_leaves(_Items, _LeafIndex, 0, Leaves) ->
     Leaves;
-shift_right_one_leaves([Left, Right | SourceLeaves], Count, Leaves) when Count > 0 ->
-    shift_right_one_leaves([Right | SourceLeaves], Count - 1, [leaf_shift_right_one(Left, Right) | Leaves]).
+shift_right_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
+    Left = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    shift_right_one_leaves_loop(Items, LeafIndex + 1, Count, Left, Leaves).
+
+-spec shift_right_one_leaves_loop(Items, LeafIndex, Count, Left, LeavesIn) -> LeavesOut when
+    Items :: tree(Item),
+    LeafIndex :: index(),
+    Count :: non_neg_integer(),
+    Left :: leaf(Item),
+    LeavesIn :: [root(Item)],
+    LeavesOut :: [root(Item)],
+    Item :: item().
+shift_right_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
+    Leaves;
+shift_right_one_leaves_loop(Items, LeafIndex, Count, Left, Leaves) when Count > 0 ->
+    Right = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    shift_right_one_leaves_loop(Items, LeafIndex + 1, Count - 1, Right, [leaf_shift_right_one(Left, Right) | Leaves]).
 
 -spec source_ranges_to_leaves(Ranges) -> Leaves when
     Ranges :: [{tree(Item), index(), non_neg_integer()}], Leaves :: [root(Item)], Item :: item().
@@ -1508,24 +1538,6 @@ source_ranges_to_leaves([], Leaf, Position, Leaves) ->
 source_ranges_to_leaves([{Items, Start, Count} | Ranges], Leaf1, Position1, Leaves1) ->
     {Leaf2, Position2, Leaves2} = range_to_leaves(Items, Start, Count, Leaf1, Position1, Leaves1),
     source_ranges_to_leaves(Ranges, Leaf2, Position2, Leaves2).
-
--spec source_leaf_list(Items, LeafIndex, Count) -> Leaves when
-    Items :: tree(Item), LeafIndex :: index(), Count :: non_neg_integer(), Leaves :: [leaf(Item)], Item :: item().
-source_leaf_list(Items, LeafIndex, Count) ->
-    lists:reverse(source_leaf_list(Items, LeafIndex, Count, [])).
-
--spec source_leaf_list(Items, LeafIndex, Count, Acc) -> Leaves when
-    Items :: tree(Item),
-    LeafIndex :: index(),
-    Count :: non_neg_integer(),
-    Acc :: [leaf(Item)],
-    Leaves :: [leaf(Item)],
-    Item :: item().
-source_leaf_list(_Items, _LeafIndex, 0, Leaves) ->
-    Leaves;
-source_leaf_list(Items, LeafIndex, Count, Leaves) when Count > 0 ->
-    Leaf = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
-    source_leaf_list(Items, LeafIndex + 1, Count - 1, [Leaf | Leaves]).
 
 -spec segments_to_vec(Vec, Segments, Size) -> NewVec when
     Vec :: t(Item),
