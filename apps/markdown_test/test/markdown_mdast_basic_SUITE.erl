@@ -49,7 +49,10 @@ CT suite for basic MDAST generator properties.
     prop_inline_code_leaf_to_string/1,
     prop_code_leaf_to_string/1,
     prop_container_children_roundtrip/1,
-    prop_container_to_string_matches_children/1
+    prop_container_to_string_matches_children/1,
+    prop_normalize_is_idempotent/1,
+    prop_equivalent_to_normalized/1,
+    prop_parsed_document_normalizes_positions/1
 ]).
 
 %%%=============================================================================
@@ -63,7 +66,10 @@ all() ->
         prop_inline_code_leaf_to_string,
         prop_code_leaf_to_string,
         prop_container_children_roundtrip,
-        prop_container_to_string_matches_children
+        prop_container_to_string_matches_children,
+        prop_normalize_is_idempotent,
+        prop_equivalent_to_normalized,
+        prop_parsed_document_normalizes_positions
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -133,5 +139,29 @@ prop_container_children_roundtrip(_Config) ->
 prop_container_to_string_matches_children(_Config) ->
     markdown_proper:quickcheck(
         markdown_mdast_basic_prop:prop_container_to_string_matches_children(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_normalize_is_idempotent(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_normalize_is_idempotent(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_mdast_basic_prop:prop_normalize_is_idempotent(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_equivalent_to_normalized(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_equivalent_to_normalized(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_mdast_basic_prop:prop_equivalent_to_normalized(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_parsed_document_normalizes_positions(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_parsed_document_normalizes_positions(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_mdast_basic_prop:prop_parsed_document_normalizes_positions(),
         [{numtests, 150}]
     ).

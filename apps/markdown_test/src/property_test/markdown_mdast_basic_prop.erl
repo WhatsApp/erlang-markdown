@@ -44,7 +44,10 @@ through `markdown_mdast_node:children/1`, and stringify to binaries.
     prop_inline_code_leaf_to_string/0,
     prop_code_leaf_to_string/0,
     prop_container_children_roundtrip/0,
-    prop_container_to_string_matches_children/0
+    prop_container_to_string_matches_children/0,
+    prop_normalize_is_idempotent/0,
+    prop_equivalent_to_normalized/0,
+    prop_parsed_document_normalizes_positions/0
 ]).
 
 %%%=============================================================================
@@ -70,6 +73,18 @@ prop_container_children_roundtrip() ->
 -spec prop_container_to_string_matches_children() -> proper:test().
 prop_container_to_string_matches_children() ->
     ?FORALL(Node, markdown_mdast_generators:container(), container_to_string_matches_children(Node)).
+
+-spec prop_normalize_is_idempotent() -> proper:test().
+prop_normalize_is_idempotent() ->
+    ?FORALL(Node, markdown_mdast_generators:root(), normalize_is_idempotent(Node)).
+
+-spec prop_equivalent_to_normalized() -> proper:test().
+prop_equivalent_to_normalized() ->
+    ?FORALL(Node, markdown_mdast_generators:root(), equivalent_to_normalized(Node)).
+
+-spec prop_parsed_document_normalizes_positions() -> proper:test().
+prop_parsed_document_normalizes_positions() ->
+    ?FORALL(Document, markdown_generators:document(), parsed_document_normalizes_positions(Document)).
 
 %%%=============================================================================
 %%% Internal functions
@@ -171,3 +186,20 @@ all_nodes(_) ->
 -spec child_strings_to_binary([markdown_mdast_node:t()]) -> binary().
 child_strings_to_binary(Children) ->
     iolist_to_binary([markdown_mdast_node:to_string(Child) || Child <- Children]).
+
+-spec normalize_is_idempotent(markdown_mdast_node:t()) -> boolean().
+normalize_is_idempotent(Node) ->
+    Normalized = markdown_mdast_equiv:normalize(Node),
+    markdown_mdast_equiv:normalize(Normalized) =:= Normalized andalso
+        markdown_mdast_equiv:positionless(Normalized).
+
+-spec equivalent_to_normalized(markdown_mdast_node:t()) -> boolean().
+equivalent_to_normalized(Node) ->
+    markdown_mdast_equiv:equivalent(Node, markdown_mdast_equiv:normalize(Node)).
+
+-spec parsed_document_normalizes_positions(binary()) -> boolean().
+parsed_document_normalizes_positions(Document) ->
+    {ok, Root} = markdown:to_mdast(Document, markdown_parse_options:default()),
+    NormalizedRoot = markdown_mdast_equiv:normalize(Root),
+    markdown_mdast_equiv:positionless(NormalizedRoot) andalso
+        markdown_mdast_equiv:equivalent(Root, NormalizedRoot).
