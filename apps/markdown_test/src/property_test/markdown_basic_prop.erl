@@ -47,6 +47,7 @@ structural properties hold.
     prop_indented_code_block_parses/0,
     prop_unordered_list_parses/0,
     prop_ordered_list_parses/0,
+    prop_nested_list_parses/0,
     prop_inline_code_parses/0,
     prop_link_parses/0,
     prop_image_parses/0
@@ -87,6 +88,10 @@ prop_unordered_list_parses() ->
 -spec prop_ordered_list_parses() -> proper:test().
 prop_ordered_list_parses() ->
     ?FORALL(List, markdown_generators:ordered_list(), ordered_list_parses(List)).
+
+-spec prop_nested_list_parses() -> proper:test().
+prop_nested_list_parses() ->
+    ?FORALL(List, markdown_generators:nested_list(), nested_list_parses(List)).
 
 -spec prop_inline_code_parses() -> proper:test().
 prop_inline_code_parses() ->
@@ -165,6 +170,15 @@ ordered_list_parses(List) when is_binary(List) ->
 ordered_list_parses(_) ->
     false.
 
+-spec nested_list_parses(List) -> boolean() when List :: binary().
+nested_list_parses(List) when is_binary(List) ->
+    {ok, Html} = markdown:to_html(List),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        list_tag_count(Html) >= 2 andalso
+        tag_count(Html, <<"<li">>) >= 2;
+nested_list_parses(_) ->
+    false.
+
 -spec inline_code_parses(InlineCode) -> boolean() when InlineCode :: binary().
 inline_code_parses(InlineCode) when is_binary(InlineCode) ->
     {ok, Html} = markdown:to_html(InlineCode),
@@ -188,3 +202,11 @@ image_parses(Image) when is_binary(Image) ->
         binary:match(Html, <<"<img">>) =/= nomatch;
 image_parses(_) ->
     false.
+
+-spec list_tag_count(binary()) -> non_neg_integer().
+list_tag_count(Html) ->
+    tag_count(Html, <<"<ul">>) + tag_count(Html, <<"<ol">>).
+
+-spec tag_count(binary(), binary()) -> non_neg_integer().
+tag_count(Html, Tag) ->
+    length(binary:matches(Html, Tag)).

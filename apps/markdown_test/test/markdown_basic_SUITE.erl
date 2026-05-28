@@ -56,6 +56,7 @@ properties in `markdown_basic_prop`.
     prop_indented_code_block_parses/1,
     prop_unordered_list_parses/1,
     prop_ordered_list_parses/1,
+    prop_nested_list_parses/1,
     prop_inline_code_parses/1,
     prop_link_parses/1,
     prop_image_parses/1
@@ -76,6 +77,7 @@ all() ->
         prop_indented_code_block_parses,
         prop_unordered_list_parses,
         prop_ordered_list_parses,
+        prop_nested_list_parses,
         prop_inline_code_parses,
         prop_link_parses,
         prop_image_parses
@@ -172,6 +174,14 @@ prop_unordered_list_parses(_Config) ->
 prop_ordered_list_parses(_Config) ->
     markdown_proper:quickcheck(
         markdown_basic_prop:prop_ordered_list_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_nested_list_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_nested_list_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_nested_list_parses(),
         [{numtests, 150}]
     ).
 

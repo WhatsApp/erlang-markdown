@@ -52,6 +52,8 @@ output or MDAST structure where applicable.
 
 -include_lib("markdown_test/include/proper_markdown_test.hrl").
 
+-type list_kind() :: {unordered, binary()} | {ordered, 1..9, binary()}.
+
 %% Public API - Document generators
 -export([
     document/0
@@ -66,7 +68,8 @@ output or MDAST structure where applicable.
     fenced_code_block/0,
     indented_code_block/0,
     unordered_list/0,
-    ordered_list/0
+    ordered_list/0,
+    nested_list/0
 ]).
 
 %% Public API - Inline generators
@@ -108,6 +111,7 @@ block() ->
         {2, indented_code_block()},
         {2, unordered_list()},
         {2, ordered_list()},
+        {1, nested_list()},
         {1, thematic_break()}
     ]).
 
@@ -189,9 +193,37 @@ ordered_list() ->
         ordered_list_to_binary(Start, Separator, Items)
     ).
 
+-spec nested_list() -> proper_types:type().
+nested_list() ->
+    ?LET(
+        {OuterKind, ChildKind, ParentItem, ChildItems, SiblingItem},
+        {
+            list_kind(),
+            child_list_kind(),
+            list_item_text(),
+            non_empty(mostly_small_list(list_item_text())),
+            list_item_text()
+        },
+        nested_list_to_binary(OuterKind, ChildKind, ParentItem, ChildItems, SiblingItem)
+    ).
+
 -spec unordered_marker() -> proper_types:type().
 unordered_marker() ->
     elements([<<"-">>, <<"*">>, <<"+">>]).
+
+-spec list_kind() -> proper_types:type().
+list_kind() ->
+    frequency([
+        {1, ?LET(Marker, unordered_marker(), {unordered, Marker})},
+        {1, ?LET({Start, Separator}, {range(1, 9), ordered_separator()}, {ordered, Start, Separator})}
+    ]).
+
+-spec child_list_kind() -> proper_types:type().
+child_list_kind() ->
+    frequency([
+        {1, ?LET(Marker, unordered_marker(), {unordered, Marker})},
+        {1, ?LET(Separator, ordered_separator(), {ordered, 1, Separator})}
+    ]).
 
 -spec ordered_separator() -> proper_types:type().
 ordered_separator() ->
@@ -267,6 +299,47 @@ ordered_list_to_binary(Start, Separator, Items) ->
         Items
     ),
     iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec nested_list_to_binary(OuterKind, ChildKind, ParentItem, ChildItems, SiblingItem) -> binary() when
+    OuterKind :: list_kind(),
+    ChildKind :: list_kind(),
+    ParentItem :: binary(),
+    ChildItems :: [binary()],
+    SiblingItem :: binary().
+nested_list_to_binary(OuterKind, ChildKind, ParentItem, ChildItems, SiblingItem) ->
+    {ParentPrefix, SiblingPrefix} = top_item_prefixes(OuterKind),
+    Indent = binary:copy(<<" ">>, byte_size(ParentPrefix)),
+    ChildLines = [<<Indent/bytes, Line/bytes>> || Line <- list_lines(ChildKind, ChildItems)],
+    Lines =
+        [<<ParentPrefix/bytes, ParentItem/bytes>>] ++
+            ChildLines ++
+            [<<SiblingPrefix/bytes, SiblingItem/bytes>>],
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec top_item_prefixes(list_kind()) -> {binary(), binary()}.
+top_item_prefixes({unordered, Marker}) ->
+    Prefix = <<Marker/bytes, " ">>,
+    {Prefix, Prefix};
+top_item_prefixes({ordered, Start, Separator}) ->
+    {ordered_item_prefix(Start, Separator), ordered_item_prefix(Start + 1, Separator)}.
+
+-spec list_lines(list_kind(), [binary()]) -> [binary()].
+list_lines({unordered, Marker}, Items) ->
+    [<<Marker/bytes, " ", Item/bytes>> || Item <- Items];
+list_lines({ordered, Start, Separator}, Items) ->
+    {Lines, _} = lists:mapfoldl(
+        fun(Item, N) ->
+            {<<(ordered_item_prefix(N, Separator))/bytes, Item/bytes>>, N + 1}
+        end,
+        Start,
+        Items
+    ),
+    Lines.
+
+-spec ordered_item_prefix(pos_integer(), binary()) -> binary().
+ordered_item_prefix(N, Separator) ->
+    NBin = integer_to_binary(N),
+    <<NBin/bytes, Separator/bytes, " ">>.
 
 %%%=============================================================================
 %%% Inline generators
