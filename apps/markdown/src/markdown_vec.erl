@@ -1499,6 +1499,26 @@ shift_left_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
     Item :: item().
 shift_left_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
     Leaves;
+shift_left_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 8 ->
+    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    Leaf1 = leaf_shift_left_one(Left0, Right1),
+    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
+    Leaf2 = leaf_shift_left_one(Right1, Right2),
+    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
+    Leaf3 = leaf_shift_left_one(Right2, Right3),
+    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
+    Leaf4 = leaf_shift_left_one(Right3, Right4),
+    Right5 = tree_get_leaf(Items, (LeafIndex + 4) bsl ?SHIFT),
+    Leaf5 = leaf_shift_left_one(Right4, Right5),
+    Right6 = tree_get_leaf(Items, (LeafIndex + 5) bsl ?SHIFT),
+    Leaf6 = leaf_shift_left_one(Right5, Right6),
+    Right7 = tree_get_leaf(Items, (LeafIndex + 6) bsl ?SHIFT),
+    Leaf7 = leaf_shift_left_one(Right6, Right7),
+    Right8 = tree_get_leaf(Items, (LeafIndex + 7) bsl ?SHIFT),
+    Leaf8 = leaf_shift_left_one(Right7, Right8),
+    shift_left_one_leaves_loop(Items, LeafIndex + 8, Count - 8, Right8, [
+        Leaf8, Leaf7, Leaf6, Leaf5, Leaf4, Leaf3, Leaf2, Leaf1 | Leaves
+    ]);
 shift_left_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
     Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
     Leaf1 = leaf_shift_left_one(Left0, Right1),
@@ -1536,6 +1556,26 @@ shift_right_one_leaves(Items, LeafIndex, Count, Leaves) when Count > 0 ->
     Item :: item().
 shift_right_one_leaves_loop(_Items, _LeafIndex, 0, _Left, Leaves) ->
     Leaves;
+shift_right_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 8 ->
+    Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
+    Leaf1 = leaf_shift_right_one(Left0, Right1),
+    Right2 = tree_get_leaf(Items, (LeafIndex + 1) bsl ?SHIFT),
+    Leaf2 = leaf_shift_right_one(Right1, Right2),
+    Right3 = tree_get_leaf(Items, (LeafIndex + 2) bsl ?SHIFT),
+    Leaf3 = leaf_shift_right_one(Right2, Right3),
+    Right4 = tree_get_leaf(Items, (LeafIndex + 3) bsl ?SHIFT),
+    Leaf4 = leaf_shift_right_one(Right3, Right4),
+    Right5 = tree_get_leaf(Items, (LeafIndex + 4) bsl ?SHIFT),
+    Leaf5 = leaf_shift_right_one(Right4, Right5),
+    Right6 = tree_get_leaf(Items, (LeafIndex + 5) bsl ?SHIFT),
+    Leaf6 = leaf_shift_right_one(Right5, Right6),
+    Right7 = tree_get_leaf(Items, (LeafIndex + 6) bsl ?SHIFT),
+    Leaf7 = leaf_shift_right_one(Right6, Right7),
+    Right8 = tree_get_leaf(Items, (LeafIndex + 7) bsl ?SHIFT),
+    Leaf8 = leaf_shift_right_one(Right7, Right8),
+    shift_right_one_leaves_loop(Items, LeafIndex + 8, Count - 8, Right8, [
+        Leaf8, Leaf7, Leaf6, Leaf5, Leaf4, Leaf3, Leaf2, Leaf1 | Leaves
+    ]);
 shift_right_one_leaves_loop(Items, LeafIndex, Count, Left0, Leaves) when Count >= 4 ->
     Right1 = tree_get_leaf(Items, LeafIndex bsl ?SHIFT),
     Leaf1 = leaf_shift_right_one(Left0, Right1),
