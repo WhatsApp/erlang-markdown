@@ -41,6 +41,7 @@ and leave position information unset.
 %% Public API - Document and flow generators
 -export([
     root/0,
+    roundtrip_root/0,
     flow/0,
     container/0,
     paragraph/0,
@@ -65,6 +66,10 @@ and leave position information unset.
 -spec root() -> proper_types:type().
 root() ->
     ?LET(Children, flow_children(), root_from_children(Children)).
+
+-spec roundtrip_root() -> proper_types:type().
+roundtrip_root() ->
+    ?LET(Children, roundtrip_flow_children(), root_from_children(Children)).
 
 -spec flow() -> proper_types:type().
 flow() ->
@@ -93,6 +98,22 @@ heading() ->
 -spec code() -> proper_types:type().
 code() ->
     ?LET(Value, code_value(), code_from_value(Value)).
+
+-spec roundtrip_flow() -> proper_types:type().
+roundtrip_flow() ->
+    frequency([
+        {5, roundtrip_paragraph()},
+        {2, roundtrip_heading()},
+        {1, code()}
+    ]).
+
+-spec roundtrip_paragraph() -> proper_types:type().
+roundtrip_paragraph() ->
+    ?LET(Children, roundtrip_inline_children(), paragraph_from_children(Children)).
+
+-spec roundtrip_heading() -> proper_types:type().
+roundtrip_heading() ->
+    ?LET({Depth, Children}, {range(1, 6), roundtrip_inline_children()}, heading_from_children(Depth, Children)).
 
 %%%=============================================================================
 %%% Inline generators
@@ -125,9 +146,17 @@ inline_children() ->
 flow_children() ->
     ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(flow())))).
 
+-spec roundtrip_flow_children() -> proper_types:type().
+roundtrip_flow_children() ->
+    ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(roundtrip_flow())))).
+
 -spec child_size(non_neg_integer()) -> pos_integer().
 child_size(Size) ->
     max(1, min(Size, 4)).
+
+-spec roundtrip_inline_children() -> proper_types:type().
+roundtrip_inline_children() ->
+    ?LET(Children, inline_children(), separate_adjacent_inline_code(Children)).
 
 -spec code_value() -> proper_types:type().
 code_value() ->
@@ -189,3 +218,28 @@ code_from_value(Value) ->
         meta = none
     },
     markdown_mdast_node:code(Code).
+
+-spec separate_adjacent_inline_code(nodes()) -> nodes().
+separate_adjacent_inline_code([]) ->
+    [];
+separate_adjacent_inline_code([Node | Rest]) ->
+    lists:reverse(separate_adjacent_inline_code(Rest, Node, [Node])).
+
+-spec separate_adjacent_inline_code(nodes(), markdown_mdast_node:t(), nodes()) -> nodes().
+separate_adjacent_inline_code([], _Previous, Acc) ->
+    Acc;
+separate_adjacent_inline_code([Node | Rest], Previous, Acc) ->
+    NextAcc =
+        case inline_code_node(Previous) andalso inline_code_node(Node) of
+            true ->
+                [Node, text_from_value(<<" ">>) | Acc];
+            false ->
+                [Node | Acc]
+        end,
+    separate_adjacent_inline_code(Rest, Node, NextAcc).
+
+-spec inline_code_node(markdown_mdast_node:t()) -> boolean().
+inline_code_node(#markdown_mdast_node{inner = #markdown_mdast_inline_code{}}) ->
+    true;
+inline_code_node(_) ->
+    false.

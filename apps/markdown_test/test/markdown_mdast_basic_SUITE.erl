@@ -52,7 +52,8 @@ CT suite for basic MDAST generator properties.
     prop_container_to_string_matches_children/1,
     prop_normalize_is_idempotent/1,
     prop_equivalent_to_normalized/1,
-    prop_parsed_document_normalizes_positions/1
+    prop_parsed_document_normalizes_positions/1,
+    prop_generated_root_serializes_and_parses/1
 ]).
 
 %%%=============================================================================
@@ -69,7 +70,8 @@ all() ->
         prop_container_to_string_matches_children,
         prop_normalize_is_idempotent,
         prop_equivalent_to_normalized,
-        prop_parsed_document_normalizes_positions
+        prop_parsed_document_normalizes_positions,
+        prop_generated_root_serializes_and_parses
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -163,5 +165,13 @@ prop_equivalent_to_normalized(_Config) ->
 prop_parsed_document_normalizes_positions(_Config) ->
     markdown_proper:quickcheck(
         markdown_mdast_basic_prop:prop_parsed_document_normalizes_positions(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_generated_root_serializes_and_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_generated_root_serializes_and_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_mdast_basic_prop:prop_generated_root_serializes_and_parses(),
         [{numtests, 150}]
     ).

@@ -47,7 +47,8 @@ through `markdown_mdast_node:children/1`, and stringify to binaries.
     prop_container_to_string_matches_children/0,
     prop_normalize_is_idempotent/0,
     prop_equivalent_to_normalized/0,
-    prop_parsed_document_normalizes_positions/0
+    prop_parsed_document_normalizes_positions/0,
+    prop_generated_root_serializes_and_parses/0
 ]).
 
 %%%=============================================================================
@@ -85,6 +86,10 @@ prop_equivalent_to_normalized() ->
 -spec prop_parsed_document_normalizes_positions() -> proper:test().
 prop_parsed_document_normalizes_positions() ->
     ?FORALL(Document, markdown_generators:document(), parsed_document_normalizes_positions(Document)).
+
+-spec prop_generated_root_serializes_and_parses() -> proper:test().
+prop_generated_root_serializes_and_parses() ->
+    ?FORALL(Node, markdown_mdast_generators:roundtrip_root(), generated_root_serializes_and_parses(Node)).
 
 %%%=============================================================================
 %%% Internal functions
@@ -203,3 +208,9 @@ parsed_document_normalizes_positions(Document) ->
     NormalizedRoot = markdown_mdast_equiv:normalize(Root),
     markdown_mdast_equiv:positionless(NormalizedRoot) andalso
         markdown_mdast_equiv:equivalent(Root, NormalizedRoot).
+
+-spec generated_root_serializes_and_parses(markdown_mdast_node:t()) -> boolean().
+generated_root_serializes_and_parses(Node) ->
+    Markdown = markdown_mdast_test_markdown:to_markdown(Node),
+    {ok, Parsed} = markdown:to_mdast(Markdown, markdown_parse_options:default()),
+    markdown_mdast_equiv:equivalent(Node, Parsed).

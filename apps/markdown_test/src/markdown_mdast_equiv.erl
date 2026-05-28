@@ -26,14 +26,17 @@
 Comparison helpers for MDAST nodes.
 
 Normalization currently preserves node content and annotations while clearing
-source positions recursively. This supports test comparisons between generated
-nodes and parser output whose positions depend on the source document.
+source positions recursively. Adjacent text nodes with the same annotations are
+coalesced to match parser output. This supports test comparisons between
+generated nodes and parser output whose positions depend on the source document.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
+
+-include_lib("markdown/include/markdown_mdast.hrl").
 
 %% API
 -export([
@@ -77,7 +80,8 @@ positionless(Node) ->
     AccOut :: ok.
 normalize_children(Children, ok) ->
     NormalizedChildren = markdown_vec:map(Children, fun normalize_child/2),
-    {NormalizedChildren, ok}.
+    CoalescedChildren = markdown_vec:from_list(coalesce_text(markdown_vec:to_list(NormalizedChildren))),
+    {CoalescedChildren, ok}.
 
 -spec normalize_child(Index, Node) -> NormalizedNode when
     Index :: markdown_vec:index(),
@@ -96,3 +100,41 @@ children_positionless(Node) ->
         none ->
             true
     end.
+
+-spec coalesce_text([markdown_mdast_node:t()]) -> [markdown_mdast_node:t()].
+coalesce_text([]) ->
+    [];
+coalesce_text([Node | Rest]) ->
+    coalesce_text(Rest, [Node]).
+
+-spec coalesce_text([markdown_mdast_node:t()], [markdown_mdast_node:t()]) -> [markdown_mdast_node:t()].
+coalesce_text([], Acc) ->
+    lists:reverse(Acc);
+coalesce_text([Node | Rest], [Previous | AccRest]) ->
+    case coalesce_pair(Previous, Node) of
+        {some, Coalesced} ->
+            coalesce_text(Rest, [Coalesced | AccRest]);
+        none ->
+            coalesce_text(Rest, [Node, Previous | AccRest])
+    end.
+
+-spec coalesce_pair(Previous, Node) -> markdown_option:t(markdown_mdast_node:t()) when
+    Previous :: markdown_mdast_node:t(),
+    Node :: markdown_mdast_node:t().
+coalesce_pair(
+    Previous = #markdown_mdast_node{
+        inner = PreviousText = #markdown_mdast_text{value = PreviousValue},
+        annotations = Annotations
+    },
+    #markdown_mdast_node{
+        inner = #markdown_mdast_text{value = Value},
+        annotations = Annotations
+    }
+) ->
+    CoalescedText = PreviousText#markdown_mdast_text{
+        value = <<PreviousValue/bytes, Value/bytes>>,
+        position = none
+    },
+    {some, Previous#markdown_mdast_node{inner = CoalescedText}};
+coalesce_pair(_Previous, _Node) ->
+    none.
