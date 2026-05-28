@@ -42,6 +42,9 @@ structural properties hold.
     prop_document_parses/0,
     prop_paragraph_parses/0,
     prop_heading_parses/0,
+    prop_block_quote_parses/0,
+    prop_fenced_code_block_parses/0,
+    prop_indented_code_block_parses/0,
     prop_unordered_list_parses/0,
     prop_ordered_list_parses/0
 ]).
@@ -61,6 +64,18 @@ prop_paragraph_parses() ->
 -spec prop_heading_parses() -> proper:test().
 prop_heading_parses() ->
     ?FORALL(Heading, markdown_generators:heading(), heading_parses(Heading)).
+
+-spec prop_block_quote_parses() -> proper:test().
+prop_block_quote_parses() ->
+    ?FORALL(BlockQuote, markdown_generators:block_quote(), block_quote_parses(BlockQuote)).
+
+-spec prop_fenced_code_block_parses() -> proper:test().
+prop_fenced_code_block_parses() ->
+    ?FORALL(CodeBlock, markdown_generators:fenced_code_block(), code_block_parses(CodeBlock)).
+
+-spec prop_indented_code_block_parses() -> proper:test().
+prop_indented_code_block_parses() ->
+    ?FORALL(CodeBlock, markdown_generators:indented_code_block(), code_block_parses(CodeBlock)).
 
 -spec prop_unordered_list_parses() -> proper:test().
 prop_unordered_list_parses() ->
@@ -98,6 +113,23 @@ heading_parses(Heading) when is_binary(Heading) ->
     is_binary(Html) andalso byte_size(Html) > 0 andalso
         (binary:match(Html, <<"<h">>) =/= nomatch);
 heading_parses(_) ->
+    false.
+
+-spec block_quote_parses(BlockQuote) -> boolean() when BlockQuote :: binary().
+block_quote_parses(BlockQuote) when is_binary(BlockQuote) ->
+    {ok, Html} = markdown:to_html(BlockQuote),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<blockquote">>) =/= nomatch;
+block_quote_parses(_) ->
+    false.
+
+-spec code_block_parses(CodeBlock) -> boolean() when CodeBlock :: binary().
+code_block_parses(CodeBlock) when is_binary(CodeBlock) ->
+    {ok, Html} = markdown:to_html(CodeBlock),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<pre">>) =/= nomatch andalso
+        binary:match(Html, <<"<code">>) =/= nomatch;
+code_block_parses(_) ->
     false.
 
 -spec unordered_list_parses(List) -> boolean() when List :: binary().

@@ -51,6 +51,9 @@ properties in `markdown_basic_prop`.
     prop_document_parses/1,
     prop_paragraph_parses/1,
     prop_heading_parses/1,
+    prop_block_quote_parses/1,
+    prop_fenced_code_block_parses/1,
+    prop_indented_code_block_parses/1,
     prop_unordered_list_parses/1,
     prop_ordered_list_parses/1
 ]).
@@ -65,6 +68,9 @@ all() ->
         prop_document_parses,
         prop_paragraph_parses,
         prop_heading_parses,
+        prop_block_quote_parses,
+        prop_fenced_code_block_parses,
+        prop_indented_code_block_parses,
         prop_unordered_list_parses,
         prop_ordered_list_parses
     ].
@@ -120,6 +126,30 @@ prop_paragraph_parses(_Config) ->
 prop_heading_parses(_Config) ->
     markdown_proper:quickcheck(
         markdown_basic_prop:prop_heading_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_block_quote_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_block_quote_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_block_quote_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_fenced_code_block_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_fenced_code_block_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_fenced_code_block_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_indented_code_block_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_indented_code_block_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_indented_code_block_parses(),
         [{numtests, 150}]
     ).
 

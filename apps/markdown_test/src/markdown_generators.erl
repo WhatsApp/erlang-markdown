@@ -62,6 +62,9 @@ output or MDAST structure where applicable.
     paragraph/0,
     heading/0,
     thematic_break/0,
+    block_quote/0,
+    fenced_code_block/0,
+    indented_code_block/0,
     unordered_list/0,
     ordered_list/0
 ]).
@@ -97,6 +100,9 @@ block() ->
     frequency([
         {10, paragraph()},
         {3, heading()},
+        {2, block_quote()},
+        {2, fenced_code_block()},
+        {2, indented_code_block()},
         {2, unordered_list()},
         {2, ordered_list()},
         {1, thematic_break()}
@@ -140,6 +146,30 @@ thematic_break() ->
         <<"___">>
     ]).
 
+-spec block_quote() -> proper_types:type().
+block_quote() ->
+    ?LET(
+        Lines,
+        non_empty(mostly_small_list(block_quote_line())),
+        block_quote_to_binary(Lines)
+    ).
+
+-spec fenced_code_block() -> proper_types:type().
+fenced_code_block() ->
+    ?LET(
+        {Marker, Info, Lines},
+        {fence_marker(), fence_info(), code_lines()},
+        fenced_code_block_to_binary(Marker, Info, Lines)
+    ).
+
+-spec indented_code_block() -> proper_types:type().
+indented_code_block() ->
+    ?LET(
+        Lines,
+        code_lines(),
+        indented_code_block_to_binary(Lines)
+    ).
+
 -spec unordered_list() -> proper_types:type().
 unordered_list() ->
     ?LET(
@@ -164,9 +194,50 @@ unordered_marker() ->
 ordered_separator() ->
     elements([<<".">>, <<")">>]).
 
+-spec block_quote_line() -> proper_types:type().
+block_quote_line() ->
+    plain_text().
+
+-spec fence_marker() -> proper_types:type().
+fence_marker() ->
+    elements([<<"```">>, <<"~~~">>]).
+
+-spec fence_info() -> proper_types:type().
+fence_info() ->
+    frequency([
+        {3, <<>>},
+        {1, word()}
+    ]).
+
+-spec code_lines() -> proper_types:type().
+code_lines() ->
+    non_empty(mostly_small_list(code_line())).
+
+-spec code_line() -> proper_types:type().
+code_line() ->
+    plain_text().
+
 -spec list_item_text() -> proper_types:type().
 list_item_text() ->
     plain_text().
+
+-spec block_quote_to_binary(Lines) -> binary() when Lines :: [binary()].
+block_quote_to_binary(Lines) ->
+    QuotedLines = [<<"> ", Line/bytes>> || Line <- Lines],
+    iolist_to_binary(lists:join(<<"\n">>, QuotedLines)).
+
+-spec fenced_code_block_to_binary(Marker, Info, Lines) -> binary() when
+    Marker :: binary(),
+    Info :: binary(),
+    Lines :: [binary()].
+fenced_code_block_to_binary(Marker, Info, Lines) ->
+    Body = iolist_to_binary(lists:join(<<"\n">>, Lines)),
+    <<Marker/bytes, Info/bytes, "\n", Body/bytes, "\n", Marker/bytes>>.
+
+-spec indented_code_block_to_binary(Lines) -> binary() when Lines :: [binary()].
+indented_code_block_to_binary(Lines) ->
+    IndentedLines = [<<"    ", Line/bytes>> || Line <- Lines],
+    iolist_to_binary(lists:join(<<"\n">>, IndentedLines)).
 
 -spec unordered_list_to_binary(Marker, Items) -> binary() when
     Marker :: binary(),
