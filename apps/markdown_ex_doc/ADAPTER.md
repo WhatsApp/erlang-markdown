@@ -14,4 +14,3 @@ The adapter target is:
 
 This keeps the production pipeline on one markdown parser. It avoids ports,
 NIFs, shelling out, and any secondary CommonMark parser dependency.
-
