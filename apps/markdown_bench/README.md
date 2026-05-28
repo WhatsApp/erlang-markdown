@@ -11,8 +11,8 @@ make bench
 
 The default registry includes `README.md`, `codegen/commonmark-spec.txt`, and a
 small set of deterministic synthetic stress fixtures. Each fixture gets parser,
-parse+HTML, and isolated event-vector to MDAST compile rows. The command writes
-an Erlang term artifact to
+parse+HTML, isolated event-vector to MDAST compile, and isolated MDAST
+`term_to_binary/1` serialization rows. The command writes an Erlang term artifact to
 `_build/bench/markdown_bench/results.term`. Override the output path with
 `BENCH_OUTPUT=/path/to/results.term make bench`.
 

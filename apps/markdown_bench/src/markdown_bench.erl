@@ -46,7 +46,7 @@ Benchmark entry point for Markdown parser and renderer cases.
     input_bytes := non_neg_integer(),
     run := fun(() -> non_neg_integer())
 }.
--type operation() :: parse | parse_html | mdast_compile.
+-type operation() :: parse | parse_html | mdast_compile | mdast_term_to_binary.
 -type fixture() :: #{
     name := atom(),
     bytes := binary(),
@@ -306,7 +306,7 @@ run_fixture_cases(Fixtures, Iterations, Warmup) ->
 
 -spec benchmark_operations() -> [operation()].
 benchmark_operations() ->
-    [parse, parse_html, mdast_compile].
+    [parse, parse_html, mdast_compile, mdast_term_to_binary].
 
 -spec benchmark_case(Fixture, Operation) -> bench_case() when Fixture :: fixture(), Operation :: operation().
 benchmark_case(Fixture, mdast_compile) ->
@@ -320,6 +320,17 @@ benchmark_case(Fixture, mdast_compile) ->
         operation => mdast_compile,
         input_bytes => byte_size(InputBytes),
         run => fun() -> mdast_compile_success(Events, Bytes) end
+    };
+benchmark_case(Fixture, mdast_term_to_binary) ->
+    InputName = maps:get(name, Fixture),
+    InputBytes = maps:get(bytes, Fixture),
+    Node = mdast_node(InputBytes),
+    #{
+        name => case_name(InputName, mdast_term_to_binary),
+        input => InputName,
+        operation => mdast_term_to_binary,
+        input_bytes => byte_size(InputBytes),
+        run => fun() -> mdast_term_to_binary_bytes(Node) end
     };
 benchmark_case(Fixture, Operation) ->
     InputName = maps:get(name, Fixture),
@@ -366,6 +377,18 @@ html_bytes(InputBytes) ->
 mdast_compile_success(Events, Bytes) ->
     {ok, _Node} = markdown_mdast:compile(Events, Bytes),
     1.
+
+-spec mdast_node(InputBytes) -> Node when InputBytes :: binary(), Node :: markdown_mdast_node:t().
+mdast_node(InputBytes) ->
+    {Events, ParseState} = parse_input(InputBytes),
+    Bytes = markdown_parse_state:bytes(ParseState),
+    {ok, Node} = markdown_mdast:compile(Events, Bytes),
+    Node.
+
+-spec mdast_term_to_binary_bytes(Node) -> Bytes when Node :: markdown_mdast_node:t(), Bytes :: non_neg_integer().
+mdast_term_to_binary_bytes(Node) ->
+    Serialized = term_to_binary(Node),
+    byte_size(Serialized).
 
 -spec run_case(Case, Iterations, Warmup) -> Result when
     Case :: bench_case(), Iterations :: pos_integer(), Warmup :: non_neg_integer(), Result :: map().
