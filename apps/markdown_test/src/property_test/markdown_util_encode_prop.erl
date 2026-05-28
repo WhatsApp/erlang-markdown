@@ -47,7 +47,7 @@ the four HTML-dangerous bytes plus NUL.
 %%% Properties
 %%%=============================================================================
 
--spec prop_encode_ascii_contracts() -> proper:outer_test().
+-spec prop_encode_ascii_contracts() -> proper:test().
 prop_encode_ascii_contracts() ->
     ?FORALL(Value, bounded_encode_binary(), encode_ascii_contracts(Value)).
 
