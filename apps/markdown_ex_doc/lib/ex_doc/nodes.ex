@@ -46,3 +46,27 @@ defmodule ExDoc.DocGroupNode do
 
   defstruct title: nil, description: nil, doc: nil, docs: []
 end
+
+defmodule ExDoc.ExtraNode do
+  @moduledoc false
+
+  defstruct id: nil,
+            title: nil,
+            title_doc: nil,
+            group: nil,
+            type: nil,
+            doc: nil,
+            source_doc: nil,
+            source_path: nil,
+            source_url: nil,
+            search_data: nil
+end
+
+defmodule ExDoc.URLNode do
+  @moduledoc false
+
+  defstruct id: nil,
+            title: nil,
+            group: nil,
+            url: nil
+end

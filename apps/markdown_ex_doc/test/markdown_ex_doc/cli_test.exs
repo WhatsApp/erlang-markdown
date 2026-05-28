@@ -100,6 +100,94 @@ defmodule MarkdownExDoc.CLITest do
     assert module_page =~ "Says hello."
   end
 
+  test "renders extras and points the main page at the configured extra", %{tmp: tmp} do
+    File.write!(Path.join(tmp, "README.md"), "# Project README\n\nWelcome to the project.\n")
+    File.write!(Path.join(tmp, "LICENSE.md"), "# License\n\nAll rights reserved.\n")
+
+    config = Path.join(tmp, "docs.config")
+
+    File.write!(config, ~S({main, <<"readme">>}.
+{extras, [<<"README.md">>, <<"LICENSE.md">>]}.
+{source_url_pattern, <<"https://example.test/repo/blob/v1/%{path}#L%{line}">>}.
+))
+
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+
+    cwd = File.cwd!()
+    File.cd!(tmp)
+
+    try do
+      capture_io(fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "1.0.0",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "--config",
+          config,
+          "-f",
+          "html"
+        ])
+      end)
+    after
+      File.cd!(cwd)
+    end
+
+    readme = File.read!(Path.join(output, "readme.html"))
+    license = File.read!(Path.join(output, "license.html"))
+    index = File.read!(Path.join(output, "index.html"))
+
+    assert readme =~ "<title>Project README - demo v1.0.0</title>"
+    assert readme =~ "Welcome to the project."
+    assert license =~ "<title>License - demo v1.0.0</title>"
+    assert license =~ "All rights reserved."
+
+    assert index =~ "<title>Project README - demo v1.0.0</title>"
+    assert index =~ "Welcome to the project."
+  end
+
+  test "falls back to module index when main extra is missing", %{tmp: tmp} do
+    File.write!(Path.join(tmp, "README.md"), "# README\n")
+    config = Path.join(tmp, "docs.config")
+
+    File.write!(config, ~S({main, <<"missing">>}.
+{extras, [<<"README.md">>]}.
+))
+
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+    cwd = File.cwd!()
+    File.cd!(tmp)
+
+    try do
+      capture_io(fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "1.0.0",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "--config",
+          config,
+          "-f",
+          "html"
+        ])
+      end)
+    after
+      File.cd!(cwd)
+    end
+
+    index = File.read!(Path.join(output, "index.html"))
+    assert index =~ "Documentation entry point"
+    assert index =~ ~s(<a href="readme.html">README</a>)
+  end
+
   test "renders all requested formatters", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
     ebin = Path.join(tmp, "ebin")

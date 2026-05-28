@@ -107,10 +107,14 @@ defmodule MarkdownExDoc.CLI do
   end
 
   defp render_formatter("html", project, version, ebin_dir, output, opts) do
+    retriever_opts = retriever_opts(output, opts)
+
     modules =
       ebin_dir
-      |> ExDoc.Retriever.docs_from_dir(retriever_opts(output, opts))
+      |> ExDoc.Retriever.docs_from_dir(retriever_opts)
       |> elem(0)
+
+    extras = build_extras(opts, retriever_opts)
 
     result =
       ExDoc.Formatter.HTML.run(
@@ -122,7 +126,8 @@ defmodule MarkdownExDoc.CLI do
           output: to_string(output),
           source_url: string_opt(opts[:source_url], nil)
         },
-        modules
+        modules,
+        extras
       )
 
     unless opts[:quiet] do
@@ -150,6 +155,19 @@ defmodule MarkdownExDoc.CLI do
       source_url_pattern: string_opt(opts[:source_url_pattern], nil),
       markdown_processor: {MarkdownExDoc.MarkdownAdapter, []}
     ]
+  end
+
+  defp build_extras(opts, retriever_opts) do
+    case opts[:extras] do
+      nil ->
+        []
+
+      [] ->
+        []
+
+      list when is_list(list) ->
+        ExDoc.Extras.build(list, retriever_opts)
+    end
   end
 
   defp string_opt(nil, default), do: default

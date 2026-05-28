@@ -38,6 +38,57 @@ defmodule ExDoc.DocAST do
     |> String.trim()
   end
 
+  @doc """
+  Extracts a leading H1 title from the AST.
+
+  Returns `{:ok, title_inner, rest}` when a leading H1 (possibly after a
+  comment) is found, or `:error`.
+  """
+  @spec extract_title(term()) :: {:ok, term(), term()} | :error
+  def extract_title([{:comment, _, _, _} | rest]), do: extract_title(rest)
+  def extract_title([{:h1, _attrs, inner, _meta} | rest]), do: {:ok, inner, rest}
+  def extract_title(_other), do: :error
+
+  @doc """
+  Adds `id` attributes to header tags in the AST.
+
+  IDs are computed from header text via `ExDoc.Utils.text_to_id/1`.
+  Duplicate IDs within the same document are disambiguated with a numeric
+  suffix.
+  """
+  @spec add_ids_to_headers(term(), [atom()], String.t()) :: term()
+  def add_ids_to_headers(ast, headers, prefix \\ "") do
+    prefix = URI.encode(prefix)
+
+    ast
+    |> map_reduce_tags(%{}, fn {tag, attrs, inner, meta} = node, seen ->
+      if tag in headers and not Keyword.has_key?(attrs, :id) do
+        base = inner |> text() |> ExDoc.Utils.text_to_id()
+        count = Map.get(seen, base, 0)
+        suffix = if count >= 1, do: "-#{count}", else: ""
+        seen = Map.put(seen, base, count + 1)
+        {{tag, [{:id, prefix <> base <> suffix} | attrs], inner, meta}, seen}
+      else
+        {node, seen}
+      end
+    end)
+    |> elem(0)
+  end
+
+  @doc """
+  Walks the AST tag-by-tag, threading an accumulator.
+  """
+  @spec map_reduce_tags(term(), term(), function()) :: {term(), term()}
+  def map_reduce_tags({tag, attrs, inner, meta}, acc, fun) do
+    {inner, acc} = Enum.map_reduce(inner, acc, &map_reduce_tags(&1, &2, fun))
+    fun.({tag, attrs, inner, meta}, acc)
+  end
+
+  def map_reduce_tags(list, acc, fun) when is_list(list),
+    do: Enum.map_reduce(list, acc, &map_reduce_tags(&1, &2, fun))
+
+  def map_reduce_tags(other, acc, _fun), do: {other, acc}
+
   defp parse_erl_ast(:none), do: nil
   defp parse_erl_ast(map) when map == %{}, do: nil
   defp parse_erl_ast(binary) when is_binary(binary), do: binary
