@@ -410,10 +410,17 @@ pop_option(Vec1 = #markdown_vec{}) ->
 
 -doc "Append `Item` to the right end of `Vec`.".
 -spec push(Vec, Item) -> Vec when Vec :: t(Item), Item :: item().
-push(#markdown_vec{items = Items1, size = Size1}, Item) ->
+push(#markdown_vec{items = Items1 = {Bits1, _Root1}, size = Size1}, Item) ->
     Size2 = Size1 + 1,
-    Items2 = tree_set(grow_items(Items1, Size2), Size1, {some, Item}),
-    #markdown_vec{items = Items2, size = Size2}.
+    Items2 =
+        case Size1 > 0 andalso Size2 =< (1 bsl (Bits1 + ?SHIFT)) of
+            true ->
+                Items1;
+            false ->
+                grow_items(Items1, Size2)
+        end,
+    Items3 = tree_set(Items2, Size1, {some, Item}),
+    #markdown_vec{items = Items3, size = Size2}.
 
 -doc "Fold items from left to right with their zero-based indexes.".
 -spec reduce(Vec | Iterator, AccIn, Function) -> AccOut when
