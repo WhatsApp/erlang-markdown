@@ -194,6 +194,24 @@ container_children(#markdown_mdast_node{
 }) ->
     {some, Children};
 container_children(#markdown_mdast_node{
+    inner = #markdown_mdast_list{children = Children, position = none, ordered = false, start = none, spread = false}
+}) ->
+    {some, Children};
+container_children(#markdown_mdast_node{
+    inner = #markdown_mdast_list{
+        children = Children,
+        position = none,
+        ordered = true,
+        start = {some, 1},
+        spread = false
+    }
+}) ->
+    {some, Children};
+container_children(#markdown_mdast_node{
+    inner = #markdown_mdast_list_item{children = Children, position = none, spread = false, checked = none}
+}) ->
+    {some, Children};
+container_children(#markdown_mdast_node{
     inner = #markdown_mdast_root{children = Children, position = none}
 }) ->
     {some, Children};

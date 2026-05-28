@@ -27,10 +27,10 @@ Test-only markdown serializer for generated MDAST nodes.
 
 This module intentionally supports only the small subset emitted by
 `markdown_mdast_generators`: roots, paragraphs, headings, fenced code blocks,
-thematic breaks, block quotes, text, and inline code.
+thematic breaks, block quotes, tight lists, text, and inline code.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-28"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -41,6 +41,9 @@ thematic breaks, block quotes, text, and inline code.
 -export([
     to_markdown/1
 ]).
+
+%% Types
+-type list_kind() :: ordered | unordered.
 
 %%%=============================================================================
 %%% API
@@ -70,6 +73,16 @@ flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_heading{children =
     <<Prefix/bytes, " ", Content/bytes>>;
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_blockquote{children = Children}}) ->
     blockquote_children_to_markdown(Children);
+flow_to_markdown(#markdown_mdast_node{
+    inner = #markdown_mdast_list{children = Children, ordered = false, start = none, spread = false}
+}) ->
+    list_to_markdown(unordered, 1, Children);
+flow_to_markdown(#markdown_mdast_node{
+    inner = #markdown_mdast_list{children = Children, ordered = true, start = {some, Start}, spread = false}
+}) when
+    Start > 0
+->
+    list_to_markdown(ordered, Start, Children);
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_code{value = Value, lang = none, meta = none}}) ->
     <<"```\n", Value/bytes, "\n```">>;
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{}}) ->
@@ -96,6 +109,31 @@ blockquote_line(<<>>) ->
     <<">">>;
 blockquote_line(Line) ->
     <<"> ", Line/bytes>>.
+
+-spec list_to_markdown(list_kind(), pos_integer(), markdown_vec:t(markdown_mdast_node:t())) -> binary().
+list_to_markdown(Kind, Start, Children) ->
+    Lines = list_items_to_markdown(Kind, Start, markdown_vec:to_list(Children)),
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec list_items_to_markdown(list_kind(), pos_integer(), [markdown_mdast_node:t()]) -> [binary()].
+list_items_to_markdown(_Kind, _Number, []) ->
+    [];
+list_items_to_markdown(unordered, Number, [Item | Rest]) ->
+    [list_item_to_markdown(<<"-">>, Item) | list_items_to_markdown(unordered, Number, Rest)];
+list_items_to_markdown(ordered, Number, [Item | Rest]) ->
+    Marker = <<(integer_to_binary(Number))/bytes, ".">>,
+    [list_item_to_markdown(Marker, Item) | list_items_to_markdown(ordered, Number + 1, Rest)].
+
+-spec list_item_to_markdown(binary(), markdown_mdast_node:t()) -> binary().
+list_item_to_markdown(
+    Marker,
+    #markdown_mdast_node{inner = #markdown_mdast_list_item{children = Children, spread = false, checked = none}}
+) ->
+    [
+        #markdown_mdast_node{inner = #markdown_mdast_paragraph{children = ParagraphChildren}}
+    ] = markdown_vec:to_list(Children),
+    Content = inline_children_to_markdown(ParagraphChildren),
+    <<Marker/bytes, " ", Content/bytes>>.
 
 -spec join_blocks([binary()]) -> binary().
 join_blocks(Blocks) ->

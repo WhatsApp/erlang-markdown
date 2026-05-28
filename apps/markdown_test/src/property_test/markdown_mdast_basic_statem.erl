@@ -64,13 +64,20 @@ initial_state() ->
 
 -spec command(state()) -> proper_types:type().
 command(Nodes) when is_list(Nodes) ->
-    ?LET(Node, markdown_mdast_generators:roundtrip_flow(), {call, ?MODULE, append_flow, [Nodes, Node]}).
+    Generator =
+        case ends_with_list(Nodes) of
+            true ->
+                markdown_mdast_generators:roundtrip_non_list_flow();
+            false ->
+                markdown_mdast_generators:roundtrip_flow()
+        end,
+    ?LET(Node, Generator, {call, ?MODULE, append_flow, [Nodes, Node]}).
 
 -spec precondition(State, SymbolicCall) -> boolean() when
     State :: state(),
     SymbolicCall :: proper_statem:symbolic_call().
 precondition(Nodes, {call, ?MODULE, append_flow, [ExpectedNodes, Node]}) ->
-    Nodes =:= ExpectedNodes andalso flow_node(Node);
+    Nodes =:= ExpectedNodes andalso may_append(Nodes, Node) andalso flow_node(Node);
 precondition(_Nodes, _SymbolicCall) ->
     false.
 
@@ -130,6 +137,15 @@ next_state(
     ]}
 ) ->
     Nodes ++ [Node];
+next_state(
+    Nodes, _Result, {call, ?MODULE, append_flow, [Nodes, Node = #markdown_mdast_node{inner = #markdown_mdast_list{}}]}
+) ->
+    case list_node(Node) of
+        true ->
+            Nodes ++ [Node];
+        false ->
+            Nodes
+    end;
 next_state(Nodes, _Result, _SymbolicCall) ->
     Nodes.
 
@@ -183,14 +199,59 @@ flow_node(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{position =
     true;
 flow_node(#markdown_mdast_node{inner = #markdown_mdast_blockquote{children = Children, position = none}}) ->
     blockquote_children(markdown_vec:to_list(Children));
+flow_node(Node = #markdown_mdast_node{inner = #markdown_mdast_list{}}) ->
+    list_node(Node);
 flow_node(_) ->
     false.
 
--spec blockquote_children(term()) -> boolean().
-blockquote_children(Children) when is_list(Children) ->
-    lists:all(fun blockquote_child/1, Children);
-blockquote_children(_Children) ->
+-spec may_append(state(), term()) -> boolean().
+may_append(Nodes, Node) ->
+    not (ends_with_list(Nodes) andalso list_node(Node)).
+
+-spec ends_with_list(state()) -> boolean().
+ends_with_list([]) ->
+    false;
+ends_with_list(Nodes) ->
+    list_node(lists:last(Nodes)).
+
+-spec list_node(term()) -> boolean().
+list_node(#markdown_mdast_node{
+    inner = #markdown_mdast_list{children = Children, position = none, ordered = false, start = none, spread = false}
+}) ->
+    list_items(markdown_vec:to_list(Children));
+list_node(#markdown_mdast_node{
+    inner = #markdown_mdast_list{
+        children = Children,
+        position = none,
+        ordered = true,
+        start = {some, 1},
+        spread = false
+    }
+}) ->
+    list_items(markdown_vec:to_list(Children));
+list_node(_Node) ->
     false.
+
+-spec list_items([term()]) -> boolean().
+list_items(Items) ->
+    Items =/= [] andalso lists:all(fun list_item/1, Items).
+
+-spec list_item(term()) -> boolean().
+list_item(#markdown_mdast_node{
+    inner = #markdown_mdast_list_item{children = Children, position = none, spread = false, checked = none}
+}) ->
+    case markdown_vec:to_list(Children) of
+        [#markdown_mdast_node{inner = #markdown_mdast_paragraph{position = none}}] ->
+            true;
+        _Children ->
+            false
+    end;
+list_item(_Node) ->
+    false.
+
+-spec blockquote_children([term()]) -> boolean().
+blockquote_children(Children) ->
+    lists:all(fun blockquote_child/1, Children).
 
 -spec blockquote_child(term()) -> boolean().
 blockquote_child(#markdown_mdast_node{inner = #markdown_mdast_paragraph{position = none}}) ->
