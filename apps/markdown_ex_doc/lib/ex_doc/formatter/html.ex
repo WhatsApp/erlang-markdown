@@ -9,6 +9,7 @@ defmodule ExDoc.Formatter.HTML do
           %{entrypoint: Path.t(), build: [Path.t()]}
   def run(config, modules, extras \\ []) do
     config = normalize_config(config)
+    {modules, extras} = ExDoc.Autolinker.run(modules, extras, config)
     File.mkdir_p!(config.output)
 
     asset_files = Assets.copy_dist!(config.output)
