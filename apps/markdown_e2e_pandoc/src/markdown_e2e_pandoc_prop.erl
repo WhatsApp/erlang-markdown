@@ -35,8 +35,12 @@ Generated CommonMark comparisons against pandoc.
 
 %% Properties
 -export([
-    prop_commonmark_html_matches/0
+    prop_commonmark_html_matches/0,
+    prop_stateful_commonmark_html_matches/1
 ]).
+
+%% Macros
+-define(STATEM, markdown_e2e_pandoc_statem).
 
 %%%=============================================================================
 %%% Properties
@@ -45,6 +49,17 @@ Generated CommonMark comparisons against pandoc.
 -spec prop_commonmark_html_matches() -> proper:test().
 prop_commonmark_html_matches() ->
     ?FORALL(Doc, markdown_e2e_generators:commonmark_document(), commonmark_html_matches(Doc)).
+
+-spec prop_stateful_commonmark_html_matches(ct_suite:ct_config()) -> proper:test().
+prop_stateful_commonmark_html_matches(Config) ->
+    ?FORALL(
+        Commands,
+        resize(8, commands(?STATEM)),
+        begin
+            RunResult = {_History, _State, _Result} = run_commands(?STATEM, Commands),
+            markdown_proper:present_result(?MODULE, Commands, RunResult, Config)
+        end
+    ).
 
 %%%=============================================================================
 %%% Internal functions

@@ -48,6 +48,7 @@ CT suite for pandoc e2e renderer comparisons.
 %% Test cases
 -export([
     prop_commonmark_html_matches/1,
+    prop_stateful_commonmark_html_matches/1,
     test_smoke_commonmark_html_matches/1
 ]).
 
@@ -59,7 +60,8 @@ CT suite for pandoc e2e renderer comparisons.
 all() ->
     [
         test_smoke_commonmark_html_matches,
-        prop_commonmark_html_matches
+        prop_commonmark_html_matches,
+        prop_stateful_commonmark_html_matches
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -120,4 +122,12 @@ prop_commonmark_html_matches(_Config) ->
     markdown_proper:quickcheck(
         markdown_e2e_pandoc_prop:prop_commonmark_html_matches(),
         [{numtests, 150}]
+    ).
+
+-spec prop_stateful_commonmark_html_matches(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_stateful_commonmark_html_matches(Config) ->
+    markdown_proper:quickcheck(
+        markdown_e2e_pandoc_prop:prop_stateful_commonmark_html_matches(Config),
+        [{numtests, 50}]
     ).
