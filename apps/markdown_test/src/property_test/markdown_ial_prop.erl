@@ -25,8 +25,8 @@
 -moduledoc """
 PropEr properties for generated inline attribute list markdown.
 
-These properties check that generated block IAL attaches to the target block in
-both rendered HTML and parsed MDAST.
+These properties check that generated IAL attaches to the target node in both
+rendered HTML and parsed MDAST.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -40,7 +40,9 @@ both rendered HTML and parsed MDAST.
 %% Properties
 -export([
     prop_block_ial_attaches_mdast_attributes/0,
-    prop_block_ial_renders_html_attributes/0
+    prop_block_ial_renders_html_attributes/0,
+    prop_span_ial_attaches_mdast_attributes/0,
+    prop_span_ial_renders_html_attributes/0
 ]).
 
 %%%=============================================================================
@@ -54,6 +56,14 @@ prop_block_ial_renders_html_attributes() ->
 -spec prop_block_ial_attaches_mdast_attributes() -> proper:test().
 prop_block_ial_attaches_mdast_attributes() ->
     ?FORALL(Case, markdown_ial_generators:block_ial(), block_ial_attaches_mdast_attributes(Case)).
+
+-spec prop_span_ial_renders_html_attributes() -> proper:test().
+prop_span_ial_renders_html_attributes() ->
+    ?FORALL(Case, markdown_ial_generators:span_ial(), span_ial_renders_html_attributes(Case)).
+
+-spec prop_span_ial_attaches_mdast_attributes() -> proper:test().
+prop_span_ial_attaches_mdast_attributes() ->
+    ?FORALL(Case, markdown_ial_generators:span_ial(), span_ial_attaches_mdast_attributes(Case)).
 
 %%%=============================================================================
 %%% Internal functions
@@ -83,12 +93,49 @@ block_ial_attaches_mdast_attributes({Kind, Markdown, ExpectedAttributes}) when i
 block_ial_attaches_mdast_attributes(_) ->
     false.
 
+-spec span_ial_renders_html_attributes(markdown_ial_generators:span_ial_case()) -> boolean().
+span_ial_renders_html_attributes({Target, Markdown, ExpectedAttributes}) when is_binary(Markdown) ->
+    Options = markdown_options:default(#{extensions => [markdown_ial]}),
+    {ok, Html} = markdown:to_html_with_options(Markdown, Options),
+    is_binary(Html) andalso
+        span_target_in_html(Target, Html) andalso
+        attributes_in_html(ExpectedAttributes, Html);
+span_ial_renders_html_attributes(_) ->
+    false.
+
+-spec span_ial_attaches_mdast_attributes(markdown_ial_generators:span_ial_case()) -> boolean().
+span_ial_attaches_mdast_attributes({Target, Markdown, ExpectedAttributes}) when is_binary(Markdown) ->
+    Options = markdown_parse_options:default(#{extensions => [markdown_ial]}),
+    {ok, Root} = markdown:to_mdast(Markdown, Options),
+    case first_paragraph_child(Root) of
+        {some, Child} ->
+            span_target_matches(Target, Child) andalso
+                markdown_ial:attributes(Child) =:= ExpectedAttributes;
+        none ->
+            false
+    end;
+span_ial_attaches_mdast_attributes(_) ->
+    false.
+
 -spec block_tag_in_html(markdown_ial_generators:block_kind(), binary()) -> boolean().
 block_tag_in_html(paragraph, Html) ->
     binary:match(Html, <<"<p">>) =/= nomatch;
 block_tag_in_html({heading, Depth}, Html) ->
     DepthBin = integer_to_binary(Depth),
     binary:match(Html, <<"<h", DepthBin/bytes>>) =/= nomatch.
+
+-spec span_target_in_html(markdown_ial_generators:span_target(), binary()) -> boolean().
+span_target_in_html({link, Label, Url}, Html) ->
+    binary:match(Html, <<"<a">>) =/= nomatch andalso
+        binary:match(Html, <<" href=\"", Url/bytes, "\"">>) =/= nomatch andalso
+        binary:match(Html, Label) =/= nomatch;
+span_target_in_html({image, Alt, Url}, Html) ->
+    binary:match(Html, <<"<img">>) =/= nomatch andalso
+        binary:match(Html, <<" src=\"", Url/bytes, "\"">>) =/= nomatch andalso
+        binary:match(Html, <<" alt=\"", Alt/bytes, "\"">>) =/= nomatch;
+span_target_in_html({inline_code, Code}, Html) ->
+    binary:match(Html, <<"<code">>) =/= nomatch andalso
+        binary:match(Html, Code) =/= nomatch.
 
 -spec attributes_in_html(markdown_ial:attributes(), binary()) -> boolean().
 attributes_in_html(Attributes, Html) ->
@@ -109,6 +156,20 @@ first_root_child(#markdown_mdast_node{inner = #markdown_mdast_root{children = Ch
 first_root_child(_) ->
     none.
 
+-spec first_paragraph_child(markdown_mdast_node:t()) -> markdown_option:t(markdown_mdast_node:t()).
+first_paragraph_child(Root) ->
+    case first_root_child(Root) of
+        {some, #markdown_mdast_node{inner = #markdown_mdast_paragraph{children = Children}}} ->
+            case markdown_vec:size(Children) of
+                1 ->
+                    markdown_vec:get_option(Children, 0);
+                _ ->
+                    none
+            end;
+        _ ->
+            none
+    end.
+
 -spec block_kind_matches(markdown_ial_generators:block_kind(), markdown_mdast_node:t()) -> boolean().
 block_kind_matches(paragraph, #markdown_mdast_node{inner = #markdown_mdast_paragraph{}}) ->
     true;
@@ -116,3 +177,28 @@ block_kind_matches({heading, Depth}, #markdown_mdast_node{inner = #markdown_mdas
     true;
 block_kind_matches(_, _) ->
     false.
+
+-spec span_target_matches(markdown_ial_generators:span_target(), markdown_mdast_node:t()) -> boolean().
+span_target_matches({link, Label, Url}, #markdown_mdast_node{
+    inner = #markdown_mdast_link{children = Children, title = none, url = Url}
+}) ->
+    child_text(Children) =:= {some, Label};
+span_target_matches({image, Alt, Url}, #markdown_mdast_node{
+    inner = #markdown_mdast_image{alt = Alt, title = none, url = Url}
+}) ->
+    true;
+span_target_matches({inline_code, Code}, #markdown_mdast_node{
+    inner = #markdown_mdast_inline_code{value = Code}
+}) ->
+    true;
+span_target_matches(_, _) ->
+    false.
+
+-spec child_text(markdown_vec:t(markdown_mdast_node:t())) -> markdown_option:t(binary()).
+child_text(Children) ->
+    case markdown_vec:to_list(Children) of
+        [#markdown_mdast_node{inner = #markdown_mdast_text{value = Value}}] ->
+            {some, Value};
+        _ ->
+            none
+    end.

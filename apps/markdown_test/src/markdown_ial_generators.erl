@@ -26,7 +26,8 @@
 Shared PropEr generators for inline attribute list markdown.
 
 The initial surface is deliberately small: block IAL attached to paragraphs and
-ATX headings, with simple word-only `id`, `class`, and `data-kind` attributes.
+ATX headings, plus direct span IAL attached to links, images, and inline code,
+with simple word-only `id`, `class`, and `data-kind` attributes.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -43,14 +44,33 @@ ATX headings, with simple word-only `id`, `class`, and `data-kind` attributes.
     block_ial_paragraph/0
 ]).
 
+%% Public API - Span IAL generators
+-export([
+    span_ial/0,
+    span_ial_image/0,
+    span_ial_inline_code/0,
+    span_ial_link/0
+]).
+
 %% Types
 -type block_kind() :: paragraph | {heading, 1..6}.
 -type block_ial_case() :: {block_kind(), Markdown :: binary(), Attributes :: markdown_ial:attributes()}.
+-type span_target() ::
+    {link, Label :: binary(), Url :: binary()}
+    | {image, Alt :: binary(), Url :: binary()}
+    | {inline_code, Code :: binary()}.
+-type span_ial_case() :: {
+    Target :: span_target(),
+    Markdown :: binary(),
+    Attributes :: markdown_ial:attributes()
+}.
 -type attribute_values() :: {Id :: binary(), Class :: binary(), DataKind :: binary()}.
 
 -export_type([
     block_kind/0,
-    block_ial_case/0
+    block_ial_case/0,
+    span_ial_case/0,
+    span_target/0
 ]).
 
 %%%=============================================================================
@@ -81,6 +101,42 @@ block_ial_heading() ->
     ).
 
 %%%=============================================================================
+%%% Span IAL generators
+%%%=============================================================================
+
+-spec span_ial() -> proper_types:type().
+span_ial() ->
+    frequency([
+        {1, span_ial_link()},
+        {1, span_ial_image()},
+        {1, span_ial_inline_code()}
+    ]).
+
+-spec span_ial_link() -> proper_types:type().
+span_ial_link() ->
+    ?LET(
+        {Label, Url, AttributeValues},
+        {ial_text(), safe_url(), attribute_values()},
+        span_ial_case({link, Label, Url}, AttributeValues)
+    ).
+
+-spec span_ial_image() -> proper_types:type().
+span_ial_image() ->
+    ?LET(
+        {Alt, Url, AttributeValues},
+        {ial_text(), safe_url(), attribute_values()},
+        span_ial_case({image, Alt, Url}, AttributeValues)
+    ).
+
+-spec span_ial_inline_code() -> proper_types:type().
+span_ial_inline_code() ->
+    ?LET(
+        {Code, AttributeValues},
+        {ial_word(), attribute_values()},
+        span_ial_case({inline_code, Code}, AttributeValues)
+    ).
+
+%%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
 
@@ -99,6 +155,21 @@ block_to_markdown(paragraph, Text, AttributeData) ->
 block_to_markdown({heading, Depth}, Text, AttributeData) ->
     Prefix = binary:copy(<<"#">>, Depth),
     <<Prefix/bytes, " ", Text/bytes, "\n", AttributeData/bytes, "\n">>.
+
+-spec span_ial_case(span_target(), attribute_values()) -> span_ial_case().
+span_ial_case(Target, AttributeValues) ->
+    AttributeData = attribute_data(AttributeValues),
+    {Target, span_to_markdown(Target, AttributeData), attributes_to_vec(AttributeValues)}.
+
+-spec span_to_markdown(span_target(), AttributeData) -> Markdown when
+    AttributeData :: binary(),
+    Markdown :: binary().
+span_to_markdown({link, Label, Url}, AttributeData) ->
+    <<"[", Label/bytes, "](", Url/bytes, ")", AttributeData/bytes, "\n">>;
+span_to_markdown({image, Alt, Url}, AttributeData) ->
+    <<"![", Alt/bytes, "](", Url/bytes, ")", AttributeData/bytes, "\n">>;
+span_to_markdown({inline_code, Code}, AttributeData) ->
+    <<"`", Code/bytes, "`", AttributeData/bytes, "\n">>.
 
 -spec attribute_values() -> proper_types:raw_type().
 attribute_values() ->
@@ -139,6 +210,49 @@ ial_word_rest_char() ->
         {5, range($0, $9)},
         {1, elements([$-, $_])}
     ]).
+
+-spec safe_url() -> proper_types:type().
+safe_url() ->
+    frequency([
+        {2, absolute_url()},
+        {1, relative_url()}
+    ]).
+
+-spec absolute_url() -> proper_types:type().
+absolute_url() ->
+    ?LET(
+        {Scheme, Segments},
+        {url_scheme(), resize(3, list(ial_word()))},
+        absolute_url_to_binary(Scheme, Segments)
+    ).
+
+-spec relative_url() -> proper_types:type().
+relative_url() ->
+    ?LET(
+        Segments,
+        resize(3, non_empty(list(ial_word()))),
+        url_segments_to_binary(Segments)
+    ).
+
+-spec url_scheme() -> proper_types:type().
+url_scheme() ->
+    elements([<<"http">>, <<"https">>]).
+
+-spec absolute_url_to_binary(binary(), [binary()]) -> binary().
+absolute_url_to_binary(Scheme, Segments) ->
+    Path = url_path_to_binary(Segments),
+    <<Scheme/bytes, "://example.com", Path/bytes>>.
+
+-spec url_path_to_binary([binary()]) -> binary().
+url_path_to_binary([]) ->
+    <<>>;
+url_path_to_binary(Segments) ->
+    Path = url_segments_to_binary(Segments),
+    <<"/", Path/bytes>>.
+
+-spec url_segments_to_binary([binary()]) -> binary().
+url_segments_to_binary(Segments) ->
+    iolist_to_binary(lists:join(<<"/">>, Segments)).
 
 -spec words_to_binary([binary()]) -> binary().
 words_to_binary([]) ->
