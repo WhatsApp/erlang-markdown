@@ -41,6 +41,8 @@ rendered HTML and parsed MDAST.
 -export([
     prop_block_ial_attaches_mdast_attributes/0,
     prop_block_ial_renders_html_attributes/0,
+    prop_collapsed_reference_image_ial_attaches_mdast_attributes/0,
+    prop_collapsed_reference_image_ial_renders_html_attributes/0,
     prop_full_reference_image_ial_attaches_mdast_attributes/0,
     prop_full_reference_image_ial_renders_html_attributes/0,
     prop_reference_image_ial_attaches_mdast_attributes/0,
@@ -117,6 +119,22 @@ prop_full_reference_image_ial_attaches_mdast_attributes() ->
         Case,
         markdown_ial_generators:full_reference_image_ial(),
         reference_image_ial_attaches_mdast_attributes(Case, full)
+    ).
+
+-spec prop_collapsed_reference_image_ial_renders_html_attributes() -> proper:test().
+prop_collapsed_reference_image_ial_renders_html_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:collapsed_reference_image_ial(),
+        reference_image_ial_renders_html_attributes(Case)
+    ).
+
+-spec prop_collapsed_reference_image_ial_attaches_mdast_attributes() -> proper:test().
+prop_collapsed_reference_image_ial_attaches_mdast_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:collapsed_reference_image_ial(),
+        reference_image_ial_attaches_mdast_attributes(Case, collapsed)
     ).
 
 %%%=============================================================================

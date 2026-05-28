@@ -27,8 +27,8 @@ Shared PropEr generators for inline attribute list markdown.
 
 The initial surface is deliberately small: block IAL attached to paragraphs and
 ATX headings, direct and spaced span IAL attached to links, images, and inline
-code, and shortcut/full image-reference IAL, with simple word-only `id`,
-`class`, and `data-kind` attributes.
+code, and shortcut/collapsed/full image-reference IAL, with simple word-only
+`id`, `class`, and `data-kind` attributes.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -47,6 +47,7 @@ code, and shortcut/full image-reference IAL, with simple word-only `id`,
 
 %% Public API - Span IAL generators
 -export([
+    collapsed_reference_image_ial/0,
     full_reference_image_ial/0,
     reference_image_ial/0,
     span_ial/0,
@@ -200,6 +201,14 @@ full_reference_image_ial() ->
         full_reference_image_ial_case(Alt, Identifier, Url, Title, AttributeValues)
     ).
 
+-spec collapsed_reference_image_ial() -> proper_types:type().
+collapsed_reference_image_ial() ->
+    ?LET(
+        {Identifier, Url, Title, AttributeValues},
+        {ial_word(), safe_url(), ial_text(), attribute_values()},
+        collapsed_reference_image_ial_case(Identifier, Url, Title, AttributeValues)
+    ).
+
 %%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
@@ -270,6 +279,19 @@ full_reference_image_ial_case(Alt, Identifier, Url, Title, AttributeValues) ->
         <<"[", Identifier/bytes, "]: ", Url/bytes, " \"", Title/bytes, "\"\n\n![", Alt/bytes, "][", Identifier/bytes,
             "]", AttributeData/bytes, "\n">>,
     {Markdown, Alt, Identifier, Url, Title, attributes_to_vec(AttributeValues)}.
+
+-spec collapsed_reference_image_ial_case(Identifier, Url, Title, attribute_values()) ->
+    reference_image_ial_case()
+when
+    Identifier :: binary(),
+    Url :: binary(),
+    Title :: binary().
+collapsed_reference_image_ial_case(Identifier, Url, Title, AttributeValues) ->
+    AttributeData = attribute_data(AttributeValues),
+    Markdown =
+        <<"[", Identifier/bytes, "]: ", Url/bytes, " \"", Title/bytes, "\"\n\n![", Identifier/bytes, "][]",
+            AttributeData/bytes, "\n">>,
+    {Markdown, Identifier, Identifier, Url, Title, attributes_to_vec(AttributeValues)}.
 
 -spec span_ial_separator(direct | spaced) -> binary().
 span_ial_separator(direct) ->
