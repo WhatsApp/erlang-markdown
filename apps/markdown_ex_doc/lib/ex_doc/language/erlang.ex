@@ -5,8 +5,8 @@ defmodule ExDoc.Language.Erlang do
 
   # Autolink-only port of upstream `ExDoc.Language.Erlang`. This fork retrieves
   # modules/docs in `ExDoc.Retriever` (not via `module_data/3` + `doc_data/2`),
-  # so only the autolink callbacks are mirrored here. Typespec autolinking
-  # (`autolink_spec/2`) and Makeup highlighting are not ported yet.
+  # so only the autolink and highlighting callbacks are mirrored here. Typespec
+  # autolinking (`autolink_spec/2`) is not ported yet.
 
   alias ExDoc.Autolink
 
@@ -186,6 +186,15 @@ defmodule ExDoc.Language.Erlang do
     message = "invalid reference: #{href}"
     nil = config.id
     Autolink.maybe_warn(config, message, nil, %{})
+  end
+
+  @impl true
+  def highlight_info do
+    %{
+      language_name: "erlang",
+      lexer: Makeup.Lexers.ErlangLexer,
+      opts: []
+    }
   end
 
   @impl true

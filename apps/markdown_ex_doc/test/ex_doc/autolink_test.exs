@@ -7,13 +7,35 @@ defmodule ExDoc.AutolinkTest do
   @erlang ExDoc.Language.Erlang
 
   setup do
-    case Refs.start_link([]) do
-      {:ok, _} -> :ok
-      {:error, {:already_started, _}} -> :ok
-    end
-
+    ensure_refs_started()
     Refs.clear()
     :ok
+  end
+
+  defp ensure_refs_started(retries \\ 10)
+
+  defp ensure_refs_started(0), do: :ok
+
+  defp ensure_refs_started(retries) do
+    case Refs.start_link([]) do
+      {:ok, _} ->
+        :ok
+
+      {:error, {:already_started, pid}} ->
+        if :ets.whereis(Refs) == :undefined do
+          ref = Process.monitor(pid)
+
+          receive do
+            {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
+          after
+            20 -> Process.demonitor(ref, [:flush])
+          end
+
+          ensure_refs_started(retries - 1)
+        else
+          :ok
+        end
+    end
   end
 
   # The umbrella's own modules are compiled with EEP-59 docs and loadable in the

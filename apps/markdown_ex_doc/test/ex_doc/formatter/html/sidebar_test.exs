@@ -1,5 +1,5 @@
 defmodule ExDoc.Formatter.HTML.SidebarTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   import ExUnit.CaptureIO
 

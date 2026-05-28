@@ -4,9 +4,8 @@ defmodule ExDoc.Autolinker do
   # Formatter-agnostic autolinking pass. Mirrors the autolink helpers of
   # upstream `ExDoc.Formatter` (`autolink/5`, `autolink_node/3`,
   # `autolink_doc/4`, `autolink_extra/4`, `id/2`, `extra_paths/1`). Upstream
-  # also highlights here via `ExDoc.DocAST.highlight/3`; highlighting (Makeup)
-  # is not ported yet, so the pass only resolves references through
-  # `language.autolink_doc/2`.
+  # also highlights here via `ExDoc.DocAST.highlight/3`, so this pass resolves
+  # references and then applies syntax highlighting in the same order.
 
   alias ExDoc.{Autolink, Refs}
 
@@ -36,8 +35,9 @@ defmodule ExDoc.Autolinker do
           warnings: Map.get(config, :warnings, :emit)
         }
 
-        modules = Enum.map(modules, &autolink_node(&1, base_config))
-        extras = Enum.map(extras, &autolink_extra(&1, base_config))
+        highlight_opts = Map.get(config, :highlight_opts, [])
+        modules = Enum.map(modules, &autolink_node(&1, base_config, highlight_opts))
+        extras = Enum.map(extras, &autolink_extra(&1, base_config, highlight_opts))
         {modules, extras}
     end
   end
@@ -58,7 +58,7 @@ defmodule ExDoc.Autolinker do
     |> Enum.uniq()
   end
 
-  defp autolink_node(node, base_config) do
+  defp autolink_node(node, base_config, highlight_opts) do
     autolink_config = %{
       base_config
       | current_module: node.module,
@@ -78,10 +78,10 @@ defmodule ExDoc.Autolinker do
                 current_kfa: {child_node.type, child_node.name, child_node.arity}
             }
 
-            autolink_doc(child_node, child_config)
+            autolink_doc(child_node, child_config, highlight_opts)
           end
 
-        %{autolink_doc(group, autolink_config) | docs: docs}
+        %{autolink_doc(group, autolink_config, highlight_opts) | docs: docs}
       end
 
     module_config = %{
@@ -91,22 +91,28 @@ defmodule ExDoc.Autolinker do
         line: node.moduledoc_line
     }
 
-    %{autolink_doc(node, module_config) | docs_groups: docs_groups}
+    %{autolink_doc(node, module_config, highlight_opts) | docs_groups: docs_groups}
   end
 
-  defp autolink_doc(%{doc: nil} = node, _config), do: node
+  defp autolink_doc(%{doc: nil} = node, _config, _highlight_opts), do: node
 
-  defp autolink_doc(%{doc: doc} = node, config) do
-    %{node | doc: config.language.autolink_doc(doc, config)}
+  defp autolink_doc(%{doc: doc} = node, config, highlight_opts) do
+    doc =
+      doc
+      |> config.language.autolink_doc(config)
+      |> ExDoc.DocAST.highlight(config.language, highlight_opts)
+
+    %{node | doc: doc}
   end
 
-  defp autolink_extra(%ExDoc.URLNode{} = extra, _config), do: extra
+  defp autolink_extra(%ExDoc.URLNode{} = extra, _config, _highlight_opts), do: extra
 
-  defp autolink_extra(%ExDoc.ExtraNode{doc: nil} = extra, _config), do: extra
+  defp autolink_extra(%ExDoc.ExtraNode{doc: nil} = extra, _config, _highlight_opts), do: extra
 
   defp autolink_extra(
          %ExDoc.ExtraNode{doc: doc, source_path: source_path, id: id} = extra,
-         base_config
+         base_config,
+         highlight_opts
        ) do
     extra_config = %{
       base_config
@@ -115,7 +121,12 @@ defmodule ExDoc.Autolinker do
         language: base_config.language
     }
 
-    %{extra | doc: base_config.language.autolink_doc(doc, extra_config)}
+    doc =
+      doc
+      |> base_config.language.autolink_doc(extra_config)
+      |> ExDoc.DocAST.highlight(base_config.language, highlight_opts)
+
+    %{extra | doc: doc}
   end
 
   defp id(%{id: mod_id}, %{id: "c:" <> id}) do

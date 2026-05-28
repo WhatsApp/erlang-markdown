@@ -18,7 +18,7 @@ markdown parser as the only production markdown engine.
 | Reference-style links | done | Markdown link and image references resolve through document definitions instead of rendering fallback literal reference text. |
 | Autolinks | done | Doc-reference autolinking ported from upstream (`ExDoc.Refs`, `ExDoc.Autolink`, `ExDoc.Language` + `ExDoc.Language.Erlang`, run via `ExDoc.Autolinker`). Inline-code refs (`` `fn/arity` ``, `` `mod:fn/arity` ``, `` `t:type/arity` ``, `` `c:cb/arity` ``, `` `m:module` ``), autoimported BIFs, built-in types, custom `` [text](`ref`) `` links, and relative extra links all resolve; unresolved refs are left unlinked (or removed + warned for custom links). Typespec autolinking (`autolink_spec`) is deferred until rendered specs land. |
 | Admonitions | partial | ExDoc-style blockquote admonitions (`> #### Warning {: .warning}` and sibling classes) are normalized to upstream-shaped `<section role="note" class="admonition ...">` AST. |
-| Makeup highlighting | pending | CSS/JS assets are copied, but formatter-side highlighting is not ported yet. |
+| Makeup highlighting | done | Formatter-side highlighting runs after autolinking via `ExDoc.DocAST.highlight/3`, using Makeup's Erlang/Elixir lexer packages and the upstream shell-prompt lexer behavior. Generated module and extra pages emit `class="makeup erlang"` token spans; unknown languages pass through unchanged. |
 | KaTeX | pending | Math source notation is preserved; KaTeX rendering is not wired yet. |
 | Mermaid | pending | Mermaid fenced block rendering is not wired yet. |
 | Cheatsheet | pending | `.cheatmd` rendering is not ported yet. |

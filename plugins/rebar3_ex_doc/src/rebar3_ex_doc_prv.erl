@@ -306,7 +306,11 @@ invoke_markdown_ex_doc(_State, Args) ->
             Path -> Path
         end,
     AppDir = markdown_ex_doc_app_dir(),
-    MixArgs = ["markdown_ex_doc" | Args],
+    ok = invoke_mix(MixExe, AppDir, ["deps.get"]),
+    invoke_mix(MixExe, AppDir, ["markdown_ex_doc" | Args]).
+
+-spec invoke_mix(file:filename(), file:filename(), [string()]) -> ok.
+invoke_mix(MixExe, AppDir, MixArgs) ->
     rebar_api:debug("invoking mix ~ts in ~ts", [string:join(MixArgs, " "), AppDir]),
     Cmd = string:join([shell_quote(Arg) || Arg <- [MixExe | MixArgs]], " "),
     case rebar_utils:sh(Cmd, [{cd, AppDir}, {return_on_error, true}]) of

@@ -8,13 +8,21 @@ defmodule MarkdownExDoc.MixProject do
       app: :markdown_ex_doc,
       version: @version,
       elixir: "~> 1.19",
-      aliases: aliases()
+      aliases: aliases(),
+      deps: deps()
     ]
   end
 
   def application do
     [
       extra_applications: [:eex]
+    ]
+  end
+
+  defp deps do
+    [
+      {:makeup_elixir, "~> 1.0"},
+      {:makeup_erlang, "~> 1.0"}
     ]
   end
 

@@ -4,9 +4,9 @@ defmodule ExDoc.Language do
   # Reduced port of upstream `ExDoc.Language`: only the callbacks exercised by
   # the autolink pass (`ExDoc.Autolink` + `ExDoc.Language.Erlang`) are declared
   # here. Upstream also declares retriever (`module_data/3`, `doc_data/2`),
-  # typespec (`autolink_spec/2`, `format_spec/1`) and highlight callbacks; those
+  # typespec (`autolink_spec/2`, `format_spec/1`) callbacks; those
   # responsibilities live elsewhere in this fork (retriever) or are pending
-  # (specs, highlighting).
+  # (specs).
 
   @type spec_ast :: term()
 
@@ -38,4 +38,11 @@ defmodule ExDoc.Language do
               config :: ExDoc.Autolink.t(),
               original_text :: String.t()
             ) :: String.t() | nil
+
+  @doc "Returns the default syntax-highlighting lexer."
+  @callback highlight_info() :: %{
+              language_name: String.t(),
+              lexer: module(),
+              opts: keyword()
+            }
 end

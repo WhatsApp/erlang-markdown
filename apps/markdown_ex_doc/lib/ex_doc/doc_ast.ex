@@ -101,6 +101,91 @@ defmodule ExDoc.DocAST do
   end
 
   @doc """
+  Highlights code blocks in the AST.
+  """
+  @spec highlight(term(), module(), keyword()) :: term()
+  def highlight(ast, language, opts \\ []) do
+    ensure_makeup_started()
+    highlight_info = language.highlight_info()
+
+    map_tags(ast, fn
+      {:pre, pre_attrs, [{:code, code_attrs, [code], code_meta}], pre_meta} = ast
+      when is_binary(code) ->
+        {lang, code_attrs} = Keyword.pop(code_attrs, :class, "")
+
+        case pick_language_and_lexer(lang, highlight_info, code) do
+          {_lang, nil, _lexer_opts} ->
+            ast
+
+          {lang, lexer, lexer_opts} ->
+            highlight_code(ast, lang, lexer, lexer_opts, opts, fn highlighted ->
+              code_attrs = [class: "makeup #{lang}", translate: "no"] ++ code_attrs
+              code_meta = Map.put(code_meta, :verbatim, true)
+              {:pre, pre_attrs, [{:code, code_attrs, [highlighted], code_meta}], pre_meta}
+            end)
+        end
+
+      ast ->
+        ast
+    end)
+  end
+
+  defp highlight_code(ast, lang, lexer, lexer_opts, opts, fun) do
+    ast
+    |> pre_code()
+    |> Makeup.highlight_inner_html(
+      lexer: lexer,
+      lexer_options: lexer_opts,
+      formatter_options: opts
+    )
+    |> fun.()
+  rescue
+    exception ->
+      ExDoc.warn(
+        IO.iodata_to_binary([
+          "crashed while highlighting #{lang} snippet:\n\n",
+          to_html(ast),
+          "\n\n",
+          Exception.format_banner(:error, exception, __STACKTRACE__)
+        ]),
+        __STACKTRACE__
+      )
+
+      ast
+  end
+
+  defp pre_code({:pre, _pre_attrs, [{:code, _code_attrs, [code], _code_meta}], _pre_meta}),
+    do: code
+
+  defp pick_language_and_lexer("", _highlight_info, "$ " <> _) do
+    {"shell", ExDoc.ShellLexer, []}
+  end
+
+  defp pick_language_and_lexer("output", highlight_info, _code) do
+    {"output", highlight_info.lexer, highlight_info.opts}
+  end
+
+  defp pick_language_and_lexer("", highlight_info, _code) do
+    {highlight_info.language_name, highlight_info.lexer, highlight_info.opts}
+  end
+
+  defp pick_language_and_lexer(lang, _highlight_info, _code) do
+    case Makeup.Registry.fetch_lexer_by_name(lang) do
+      {:ok, {lexer, opts}} -> {lang, lexer, opts}
+      :error -> {lang, nil, []}
+    end
+  end
+
+  defp ensure_makeup_started do
+    Enum.each([:makeup, :makeup_elixir, :makeup_erlang], fn app ->
+      case Application.ensure_all_started(app) do
+        {:ok, _apps} -> :ok
+        {:error, _reason} -> :ok
+      end
+    end)
+  end
+
+  @doc """
   Walks the AST tag-by-tag, threading an accumulator.
   """
   @spec map_reduce_tags(term(), term(), function()) :: {term(), term()}
