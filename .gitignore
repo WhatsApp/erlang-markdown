@@ -1,6 +1,7 @@
 # The directory Mix will write compiled artifacts to.
 /_build/
 /apps/markdown/_build/
+/apps/markdown_ex_doc/_build/
 /apps/markdown_test/_build/
 
 # If you run "mix test --cover", coverage assets end up here.
@@ -9,6 +10,7 @@
 # The directory Mix downloads your dependencies sources to.
 /deps/
 /apps/markdown/deps/
+/apps/markdown_ex_doc/deps/
 /apps/markdown_test/deps/
 
 # Where third-party dependencies like ExDoc output generated docs.
