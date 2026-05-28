@@ -42,7 +42,9 @@ rendered HTML and parsed MDAST.
     prop_block_ial_attaches_mdast_attributes/0,
     prop_block_ial_renders_html_attributes/0,
     prop_span_ial_attaches_mdast_attributes/0,
-    prop_span_ial_renders_html_attributes/0
+    prop_span_ial_renders_html_attributes/0,
+    prop_spaced_span_ial_attaches_mdast_attributes/0,
+    prop_spaced_span_ial_renders_html_attributes/0
 ]).
 
 %%%=============================================================================
@@ -64,6 +66,22 @@ prop_span_ial_renders_html_attributes() ->
 -spec prop_span_ial_attaches_mdast_attributes() -> proper:test().
 prop_span_ial_attaches_mdast_attributes() ->
     ?FORALL(Case, markdown_ial_generators:span_ial(), span_ial_attaches_mdast_attributes(Case)).
+
+-spec prop_spaced_span_ial_renders_html_attributes() -> proper:test().
+prop_spaced_span_ial_renders_html_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:spaced_span_ial(),
+        span_ial_renders_html_attributes(Case)
+    ).
+
+-spec prop_spaced_span_ial_attaches_mdast_attributes() -> proper:test().
+prop_spaced_span_ial_attaches_mdast_attributes() ->
+    ?FORALL(
+        Case,
+        markdown_ial_generators:spaced_span_ial(),
+        span_ial_attaches_mdast_attributes(Case)
+    ).
 
 %%%=============================================================================
 %%% Internal functions

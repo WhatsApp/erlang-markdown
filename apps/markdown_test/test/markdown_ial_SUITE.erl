@@ -48,7 +48,9 @@ CT suite for generated inline attribute list properties.
     prop_block_ial_attaches_mdast_attributes/1,
     prop_block_ial_renders_html_attributes/1,
     prop_span_ial_attaches_mdast_attributes/1,
-    prop_span_ial_renders_html_attributes/1
+    prop_span_ial_renders_html_attributes/1,
+    prop_spaced_span_ial_attaches_mdast_attributes/1,
+    prop_spaced_span_ial_renders_html_attributes/1
 ]).
 
 %%%=============================================================================
@@ -61,7 +63,9 @@ all() ->
         prop_block_ial_renders_html_attributes,
         prop_block_ial_attaches_mdast_attributes,
         prop_span_ial_renders_html_attributes,
-        prop_span_ial_attaches_mdast_attributes
+        prop_span_ial_attaches_mdast_attributes,
+        prop_spaced_span_ial_renders_html_attributes,
+        prop_spaced_span_ial_attaches_mdast_attributes
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -123,5 +127,21 @@ prop_span_ial_renders_html_attributes(_Config) ->
 prop_span_ial_attaches_mdast_attributes(_Config) ->
     markdown_proper:quickcheck(
         markdown_ial_prop:prop_span_ial_attaches_mdast_attributes(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_spaced_span_ial_renders_html_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_spaced_span_ial_renders_html_attributes(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_ial_prop:prop_spaced_span_ial_renders_html_attributes(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_spaced_span_ial_attaches_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_spaced_span_ial_attaches_mdast_attributes(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_ial_prop:prop_spaced_span_ial_attaches_mdast_attributes(),
         [{numtests, 150}]
     ).

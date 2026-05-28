@@ -26,8 +26,8 @@
 Shared PropEr generators for inline attribute list markdown.
 
 The initial surface is deliberately small: block IAL attached to paragraphs and
-ATX headings, plus direct span IAL attached to links, images, and inline code,
-with simple word-only `id`, `class`, and `data-kind` attributes.
+ATX headings, plus direct and spaced span IAL attached to links, images, and
+inline code, with simple word-only `id`, `class`, and `data-kind` attributes.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -49,7 +49,11 @@ with simple word-only `id`, `class`, and `data-kind` attributes.
     span_ial/0,
     span_ial_image/0,
     span_ial_inline_code/0,
-    span_ial_link/0
+    span_ial_link/0,
+    spaced_span_ial/0,
+    spaced_span_ial_image/0,
+    spaced_span_ial_inline_code/0,
+    spaced_span_ial_link/0
 ]).
 
 %% Types
@@ -136,6 +140,38 @@ span_ial_inline_code() ->
         span_ial_case({inline_code, Code}, AttributeValues)
     ).
 
+-spec spaced_span_ial() -> proper_types:type().
+spaced_span_ial() ->
+    frequency([
+        {1, spaced_span_ial_link()},
+        {1, spaced_span_ial_image()},
+        {1, spaced_span_ial_inline_code()}
+    ]).
+
+-spec spaced_span_ial_link() -> proper_types:type().
+spaced_span_ial_link() ->
+    ?LET(
+        {Label, Url, AttributeValues},
+        {ial_text(), safe_url(), attribute_values()},
+        spaced_span_ial_case({link, Label, Url}, AttributeValues)
+    ).
+
+-spec spaced_span_ial_image() -> proper_types:type().
+spaced_span_ial_image() ->
+    ?LET(
+        {Alt, Url, AttributeValues},
+        {ial_text(), safe_url(), attribute_values()},
+        spaced_span_ial_case({image, Alt, Url}, AttributeValues)
+    ).
+
+-spec spaced_span_ial_inline_code() -> proper_types:type().
+spaced_span_ial_inline_code() ->
+    ?LET(
+        {Code, AttributeValues},
+        {ial_word(), attribute_values()},
+        spaced_span_ial_case({inline_code, Code}, AttributeValues)
+    ).
+
 %%%=============================================================================
 %%% Internal functions
 %%%=============================================================================
@@ -158,18 +194,35 @@ block_to_markdown({heading, Depth}, Text, AttributeData) ->
 
 -spec span_ial_case(span_target(), attribute_values()) -> span_ial_case().
 span_ial_case(Target, AttributeValues) ->
-    AttributeData = attribute_data(AttributeValues),
-    {Target, span_to_markdown(Target, AttributeData), attributes_to_vec(AttributeValues)}.
+    span_ial_case(Target, direct, AttributeValues).
 
--spec span_to_markdown(span_target(), AttributeData) -> Markdown when
+-spec spaced_span_ial_case(span_target(), attribute_values()) -> span_ial_case().
+spaced_span_ial_case(Target, AttributeValues) ->
+    span_ial_case(Target, spaced, AttributeValues).
+
+-spec span_ial_case(span_target(), direct | spaced, attribute_values()) -> span_ial_case().
+span_ial_case(Target, Attachment, AttributeValues) ->
+    AttributeData = attribute_data(AttributeValues),
+    {Target, span_to_markdown(Target, Attachment, AttributeData), attributes_to_vec(AttributeValues)}.
+
+-spec span_to_markdown(span_target(), direct | spaced, AttributeData) -> Markdown when
     AttributeData :: binary(),
     Markdown :: binary().
-span_to_markdown({link, Label, Url}, AttributeData) ->
-    <<"[", Label/bytes, "](", Url/bytes, ")", AttributeData/bytes, "\n">>;
-span_to_markdown({image, Alt, Url}, AttributeData) ->
-    <<"![", Alt/bytes, "](", Url/bytes, ")", AttributeData/bytes, "\n">>;
-span_to_markdown({inline_code, Code}, AttributeData) ->
-    <<"`", Code/bytes, "`", AttributeData/bytes, "\n">>.
+span_to_markdown({link, Label, Url}, Attachment, AttributeData) ->
+    Separator = span_ial_separator(Attachment),
+    <<"[", Label/bytes, "](", Url/bytes, ")", Separator/bytes, AttributeData/bytes, "\n">>;
+span_to_markdown({image, Alt, Url}, Attachment, AttributeData) ->
+    Separator = span_ial_separator(Attachment),
+    <<"![", Alt/bytes, "](", Url/bytes, ")", Separator/bytes, AttributeData/bytes, "\n">>;
+span_to_markdown({inline_code, Code}, Attachment, AttributeData) ->
+    Separator = span_ial_separator(Attachment),
+    <<"`", Code/bytes, "`", Separator/bytes, AttributeData/bytes, "\n">>.
+
+-spec span_ial_separator(direct | spaced) -> binary().
+span_ial_separator(direct) ->
+    <<>>;
+span_ial_separator(spaced) ->
+    <<" ">>.
 
 -spec attribute_values() -> proper_types:raw_type().
 attribute_values() ->
