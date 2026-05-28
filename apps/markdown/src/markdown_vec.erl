@@ -551,7 +551,7 @@ sort_by_key(Vec = #markdown_vec{}, KeyFun) when is_function(KeyFun, 2) ->
 split_off(Vec = #markdown_vec{}, 0) ->
     {new(), Vec};
 split_off(Vec = #markdown_vec{size = Size}, Index) when Index > 0 andalso Index < Size ->
-    {range_to_vec(Vec, 0, Index), range_to_vec(Vec, Index, Size - Index)};
+    {truncate(Vec, Index), range_to_vec(Vec, Index, Size - Index)};
 split_off(Vec = #markdown_vec{size = Size}, Size) ->
     {Vec, new()}.
 
