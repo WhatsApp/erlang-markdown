@@ -1,0 +1,191 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_mdast_generators).
+-moduledoc """
+Shared PropEr generators for MDAST nodes.
+
+The initial surface is intentionally small: text, inline code, flow code,
+paragraphs, headings, and roots. Generated nodes use public MDAST constructors
+and leave position information unset.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("markdown/include/markdown_mdast.hrl").
+-include_lib("markdown_test/include/proper_markdown_test.hrl").
+
+%% Public API - Document and flow generators
+-export([
+    root/0,
+    flow/0,
+    container/0,
+    paragraph/0,
+    heading/0,
+    code/0
+]).
+
+%% Public API - Inline generators
+-export([
+    inline/0,
+    text/0,
+    inline_code/0
+]).
+
+%% Types
+-type nodes() :: [markdown_mdast_node:t()].
+
+%%%=============================================================================
+%%% Document and flow generators
+%%%=============================================================================
+
+-spec root() -> proper_types:type().
+root() ->
+    ?LET(Children, flow_children(), root_from_children(Children)).
+
+-spec flow() -> proper_types:type().
+flow() ->
+    frequency([
+        {5, paragraph()},
+        {2, heading()},
+        {1, code()}
+    ]).
+
+-spec container() -> proper_types:type().
+container() ->
+    frequency([
+        {4, paragraph()},
+        {2, heading()},
+        {1, root()}
+    ]).
+
+-spec paragraph() -> proper_types:type().
+paragraph() ->
+    ?LET(Children, inline_children(), paragraph_from_children(Children)).
+
+-spec heading() -> proper_types:type().
+heading() ->
+    ?LET({Depth, Children}, {range(1, 6), inline_children()}, heading_from_children(Depth, Children)).
+
+-spec code() -> proper_types:type().
+code() ->
+    ?LET(Value, code_value(), code_from_value(Value)).
+
+%%%=============================================================================
+%%% Inline generators
+%%%=============================================================================
+
+-spec inline() -> proper_types:type().
+inline() ->
+    frequency([
+        {8, text()},
+        {1, inline_code()}
+    ]).
+
+-spec text() -> proper_types:type().
+text() ->
+    ?LET(Value, markdown_generators:plain_text(), text_from_value(Value)).
+
+-spec inline_code() -> proper_types:type().
+inline_code() ->
+    ?LET(Value, markdown_generators:word(), inline_code_from_value(Value)).
+
+%%%=============================================================================
+%%% Internal functions
+%%%=============================================================================
+
+-spec inline_children() -> proper_types:type().
+inline_children() ->
+    ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(inline())))).
+
+-spec flow_children() -> proper_types:type().
+flow_children() ->
+    ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(flow())))).
+
+-spec child_size(non_neg_integer()) -> pos_integer().
+child_size(Size) ->
+    max(1, min(Size, 4)).
+
+-spec code_value() -> proper_types:type().
+code_value() ->
+    ?LET(Lines, non_empty(mostly_small_list(markdown_generators:plain_text())), lines_to_binary(Lines)).
+
+-spec lines_to_binary([binary()]) -> binary().
+lines_to_binary(Lines) ->
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec root_from_children(nodes()) -> markdown_mdast_node:t().
+root_from_children(Children) ->
+    Root = (markdown_mdast_root:new())#markdown_mdast_root{
+        children = markdown_vec:from_list(Children),
+        position = none
+    },
+    markdown_mdast_node:root(Root).
+
+-spec paragraph_from_children(nodes()) -> markdown_mdast_node:t().
+paragraph_from_children(Children) ->
+    Paragraph = (markdown_mdast_paragraph:new())#markdown_mdast_paragraph{
+        children = markdown_vec:from_list(Children),
+        position = none
+    },
+    markdown_mdast_node:paragraph(Paragraph).
+
+-spec heading_from_children(Depth, Children) -> markdown_mdast_node:t() when
+    Depth :: 1..6,
+    Children :: nodes().
+heading_from_children(Depth, Children) ->
+    Heading = (markdown_mdast_heading:new())#markdown_mdast_heading{
+        children = markdown_vec:from_list(Children),
+        position = none,
+        depth = Depth
+    },
+    markdown_mdast_node:heading(Heading).
+
+-spec text_from_value(binary()) -> markdown_mdast_node:t().
+text_from_value(Value) ->
+    Text = (markdown_mdast_text:new())#markdown_mdast_text{
+        value = Value,
+        position = none
+    },
+    markdown_mdast_node:text(Text).
+
+-spec inline_code_from_value(binary()) -> markdown_mdast_node:t().
+inline_code_from_value(Value) ->
+    InlineCode = (markdown_mdast_inline_code:new())#markdown_mdast_inline_code{
+        value = Value,
+        position = none
+    },
+    markdown_mdast_node:inline_code(InlineCode).
+
+-spec code_from_value(binary()) -> markdown_mdast_node:t().
+code_from_value(Value) ->
+    Code = (markdown_mdast_code:new())#markdown_mdast_code{
+        value = Value,
+        position = none,
+        lang = none,
+        meta = none
+    },
+    markdown_mdast_node:code(Code).
