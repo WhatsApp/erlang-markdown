@@ -105,6 +105,40 @@ Run `make self-docs` to generate static documentation into `_build/docs`.
 The generator reads the existing docs metadata from
 `apps/markdown/rebar.config` and renders Markdown input through this project.
 
+## Property And External Comparison Tests
+
+Run the full Common Test suite with:
+
+```sh
+rebar3 ct
+```
+
+Focused property suites can be run directly. The MDAST round-trip properties
+live in the shared markdown test app:
+
+```sh
+rebar3 ct --suite apps/markdown_test/test/markdown_mdast_basic_SUITE
+```
+
+The external comparison suites skip cleanly when their renderer executable is
+not available on `PATH`. To run the pandoc comparisons, install `pandoc` and
+then run:
+
+```sh
+rebar3 ct --suite apps/markdown_e2e_pandoc/test/markdown_e2e_pandoc_SUITE
+```
+
+To run the markdown-rs comparisons, build the helper executable and put it on
+`PATH` before running the suite from the repository root:
+
+```sh
+cd apps/markdown_e2e_markdown_rs/priv/markdown_rs_cli
+cargo build --locked --release
+export PATH="$PWD/target/release:$PATH"
+cd ../../../..
+rebar3 ct --suite apps/markdown_e2e_markdown_rs/test/markdown_e2e_markdown_rs_SUITE
+```
+
 ### Extension Behaviour
 
 Every extension implements:
