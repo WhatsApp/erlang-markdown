@@ -36,6 +36,7 @@ defmodule MarkdownExDoc.CLITest do
 
     index = Path.join(output, "index.html")
     assert File.exists?(index)
+    assert File.exists?(Path.join(output, "api-reference.html"))
     contents = File.read!(index)
     assert contents =~ "<title>API Reference — demo v1.2.3</title>"
     assert contents =~ ~s(<meta charset="utf-8">)
@@ -43,7 +44,9 @@ defmodule MarkdownExDoc.CLITest do
     assert contents =~ ~s(<link rel="stylesheet" href="dist/html-erlang-)
     assert contents =~ ~s(<script defer src="dist/sidebar_items-)
     assert contents =~ ~s(<script defer src="docs_config.js"></script>)
-    assert contents =~ "Documentation entry point"
+    assert contents =~ ~s(<div id="top-content">)
+    assert contents =~ "API Reference"
+    assert contents =~ ~s(class="heading-with-actions top-heading")
     refute contents =~ "markdown-ex-doc-stub"
     refute File.exists?(Path.join(output, "stub.epub"))
   end
@@ -118,7 +121,7 @@ defmodule MarkdownExDoc.CLITest do
 
     contents = File.read!(Path.join(output, "index.html"))
     assert contents =~ "https://example.test/repo"
-    assert contents =~ "<code>readme</code>"
+    assert contents =~ ~s(href="readme.html" class="sidebar-projectName")
   end
 
   test "renders module pages from edoc chunks", %{tmp: tmp} do
@@ -139,10 +142,20 @@ defmodule MarkdownExDoc.CLITest do
     end)
 
     index = File.read!(Path.join(output, "index.html"))
+    api_reference = File.read!(Path.join(output, "api-reference.html"))
     module_page = File.read!(Path.join(output, "demo_module.html"))
 
-    assert index =~ ~s(<a href="demo_module.html">demo_module</a>)
-    assert module_page =~ "<h1>demo_module</h1>"
+    assert api_reference =~ "API Reference"
+    assert api_reference =~ ~s(href="demo_module.html")
+    assert index =~ ~s(<div class="summary-row">)
+    assert index =~ ~s(href="demo_module.html")
+    assert index =~ "demo_module"
+    assert module_page =~ ~s(<div id="top-content">)
+    assert module_page =~ ~s(<span translate="no">demo_module</span>)
+    assert module_page =~ ~s(<section id="summary" class="details-list">)
+    assert module_page =~ ~s(<div class="summary-row">)
+    assert module_page =~ ~s(<section class="detail" id="hello/1">)
+    assert module_page =~ ~s(<section class="docstring">)
     assert module_page =~ "hello(Name)"
     assert module_page =~ "Says hello."
   end
@@ -218,8 +231,10 @@ defmodule MarkdownExDoc.CLITest do
     end)
 
     index = File.read!(Path.join(output, "index.html"))
-    assert index =~ "Documentation entry point"
-    assert index =~ ~s(<a href="readme.html">README</a>)
+    assert index =~ "API Reference"
+    refute index =~ "Documentation entry point"
+    assert File.exists?(Path.join(output, "readme.html"))
+    assert File.exists?(Path.join(output, "api-reference.html"))
   end
 
   test "renders all requested formatters", %{tmp: tmp} do

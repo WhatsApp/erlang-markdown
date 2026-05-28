@@ -2,6 +2,19 @@ defmodule ExDoc.Utils do
   @moduledoc false
 
   @doc """
+  HTML escapes the given string.
+  """
+  @spec h(String.t()) :: String.t()
+  def h(string) do
+    String.replace(string, ~w|& < > "|, fn
+      "&" -> "&amp;"
+      "<" -> "&lt;"
+      ">" -> "&gt;"
+      ~S(") -> "&quot;"
+    end)
+  end
+
+  @doc """
   Generates a stable, URL-friendly ID from a string.
 
   Mirrors upstream `ExDoc.Utils.text_to_id/1` closely so generated anchors
@@ -24,7 +37,7 @@ defmodule ExDoc.Utils do
 
   Mirrors upstream `ExDoc.Utils.to_json/1` so we can serialize sidebar data
   without taking on a JSON dependency. Map keys must be atoms; they are emitted
-  in Erlang term order, matching upstream output exactly.
+  in the runtime's `Map.to_list/1` order, matching upstream output exactly.
   """
   @spec to_json(term()) :: iodata()
   def to_json(nil), do: "null"

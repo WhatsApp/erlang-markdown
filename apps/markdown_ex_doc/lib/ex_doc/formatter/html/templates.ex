@@ -5,7 +5,11 @@ defmodule ExDoc.Formatter.HTML.Templates do
   alias ExDoc.DocAST
   alias ExDoc.Formatter.HTML.Assets
 
+  import ExDoc.Utils, only: [h: 1, text_to_id: 1]
+
   @template_dir Path.expand("templates", __DIR__)
+  @section_header_class_name "section-heading"
+  @official_domains ~w(hex.pm hexdocs.pm elixir-lang.org erlang.org)
 
   EEx.function_from_file(
     :def,
@@ -39,41 +43,57 @@ defmodule ExDoc.Formatter.HTML.Templates do
     trim: true
   )
 
+  EEx.function_from_file(
+    :def,
+    :module_template,
+    Path.join(@template_dir, "module_template.eex"),
+    [:config, :module],
+    trim: true
+  )
+
+  EEx.function_from_file(
+    :def,
+    :summary_template,
+    Path.join(@template_dir, "summary_template.eex"),
+    [:name, :nodes],
+    trim: true
+  )
+
+  EEx.function_from_file(
+    :def,
+    :detail_template,
+    Path.join(@template_dir, "detail_template.eex"),
+    [:node, :module],
+    trim: true
+  )
+
+  EEx.function_from_file(
+    :def,
+    :api_reference_entry_template,
+    Path.join(@template_dir, "api_reference_entry_template.eex"),
+    [:module_node],
+    trim: true
+  )
+
+  EEx.function_from_file(
+    :def,
+    :api_reference_template,
+    Path.join(@template_dir, "api_reference_template.eex"),
+    [:config, :modules, :tasks],
+    trim: true
+  )
+
   @spec index_template(map(), [ExDoc.ModuleNode.t()], [ExDoc.ExtraNode.t() | ExDoc.URLNode.t()]) ::
           String.t()
-  def index_template(config, modules, extras \\ []) do
-    """
-    #{head_template(config, "API Reference", false)}
-    #{sidebar_template(config, :extra)}
-          <h1>#{h(config.project)} <small>v#{h(config.version)}</small></h1>
-          <p class="project-main">Documentation entry point: <code>#{h(config.main)}</code></p>
-          #{source_link(config)}
-          #{extras_section(extras)}
-          #{modules_section(modules)}
-    #{footer_template(config, nil)}
-    """
+  def index_template(config, modules, _extras \\ []) do
+    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
+    api_reference_template(config, modules, tasks)
   end
 
   @spec module_template(map(), ExDoc.ModuleNode.t(), [
           ExDoc.ExtraNode.t() | ExDoc.URLNode.t()
         ]) :: String.t()
-  def module_template(config, module, extras \\ []) do
-    groups =
-      module.docs_groups
-      |> Enum.map(&docs_group_template/1)
-      |> Enum.join("\n")
-
-    """
-    #{head_template(config, module.title, false)}
-    #{sidebar_template(config, module.type)}
-          <nav class="breadcrumbs">#{breadcrumb_links(config, extras)}</nav>
-          <h1>#{h(module.title)}</h1>
-          #{module_source_link(module)}
-          #{doc_block(module.doc)}
-    #{groups}
-    #{footer_template(config, module.source_path)}
-    """
-  end
+  def module_template(config, module, _extras), do: module_template(config, module)
 
   @spec extra_template(map(), ExDoc.ExtraNode.t()) :: String.t()
   def extra_template(config, extra) do
@@ -124,6 +144,20 @@ defmodule ExDoc.Formatter.HTML.Templates do
       item = %{id: to_string(id), title: to_string(title), group: to_string(group)}
 
       case extra do
+        %{search_data: search_data} when is_list(search_data) ->
+          search_data =
+            Enum.map(search_data, fn search_item ->
+              %{
+                anchor: search_item.anchor,
+                id: search_item.title,
+                labels: [search_item.type]
+              }
+            end)
+
+          item
+          |> Map.put(:headers, headers(extra.doc))
+          |> Map.put(:searchData, search_data)
+
         %ExDoc.URLNode{url: url} when is_binary(url) ->
           Map.put(item, :url, url)
 
@@ -201,108 +235,6 @@ defmodule ExDoc.Formatter.HTML.Templates do
   defp sidebar_type(:livemd), do: "extras"
   defp sidebar_type(:extra), do: "extras"
 
-  defp breadcrumb_links(config, extras) do
-    case Enum.find(extras, &match?(%ExDoc.ExtraNode{id: id} when is_binary(id), &1)) do
-      nil ->
-        ~s(<a href="index.html">#{h(config.project)}</a>)
-
-      _ ->
-        ~s(<a href="index.html">#{h(config.project)}</a>)
-    end
-  end
-
-  defp extras_section([]), do: ""
-
-  defp extras_section(extras) do
-    rendered =
-      extras
-      |> Enum.map(&extra_link/1)
-      |> Enum.join("\n")
-
-    """
-    <section class="extras">
-      <h2>Pages</h2>
-      <ol>
-    #{rendered}
-      </ol>
-    </section>
-    """
-  end
-
-  defp extra_link(%ExDoc.ExtraNode{} = extra) do
-    ~s(<li><a href="#{h(extra.id)}.html">#{h(extra.title)}</a></li>)
-  end
-
-  defp extra_link(%ExDoc.URLNode{} = url) do
-    ~s(<li><a href="#{h(url.url)}" rel="external">#{h(url.title)}</a></li>)
-  end
-
-  defp modules_section([]), do: ""
-
-  defp modules_section(modules) do
-    items =
-      modules
-      |> Enum.map(fn module ->
-        ~s(<li><a href="#{h(module.id)}.html">#{h(module.title)}</a></li>)
-      end)
-      |> Enum.join("\n")
-
-    """
-    <section class="modules">
-      <h2>Modules</h2>
-      <ol>
-    #{items}
-      </ol>
-    </section>
-    """
-  end
-
-  defp docs_group_template(group) do
-    docs =
-      group.docs
-      |> Enum.map(&doc_template/1)
-      |> Enum.join("\n")
-
-    """
-          <section class="details-list" id="#{h(group.title)}">
-            <h2>#{h(group.title)}</h2>
-    #{docs}
-          </section>
-    """
-  end
-
-  defp doc_template(doc) do
-    """
-            <article class="detail" id="#{h(doc.id)}">
-              <header class="detail-header">
-                <h3><code>#{h(doc.id)}</code></h3>
-                #{doc_source_link(doc)}
-              </header>
-              <pre class="signature"><code>#{h(doc.signature || doc.id)}</code></pre>
-              #{doc_block(doc.doc)}
-            </article>
-    """
-  end
-
-  defp source_link(%{source_url: nil}), do: ""
-  defp source_link(%{source_url: ""}), do: ""
-
-  defp source_link(config) do
-    ~s(<p class="project-source">Source: <a href="#{h(config.source_url)}">#{h(config.source_url)}</a></p>)
-  end
-
-  defp module_source_link(%{source_url: nil}), do: ""
-
-  defp module_source_link(module) do
-    ~s(<p class="source-link"><a href="#{h(module.source_url)}">View source</a></p>)
-  end
-
-  defp doc_source_link(%{source_url: nil}), do: ""
-
-  defp doc_source_link(doc) do
-    ~s(<a class="source-link" href="#{h(doc.source_url)}">Source</a>)
-  end
-
   defp extra_source_link(%{source_url: nil}), do: ""
   defp extra_source_link(%{source_url: ""}), do: ""
 
@@ -313,7 +245,7 @@ defmodule ExDoc.Formatter.HTML.Templates do
   defp doc_block(nil), do: ~s(<p class="doc-empty">No documentation available.</p>)
 
   defp doc_block(doc) do
-    ~s(<div class="doc">#{DocAST.to_html(doc)}</div>)
+    ~s(<div class="doc">#{render_doc(doc)}</div>)
   end
 
   defp extra_title(%ExDoc.ExtraNode{title_doc: title_doc})
@@ -324,14 +256,113 @@ defmodule ExDoc.Formatter.HTML.Templates do
 
   defp extra_title(%ExDoc.ExtraNode{title: title}), do: h(title)
 
-  defp h(nil), do: ""
+  defp enc(binary), do: ExDoc.Utils.h(URI.encode(binary))
 
-  defp h(value) do
-    value
-    |> to_string()
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-    |> String.replace("\"", "&quot;")
+  @doc """
+  Get the pretty name of a function node.
+  """
+  def pretty_type(%{type: type}) do
+    Atom.to_string(type)
+  end
+
+  @doc """
+  Returns the title with `<wbr />` after each full stop.
+  """
+  def breakable_module_title(title) when is_binary(title) do
+    String.replace(title, ".", ".<wbr />")
+  end
+
+  @doc """
+  Returns the HTML formatted title for the module page.
+  """
+  def module_type(%{type: :task}), do: ""
+  def module_type(%{type: :module}), do: ""
+  def module_type(%{type: type}), do: "<small>#{type}</small>"
+
+  @doc """
+  Renders a "Copy Markdown" link if the markdown formatter is enabled.
+  """
+  def copy_markdown_link(config, path) do
+    if "markdown" in config.formatters do
+      """
+      <a href="#{enc(path)}" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
+        <i class="ri-markdown-line" aria-hidden="true"></i>
+        <span class="sr-only">Copy Markdown</span>
+      </a>
+      """
+    else
+      ""
+    end
+  end
+
+  @doc """
+  Renders the document in the page.
+  """
+  def render_doc(nil), do: ""
+
+  def render_doc(ast) do
+    ast
+    |> add_fancy_anchors()
+    |> add_nofollow()
+    |> DocAST.to_html()
+  end
+
+  defp add_nofollow(ast) do
+    DocAST.map_tags(ast, fn
+      {:a, attrs, inner, meta} ->
+        href = Keyword.get(attrs, :href, "")
+
+        if nofollow?(href) do
+          {:a, Keyword.put(attrs, :rel, "nofollow"), inner, meta}
+        else
+          {:a, attrs, inner, meta}
+        end
+
+      other ->
+        other
+    end)
+  end
+
+  defp nofollow?(href) do
+    uri = URI.parse(href)
+    uri.scheme in ["http", "https"] and not official_host?(uri.host)
+  end
+
+  defp official_host?(nil), do: false
+
+  defp official_host?(host) do
+    Enum.any?(@official_domains, fn domain ->
+      host == domain or String.ends_with?(host, "." <> domain)
+    end)
+  end
+
+  defp add_fancy_anchors(ast) do
+    DocAST.map_tags(ast, fn
+      {tag, attrs, inner, meta} = ast
+      when tag in [:h2, :h3] and not is_map_key(meta, :verbatim) ->
+        if id = Keyword.get(attrs, :id) do
+          attrs =
+            Keyword.update(
+              attrs,
+              :class,
+              @section_header_class_name,
+              &(&1 <> " " <> @section_header_class_name)
+            )
+
+          {tag, attrs,
+           [
+             {:a, [href: "##{id}", class: "hover-link"],
+              [
+                {:i, [class: "ri-link-m", "aria-hidden": "true"], [], %{}}
+              ], %{}},
+             {:span, [class: "text"], inner, %{}}
+           ], meta}
+        else
+          ast
+        end
+
+      ast ->
+        ast
+    end)
   end
 end

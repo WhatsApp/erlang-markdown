@@ -16,6 +16,7 @@ defmodule ExDoc.Formatter.HTML do
     search_data = write_search_data!(config, modules, extras)
     search = write!(config, "search.html", Templates.search_template(config))
     docs_config = write_docs_config!(config)
+    api_reference = write_api_reference!(config, modules)
 
     extra_files =
       extras
@@ -47,8 +48,16 @@ defmodule ExDoc.Formatter.HTML do
     %{
       entrypoint: index,
       build:
-        asset_files ++
-          [sidebar_items, search_data, docs_config, search, index | extra_files ++ module_files]
+        (asset_files ++
+           [
+             sidebar_items,
+             search_data,
+             docs_config,
+             search,
+             api_reference,
+             index | extra_files ++ module_files
+           ])
+        |> Enum.reject(&is_nil/1)
     }
   end
 
@@ -79,6 +88,7 @@ defmodule ExDoc.Formatter.HTML do
       footer: true,
       formatters: ["html"],
       homepage_url: nil,
+      language: "en",
       logo: nil,
       main: "api-reference",
       package: nil,
@@ -110,6 +120,13 @@ defmodule ExDoc.Formatter.HTML do
   defp write_search_data!(config, modules, extras) do
     content = SearchData.create(modules, extras, config.proglang)
     write_revved!(config, "dist/search_data-*.js", "dist/search_data", content)
+  end
+
+  defp write_api_reference!(%{api_reference: false}, _modules), do: nil
+
+  defp write_api_reference!(config, modules) do
+    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
+    write!(config, "api-reference.html", Templates.api_reference_template(config, modules, tasks))
   end
 
   defp write_revved!(config, stale_pattern, basename, content) do

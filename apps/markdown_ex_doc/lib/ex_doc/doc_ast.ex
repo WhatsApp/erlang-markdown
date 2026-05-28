@@ -126,6 +126,10 @@ defmodule ExDoc.DocAST do
   defp to_iodata(binary) when is_binary(binary), do: h(binary)
   defp to_iodata(list) when is_list(list), do: Enum.map(list, &to_iodata/1)
 
+  defp to_iodata({:comment, _attrs, inner, _meta}) do
+    ["<!--", inner, "-->"]
+  end
+
   defp to_iodata({tag, attrs, _inner, _meta}) when tag in @void_elements do
     ["<", Atom.to_string(tag), attrs_to_iodata(attrs), "/>"]
   end
@@ -165,11 +169,52 @@ defmodule ExDoc.DocAST do
   defp do_text({_tag, _attrs, ast, _meta}, joiner), do: do_text(ast, joiner)
   defp do_text(_other, _joiner), do: ""
 
+  @doc """
+  Compute a synopsis from a document by looking at its first paragraph.
+  """
+  @spec synopsis(term()) :: String.t()
+  def synopsis({:p, _attrs, [_ | _] = inner, meta}) do
+    inner =
+      case Enum.split(inner, -1) do
+        {pre, [post]} when is_binary(post) ->
+          pre ++ [String.trim_trailing(post, ":")]
+
+        _ ->
+          inner
+      end
+
+    to_html({:p, [], remove_ids(inner), meta})
+  end
+
+  def synopsis([{:comment, _, _, _} | rest]), do: synopsis(rest)
+  def synopsis([head | _]), do: synopsis(head)
+  def synopsis(_other), do: ""
+
+  defp remove_ids(ast) do
+    map_tags(ast, fn {tag, attrs, inner, meta} ->
+      {tag, Keyword.delete(attrs, :id), inner, meta}
+    end)
+  end
+
+  @doc """
+  Maps tags in the AST, first mapping child tags and then the tag itself.
+  """
+  @spec map_tags(term(), function()) :: term()
+  def map_tags({tag, attrs, inner, meta}, fun) do
+    inner =
+      if is_list(inner) do
+        Enum.map(inner, &map_tags(&1, fun))
+      else
+        inner
+      end
+
+    fun.({tag, attrs, inner, meta})
+  end
+
+  def map_tags(list, fun) when is_list(list), do: Enum.map(list, &map_tags(&1, fun))
+  def map_tags(other, _fun), do: other
+
   defp h(value) do
-    value
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-    |> String.replace("\"", "&quot;")
+    ExDoc.Utils.h(value)
   end
 end

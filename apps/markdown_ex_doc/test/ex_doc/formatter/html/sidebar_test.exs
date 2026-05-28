@@ -176,7 +176,9 @@ defmodule ExDoc.Formatter.HTML.SidebarTest do
       end
 
       # Page-specific content still renders inside the shell.
-      assert module_page =~ "<h1>demo_module</h1>"
+      assert module_page =~ ~s(<span translate="no">demo_module</span>)
+      assert module_page =~ ~s(<section id="summary" class="details-list">)
+      assert module_page =~ ~s(<section class="detail" id="hello/1">)
       assert readme_page =~ "Details."
     end
 

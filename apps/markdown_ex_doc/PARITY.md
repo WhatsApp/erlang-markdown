@@ -8,7 +8,8 @@ markdown parser as the only production markdown engine.
 | Markdown parser adapter | done | Same-VM Erlang parser adapter covers CommonMark plus current GFM extensions. |
 | Extras | done | Markdown extras render as standalone pages; configured main extra renders at `index.html`. |
 | Main page | done | `:main` from config selects the index extra when present, otherwise the API index. |
-| Module pages | partial | Edoc chunks render module and doc entries; upstream summary/detail templates are still pending. Sidebar `nodeGroups` are populated, but per-module `sections` stay empty until the retriever adds ids to moduledoc H2 headers. |
+| Module pages | partial | Edoc chunks render through upstream-shaped module, summary, and detail templates, including synopsis rows, detail/docstring sections, source/default/deprecation anchors, and fancy H2/H3 anchors. Sidebar `nodeGroups` are populated, but per-module `sections` stay empty until the retriever adds ids to moduledoc H2 headers. |
+| API Reference page | done | `api-reference.html` is generated with the upstream API reference template and module summary rows; README-as-index still works when configured as `:main`. |
 | Asset bundle | done | Pinned upstream HTML CSS, JS, and fonts copy into `doc/dist/`. |
 | Head/footer template | done | Upstream head, sidebar, and footer templates are compiled and wrap every page (`body-wrapper`/`main`/`content-inner` opened by the sidebar shell, closed by the footer). |
 | Sidebar shell | done | Upstream `sidebar_template.eex` ported verbatim; pages emit the real navigation/search shell (`#sidebar`, `#sidebar-list-nav`, `.top-search`). |
