@@ -41,7 +41,9 @@ structural properties hold.
 -export([
     prop_document_parses/0,
     prop_paragraph_parses/0,
-    prop_heading_parses/0
+    prop_heading_parses/0,
+    prop_unordered_list_parses/0,
+    prop_ordered_list_parses/0
 ]).
 
 %%%=============================================================================
@@ -59,6 +61,14 @@ prop_paragraph_parses() ->
 -spec prop_heading_parses() -> proper:test().
 prop_heading_parses() ->
     ?FORALL(Heading, markdown_generators:heading(), heading_parses(Heading)).
+
+-spec prop_unordered_list_parses() -> proper:test().
+prop_unordered_list_parses() ->
+    ?FORALL(List, markdown_generators:unordered_list(), unordered_list_parses(List)).
+
+-spec prop_ordered_list_parses() -> proper:test().
+prop_ordered_list_parses() ->
+    ?FORALL(List, markdown_generators:ordered_list(), ordered_list_parses(List)).
 
 %% Note: Using proper:test() (not outer_test()) per NOTES.md iter 002
 
@@ -88,4 +98,22 @@ heading_parses(Heading) when is_binary(Heading) ->
     is_binary(Html) andalso byte_size(Html) > 0 andalso
         (binary:match(Html, <<"<h">>) =/= nomatch);
 heading_parses(_) ->
+    false.
+
+-spec unordered_list_parses(List) -> boolean() when List :: binary().
+unordered_list_parses(List) when is_binary(List) ->
+    {ok, Html} = markdown:to_html(List),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<ul">>) =/= nomatch andalso
+        binary:match(Html, <<"<li>">>) =/= nomatch;
+unordered_list_parses(_) ->
+    false.
+
+-spec ordered_list_parses(List) -> boolean() when List :: binary().
+ordered_list_parses(List) when is_binary(List) ->
+    {ok, Html} = markdown:to_html(List),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<ol">>) =/= nomatch andalso
+        binary:match(Html, <<"<li>">>) =/= nomatch;
+ordered_list_parses(_) ->
     false.

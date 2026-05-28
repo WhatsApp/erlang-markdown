@@ -61,7 +61,9 @@ output or MDAST structure where applicable.
 -export([
     paragraph/0,
     heading/0,
-    thematic_break/0
+    thematic_break/0,
+    unordered_list/0,
+    ordered_list/0
 ]).
 
 %% Public API - Inline generators
@@ -95,6 +97,8 @@ block() ->
     frequency([
         {10, paragraph()},
         {3, heading()},
+        {2, unordered_list()},
+        {2, ordered_list()},
         {1, thematic_break()}
     ]).
 
@@ -135,6 +139,56 @@ thematic_break() ->
         <<"---">>,
         <<"___">>
     ]).
+
+-spec unordered_list() -> proper_types:type().
+unordered_list() ->
+    ?LET(
+        {Marker, Items},
+        {unordered_marker(), non_empty(mostly_small_list(list_item_text()))},
+        unordered_list_to_binary(Marker, Items)
+    ).
+
+-spec ordered_list() -> proper_types:type().
+ordered_list() ->
+    ?LET(
+        {Start, Separator, Items},
+        {range(1, 9), ordered_separator(), non_empty(mostly_small_list(list_item_text()))},
+        ordered_list_to_binary(Start, Separator, Items)
+    ).
+
+-spec unordered_marker() -> proper_types:type().
+unordered_marker() ->
+    elements([<<"-">>, <<"*">>, <<"+">>]).
+
+-spec ordered_separator() -> proper_types:type().
+ordered_separator() ->
+    elements([<<".">>, <<")">>]).
+
+-spec list_item_text() -> proper_types:type().
+list_item_text() ->
+    plain_text().
+
+-spec unordered_list_to_binary(Marker, Items) -> binary() when
+    Marker :: binary(),
+    Items :: [binary()].
+unordered_list_to_binary(Marker, Items) ->
+    Lines = [<<Marker/bytes, " ", Item/bytes>> || Item <- Items],
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec ordered_list_to_binary(Start, Separator, Items) -> binary() when
+    Start :: 1..9,
+    Separator :: binary(),
+    Items :: [binary()].
+ordered_list_to_binary(Start, Separator, Items) ->
+    {Lines, _} = lists:mapfoldl(
+        fun(Item, N) ->
+            NBin = integer_to_binary(N),
+            {<<NBin/bytes, Separator/bytes, " ", Item/bytes>>, N + 1}
+        end,
+        Start,
+        Items
+    ),
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
 
 %%%=============================================================================
 %%% Inline generators

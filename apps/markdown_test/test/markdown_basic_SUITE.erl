@@ -50,7 +50,9 @@ properties in `markdown_basic_prop`.
 -export([
     prop_document_parses/1,
     prop_paragraph_parses/1,
-    prop_heading_parses/1
+    prop_heading_parses/1,
+    prop_unordered_list_parses/1,
+    prop_ordered_list_parses/1
 ]).
 
 %%%=============================================================================
@@ -62,7 +64,9 @@ all() ->
     [
         prop_document_parses,
         prop_paragraph_parses,
-        prop_heading_parses
+        prop_heading_parses,
+        prop_unordered_list_parses,
+        prop_ordered_list_parses
     ].
 
 -spec groups() -> markdown_test:groups().
@@ -116,5 +120,21 @@ prop_paragraph_parses(_Config) ->
 prop_heading_parses(_Config) ->
     markdown_proper:quickcheck(
         markdown_basic_prop:prop_heading_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_unordered_list_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_unordered_list_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_unordered_list_parses(),
+        [{numtests, 150}]
+    ).
+
+-spec prop_ordered_list_parses(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+prop_ordered_list_parses(_Config) ->
+    markdown_proper:quickcheck(
+        markdown_basic_prop:prop_ordered_list_parses(),
         [{numtests, 150}]
     ).
