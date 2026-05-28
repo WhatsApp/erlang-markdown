@@ -1,0 +1,158 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+-module(markdown_e2e_generators).
+-moduledoc """
+Conservative markdown generators for external renderer comparisons.
+
+These generators intentionally stay within a small CommonMark subset that should
+render the same HTML across conforming implementations.
+""".
+-moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
+-compile(warn_missing_spec_all).
+-oncall("whatsapp_clr").
+
+-include_lib("markdown_test/include/proper_markdown_test.hrl").
+
+%% Public API
+-export([
+    commonmark_document/0,
+    commonmark_heading/0,
+    commonmark_ordered_list/0,
+    commonmark_paragraph/0,
+    commonmark_unordered_list/0
+]).
+
+%%%=============================================================================
+%%% Public API
+%%%=============================================================================
+
+-spec commonmark_document() -> proper_types:type().
+commonmark_document() ->
+    ?LET(
+        Blocks,
+        non_empty(mostly_small_list(commonmark_block())),
+        blocks_to_binary(Blocks)
+    ).
+
+-spec commonmark_paragraph() -> proper_types:type().
+commonmark_paragraph() ->
+    plain_text().
+
+-spec commonmark_heading() -> proper_types:type().
+commonmark_heading() ->
+    ?LET(
+        {Depth, Text},
+        {range(1, 6), plain_text()},
+        heading_to_binary(Depth, Text)
+    ).
+
+-spec commonmark_unordered_list() -> proper_types:type().
+commonmark_unordered_list() ->
+    ?LET(
+        Items,
+        non_empty(mostly_small_list(plain_text())),
+        unordered_list_to_binary(Items)
+    ).
+
+-spec commonmark_ordered_list() -> proper_types:type().
+commonmark_ordered_list() ->
+    ?LET(
+        Items,
+        non_empty(mostly_small_list(plain_text())),
+        ordered_list_to_binary(Items)
+    ).
+
+%%%=============================================================================
+%%% Internal functions
+%%%=============================================================================
+
+-spec commonmark_block() -> proper_types:type().
+commonmark_block() ->
+    frequency([
+        {8, commonmark_paragraph()},
+        {3, commonmark_heading()},
+        {2, commonmark_unordered_list()}
+    ]).
+
+-spec blocks_to_binary([binary()]) -> binary().
+blocks_to_binary(Blocks) ->
+    iolist_to_binary(lists:join(<<"\n\n">>, Blocks)).
+
+-spec heading_to_binary(Depth, Text) -> binary() when
+    Depth :: 1..6,
+    Text :: binary().
+heading_to_binary(Depth, Text) ->
+    Prefix = binary:copy(<<"#">>, Depth),
+    <<Prefix/bytes, " ", Text/bytes>>.
+
+-spec unordered_list_to_binary([binary()]) -> binary().
+unordered_list_to_binary(Items) ->
+    Lines = [<<"- ", Item/bytes>> || Item <- Items],
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec ordered_list_to_binary([binary()]) -> binary().
+ordered_list_to_binary(Items) ->
+    {Lines, _} = lists:mapfoldl(
+        fun(Item, N) ->
+            NBin = integer_to_binary(N),
+            {<<NBin/bytes, ". ", Item/bytes>>, N + 1}
+        end,
+        1,
+        Items
+    ),
+    iolist_to_binary(lists:join(<<"\n">>, Lines)).
+
+-spec plain_text() -> proper_types:type().
+plain_text() ->
+    ?LET(
+        Words,
+        non_empty(mostly_small_list(word())),
+        words_to_binary(Words)
+    ).
+
+-spec word() -> proper_types:type().
+word() ->
+    ?LET(
+        Chars,
+        resize(8, non_empty(list(word_char()))),
+        list_to_binary(Chars)
+    ).
+
+-spec word_char() -> proper_types:type().
+word_char() ->
+    frequency([
+        {10, range($a, $z)},
+        {10, range($A, $Z)},
+        {5, range($0, $9)},
+        {1, $-}
+    ]).
+
+-spec words_to_binary([binary()]) -> binary().
+words_to_binary([Word]) ->
+    Word;
+words_to_binary([Word | Rest]) ->
+    RestBinary = words_to_binary(Rest),
+    <<Word/bytes, " ", RestBinary/bytes>>.
