@@ -27,7 +27,7 @@ PROJECT_VERSION = 1.0.0
 
 include erlang.mk
 
-.PHONY: bench cover eqwalizer distclean-eqwalizer self-docs
+.PHONY: bench cover eqwalizer distclean-eqwalizer ex-docs self-docs
 
 # Arch detection.
 
@@ -73,8 +73,18 @@ help::
 		"eqwalizer targets:" \
 		"  eqwalizer    Run 'elp eqwalize-all' on the current project"
 
+help::
+	$(verbose) printf "%s\n" "" \
+		"documentation targets:" \
+		"  self-docs    Generate project documentation with markdown_doc" \
+		"  ex-docs      Generate project documentation with the ex_doc fork"
+
 self-docs:
 	$(verbose) rebar3 markdown_doc
+
+ex-docs:
+	$(verbose) rebar3 ex_doc -a markdown
+	$(verbose) printf "ExDoc output: apps/markdown/doc/index.html\n"
 
 BENCH_OUTPUT ?= _build/bench/markdown_bench/results.term
 
