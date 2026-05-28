@@ -119,6 +119,65 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
     assert ast == ["<div class=\"x\">raw</div>"]
   end
 
+  test "preserves HTML comments as comment nodes" do
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast("<!-- keep me -->")
+
+    assert ast == [{:comment, [], [" keep me "], %{comment: true}}]
+  end
+
+  test "converts ExDoc admonition blockquotes to sections" do
+    markdown = """
+    > #### Warning {: .warning}
+    > Be careful.
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:section, [role: "note", class: "admonition warning"],
+              [
+                {:h4, [class: "admonition-title warning"], ["Warning"], %{}},
+                {:p, [], ["Be careful."], %{}}
+              ], %{}}
+           ]
+  end
+
+  test "marks Livebook output code blocks" do
+    markdown = """
+    <!-- livebook:{"output":true} -->
+    ```elixir
+    IO.puts(1)
+    ```
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:pre, [], [{:code, [class: "elixir output"], ["IO.puts(1)"], %{}}], %{}}
+           ]
+  end
+
+  test "resolves reference-style links and images" do
+    markdown = """
+    [label][id] ![alt][img]
+
+    [id]: https://example.com "Title"
+    [img]: https://example.com/image.png "Image"
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:p, [],
+              [
+                {:a, [href: "https://example.com", title: "Title"], ["label"], %{}},
+                " ",
+                {:img, [src: "https://example.com/image.png", alt: "alt", title: "Image"], [],
+                 %{}}
+              ], %{}}
+           ]
+  end
+
   test "renders footnote reference and skips link definition" do
     markdown = """
     Body[^a] text.
