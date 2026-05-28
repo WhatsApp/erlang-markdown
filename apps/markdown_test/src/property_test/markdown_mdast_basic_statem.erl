@@ -122,6 +122,14 @@ next_state(
     {call, ?MODULE, append_flow, [Nodes, Node = #markdown_mdast_node{inner = #markdown_mdast_thematic_break{}}]}
 ) ->
     Nodes ++ [Node];
+next_state(
+    Nodes,
+    _Result,
+    {call, ?MODULE, append_flow, [
+        Nodes, Node = #markdown_mdast_node{inner = #markdown_mdast_blockquote{position = none}}
+    ]}
+) ->
+    Nodes ++ [Node];
 next_state(Nodes, _Result, _SymbolicCall) ->
     Nodes.
 
@@ -173,5 +181,27 @@ flow_node(#markdown_mdast_node{inner = #markdown_mdast_code{position = none, lan
     true;
 flow_node(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{position = none}}) ->
     true;
+flow_node(#markdown_mdast_node{inner = #markdown_mdast_blockquote{children = Children, position = none}}) ->
+    blockquote_children(markdown_vec:to_list(Children));
 flow_node(_) ->
+    false.
+
+-spec blockquote_children(term()) -> boolean().
+blockquote_children(Children) when is_list(Children) ->
+    lists:all(fun blockquote_child/1, Children);
+blockquote_children(_Children) ->
+    false.
+
+-spec blockquote_child(term()) -> boolean().
+blockquote_child(#markdown_mdast_node{inner = #markdown_mdast_paragraph{position = none}}) ->
+    true;
+blockquote_child(#markdown_mdast_node{inner = #markdown_mdast_heading{position = none, depth = Depth}}) when
+    Depth >= 1 andalso Depth =< 6
+->
+    true;
+blockquote_child(#markdown_mdast_node{inner = #markdown_mdast_code{position = none, lang = none, meta = none}}) ->
+    true;
+blockquote_child(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{position = none}}) ->
+    true;
+blockquote_child(_Node) ->
     false.

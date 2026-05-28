@@ -26,8 +26,8 @@
 Shared PropEr generators for MDAST nodes.
 
 The initial surface is intentionally small: text, inline code, flow code,
-thematic breaks, paragraphs, headings, and roots. Generated nodes use public
-MDAST constructors and leave position information unset.
+thematic breaks, paragraphs, headings, block quotes, and roots. Generated nodes
+use public MDAST constructors and leave position information unset.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-28"}.
@@ -47,6 +47,7 @@ MDAST constructors and leave position information unset.
     container/0,
     paragraph/0,
     heading/0,
+    blockquote/0,
     code/0,
     thematic_break/0
 ]).
@@ -78,6 +79,7 @@ flow() ->
     frequency([
         {5, paragraph()},
         {2, heading()},
+        {1, blockquote()},
         {1, code()},
         {1, thematic_break()}
     ]).
@@ -87,6 +89,7 @@ container() ->
     frequency([
         {4, paragraph()},
         {2, heading()},
+        {1, blockquote()},
         {1, root()}
     ]).
 
@@ -97,6 +100,10 @@ paragraph() ->
 -spec heading() -> proper_types:type().
 heading() ->
     ?LET({Depth, Children}, {range(1, 6), inline_children()}, heading_from_children(Depth, Children)).
+
+-spec blockquote() -> proper_types:type().
+blockquote() ->
+    ?LET(Children, blockquote_children(), blockquote_from_children(Children)).
 
 -spec code() -> proper_types:type().
 code() ->
@@ -111,6 +118,7 @@ roundtrip_flow() ->
     frequency([
         {5, roundtrip_paragraph()},
         {2, roundtrip_heading()},
+        {1, blockquote()},
         {1, code()},
         {1, thematic_break()}
     ]).
@@ -158,6 +166,19 @@ flow_children() ->
 roundtrip_flow_children() ->
     ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(roundtrip_flow())))).
 
+-spec blockquote_children() -> proper_types:type().
+blockquote_children() ->
+    ?SIZED(Size, resize(child_size(Size), non_empty(mostly_small_list(blockquote_child())))).
+
+-spec blockquote_child() -> proper_types:type().
+blockquote_child() ->
+    frequency([
+        {5, roundtrip_paragraph()},
+        {2, roundtrip_heading()},
+        {1, code()},
+        {1, thematic_break()}
+    ]).
+
 -spec child_size(non_neg_integer()) -> pos_integer().
 child_size(Size) ->
     max(1, min(Size, 4)).
@@ -200,6 +221,14 @@ heading_from_children(Depth, Children) ->
         depth = Depth
     },
     markdown_mdast_node:heading(Heading).
+
+-spec blockquote_from_children(nodes()) -> markdown_mdast_node:t().
+blockquote_from_children(Children) ->
+    Blockquote = (markdown_mdast_blockquote:new())#markdown_mdast_blockquote{
+        children = markdown_vec:from_list(Children),
+        position = none
+    },
+    markdown_mdast_node:blockquote(Blockquote).
 
 -spec text_from_value(binary()) -> markdown_mdast_node:t().
 text_from_value(Value) ->

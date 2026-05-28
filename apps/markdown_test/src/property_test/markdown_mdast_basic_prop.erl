@@ -190,6 +190,10 @@ container_children(#markdown_mdast_node{
 ->
     {some, Children};
 container_children(#markdown_mdast_node{
+    inner = #markdown_mdast_blockquote{children = Children, position = none}
+}) ->
+    {some, Children};
+container_children(#markdown_mdast_node{
     inner = #markdown_mdast_root{children = Children, position = none}
 }) ->
     {some, Children};

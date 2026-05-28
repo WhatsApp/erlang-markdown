@@ -27,7 +27,7 @@ Test-only markdown serializer for generated MDAST nodes.
 
 This module intentionally supports only the small subset emitted by
 `markdown_mdast_generators`: roots, paragraphs, headings, fenced code blocks,
-thematic breaks, text, and inline code.
+thematic breaks, block quotes, text, and inline code.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -68,6 +68,8 @@ flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_heading{children =
     Prefix = binary:copy(<<"#">>, Depth),
     Content = inline_children_to_markdown(Children),
     <<Prefix/bytes, " ", Content/bytes>>;
+flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_blockquote{children = Children}}) ->
+    blockquote_children_to_markdown(Children);
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_code{value = Value, lang = none, meta = none}}) ->
     <<"```\n", Value/bytes, "\n```">>;
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{}}) ->
@@ -82,6 +84,18 @@ inline_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_text{value = Val
     escape_text(Value);
 inline_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_inline_code{value = Value}}) ->
     <<"`", Value/bytes, "`">>.
+
+-spec blockquote_children_to_markdown(markdown_vec:t(markdown_mdast_node:t())) -> binary().
+blockquote_children_to_markdown(Children) ->
+    Blocks = [flow_to_markdown(Child) || Child <- markdown_vec:to_list(Children)],
+    Lines = binary:split(join_blocks(Blocks), <<"\n">>, [global]),
+    iolist_to_binary(lists:join(<<"\n">>, [blockquote_line(Line) || Line <- Lines])).
+
+-spec blockquote_line(binary()) -> binary().
+blockquote_line(<<>>) ->
+    <<">">>;
+blockquote_line(Line) ->
+    <<"> ", Line/bytes>>.
 
 -spec join_blocks([binary()]) -> binary().
 join_blocks(Blocks) ->
