@@ -27,7 +27,7 @@ Test-only markdown serializer for generated MDAST nodes.
 
 This module intentionally supports only the small subset emitted by
 `markdown_mdast_generators`: roots, paragraphs, headings, fenced code blocks,
-text, and inline code.
+thematic breaks, text, and inline code.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -69,7 +69,9 @@ flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_heading{children =
     Content = inline_children_to_markdown(Children),
     <<Prefix/bytes, " ", Content/bytes>>;
 flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_code{value = Value, lang = none, meta = none}}) ->
-    <<"```\n", Value/bytes, "\n```">>.
+    <<"```\n", Value/bytes, "\n```">>;
+flow_to_markdown(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{}}) ->
+    <<"***">>.
 
 -spec inline_children_to_markdown(markdown_vec:t(markdown_mdast_node:t())) -> binary().
 inline_children_to_markdown(Children) ->

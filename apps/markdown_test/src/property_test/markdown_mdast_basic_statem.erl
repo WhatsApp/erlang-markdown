@@ -116,6 +116,12 @@ next_state(
     Nodes, _Result, {call, ?MODULE, append_flow, [Nodes, Node = #markdown_mdast_node{inner = #markdown_mdast_code{}}]}
 ) ->
     Nodes ++ [Node];
+next_state(
+    Nodes,
+    _Result,
+    {call, ?MODULE, append_flow, [Nodes, Node = #markdown_mdast_node{inner = #markdown_mdast_thematic_break{}}]}
+) ->
+    Nodes ++ [Node];
 next_state(Nodes, _Result, _SymbolicCall) ->
     Nodes.
 
@@ -164,6 +170,8 @@ flow_node(#markdown_mdast_node{inner = #markdown_mdast_heading{position = none, 
 ->
     true;
 flow_node(#markdown_mdast_node{inner = #markdown_mdast_code{position = none, lang = none, meta = none}}) ->
+    true;
+flow_node(#markdown_mdast_node{inner = #markdown_mdast_thematic_break{position = none}}) ->
     true;
 flow_node(_) ->
     false.

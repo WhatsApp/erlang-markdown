@@ -26,11 +26,11 @@
 Shared PropEr generators for MDAST nodes.
 
 The initial surface is intentionally small: text, inline code, flow code,
-paragraphs, headings, and roots. Generated nodes use public MDAST constructors
-and leave position information unset.
+thematic breaks, paragraphs, headings, and roots. Generated nodes use public
+MDAST constructors and leave position information unset.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-28"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -47,7 +47,8 @@ and leave position information unset.
     container/0,
     paragraph/0,
     heading/0,
-    code/0
+    code/0,
+    thematic_break/0
 ]).
 
 %% Public API - Inline generators
@@ -77,7 +78,8 @@ flow() ->
     frequency([
         {5, paragraph()},
         {2, heading()},
-        {1, code()}
+        {1, code()},
+        {1, thematic_break()}
     ]).
 
 -spec container() -> proper_types:type().
@@ -100,12 +102,17 @@ heading() ->
 code() ->
     ?LET(Value, code_value(), code_from_value(Value)).
 
+-spec thematic_break() -> proper_types:type().
+thematic_break() ->
+    elements([thematic_break_from_value()]).
+
 -spec roundtrip_flow() -> proper_types:type().
 roundtrip_flow() ->
     frequency([
         {5, roundtrip_paragraph()},
         {2, roundtrip_heading()},
-        {1, code()}
+        {1, code()},
+        {1, thematic_break()}
     ]).
 
 -spec roundtrip_paragraph() -> proper_types:type().
@@ -219,6 +226,10 @@ code_from_value(Value) ->
         meta = none
     },
     markdown_mdast_node:code(Code).
+
+-spec thematic_break_from_value() -> markdown_mdast_node:t().
+thematic_break_from_value() ->
+    markdown_mdast_node:thematic_break(markdown_mdast_thematic_break:new()).
 
 -spec separate_adjacent_inline_code(nodes()) -> nodes().
 separate_adjacent_inline_code([]) ->
