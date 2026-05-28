@@ -26,7 +26,7 @@
 -moduledoc #{created => "2025-03-05", modified => "2025-03-05"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
--compile({inline, [byte_action/2, expect/2, move_one/2, move_one_action/5]}).
+-compile({inline, [byte_action/2, consume_action/6, expect/2, move_one/2, move_one_action/5]}).
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_const.hrl").
@@ -131,18 +131,28 @@ Each state function is expected to call this to signal that this code is
 used, or call a next function.
 """.
 -spec consume(Tokenizer) -> Tokenizer when Tokenizer :: t().
-consume(Tokenizer1 = #markdown_tokenizer{consumed = false, current_action = OptionAction}) ->
-    Tokenizer2 = move_one(Tokenizer1, OptionAction),
-    Tokenizer3 = Tokenizer2#markdown_tokenizer{
-        previous = Tokenizer2#markdown_tokenizer.current,
-        %% While we’re not at eof, it is at least better to not have the
-        %% same current code as `previous` *and* `current`.
-        current = none,
+consume(
+    Tokenizer1 = #markdown_tokenizer{
+        consumed = false,
+        column_start = ColumnStart1 = #markdown_vec{size = ColumnStart1Length},
+        current = OptionCurrent,
+        current_action = {some, Action},
+        first_line = FirstLine
+    }
+) ->
+    consume_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, OptionCurrent, Action);
+consume(
+    Tokenizer1 = #markdown_tokenizer{
+        consumed = false,
+        column_start = ColumnStart1 = #markdown_vec{size = ColumnStart1Length},
+        current = OptionCurrent,
         current_action = none,
-        %% Mark as consumed.
-        consumed = true
-    },
-    Tokenizer3.
+        first_line = FirstLine,
+        parse_state = #markdown_parse_state{bytes = Bytes},
+        point = Point1
+    }
+) ->
+    consume_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, OptionCurrent, byte_action(Bytes, Point1)).
 
 -doc """
 Define a jump between two places.
@@ -467,6 +477,110 @@ byte_action(Bytes, #markdown_point{offset = Offset}) when Offset < byte_size(Byt
     Byte = binary:at(Bytes, Offset),
     {normal, Byte}.
 
+-spec consume_action(Tokenizer, ColumnStart, ColumnStartLength, FirstLine, OptionCurrent, Action) ->
+    Tokenizer
+when
+    Tokenizer :: t(),
+    ColumnStart :: markdown_vec:t(markdown_index:t()),
+    ColumnStartLength :: non_neg_integer(),
+    FirstLine :: markdown_point:line(),
+    OptionCurrent :: markdown_types:option(byte()),
+    Action :: byte_action().
+consume_action(
+    Tokenizer1 = #markdown_tokenizer{point = Point1},
+    _ColumnStart1,
+    _ColumnStart1Length,
+    _FirstLine,
+    OptionCurrent,
+    ignore
+) ->
+    Point2 = Point1#markdown_point{
+        offset = Point1#markdown_point.offset + 1
+    },
+    Tokenizer1#markdown_tokenizer{
+        point = Point2,
+        previous = OptionCurrent,
+        current = none,
+        current_action = none,
+        consumed = true
+    };
+consume_action(
+    Tokenizer1 = #markdown_tokenizer{point = Point1},
+    _ColumnStart1,
+    _ColumnStart1Length,
+    _FirstLine,
+    OptionCurrent,
+    {insert, _Byte}
+) ->
+    Point2 = Point1#markdown_point{
+        column = Point1#markdown_point.column + 1,
+        virtual = Point1#markdown_point.virtual + 1
+    },
+    Tokenizer1#markdown_tokenizer{
+        point = Point2,
+        previous = OptionCurrent,
+        current = none,
+        current_action = none,
+        consumed = true
+    };
+consume_action(
+    Tokenizer1 = #markdown_tokenizer{point = Point1},
+    ColumnStart1,
+    ColumnStart1Length,
+    FirstLine,
+    OptionCurrent,
+    {normal, $\n}
+) ->
+    Point2 = Point1#markdown_point{
+        offset = Point1#markdown_point.offset + 1,
+        virtual = 0
+    },
+    Point3 = Point2#markdown_point{
+        line = Point2#markdown_point.line + 1,
+        column = 1
+    },
+    ColumnStart2 =
+        case (Point3#markdown_point.line - FirstLine + 1) > ColumnStart1Length of
+            false ->
+                ColumnStart1;
+            true ->
+                markdown_vec:push(ColumnStart1, markdown_point:to_index(Point3))
+        end,
+    Tokenizer2 = Tokenizer1#markdown_tokenizer{
+        column_start = ColumnStart2,
+        line_start = Point3,
+        point = Point3
+    },
+    Tokenizer3 = account_for_potential_skip(Tokenizer2),
+    Tokenizer3#markdown_tokenizer{
+        previous = OptionCurrent,
+        current = none,
+        current_action = none,
+        consumed = true
+    };
+consume_action(
+    Tokenizer1 = #markdown_tokenizer{point = Point1},
+    _ColumnStart1,
+    _ColumnStart1Length,
+    _FirstLine,
+    OptionCurrent,
+    {normal, _Byte}
+) ->
+    Point2 = Point1#markdown_point{
+        offset = Point1#markdown_point.offset + 1,
+        virtual = 0
+    },
+    Point3 = Point2#markdown_point{
+        column = Point2#markdown_point.column + 1
+    },
+    Tokenizer1#markdown_tokenizer{
+        point = Point3,
+        previous = OptionCurrent,
+        current = none,
+        current_action = none,
+        consumed = true
+    }.
+
 -doc """
 Capture the tokenizer progress.
 """.
@@ -595,7 +709,7 @@ move_one(
 
 -spec move_one(Tokenizer, OptionAction) -> Tokenizer when
     Tokenizer :: t(),
-    OptionAction :: markdown_types:option(byte_action()).
+    OptionAction :: {some, byte_action()}.
 move_one(
     Tokenizer1 = #markdown_tokenizer{
         column_start = ColumnStart1 = #markdown_vec{size = ColumnStart1Length},
@@ -603,9 +717,7 @@ move_one(
     },
     {some, Action}
 ) ->
-    move_one_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, Action);
-move_one(Tokenizer1 = #markdown_tokenizer{}, none) ->
-    move_one(Tokenizer1).
+    move_one_action(Tokenizer1, ColumnStart1, ColumnStart1Length, FirstLine, Action).
 
 -spec move_one_action(Tokenizer, ColumnStart, ColumnStartLength, FirstLine, Action) -> Tokenizer when
     Tokenizer :: t(),
