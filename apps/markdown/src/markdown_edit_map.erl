@@ -37,6 +37,7 @@ through another tokenizer and inject the result.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
+-compile({inline, [shift_links_jump_state/2, shift_links_update_jumps/5]}).
 -oncall("whatsapp_clr").
 
 -include_lib("markdown/include/markdown_parser.hrl").
@@ -417,6 +418,8 @@ shift_links_jump_state(_Jumps = #markdown_vec{}, _JumpIndex) ->
     Index :: non_neg_integer(),
     Add :: markdown_types:usize(),
     Rm :: markdown_types:usize().
+shift_links_loop(Events, _Jumps = #markdown_vec{}, none, _Index, Offset, Offset) ->
+    Events;
 shift_links_loop(Events1 = #markdown_vec{size = EventsLength}, Jumps = #markdown_vec{}, none, Index, Add, Rm) when
     Index < EventsLength
 ->
