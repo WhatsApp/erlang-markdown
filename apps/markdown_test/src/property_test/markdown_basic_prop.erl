@@ -46,7 +46,10 @@ structural properties hold.
     prop_fenced_code_block_parses/0,
     prop_indented_code_block_parses/0,
     prop_unordered_list_parses/0,
-    prop_ordered_list_parses/0
+    prop_ordered_list_parses/0,
+    prop_inline_code_parses/0,
+    prop_link_parses/0,
+    prop_image_parses/0
 ]).
 
 %%%=============================================================================
@@ -84,6 +87,18 @@ prop_unordered_list_parses() ->
 -spec prop_ordered_list_parses() -> proper:test().
 prop_ordered_list_parses() ->
     ?FORALL(List, markdown_generators:ordered_list(), ordered_list_parses(List)).
+
+-spec prop_inline_code_parses() -> proper:test().
+prop_inline_code_parses() ->
+    ?FORALL(InlineCode, markdown_generators:inline_code(), inline_code_parses(InlineCode)).
+
+-spec prop_link_parses() -> proper:test().
+prop_link_parses() ->
+    ?FORALL(Link, markdown_generators:link(), link_parses(Link)).
+
+-spec prop_image_parses() -> proper:test().
+prop_image_parses() ->
+    ?FORALL(Image, markdown_generators:image(), image_parses(Image)).
 
 %% Note: Using proper:test() (not outer_test()) per NOTES.md iter 002
 
@@ -148,4 +163,28 @@ ordered_list_parses(List) when is_binary(List) ->
         binary:match(Html, <<"<ol">>) =/= nomatch andalso
         binary:match(Html, <<"<li>">>) =/= nomatch;
 ordered_list_parses(_) ->
+    false.
+
+-spec inline_code_parses(InlineCode) -> boolean() when InlineCode :: binary().
+inline_code_parses(InlineCode) when is_binary(InlineCode) ->
+    {ok, Html} = markdown:to_html(InlineCode),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<code">>) =/= nomatch;
+inline_code_parses(_) ->
+    false.
+
+-spec link_parses(Link) -> boolean() when Link :: binary().
+link_parses(Link) when is_binary(Link) ->
+    {ok, Html} = markdown:to_html(Link),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<a">>) =/= nomatch;
+link_parses(_) ->
+    false.
+
+-spec image_parses(Image) -> boolean() when Image :: binary().
+image_parses(Image) when is_binary(Image) ->
+    {ok, Html} = markdown:to_html(Image),
+    is_binary(Html) andalso byte_size(Html) > 0 andalso
+        binary:match(Html, <<"<img">>) =/= nomatch;
+image_parses(_) ->
     false.

@@ -73,7 +73,10 @@ output or MDAST structure where applicable.
 -export([
     text/0,
     emphasis/0,
-    strong/0
+    strong/0,
+    inline_code/0,
+    link/0,
+    image/0
 ]).
 
 %% Public API - Helper generators
@@ -219,7 +222,11 @@ code_line() ->
 
 -spec list_item_text() -> proper_types:type().
 list_item_text() ->
-    plain_text().
+    ?LET(
+        Inlines,
+        non_empty(mostly_small_list(inline())),
+        inlines_to_binary(Inlines)
+    ).
 
 -spec block_quote_to_binary(Lines) -> binary() when Lines :: [binary()].
 block_quote_to_binary(Lines) ->
@@ -270,7 +277,10 @@ inline() ->
     frequency([
         {20, text()},
         {2, emphasis()},
-        {2, strong()}
+        {2, strong()},
+        {1, inline_code()},
+        {1, link()},
+        {1, image()}
     ]).
 
 -spec text() -> proper_types:type().
@@ -291,6 +301,30 @@ strong() ->
         Content,
         plain_text(),
         <<"**", Content/bytes, "**">>
+    ).
+
+-spec inline_code() -> proper_types:type().
+inline_code() ->
+    ?LET(
+        Content,
+        word(),
+        <<"`", Content/bytes, "`">>
+    ).
+
+-spec link() -> proper_types:type().
+link() ->
+    ?LET(
+        {Label, Url},
+        {plain_text(), safe_url()},
+        <<"[", Label/bytes, "](", Url/bytes, ")">>
+    ).
+
+-spec image() -> proper_types:type().
+image() ->
+    ?LET(
+        {Alt, Url},
+        {plain_text(), safe_url()},
+        <<"![", Alt/bytes, "](", Url/bytes, ")">>
     ).
 
 -spec inlines_to_binary([binary()]) -> binary().
@@ -325,6 +359,53 @@ word_char() ->
         {5, range($0, $9)},
         {1, elements([$-, $_])}
     ]).
+
+-spec safe_url() -> proper_types:type().
+safe_url() ->
+    frequency([
+        {2, absolute_url()},
+        {1, relative_url()}
+    ]).
+
+-spec absolute_url() -> proper_types:type().
+absolute_url() ->
+    ?LET(
+        {Scheme, Segments},
+        {url_scheme(), resize(3, list(url_segment()))},
+        absolute_url_to_binary(Scheme, Segments)
+    ).
+
+-spec relative_url() -> proper_types:type().
+relative_url() ->
+    ?LET(
+        Segments,
+        resize(3, non_empty(list(url_segment()))),
+        url_segments_to_binary(Segments)
+    ).
+
+-spec url_scheme() -> proper_types:type().
+url_scheme() ->
+    elements([<<"http">>, <<"https">>]).
+
+-spec url_segment() -> proper_types:type().
+url_segment() ->
+    word().
+
+-spec absolute_url_to_binary(binary(), [binary()]) -> binary().
+absolute_url_to_binary(Scheme, Segments) ->
+    Path = url_path_to_binary(Segments),
+    <<Scheme/bytes, "://example.com", Path/bytes>>.
+
+-spec url_path_to_binary([binary()]) -> binary().
+url_path_to_binary([]) ->
+    <<>>;
+url_path_to_binary(Segments) ->
+    Path = url_segments_to_binary(Segments),
+    <<"/", Path/bytes>>.
+
+-spec url_segments_to_binary([binary()]) -> binary().
+url_segments_to_binary(Segments) ->
+    iolist_to_binary(lists:join(<<"/">>, Segments)).
 
 -spec words() -> proper_types:type().
 words() ->
