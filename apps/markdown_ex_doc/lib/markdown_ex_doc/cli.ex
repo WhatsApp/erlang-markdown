@@ -133,7 +133,10 @@ defmodule MarkdownExDoc.CLI do
           formatters: List.wrap(opts[:formatters] || ["html"]),
           package: string_opt(opts[:package], nil),
           proglang: proglang_opt(opts[:proglang]),
-          source_url: string_opt(opts[:source_url], nil)
+          source_url: string_opt(opts[:source_url], nil),
+          before_closing_head_tag: opts[:before_closing_head_tag],
+          before_closing_body_tag: opts[:before_closing_body_tag],
+          before_closing_footer_tag: opts[:before_closing_footer_tag]
         },
         modules,
         extras

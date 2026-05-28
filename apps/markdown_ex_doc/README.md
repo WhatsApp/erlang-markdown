@@ -71,3 +71,39 @@ follow-up slice.
 The plugin keeps the upstream `rebar3_ex_doc` option surface (`-a`,
 `-o`, `--language`, `-l`, `-f`, `-n`, plus per-app `ex_doc` config)
 so the existing `apps/*/rebar.config` continues to work unchanged.
+
+## Rendering math and Mermaid
+
+Like upstream ExDoc, the formatter renders neither math nor Mermaid
+itself: TeX math is preserved as source notation (`$x$`, `$$…$$`) and a
+` ```mermaid ` fence becomes `<pre><code class="mermaid">`. You enable a
+runtime by injecting JavaScript through the `before_closing_head_tag`,
+`before_closing_body_tag`, and `before_closing_footer_tag` `ex_doc`
+options. Each accepts a `#{Format => HTML}` map or an `{Module, Function,
+Args}` tuple, and the injected scripts can listen for the `exdoc:loaded`
+event the bundled JS emits on every page.
+
+For Mermaid, the simplest path is the `with_mermaid` convenience option,
+which injects the Mermaid CDN and an initializer that renders every
+`pre code.mermaid` block:
+
+```erlang
+{ex_doc, [
+    {with_mermaid, true}
+]}.
+```
+
+For KaTeX, inject the stylesheet and auto-render script via
+`before_closing_head_tag`:
+
+```erlang
+{ex_doc, [
+    {before_closing_head_tag, #{html =>
+        "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/katex/dist/katex.min.css\">"
+        "<script defer src=\"https://cdn.jsdelivr.net/npm/katex/dist/katex.min.js\"></script>"
+        "<script defer src=\"https://cdn.jsdelivr.net/npm/katex/dist/contrib/auto-render.min.js\"></script>"
+        "<script>window.addEventListener('exdoc:loaded', () => renderMathInElement(document.body, "
+        "{delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]}));</script>"
+    }}
+]}.
+```

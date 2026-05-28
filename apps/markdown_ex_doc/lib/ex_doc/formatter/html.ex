@@ -105,6 +105,32 @@ defmodule ExDoc.Formatter.HTML do
       |> Enum.map(&to_string/1)
     end)
     |> Map.update!(:proglang, &normalize_proglang/1)
+    |> Map.update!(:before_closing_head_tag, &normalize_callback/1)
+    |> Map.update!(:before_closing_body_tag, &normalize_callback/1)
+    |> Map.update!(:before_closing_footer_tag, &normalize_callback/1)
+  end
+
+  # Mirrors upstream `ExDoc.Formatter.Config.normalize_callback/1`. The
+  # before_closing_*_tag hooks (how users inject KaTeX/Mermaid/etc. runtime
+  # assets) may arrive as a `{module, function, args}` tuple, a
+  # `%{format => html}` map, or an arity-1 function. The templates always call
+  # them as `config.before_closing_*_tag.(:html)`, so each form is normalized
+  # to an arity-1 function. `nil` (option absent) falls back to the empty
+  # default.
+  defp normalize_callback({m, f, a}) when is_atom(m) and is_atom(f) and is_list(a) do
+    fn format -> apply(m, f, [format | a]) end
+  end
+
+  defp normalize_callback(callback) when is_map(callback) do
+    fn format -> Map.get(callback, format, "") end
+  end
+
+  defp normalize_callback(callback) when is_function(callback, 1) do
+    callback
+  end
+
+  defp normalize_callback(nil) do
+    &__MODULE__.before_closing_tag/1
   end
 
   defp normalize_proglang(proglang) when proglang in [:elixir, :erlang], do: proglang

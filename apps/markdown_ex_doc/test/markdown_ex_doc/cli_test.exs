@@ -1,3 +1,10 @@
+defmodule MarkdownExDoc.CLITest.Hooks do
+  @moduledoc false
+  # Used by the before_closing_footer_tag MFA test below.
+  def render(:html, label), do: ~s(<div class="mfa-hook">#{label}</div>)
+  def render(_other, _label), do: ""
+end
+
 defmodule MarkdownExDoc.CLITest do
   use ExUnit.Case, async: false
 
@@ -259,6 +266,132 @@ defmodule MarkdownExDoc.CLITest do
 
     assert File.exists?(Path.join(output, "index.html"))
     assert File.exists?(Path.join(output, "stub.epub"))
+  end
+
+  test "injects before_closing_*_tag runtime hooks from docs.config", %{tmp: tmp} do
+    config = Path.join(tmp, "docs.config")
+
+    # head/body use the map form (how KaTeX/Mermaid are wired in practice);
+    # footer uses the {module, function, args} form. ~S avoids both Elixir
+    # interpolation (the `#{` in Erlang maps) and escape processing, so the
+    # `\"` survive verbatim into the consulted charlist values.
+    File.write!(config, ~S"""
+    {before_closing_head_tag, #{html => "<link rel=\"stylesheet\" href=\"https://example.test/katex.css\">"}}.
+    {before_closing_body_tag, #{html => "<script src=\"https://example.test/mermaid.min.js\"></script>"}}.
+    {before_closing_footer_tag, {'Elixir.MarkdownExDoc.CLITest.Hooks', render, [<<"FOOTER-HOOK">>]}}.
+    """)
+
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.0.0",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config,
+        "-f",
+        "html"
+      ])
+    end)
+
+    contents = File.read!(Path.join(output, "index.html"))
+
+    head_tag = ~s(<link rel="stylesheet" href="https://example.test/katex.css">)
+    body_tag = ~s(<script src="https://example.test/mermaid.min.js"></script>)
+    footer_tag = ~s(<div class="mfa-hook">FOOTER-HOOK</div>)
+
+    assert contents =~ head_tag
+    assert contents =~ body_tag
+    assert contents =~ footer_tag
+
+    # Each hook lands inside its own template region, in document order.
+    head_pos = index_of(contents, head_tag)
+    footer_pos = index_of(contents, footer_tag)
+    body_pos = index_of(contents, body_tag)
+
+    assert head_pos < index_of(contents, "</head>")
+    assert footer_pos < index_of(contents, "</footer>")
+    assert body_pos < index_of(contents, "</body>")
+    assert footer_pos < body_pos
+  end
+
+  test "absent before_closing hooks leave the page free of injected markup", %{tmp: tmp} do
+    output = Path.join(tmp, "doc")
+    ebin = Path.join(tmp, "ebin")
+    File.mkdir_p!(ebin)
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main(["demo", "1.0.0", ebin, "--quiet", "--output", output, "-f", "html"])
+    end)
+
+    contents = File.read!(Path.join(output, "index.html"))
+    assert contents =~ "</head>"
+    assert contents =~ "</body>"
+    refute contents =~ "mfa-hook"
+  end
+
+  test "preserves math source notation and mermaid class while highlighting code", %{tmp: tmp} do
+    ebin = write_markdown_chunk(tmp, :math_module)
+    output = Path.join(tmp, "doc")
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main(["demo", "0.0.1", ebin, "--quiet", "--output", output, "-f", "html"])
+    end)
+
+    page = File.read!(Path.join(output, "math_module.html"))
+
+    # Math is left as source notation for a user-supplied KaTeX runtime.
+    assert page =~ "$x^2$"
+    assert page =~ "$$"
+    assert page =~ "\\sum_{i}^{N} x_i"
+    # Mermaid fences keep `code.mermaid` so the upstream `pre code.mermaid`
+    # runtime selector matches; unknown languages are not highlighted.
+    assert page =~ ~s(<code class="mermaid">)
+    assert page =~ "graph TD"
+    refute page =~ ~s(class="makeup mermaid")
+    # Erlang fences still highlight (regression guard for the Makeup pass).
+    assert page =~ ~s(class="makeup erlang")
+  end
+
+  defp index_of(haystack, needle) do
+    [prefix, _] = String.split(haystack, needle, parts: 2)
+    byte_size(prefix)
+  end
+
+  defp write_markdown_chunk(tmp, module) do
+    ebin = Path.join(tmp, "ebin")
+    chunks = Path.join([tmp, "doc", "chunks"])
+    File.mkdir_p!(ebin)
+    File.mkdir_p!(chunks)
+
+    moduledoc = ~S"""
+    Inline math like $x^2$ and a display block:
+
+    $$
+    \sum_{i}^{N} x_i
+    $$
+
+    ```mermaid
+    graph TD; A --> B;
+    ```
+
+    ```erlang
+    ok.
+    ```
+    """
+
+    chunk =
+      {:docs_v1, [file: ~c"math_module.erl", location: 1], :erlang, "text/markdown",
+       %{"en" => moduledoc}, %{}, []}
+
+    File.write!(Path.join(chunks, "#{module}.chunk"), :erlang.term_to_binary(chunk))
+    ebin
   end
 
   defp write_chunk(tmp, module) do
