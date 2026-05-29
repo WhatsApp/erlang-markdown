@@ -23,7 +23,11 @@
 %%% % @format
 -module(markdown_index).
 -moduledoc """
+A tokenizer range endpoint with byte-offset and virtual-space components.
 
+Use `markdown_index:new/2` to create the `#markdown_index{}` records passed to
+tokenizer APIs. The `offset` field identifies a byte in the source, and
+`virtual` identifies a virtual step at that same byte.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -59,6 +63,11 @@ One place in a source file.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create a tokenizer range endpoint.
+
+`Offset` and `Virtual` must both be non-negative integers.
+""".
 -spec new(Offset, Virtual) -> Point when
     Offset :: offset(), Virtual :: virtual(), Point :: t().
 new(Offset, Virtual) when ?is_non_neg_integer(Offset) andalso ?is_non_neg_integer(Virtual) ->
