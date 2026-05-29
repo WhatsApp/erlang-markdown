@@ -3596,7 +3596,17 @@ event:
             ^ ^ ^
         ```
     - key: line_prefix
-      doc: ""
+      doc: |
+        Line prefix inside an MDX expression after a line ending.
+
+        ## Info
+
+        *   **Context**:
+            `MdxFlowExpression` or `MdxJsxFlowTag`
+        *   **Content model**:
+            whitespace
+        *   **Construct**:
+            `partial_mdx_expression` construct
   void:
     - attention_sequence
     - attribute_list_marker
