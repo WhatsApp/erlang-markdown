@@ -178,9 +178,9 @@ After `>`, before optional whitespace.
 
 ```markdown
 > | > a
-     ^
+      ^
 > | >b
-     ^
+      ^
 ```
 """.
 -spec cont_after(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
