@@ -55,6 +55,13 @@ Message.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create a diagnostic message.
+
+`OptionPlace` can be `none`, a point place, or a range place. `format/1` uses
+the place to prefix the reason with either `line:column` or
+`start_line:start_column-end_line:end_column`.
+""".
 -spec new(OptionPlace, Reason, RuleId, Source) -> Message when
     OptionPlace :: markdown_types:option(Place),
     Place :: markdown_place:t(),
@@ -76,19 +83,32 @@ new(OptionPlace, Reason, RuleId, Source) when
 -doc """
 Format a message as a binary string.
 
-The format is: `<line>:<column>: <reason> (<source>:<rule_id>)`
+The format is one of:
+
+- `<reason> (<source>:<rule_id>)`
+- `<line>:<column>: <reason> (<source>:<rule_id>)`
+- `<start_line>:<start_column>-<end_line>:<end_column>: <reason> (<source>:<rule_id>)`
 
 ## Examples
 
 ```erlang
 Message = markdown_message:new(
-    {some, markdown_place:new(markdown_unist_point:new(1, 3, 2))},
+    {some, markdown_place:point(markdown_unist_point:new(1, 3, 2))},
     <<"Unexpected end of file">>,
     <<"unexpected-eof">>,
     <<"erlang-markdown">>
 ),
 FormattedMessage = markdown_message:format(Message),
 %% => <<"1:3: Unexpected end of file (erlang-markdown:unexpected-eof)">>
+
+RangeMessage = markdown_message:new(
+    {some, markdown_place:position(markdown_unist_position:new(1, 3, 2, 2, 1, 5))},
+    <<"Unexpected end of file">>,
+    <<"unexpected-eof">>,
+    <<"erlang-markdown">>
+),
+FormattedRangeMessage = markdown_message:format(RangeMessage),
+%% => <<"1:3-2:1: Unexpected end of file (erlang-markdown:unexpected-eof)">>
 ```
 """.
 -spec format(Message) -> FormattedMessage when
@@ -105,13 +125,24 @@ format(#markdown_message{
     place =
         {some, #markdown_place{
             inner = #markdown_unist_position{
-                start = #markdown_unist_point{line = Line, column = Column}
+                start = #markdown_unist_point{line = StartLine, column = StartColumn},
+                'end' = #markdown_unist_point{line = EndLine, column = EndColumn}
             }
         }},
     reason = Reason,
     rule_id = RuleId,
     source = Source
 }) ->
-    iolist_to_binary(io_lib:format("~w:~w: ~ts (~ts:~ts)", [Line, Column, Reason, Source, RuleId]));
+    iolist_to_binary(
+        io_lib:format("~w:~w-~w:~w: ~ts (~ts:~ts)", [
+            StartLine,
+            StartColumn,
+            EndLine,
+            EndColumn,
+            Reason,
+            Source,
+            RuleId
+        ])
+    );
 format(#markdown_message{place = none, reason = Reason, rule_id = RuleId, source = Source}) ->
     iolist_to_binary(io_lib:format("~ts (~ts:~ts)", [Reason, Source, RuleId])).

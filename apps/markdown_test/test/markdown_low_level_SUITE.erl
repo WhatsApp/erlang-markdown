@@ -148,6 +148,18 @@ test_diagnostics_message_formatting_contracts(_Config) ->
         markdown_message:format(Message),
         "should include point line and column when a point place is present"
     ),
+    RangePlace = markdown_place:position(markdown_unist_position:new(3, 9, 17, 4, 2, 23)),
+    RangeMessage = markdown_message:new(
+        {some, RangePlace},
+        <<"Unexpected marker">>,
+        <<"unexpected-marker">>,
+        <<"markdown">>
+    ),
+    ?assertEqual(
+        <<"3:9-4:2: Unexpected marker (markdown:unexpected-marker)">>,
+        markdown_message:format(RangeMessage),
+        "should include range start and end coordinates when a range place is present"
+    ),
     ?assertEqual(
         <<"Missing label (markdown:missing-label)">>,
         markdown_message:format(markdown_message:new(none, <<"Missing label">>, <<"missing-label">>, <<"markdown">>)),
