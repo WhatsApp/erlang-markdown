@@ -22,6 +22,16 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_debug).
+-moduledoc """
+Debug helpers for inspecting Erlang markdown parser terms.
+
+This module can print terms in ordinary Erlang syntax, format parser records as
+Rust-like debug output for comparison with upstream traces, walk nested terms as
+events, transform nested terms with structural hints, and prepare redbug traces
+for loaded `markdown_*` modules. The Rust-like output is a best-effort formatter
+driven by `markdown_debug_types`; it is intended for debugging and comparison,
+not as a stable serialization format.
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-05", modified => "2025-03-05"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -126,6 +136,7 @@
 %     end,
 %     xform(Term, ok, )
 
+-doc "Print `Term` to standard output using Erlang-style record and container formatting.".
 -spec erlang_debug(Term) -> ok when Term :: dynamic().
 erlang_debug(Term) ->
     Formatter = markdown_formatter:new_io_device(standard_io, #{depth => 0, indent => 4}),
@@ -136,10 +147,12 @@ erlang_debug(Term) ->
 % -spec matchable(Term) -> MatchableTerm when Term :: dynamic(), MatchableTerm :: dynamic().
 % matchable(Term) ->
 
+-doc "Start redbug tracing for all loaded `markdown_*` modules with `Options`.".
 -spec redbug_everything(Options) -> Result when Options :: dynamic(), Result :: dynamic().
 redbug_everything(Options) ->
     redbug_start(redbug_traces(), Options).
 
+-doc "Return loaded or loadable modules whose names start with `markdown_`.".
 -spec redbug_modules() -> list(module()).
 redbug_modules() ->
     {ok, Modules} = ensure_markdown_code_loaded(code:all_available(), [], []),
@@ -149,6 +162,12 @@ redbug_modules() ->
 % redbug_print_fun({call, {{Module, Function, Arguments}, Backtrace}, PI, TS}) ->
 %     {meta,stop,dummy,{0,0,0,0}}
 
+-doc """
+Start redbug with `Traces` and `Options`.
+
+When `Options` is a map, its `records` entry is extended with the loaded
+`markdown_*` modules so trace output can render project records by name.
+""".
 -spec redbug_start(dynamic(), dynamic()) -> dynamic().
 redbug_start(Traces, Options) when is_map(Options) ->
     Options1 = maps:update_with(
@@ -161,6 +180,7 @@ redbug_start(Traces, Options) when is_map(Options) ->
     ),
     redbug:start(Traces, Options1).
 
+-doc "Return redbug return-trace patterns for loaded `markdown_*` modules.".
 -spec redbug_traces() -> list(dynamic()).
 redbug_traces() ->
     [lists:flatten(io_lib:format("~ts:_->return", [Module])) || Module <- redbug_modules()].
@@ -224,6 +244,7 @@ ensure_markdown_code_loaded([], LoadedModules, UnloadedModules) ->
             {error, Reason}
     end.
 
+-doc "Print `Term` to standard output using best-effort Rust-like debug formatting.".
 -spec rust_debug(Term) -> ok when Term :: dynamic().
 rust_debug(Term) ->
     Formatter = markdown_formatter:new_io_device(standard_io, #{depth => 0, indent => 4}),
@@ -231,6 +252,13 @@ rust_debug(Term) ->
     io:format("~n", []),
     ok.
 
+-doc """
+Return best-effort Rust-like debug output for `Term` as an iolist.
+
+Known parser records are named and expanded through `markdown_debug_types`;
+unknown tuples, maps, lists, and scalar Erlang terms are formatted structurally.
+The result is for diagnostics and trace comparison, not a stable wire format.
+""".
 -spec rust_debug_string(Term) -> iolist() when Term :: dynamic().
 rust_debug_string(Term) ->
     Formatter1 = markdown_formatter:new_string(#{depth => 0, indent => 4}),
@@ -240,6 +268,7 @@ rust_debug_string(Term) ->
             Iolist
     end.
 
+-doc "Print the traversal events produced while walking `Term`.".
 -spec walk_print(dynamic()) -> ok.
 walk_print(T) ->
     {cont, ok} = walk(T, ok, fun walk_inspect_internal/2),
@@ -294,6 +323,14 @@ walk_inspect_internal(Event, AccIn = ok) ->
             cont
     end.
 
+-doc """
+Traverse `Term`, calling `Fun` with one `walk_event()` per structural step.
+
+`Fun` receives the current event and accumulator and returns `cont`, `halt`, or
+the same action with an updated accumulator. Records known to
+`markdown_debug_types` emit record events with field names; `#markdown_vec{}`
+values are walked as lists.
+""".
 -spec walk(Term, AccIn, Fun) -> {Action, AccOut} when
     Term :: dynamic(),
     AccIn :: dynamic(),
@@ -393,6 +430,7 @@ walk(T, AccIn, Fun) when is_function(Fun, 2) ->
             end
     end.
 
+-doc "Transform `Term` recursively with `Fun`, starting with the `none` hint.".
 -spec xform(TypeIn, AccIn, Fun) -> {TypeOut, AccOut} when
     TypeIn :: dynamic(),
     AccIn :: dynamic(),
@@ -402,6 +440,13 @@ walk(T, AccIn, Fun) when is_function(Fun, 2) ->
 xform(T1, Acc1, Fun) when is_function(Fun, 3) ->
     xform_with_hint(T1, none, Acc1, Fun).
 
+-doc """
+Transform `Term` recursively with structural context in `Hint`.
+
+`Fun` receives the current term, an `xform_hint()`, and the accumulator. It may
+continue into children with `cont`, skip children with `skip`, update the
+accumulator, or replace the current term before traversal continues.
+""".
 -spec xform_with_hint(TypeIn, Hint, AccIn, Fun) -> {TypeOut, AccOut} when
     TypeIn :: dynamic(),
     Hint :: xform_hint(),
