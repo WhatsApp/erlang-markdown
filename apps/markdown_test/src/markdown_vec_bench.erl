@@ -24,9 +24,25 @@
 -module(markdown_vec_bench).
 -moduledoc """
 Tiny local benchmark harness for vector-like modules.
+
+This module compares Erlang implementations of the vector operations that the
+parser uses in place of Rust's standard `Vec`. It does not mirror a
+`markdown-rs` benchmark file: the Rust benchmark measures parser throughput with
+Criterion, while this harness is a local diagnostic for choosing and checking
+Erlang vector implementations.
+
+Benchmark modules are expected to implement the `markdown_vec`-style callbacks
+used here: `new/0`, `from_list/1`, `to_list/1`, `push/2`, `get/2`, `set/3`,
+`pop/1`, `truncate/2`, `append/2`, `split_off/2`, `insert/3`, `remove/2`, and
+`take/2`. Operations that would mutate a Rust vector return the updated Erlang
+vector instead.
+
+The exported runners print CSV rows with best-of-three `timer:tc/1` timings in
+microseconds. The numbers are useful as local smoke and performance signals, not
+as stable assertions for correctness.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -54,16 +70,34 @@ Tiny local benchmark harness for vector-like modules.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Run the default vector module benchmarks at the default size and print CSV rows
+to standard output.
+""".
 -spec run() -> ok.
 run() ->
     run(?DEFAULT_MODULES, ?DEFAULT_SIZE).
 
+-doc """
+Run benchmark measurements for either the default modules at `Size` elements or
+the supplied list of vector-like `Modules` at the default size.
+
+Each module must provide the `markdown_vec`-style callbacks documented in this
+module. Results are printed as `module,operation,microseconds` CSV rows.
+""".
 -spec run(Size | Modules) -> ok when Size :: pos_integer(), Modules :: [benchmark_module()].
 run(Size) when is_integer(Size) andalso Size > 0 ->
     run(?DEFAULT_MODULES, Size);
 run(Modules) when is_list(Modules) ->
     run(Modules, ?DEFAULT_SIZE).
 
+-doc """
+Run benchmark measurements for `Modules` at `Size` elements and print CSV rows to
+standard output.
+
+The harness builds a test vector from `lists:seq(1, Size)`, runs each supported
+operation, and reports the best of three microsecond timings.
+""".
 -spec run(Modules, Size) -> ok when Modules :: [benchmark_module()], Size :: pos_integer().
 run(Modules, Size) when is_list(Modules) andalso is_integer(Size) andalso Size > 0 ->
     io:format("module,operation,microseconds~n", []),
@@ -80,10 +114,20 @@ run(Modules, Size) when is_list(Modules) andalso is_integer(Size) andalso Size >
     ),
     ok.
 
+-doc """
+Measure one vector-like module at the default size and return operation timings.
+""".
 -spec run_module(Module) -> [measurement()] when Module :: benchmark_module().
 run_module(Module) when is_atom(Module) ->
     run_module(Module, ?DEFAULT_SIZE).
 
+-doc """
+Measure one vector-like module at `Size` elements and return `{Operation,
+Microseconds}` pairs.
+
+The module is called through the same callback surface as `markdown_vec`; missing
+or incompatible callbacks fail normally so benchmark coverage stays explicit.
+""".
 -spec run_module(Module, Size) -> [measurement()] when Module :: benchmark_module(), Size :: pos_integer().
 run_module(Module, Size) when is_atom(Module) andalso is_integer(Size) andalso Size > 0 ->
     RandomCount = min_int(?DEFAULT_RANDOM_COUNT, Size),
