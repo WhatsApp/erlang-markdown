@@ -24,6 +24,20 @@
 -module(markdown_extension_parser).
 -moduledoc """
 Parser hook helpers for markdown extensions.
+
+This module is the Erlang extension-author API for adding tokenizer starts at
+runtime. Extension modules return `flow/4` and `text/4` hooks from their
+`markdown_extension:parser_hooks/1` callback. Each hook declares the bytes that
+can start it and a callback of type `start/0`.
+
+A parser callback receives an opaque `context/0` containing the current
+tokenizer and the extension event name. It returns `{ok, Context}` after it has
+accepted input, or `none` to let the dispatcher try the next registered hook.
+Helpers in this module consume bytes and open or close the extension event while
+preserving the tokenizer state carried by the context.
+
+Extension events are named `{extension, Module, Name}`, where `Module` and
+`Name` are the values passed to `flow/4` or `text/4`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
@@ -66,11 +80,30 @@ Parser hook helpers for markdown extensions.
     name :: markdown_event:name()
 }).
 
+-doc "Parser content stream that a hook can extend.".
 -type content() :: flow | text.
+
+-doc """
+Opaque parser callback context.
+
+Pass the returned context from one helper to the next. Do not inspect or retain
+it outside a single parser callback invocation.
+""".
 -opaque context() :: #markdown_extension_parser_context{}.
+
+-doc "Registered parser hook record built with `flow/4` or `text/4`.".
 -type hook() :: #markdown_extension_parser_hook{}.
+
+-doc """
+Parser callback result.
+
+Return `{ok, Context}` when the hook accepts and updates the tokenizer. Return
+`none` when the current input does not belong to the hook.
+""".
 -type result() :: none | {ok, context()}.
 -type start_result() :: none | {ok, markdown_tokenizer:t()}.
+
+-doc "Parser start callback run by `start/2` for a matching marker byte.".
 -type start() :: fun((context()) -> result()).
 
 -export_type([
@@ -85,6 +118,13 @@ Parser hook helpers for markdown extensions.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Consume `Bytes` from the current input.
+
+The helper succeeds only when the remaining input starts with `Bytes`; on
+success it advances the tokenizer over each byte and returns the updated
+context. It returns `none` for an empty byte string or a non-matching prefix.
+""".
 -spec consume_bytes(Context, Bytes) -> Result when
     Context :: context(), Bytes :: binary(), Result :: result().
 consume_bytes(Context1 = #markdown_extension_parser_context{tokenizer = Tokenizer1}, Bytes) when
@@ -100,6 +140,12 @@ consume_bytes(Context1 = #markdown_extension_parser_context{tokenizer = Tokenize
 consume_bytes(_Context, _Bytes) ->
     none.
 
+-doc """
+Open the extension event, consume through the current line, and close it.
+
+The current byte must be present. Consumption stops after a newline byte or at
+end of input. The resulting event covers the consumed line contents.
+""".
 -spec consume_line(Context) -> Result when
     Context :: context(),
     Result :: result().
@@ -114,6 +160,12 @@ consume_line(
 consume_line(_Context) ->
     none.
 
+-doc """
+Consume the current marker byte as a complete extension event.
+
+This is a convenience for single-byte markers: it enters the extension event,
+consumes the current byte, exits the event, and returns the updated context.
+""".
 -spec consume_marker(Context) -> Result when
     Context :: context(),
     Result :: result().
@@ -130,6 +182,7 @@ consume_marker(
 consume_marker(_Context) ->
     none.
 
+-doc "Open the extension event for the current hook.".
 -spec enter(Context) -> Result when Context :: context(), Result :: result().
 enter(
     Context1 = #markdown_extension_parser_context{
@@ -140,6 +193,7 @@ enter(
     Tokenizer2 = markdown_tokenizer:enter(Tokenizer1, Name),
     {ok, Context1#markdown_extension_parser_context{tokenizer = Tokenizer2}}.
 
+-doc "Close the extension event for the current hook.".
 -spec exit(Context) -> Result when Context :: context(), Result :: result().
 exit(
     Context1 = #markdown_extension_parser_context{
@@ -150,6 +204,14 @@ exit(
     Tokenizer2 = markdown_tokenizer:exit(Tokenizer1, Name),
     {ok, Context1#markdown_extension_parser_context{tokenizer = Tokenizer2}}.
 
+-doc """
+Build a parser hook for flow content.
+
+`Module` and `Name` are used to form extension events as
+`{extension, Module, Name}`. `Markers` is a non-empty binary containing every
+byte that can start this hook. `Start` is called when the tokenizer is in flow
+content and its current byte appears in `Markers`.
+""".
 -spec flow(Module, Name, Markers, Start) -> Hook when
     Module :: module(),
     Name :: atom(),
@@ -159,6 +221,12 @@ exit(
 flow(Module, Name, Markers, Start) ->
     new(flow, Module, Name, Markers, Start).
 
+-doc """
+Return whether the current extension event is open.
+
+This checks the top tokenizer stack entry against the event name for the active
+hook.
+""".
 -spec is_open(Context) -> boolean() when Context :: context().
 is_open(#markdown_extension_parser_context{
     tokenizer = #markdown_tokenizer{stack = Stack},
@@ -166,6 +234,13 @@ is_open(#markdown_extension_parser_context{
 }) ->
     markdown_vec:last_option(Stack) =:= {some, Name}.
 
+-doc """
+Merge parser marker bytes for a content stream.
+
+The returned binary contains `BaseMarkers` plus marker bytes from registered
+hooks for `Content`. Extension markers already present in `BaseMarkers` are not
+duplicated, and hook order is preserved for newly added marker bytes.
+""".
 -spec markers(BaseMarkers, Content, Registry) -> Markers when
     BaseMarkers :: binary(),
     Content :: content(),
@@ -176,6 +251,12 @@ markers(BaseMarkers, Content, Registry) ->
     ExtensionMarkers = collect_markers(Content, Hooks),
     merge_markers(BaseMarkers, ExtensionMarkers).
 
+-doc """
+Return the byte at `Offset` from the remaining input.
+
+Offsets are zero-based from the current tokenizer position. The result is
+`{some, Byte}` when the offset is available, otherwise `none`.
+""".
 -spec peek(Context, Offset) -> OptionByte when
     Context :: context(), Offset :: non_neg_integer(), OptionByte :: markdown_types:option(byte()).
 peek(Context, Offset) when is_integer(Offset) andalso Offset >= 0 ->
@@ -187,11 +268,13 @@ peek(Context, Offset) when is_integer(Offset) andalso Offset >= 0 ->
             none
     end.
 
+-doc "Return the previously consumed byte, or `none` when there is none.".
 -spec previous(Context) -> OptionByte when
     Context :: context(), OptionByte :: markdown_types:option(byte()).
 previous(#markdown_extension_parser_context{tokenizer = #markdown_tokenizer{previous = OptionPrevious}}) ->
     OptionPrevious.
 
+-doc "Return the unconsumed input from the current tokenizer offset.".
 -spec remaining(Context) -> Remaining when Context :: context(), Remaining :: binary().
 remaining(#markdown_extension_parser_context{
     tokenizer = #markdown_tokenizer{
@@ -203,6 +286,14 @@ remaining(#markdown_extension_parser_context{
 remaining(#markdown_extension_parser_context{}) ->
     <<>>.
 
+-doc """
+Try registered parser hooks for the current tokenizer byte.
+
+Only hooks for `Content` whose marker set contains the current byte are called.
+Hooks run in registry order. A hook returning `none` yields to the next matching
+hook; a hook returning `{ok, Context}` stops dispatch and returns the updated
+tokenizer. If no hook accepts, the result is `none`.
+""".
 -spec start(Content, Tokenizer) -> Result when
     Content :: content(),
     Tokenizer :: markdown_tokenizer:t(),
@@ -219,12 +310,21 @@ start(
 start(_Content, _Tokenizer) ->
     none.
 
+-doc "Return whether the remaining input starts with `Prefix`.".
 -spec starts_with(Context, Prefix) -> boolean() when Context :: context(), Prefix :: binary().
 starts_with(Context, Prefix) when is_binary(Prefix) ->
     Remaining = remaining(Context),
     PrefixSize = byte_size(Prefix),
     PrefixSize =< byte_size(Remaining) andalso binary:part(Remaining, 0, PrefixSize) =:= Prefix.
 
+-doc """
+Build a parser hook for text content.
+
+`Module` and `Name` are used to form extension events as
+`{extension, Module, Name}`. `Markers` is a non-empty binary containing every
+byte that can start this hook. `Start` is called when the tokenizer is in text
+content and its current byte appears in `Markers`.
+""".
 -spec text(Module, Name, Markers, Start) -> Hook when
     Module :: module(),
     Name :: atom(),
