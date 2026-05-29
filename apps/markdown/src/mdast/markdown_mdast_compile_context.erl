@@ -23,10 +23,19 @@
 %%% % @format
 -module(markdown_mdast_compile_context).
 -moduledoc """
-Context used to compile markdown.
+Context used to compile markdown events into an mdast tree.
+
+The context keeps the source events, source bytes, registered extensions, and
+handler state needed while walking the event stream. Tree state is stored in the
+`trees` vector as `{Tree, NodeIndexStack, EventIndexStack}` entries. The active
+entry points at the current tail node with a stack of child indexes and keeps
+the matching opening event indexes used to close node positions.
+
+`list_looseness` caches inferred list/list-item looseness and `list_depth`
+tracks the current list nesting level for list handlers.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2025-06-26", modified => "2025-06-26"}.
+-moduledoc #{created => "2025-06-26", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -59,6 +68,12 @@ Context used to compile markdown.
 -type mdast_node() :: markdown_mdast_node:t().
 -type node_mut_func() :: node_mut_func(dynamic(), dynamic()).
 -type node_mut_func(AccIn, AccOut) :: fun((Node :: mdast_node(), AccIn) -> {NewNode :: mdast_node(), AccOut}).
+-doc """
+Compile context record for mdast construction.
+
+Most fields are handler state. The `trees` field holds the primary tree and any
+temporary buffers as `{Tree, NodeIndexStack, EventIndexStack}` tuples.
+""".
 -type t() :: #markdown_mdast_compile_context{}.
 
 -export_type([
@@ -96,6 +111,14 @@ Create a new compile context.
 new(Events = #markdown_vec{}, Bytes) when is_binary(Bytes) ->
     new(Events, Bytes, markdown_extension_registry:default()).
 
+-doc """
+Create a new compile context with an extension registry.
+
+The initial tree is a root node whose position spans the first and last event
+points, or line 1, column 1, offset 0 for an empty event stream. Extension state
+is stored in the context so mdast handlers can invoke registered callbacks while
+the event stream is compiled.
+""".
 -spec new(Events, Bytes, Extensions) -> CompileContext when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -245,6 +268,12 @@ serialize_abbreviated_tag(Tag = #markdown_mdast_jsx_tag{}) ->
         ]
     ).
 
+-doc """
+Return the active tail node.
+
+The tail is resolved from the active `trees` entry by following the stored child
+index stack from the root node to the current node.
+""".
 -spec tail(CompileContext) -> Node when CompileContext :: t(), Node :: markdown_mdast_node:t().
 tail(#markdown_mdast_compile_context{trees = Trees}) ->
     %% BEGIN: assertions
@@ -257,6 +286,13 @@ tail(#markdown_mdast_compile_context{trees = Trees}) ->
     {Tree, {some, Node}} = delve_mut(0, Stack, Tree, none, NodeMutFunc),
     Node.
 
+-doc """
+Apply an update function to the active tail node.
+
+`NodeMutFunc` receives the tail node and caller accumulator, and returns the
+replacement node plus the updated accumulator. The returned context contains the
+rebuilt tree with the replacement node installed.
+""".
 -spec tail_mut(CompileContext, AccIn, NodeMutFunc) -> {CompileContext, AccOut} when
     CompileContext :: t(), AccIn :: dynamic(), NodeMutFunc :: node_mut_func(AccIn, AccOut), AccOut :: dynamic().
 tail_mut(CompileContext1 = #markdown_mdast_compile_context{trees = Trees1}, AccIn, NodeMutFunc) when
@@ -271,6 +307,12 @@ tail_mut(CompileContext1 = #markdown_mdast_compile_context{trees = Trees1}, AccI
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{trees = Trees2},
     {CompileContext2, AccOut}.
 
+-doc """
+Apply an update function to the parent of the active tail node.
+
+This helper follows the active child index stack except for its last entry. It
+is used when closing a child also needs to update its containing parent.
+""".
 -spec tail_penultimate_mut(CompileContext, AccIn, NodeMutFunc) -> {CompileContext, AccOut} when
     CompileContext :: t(), AccIn :: dynamic(), NodeMutFunc :: node_mut_func(AccIn, AccOut), AccOut :: dynamic().
 tail_penultimate_mut(CompileContext1 = #markdown_mdast_compile_context{trees = Trees1}, AccIn, NodeMutFunc) when
@@ -286,6 +328,13 @@ tail_penultimate_mut(CompileContext1 = #markdown_mdast_compile_context{trees = T
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{trees = Trees2},
     {CompileContext2, AccOut}.
 
+-doc """
+Close the active tail node.
+
+The node end position is set from the current event point. The helper then pops
+the node and event stacks for the active tree and reports a mismatch error when
+the current event does not close the stored opening event.
+""".
 -spec tail_pop(CompileContext) -> {ok, CompileContext} | {error, Message} when
     CompileContext :: t(), Message :: markdown_message:t().
 tail_pop(CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index, trees = Trees1}) ->
@@ -319,6 +368,13 @@ tail_pop(CompileContext1 = #markdown_mdast_compile_context{events = Events, inde
             on_mismatch_error(CompileContext2, {some, Event}, Left)
     end.
 
+-doc """
+Append a child node under the active tail and make it the new tail.
+
+When the child has no position, its start and end are initialized from the
+current event. The active tree stack records the child index and the current
+event index so `tail_pop/1` can later close the node.
+""".
 -spec tail_push(CompileContext, Child) -> CompileContext when CompileContext :: t(), Child :: markdown_mdast_node:t().
 tail_push(
     CompileContext1 = #markdown_mdast_compile_context{events = Events, index = Index, trees = Trees1},
@@ -357,6 +413,13 @@ tail_push(
     CompileContext2 = CompileContext1#markdown_mdast_compile_context{trees = Trees2},
     CompileContext2.
 
+-doc """
+Make the most recently appended child the active tail again.
+
+This is used for event pairs that continue work on the last child without
+creating a new node. The helper records the current event index on the event
+stack for the resumed tail.
+""".
 -spec tail_push_again(CompileContext) -> CompileContext when CompileContext :: t().
 tail_push_again(CompileContext1 = #markdown_mdast_compile_context{index = Index, trees = Trees1}) ->
     %% BEGIN: assertions
