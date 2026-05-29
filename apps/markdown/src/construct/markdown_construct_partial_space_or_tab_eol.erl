@@ -23,7 +23,8 @@
 %%% % @format
 -module(markdown_construct_partial_space_or_tab_eol).
 -moduledoc """
-Space or tab (eol) occurs in destinations, labels, and titles.
+Space or tab (eol) occurs in destinations, labels, titles, definitions,
+and link/resource parsing.
 
 ## Grammar
 
@@ -72,7 +73,11 @@ Importantly, this allows one line ending, but not blank lines.
 %%%=============================================================================
 
 -doc """
-`space_or_tab_eol`
+Parse spaces or tabs, allowing at most one line ending.
+
+This uses the default options: emitted whitespace events are not connected to
+prior content, and consumed whitespace is emitted as ordinary whitespace and
+line-ending events.
 """.
 -spec space_or_tab_eol(Tokenizer) -> {Tokenizer, StateName} when
     Tokenizer :: markdown_tokenizer:t(), StateName :: markdown_state:name().
@@ -83,7 +88,12 @@ space_or_tab_eol(Tokenizer1 = #markdown_tokenizer{}) ->
     }).
 
 -doc """
-`space_or_tab`, with the given options.
+Parse spaces or tabs, allowing at most one line ending, with the given options.
+
+The `connect` option links the first emitted event to previous content. The
+`content` option wraps emitted whitespace and line-ending events in the given
+content type, so callers such as labels and titles can tokenize the whitespace
+as string content.
 """.
 -spec space_or_tab_eol_with_options(Tokenizer, Options) -> {Tokenizer, StateName} when
     Tokenizer :: markdown_tokenizer:t(),
@@ -156,7 +166,7 @@ after_first(
 ) ->
     TokenizeState2 = TokenizeState1#markdown_tokenize_state{space_or_tab_eol_ok = true},
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
-    %% If the above ever errors, set `tokenizer.tokenize_state.space_or_tab_eol_connect: true` in that case.
+    %% If this state is ever reached with content, set `space_or_tab_eol_connect` to `true` in that case.
     State = markdown_state:retry(space_or_tab_eol_at_eol),
     {Tokenizer2, State}.
 
@@ -283,7 +293,7 @@ After optional final whitespace.
 after_more(
     Tokenizer1 = #markdown_tokenizer{current = Current, tokenize_state = TokenizeState1 = #markdown_tokenize_state{}}
 ) when Current =/= none andalso Current =/= {some, $\n} ->
-    %% If the above ever starts erroring, gracefully `State::Nok` on it.
+    %% If the above ever starts erroring, gracefully return `markdown_state:nok()` for it.
     %% Currently it doesn't happen, as we only use this in content, which does
     %% not allow blank lines.
     TokenizeState2 = TokenizeState1#markdown_tokenize_state{
