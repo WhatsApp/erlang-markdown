@@ -67,7 +67,7 @@ To illustrate, the definition with the content of `x` wins:
 [^a]
 ```
 
-Importantly, while labels *can* include [string][] content (character
+Importantly, while labels *can* include `string` content (character
 escapes and character references), these are not considered when matching.
 To illustrate, neither definition matches the call:
 
@@ -215,7 +215,7 @@ Start of GFM footnote definition.
 
 ```markdown
 > | [^a]: b
-   ^
+    ^
 ```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
