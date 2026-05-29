@@ -23,7 +23,10 @@
 %%% % @format
 -module(markdown_position).
 -moduledoc """
-Location of a node in a source file.
+A byte range between two tokenizer points.
+
+Positions are used to recover source byte ranges from matched tokenizer events.
+For unist node locations, see `markdown_unist_position`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -46,7 +49,7 @@ Location of a node in a source file.
 
 %% Types
 -doc """
-Location of a node in a source file.
+A byte range between two tokenizer points.
 """.
 -type t() :: #markdown_position{}.
 
@@ -58,6 +61,9 @@ Location of a node in a source file.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Format a position as line/column and byte-offset ranges for diagnostics.
+""".
 -spec fmt(Position) -> {Format, Data} when Position :: t(), Format :: io:format(), Data :: [term()].
 fmt(Position = #markdown_position{}) ->
     Start = Position#markdown_position.start,
@@ -77,10 +83,10 @@ Get a position from an exit event.
 Looks backwards for the corresponding `enter` event.
 This does not support nested events (such as lists in lists).
 
-## Panics
+## Raises
 
-This function panics if an enter event is given.
-When `erlang-markdown` is used, this function never panics.
+This function fails with `badmatch` if an `enter` event is given.
+Parser-owned calls pass exit events.
 """.
 -spec from_exit_event(Events, Index) -> Position when
     Events :: markdown_vec:t(Event), Event :: markdown_event:t(), Index :: markdown_types:usize(), Position :: t().
@@ -93,11 +99,17 @@ from_exit_event(Events = #markdown_vec{size = EventsLength}, Index) when Index >
     #markdown_event{point = Start} = markdown_vec:get(Events, EnterIndex),
     new(Start, End).
 
+-doc """
+Create a position from start and end tokenizer points.
+""".
 -spec new(Start, End) -> Position when
     Start :: markdown_point:t(), End :: markdown_point:t(), Position :: t().
 new(Start = #markdown_point{}, End = #markdown_point{}) ->
     #markdown_position{start = Start, 'end' = End}.
 
+-doc """
+Create a position from start and end line, column, and byte-offset values.
+""".
 -spec new(StartLine, StartColumn, StartOffset, EndLine, EndColumn, EndOffset) -> Position when
     StartLine :: markdown_point:line(),
     StartColumn :: markdown_point:column(),
@@ -117,7 +129,8 @@ new(StartLine, StartColumn, StartOffset, EndLine, EndColumn, EndOffset) when
 -doc """
 Turn a position into indices.
 
-Indices are places in `bytes` where this position starts and ends.
+Indices are byte offsets in the source binary where this position starts and
+ends.
 
 > 👉 **Note**: indices cannot represent virtual spaces.
 """.
