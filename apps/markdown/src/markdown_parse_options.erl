@@ -22,6 +22,43 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_parse_options).
+-moduledoc """
+Parser configuration for markdown input.
+
+This module builds `markdown_parse_options:t()` records from records, maps, or
+keyword lists. The preset constructors select the construct set used by the
+parser:
+
+- `commonmark/0` and `default/0` use CommonMark constructs.
+- `gfm/0` enables GitHub Flavored Markdown constructs.
+- `mdx/0` enables MDX constructs and disables markdown constructs that conflict
+  with MDX syntax.
+
+Use `new/1`, `new/2`, or the preset overlay functions when accepting external
+configuration. They cast nested `constructs`, MDX parser callbacks, and
+extension registries to the records used by the parser.
+
+## Examples
+
+```erlang
+CommonMark = markdown_parse_options:default(),
+
+GfmNoSingleTilde = markdown_parse_options:gfm(#{
+    gfm_strikethrough_single_tilde => false
+}),
+
+Mdx = markdown_parse_options:mdx([
+    {mdx_expression_parse, none},
+    {mdx_esm_parse, none}
+]),
+
+CustomConstructs = markdown_parse_options:default(#{
+    constructs => markdown_construct_options:gfm(#{
+        code_indented => false
+    })
+}).
+```
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -105,17 +142,30 @@
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Cast an Erlang boolean parse option value.
+""".
 -spec cast_boolean(From) -> To when From :: boolean(), To :: boolean().
 cast_boolean(From) when is_boolean(From) ->
     To = From,
     To.
 
+-doc """
+Cast construct options with the default parse-option overlay.
+
+Maps and keyword lists are passed to `markdown_construct_options:new/2`. If the
+overlay extends an existing `markdown_parse_options:t()` record, construct
+options are overlaid on that record's `constructs` field.
+""".
 -spec cast_constructs(From) -> To when
     From :: markdown_construct_options:t() | markdown_construct_options:castable(),
     To :: markdown_construct_options:t().
 cast_constructs(From) ->
     cast_constructs(From, ?DEFAULT_CONFIG).
 
+-doc """
+Cast construct options with an explicit parse-option overlay configuration.
+""".
 -spec cast_constructs(From, Config) -> To when
     From :: markdown_construct_options:t() | markdown_construct_options:castable(),
     Config :: config(),
@@ -129,10 +179,16 @@ cast_constructs(From, Config) ->
     To = markdown_construct_options:new(From, ConstructConfig),
     To.
 
+-doc """
+Cast one parse option key and value with the default overlay.
+""".
 -spec cast_key_value(key(), castable_value()) -> {key(), value()}.
 cast_key_value(Key, Value) ->
     cast_key_value(Key, Value, ?DEFAULT_CONFIG).
 
+-doc """
+Cast one parse option key and value with an explicit overlay configuration.
+""".
 -spec cast_key_value(key(), castable_value(), config()) -> {key(), value()}.
 cast_key_value(K = constructs, V, C) -> {K, cast_constructs(markdown_types:dynamic_cast(V), C)};
 cast_key_value(K = gfm_strikethrough_single_tilde, V, _C) -> {K, cast_boolean(markdown_types:dynamic_cast(V))};
@@ -141,11 +197,20 @@ cast_key_value(K = mdx_expression_parse, V, C) -> {K, cast_mdx_expression_parse(
 cast_key_value(K = mdx_esm_parse, V, C) -> {K, cast_mdx_esm_parse(markdown_types:dynamic_cast(V), C)};
 cast_key_value(K = extensions, V, _C) -> {K, cast_extensions(V)}.
 
+-doc """
+Cast an optional MDX ESM parser callback.
+
+Use `none` to leave ESM syntax unparsed, or `{some, Fun}` where `Fun` accepts
+one argument.
+""".
 -spec cast_mdx_esm_parse(markdown_types:option(From)) -> markdown_types:option(To) when
     From :: mdx_esm_parse(), To :: mdx_esm_parse().
 cast_mdx_esm_parse(OptionFrom) ->
     cast_mdx_esm_parse(OptionFrom, ?DEFAULT_CONFIG).
 
+-doc """
+Cast an optional MDX ESM parser callback with an explicit overlay configuration.
+""".
 -spec cast_mdx_esm_parse(markdown_types:option(From), config()) -> markdown_types:option(To) when
     From :: mdx_esm_parse(), To :: mdx_esm_parse().
 cast_mdx_esm_parse(none, _Config) ->
@@ -154,11 +219,21 @@ cast_mdx_esm_parse({some, From}, _Config) when is_function(From, 1) ->
     To = From,
     {some, To}.
 
+-doc """
+Cast an optional MDX expression parser callback.
+
+Use `none` to leave expressions unparsed, or `{some, Fun}` where `Fun` accepts
+two arguments.
+""".
 -spec cast_mdx_expression_parse(markdown_types:option(From)) -> markdown_types:option(To) when
     From :: mdx_expression_parse(), To :: mdx_expression_parse().
 cast_mdx_expression_parse(OptionFrom) ->
     cast_mdx_expression_parse(OptionFrom, ?DEFAULT_CONFIG).
 
+-doc """
+Cast an optional MDX expression parser callback with an explicit overlay
+configuration.
+""".
 -spec cast_mdx_expression_parse(markdown_types:option(From), config()) -> markdown_types:option(To) when
     From :: mdx_expression_parse(), To :: mdx_expression_parse().
 cast_mdx_expression_parse(none, _Config) ->
@@ -167,6 +242,13 @@ cast_mdx_expression_parse({some, From}, _Config) when is_function(From, 2) ->
     To = From,
     {some, To}.
 
+-doc """
+Create CommonMark parse options.
+
+This preset enables CommonMark constructs, keeps single-tilde strikethrough and
+single-dollar math flags at their permissive defaults, disables MDX parser
+callbacks, and starts with an empty extension registry.
+""".
 -spec commonmark() -> ParseOpts when ParseOpts :: t().
 commonmark() ->
     #markdown_parse_options{
@@ -178,19 +260,36 @@ commonmark() ->
         extensions = markdown_extension_registry:default()
     }.
 
+-doc """
+Create CommonMark parse options and overlay castable options.
+""".
 -spec commonmark(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
 commonmark(Castable) ->
     new(Castable, #{extend => commonmark}).
 
 -compile({inline, [default/0]}).
+-doc """
+Create the default parse options.
+
+The default parse preset is currently the CommonMark preset.
+""".
 -spec default() -> ParseOpts when ParseOpts :: t().
 default() ->
     commonmark().
 
+-doc """
+Create default parse options and overlay castable options.
+""".
 -spec default(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
 default(Castable) ->
     new(Castable, #{extend => default}).
 
+-doc """
+Create GitHub Flavored Markdown parse options.
+
+This preset uses `markdown_construct_options:gfm/0` and leaves MDX parser
+callbacks disabled.
+""".
 -spec gfm() -> ParseOpts when ParseOpts :: t().
 gfm() ->
     #markdown_parse_options{
@@ -202,10 +301,22 @@ gfm() ->
         extensions = markdown_extension_registry:default()
     }.
 
+-doc """
+Create GitHub Flavored Markdown parse options and overlay castable options.
+""".
 -spec gfm(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
 gfm(Castable) ->
     new(Castable, #{extend => gfm}).
 
+-doc """
+Create MDX parse options.
+
+This preset uses `markdown_construct_options:mdx/0`, which enables MDX
+constructs and disables markdown constructs that conflict with MDX syntax. MDX
+parser callbacks still default to `none`; pass `{some, Fun}` for
+`mdx_expression_parse` or `mdx_esm_parse` when producing an mdast that should
+include parsed JavaScript-like subtrees.
+""".
 -spec mdx() -> ParseOpts when ParseOpts :: t().
 mdx() ->
     #markdown_parse_options{
@@ -217,16 +328,33 @@ mdx() ->
         extensions = markdown_extension_registry:default()
     }.
 
+-doc """
+Create MDX parse options and overlay castable options.
+""".
 -spec mdx(Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
 mdx(Castable) ->
     new(Castable, #{extend => mdx}).
 
+-doc """
+Return a parse options record from a record, map, or keyword list.
+
+Maps and keyword lists are applied over `default/0`. Nested `constructs` values
+are cast with `markdown_construct_options:new/2`. `extensions` values are cast
+to a registry and merged into `constructs` before the record is returned.
+""".
 -spec new(ParseOpts | Castable) -> ParseOpts when ParseOpts :: t(), Castable :: castable().
 new(ParseOpts = #markdown_parse_options{}) ->
     ParseOpts;
 new(Castable) ->
     new(Castable, ?DEFAULT_CONFIG).
 
+-doc """
+Return a parse options record with an explicit base preset or record.
+
+`Config` chooses the base through the `extend` key: `commonmark`, `default`,
+`gfm`, `mdx`, or an existing `markdown_parse_options:t()` record. Use this when
+an overlay should build on a preset other than `default/0`.
+""".
 -spec new(ParseOpts | Castable, Config) -> ParseOpts when ParseOpts :: t(), Castable :: castable(), Config :: config().
 new(ParseOpts = #markdown_parse_options{}, _Config) ->
     ParseOpts;
@@ -261,11 +389,21 @@ new(Castable, Config = #{extend := Extend}) ->
             erlang:error(badarg, [Castable, Config])
     end.
 
+-doc """
+Set one parse option on an existing record.
+
+Setting `extensions` casts the value and immediately merges extension-provided
+construct changes into the returned record.
+""".
 -spec put(ParseOpts, Key, Value) -> ParseOpts when
     ParseOpts :: t(), Key :: key(), Value :: castable_value().
 put(ParseOpts = #markdown_parse_options{}, Key, Value) ->
     put(ParseOpts, Key, Value, ?DEFAULT_CONFIG).
 
+-doc """
+Set one parse option on an existing record with an explicit overlay
+configuration.
+""".
 -spec put(ParseOpts, Key, Value, Config) -> ParseOpts when
     ParseOpts :: t(), Key :: key(), Value :: castable_value(), Config :: config().
 put(ParseOpts = #markdown_parse_options{}, extensions, Value, _Config) ->
