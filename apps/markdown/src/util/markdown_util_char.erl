@@ -46,7 +46,9 @@ Deal with bytes, chars, and kinds.
     kind_after_index/2,
     classify/1,
     classify_opt/1,
+    format/1,
     format_byte/1,
+    format_byte_opt/1,
     format_opt/1
 ]).
 
@@ -108,10 +110,10 @@ other() -> other.
 %%%=============================================================================
 
 -doc """
-Get a [`char`][] right before `index` in bytes (`&[u8]`).
+Get a character right before `index` in a binary.
 
 In most cases, markdown operates on ASCII bytes.
-In a few cases, it is unicode aware, so we need to find an actual char.
+In a few cases, it is Unicode-aware, so we need to find an actual character.
 """.
 -spec before_index(Bytes, Index) -> OptionCharacter when
     Bytes :: binary(), Index :: non_neg_integer(), OptionCharacter :: markdown_option:t(Character), Character :: char().
@@ -128,10 +130,10 @@ before_index(Bytes, Index) when is_binary(Bytes) andalso ?is_non_neg_integer(Ind
     end.
 
 -doc """
-Get a [`char`][] right at `index` in bytes (`&[u8]`).
+Get a character right at `index` in a binary.
 
 In most cases, markdown operates on ASCII bytes.
-In a few cases, it is unicode aware, so we need to find an actual char.
+In a few cases, it is Unicode-aware, so we need to find an actual character.
 """.
 -spec after_index(Bytes, Index) -> OptionCharacter when
     Bytes :: binary(), Index :: non_neg_integer(), OptionCharacter :: markdown_option:t(Character), Character :: char().
@@ -149,7 +151,7 @@ after_index(Bytes, Index) when is_binary(Bytes) andalso ?is_non_neg_integer(Inde
     end.
 
 -doc """
-Classify a char at `index` in bytes (`&[u8]`).
+Classify the character at `index` in a binary.
 """.
 -spec kind_after_index(Bytes, Index) -> kind() when Bytes :: binary(), Index :: non_neg_integer().
 kind_after_index(Bytes, Index) when is_binary(Bytes) andalso ?is_non_neg_integer(Index) ->
@@ -168,13 +170,13 @@ kind_after_index(Bytes, Index) when is_binary(Bytes) andalso ?is_non_neg_integer
                     other;
                 _ ->
                     %% Otherwise: seems to be an ASCII control, so it seems to be a
-                    %% non-ASCII `char`.
+                    %% non-ASCII character.
                     classify_opt(after_index(Bytes, Index))
             end
     end.
 
 -doc """
-Classify whether a `char` represents whitespace, punctuation, or something
+Classify whether a character represents whitespace, punctuation, or something
 else.
 
 Used for attention (emphasis, strong), whose sequences can open or close
@@ -201,7 +203,7 @@ classify(Char) ->
     end.
 
 -doc """
-Like [`classify`], but supports eof as whitespace.
+Like [`classify`], but treats end of file as whitespace.
 """.
 -spec classify_opt(CharOpt) -> kind() when CharOpt :: {some, char()} | none.
 classify_opt(none) ->
@@ -210,7 +212,32 @@ classify_opt({some, Char}) ->
     classify(Char).
 
 -doc """
-Format a byte (`u8`).
+Format a character for diagnostics.
+
+Printable ASCII characters are quoted and followed by their codepoint; other
+characters are shown as a `U+...` codepoint.
+""".
+-spec format(Char) -> String when Char :: char(), String :: unicode:unicode_binary().
+format(Char) when Char >= 0 andalso Char =< 16#10FFFF ->
+    Representation = format_codepoint(Char),
+    Printable =
+        case Char of
+            $` ->
+                {some, <<"`` ` ``">>};
+            _ when Char >= $! andalso Char =< $~ ->
+                {some, <<"`", Char/utf8, "`">>};
+            _ ->
+                none
+        end,
+    case Printable of
+        {some, PrintableChar} ->
+            <<PrintableChar/bytes, " (", Representation/bytes, ")">>;
+        none ->
+            Representation
+    end.
+
+-doc """
+Format a byte for diagnostics.
 """.
 -spec format_byte(Byte) -> String when Byte :: byte(), String :: unicode:unicode_binary().
 format_byte(Byte) when Byte >= 0 andalso Byte =< 255 ->
@@ -232,9 +259,24 @@ format_byte(Byte) when Byte >= 0 andalso Byte =< 255 ->
     end.
 
 -doc """
-Format an optional `char` (`none` means eof).
+Format an optional byte for diagnostics (`none` means end of file).
+""".
+-spec format_byte_opt(ByteOpt) -> String when
+    ByteOpt :: markdown_option:t(Byte), Byte :: byte(), String :: unicode:unicode_binary().
+format_byte_opt(none) -> <<"end of file"/utf8>>;
+format_byte_opt({some, Byte}) -> <<"byte ", (format_byte(Byte))/bytes>>.
+
+-doc """
+Format an optional character for diagnostics (`none` means end of file).
 """.
 -spec format_opt(CharOpt) -> String when
     CharOpt :: markdown_option:t(Char), Char :: char(), String :: unicode:unicode_binary().
 format_opt(none) -> <<"end of file"/utf8>>;
-format_opt({some, Char}) -> <<"character ", Char/utf8>>.
+format_opt({some, Char}) -> <<"character ", (format(Char))/bytes>>.
+
+-spec format_codepoint(Char) -> String when Char :: char(), String :: unicode:unicode_binary().
+format_codepoint(Char) when Char >= 0 andalso Char =< 16#10FFFF ->
+    Hex = integer_to_binary(Char, 16),
+    PaddingSize = max(0, 4 - byte_size(Hex)),
+    Padding = binary:copy(<<"0">>, PaddingSize),
+    <<"U+", Padding/bytes, Hex/bytes>>.

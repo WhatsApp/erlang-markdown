@@ -59,6 +59,7 @@
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
     test_option_contracts/1,
+    test_util_char_formatting_contracts/1,
     test_tokenize_state_default_contract/1,
     test_unicode_conversion_contracts/1,
     test_unicode_conversion_error_messages/1,
@@ -91,6 +92,7 @@ groups() ->
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
             test_option_contracts,
+            test_util_char_formatting_contracts,
             test_tokenize_state_default_contract,
             test_unicode_conversion_contracts,
             test_unicode_conversion_error_messages,
@@ -349,6 +351,19 @@ test_option_contracts(_Config) ->
         end),
         "some should map exactly the wrapped value"
     ),
+    ok.
+
+-spec test_util_char_formatting_contracts(Config) -> markdown_test:testcase() when Config :: ct_suite:ct_config().
+test_util_char_formatting_contracts(_Config) ->
+    ?assertEqual(<<"`!` (U+0021)">>, markdown_util_char:format($!)),
+    ?assertEqual(<<"`` ` `` (U+0060)">>, markdown_util_char:format($`)),
+    ?assertEqual(<<"U+0020">>, markdown_util_char:format($\s)),
+    ?assertEqual(<<"U+1F600">>, markdown_util_char:format(16#1F600)),
+    ?assertEqual(<<"`!` (U+0021)">>, markdown_util_char:format_byte($!)),
+    ?assertEqual(<<"end of file">>, markdown_util_char:format_opt(none)),
+    ?assertEqual(<<"character `!` (U+0021)">>, markdown_util_char:format_opt({some, $!})),
+    ?assertEqual(<<"end of file">>, markdown_util_char:format_byte_opt(none)),
+    ?assertEqual(<<"byte `!` (U+0021)">>, markdown_util_char:format_byte_opt({some, $!})),
     ok.
 
 -spec test_tokenize_state_default_contract(Config) -> markdown_test:testcase() when
