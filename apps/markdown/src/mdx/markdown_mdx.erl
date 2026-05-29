@@ -23,7 +23,16 @@
 %%% % @format
 -module(markdown_mdx).
 -moduledoc """
+MDX callback and signal types used by parser options.
 
+`markdown_parse_options:t()` stores optional callbacks for parsing MDX ESM and
+MDX expressions. Those callbacks return `markdown_mdx_signal:t()` values, and
+expression callbacks also receive a `markdown_mdx_expression_kind:t()` value so
+they can distinguish prose expressions from JSX attribute forms.
+
+Use `markdown_parse_options:mdx/0,1` or `markdown_parse_options:put/3,4` to
+enable MDX constructs and provide the `mdx_esm_parse` and
+`mdx_expression_parse` callbacks.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-10-10", modified => "2025-10-10"}.
@@ -36,8 +45,8 @@
 Signature of a function that parses MDX ESM.
 
 Can be passed as `mdx_esm_parse` in
-[`ParseOptions`][crate::configuration::ParseOptions] to support
-ESM according to a certain grammar (typically, a programming language).
+`markdown_parse_options:t()` to support ESM according to a certain grammar
+(typically, a programming language).
 """.
 -type esm_parse() :: fun((unicode:unicode_binary()) -> signal()).
 -doc """
@@ -48,9 +57,8 @@ Expression kind.
 Signature of a function that parses MDX expressions.
 
 Can be passed as `mdx_expression_parse` in
-[`ParseOptions`][crate::configuration::ParseOptions] to support
-expressions according to a certain grammar (typically, a programming
-language).
+`markdown_parse_options:t()` to support expressions according to a certain
+grammar (typically, a programming language).
 """.
 -type expression_parse() :: fun((unicode:unicode_binary(), expression_kind()) -> signal()).
 -doc """
