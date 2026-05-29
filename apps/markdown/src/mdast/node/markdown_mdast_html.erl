@@ -23,14 +23,10 @@
 %%% % @format
 -module(markdown_mdast_html).
 -moduledoc """
-Code (flow).
+Html (flow or phrasing).
 
 ```markdown
-> | ~~~
-    ^^^
-> | a
-    ^
-> | ~~~
+> | <a>
     ^^^
 ```
 """.
