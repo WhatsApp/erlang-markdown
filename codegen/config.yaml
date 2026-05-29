@@ -35,7 +35,11 @@ event:
         > 👉 **Note**: this is used while parsing but compiled away.
     - key: attribute_flow_list
       doc: |
-        Attribute list (flow).
+        Erlang attribute-list extension event for a flow attribute list.
+
+        This event wraps the `{...}` payload that attaches attributes to the
+        preceding block construct. The payload itself is parsed by
+        `markdown_construct_partial_attribute_list`.
 
         ## Example
 
@@ -45,7 +49,7 @@ event:
         ```
     - key: attribute_list_data
       doc: |
-        Attribute list data.
+        Attribute-list payload data for the Erlang attribute-list extension.
 
         ## Example
 
@@ -55,7 +59,7 @@ event:
         ```
     - key: attribute_list_marker
       doc: |
-        Attribute list marker.
+        Attribute-list delimiter marker for the Erlang attribute-list extension.
 
         ## Example
 
