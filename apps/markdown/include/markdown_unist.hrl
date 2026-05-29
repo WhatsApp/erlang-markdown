@@ -21,7 +21,12 @@
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
 %%% @doc
+%%% Shared unist source-location records.
 %%%
+%%% This include exposes `#markdown_unist_point{}` for one place in a source
+%%% file and `#markdown_unist_position{}` for a start/end source range. Use
+%%% `markdown_unist_point:new/3` and `markdown_unist_position:new/2,6` to build
+%%% values, and the companion `fmt/1` functions when rendering locations.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
