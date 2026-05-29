@@ -22,6 +22,18 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown).
+-moduledoc """
+Public API for parsing markdown and compiling it to HTML or mdast terms.
+
+Use `to_html/1` for default CommonMark-style HTML output,
+`to_html_with_options/2` when parse or compile options need to be configured,
+and `to_mdast/2` to compile the parsed events into an mdast syntax tree.
+`parse/1` and `parse/2` expose the lower-level parser event stream for callers
+that need to inspect or post-process markdown before compilation.
+
+The remaining exported functions in this module are development helpers used to
+inspect parser state, records, and formatted debug output.
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2024-12-03", modified => "2024-12-03"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -168,6 +180,12 @@ display(Format, Args, Term) ->
     io:format("~tp~n", [erlang:process_info(self(), current_stacktrace)]),
     ok.
 
+-doc """
+Parse markdown with default options.
+
+Returns the parser event stream and parse state, or an error message when an
+enabled extension such as MDX reports a syntax error.
+""".
 -spec parse(MarkdownInput) -> Result when
     MarkdownInput :: binary(),
     Result :: {ok, {Events, ParseState}} | {error, Message},
@@ -178,6 +196,13 @@ display(Format, Args, Term) ->
 parse(MarkdownInput) when is_binary(MarkdownInput) ->
     parse(MarkdownInput, markdown_options:default()).
 
+-doc """
+Parse markdown with explicit options.
+
+`Options` can be a `markdown_options:t()` record or any value accepted by
+`markdown_options:new/1`. Only the parse portion of the options is used by the
+parser.
+""".
 -spec parse(MarkdownInput, Options) -> Result when
     MarkdownInput :: binary(),
     Options :: markdown_options:t() | markdown_options:castable(),
@@ -368,9 +393,8 @@ to_html_with_options(MarkdownInput, Options = #markdown_options{}) when is_binar
             % io:format("~ts\n", [markdown_debug:rust_debug_string(Events)]),
             Bytes = markdown_parse_state:bytes(ParseState),
             {ok, markdown_html:compile(Events, Bytes, Options#markdown_options.compile)};
-        {error, Message} ->
-            % Format error messages as strings for test compatibility
-            {ok, markdown_message:format(Message)}
+        Error = {error, _Message} ->
+            Error
     end;
 to_html_with_options(MarkdownInput, CastableOptions) when is_binary(MarkdownInput) ->
     Options = markdown_options:new(CastableOptions),

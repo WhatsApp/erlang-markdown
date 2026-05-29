@@ -53,7 +53,7 @@
     test_parse_uses_default_options/1,
     test_to_html_preserves_newline_convention/1,
     test_to_html_with_options_applies_dangerous_policy/1,
-    test_to_html_with_options_formats_mdx_errors/1,
+    test_to_html_with_options_returns_mdx_errors/1,
     test_to_mdast_accepts_castable_parse_options/1
 ]).
 
@@ -75,7 +75,7 @@ groups() ->
             test_parse_uses_default_options,
             test_to_html_preserves_newline_convention,
             test_to_html_with_options_applies_dangerous_policy,
-            test_to_html_with_options_formats_mdx_errors,
+            test_to_html_with_options_returns_mdx_errors,
             test_to_mdast_accepts_castable_parse_options
         ]}
     ].
@@ -180,16 +180,18 @@ test_to_html_with_options_applies_dangerous_policy(_Config) ->
     ),
     ok.
 
--spec test_to_html_with_options_formats_mdx_errors(Config) -> markdown_test:testcase() when
+-spec test_to_html_with_options_returns_mdx_errors(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
-test_to_html_with_options_formats_mdx_errors(_Config) ->
+test_to_html_with_options_returns_mdx_errors(_Config) ->
+    {error, Message = #markdown_message{}} =
+        markdown:to_html_with_options(<<"a {b c"/utf8>>, markdown_options:mdx(#{})),
     ?assertEqual(
-        {ok, <<
+        <<
             "1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` ",
             "(erlang-markdown:unexpected-eof)"
-        >>},
-        markdown:to_html_with_options(<<"a {b c"/utf8>>, markdown_options:mdx(#{})),
-        "MDX parser messages should be formatted as the wrapper's current HTML result"
+        >>,
+        markdown_message:format(Message),
+        "MDX parser messages should be returned to the caller"
     ),
     ok.
 
