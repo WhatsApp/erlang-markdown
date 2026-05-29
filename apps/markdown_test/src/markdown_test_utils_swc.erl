@@ -23,10 +23,20 @@
 %%% % @format
 -module(markdown_test_utils_swc).
 -moduledoc """
+Test callback helpers for MDX JavaScript parsing.
 
+This module provides the `mdx_esm_parse` and `mdx_expression_parse` callback
+shape used by MDX tests. It returns `markdown_mdx_signal` values for
+ECMAScript module blocks, expression values, and attribute spread expressions.
+
+The implementation is intentionally test-support code: it approximates the
+SWC-backed parser used by the reference tests with Erlang syntax checks for
+balanced delimiters, comments, statements, and attribute spreads. It is useful
+for exercising the markdown parser's callback integration and diagnostics, but
+it is not a general JavaScript parser.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2025-09-27", modified => "2025-09-27"}.
+-moduledoc #{created => "2025-09-27", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
