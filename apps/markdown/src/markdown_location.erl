@@ -23,7 +23,11 @@
 %%% % @format
 -module(markdown_location).
 -moduledoc """
+Deal with positions in a Markdown source document.
 
+This module builds a line-ending index for document bytes, converts byte offsets
+into `markdown_unist_point:t()` values, and translates offsets relative to
+collected `markdown_stop:t()` slices back into absolute document offsets.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
