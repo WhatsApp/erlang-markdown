@@ -39,6 +39,9 @@ HTML-compatible attribute attached to an Mdast block node.
 ]).
 
 %% Types
+-doc """
+Name/value pair parsed from a kramdown-style inline attribute list.
+""".
 -type t() :: #markdown_mdast_attribute{}.
 
 -export_type([
@@ -49,6 +52,13 @@ HTML-compatible attribute attached to an Mdast block node.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Construct an inline attribute list attribute.
+
+`Name` and `Value` are UTF-8 binaries parsed by `markdown_attribute_list`.
+These attributes are stored on Mdast nodes with `markdown_ial`; MDX JSX
+attributes use `markdown_mdast_mdx_jsx_attribute` instead.
+""".
 -spec new(Name, Value) -> Attribute when
     Name :: binary(), Value :: binary(), Attribute :: t().
 new(Name, Value) when is_binary(Name), is_binary(Value) ->
