@@ -26,7 +26,7 @@
 Mdast hook helpers for markdown extensions.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
+-moduledoc #{created => "2026-05-24", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -78,16 +78,38 @@ Mdast hook helpers for markdown extensions.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Build an Mdast hook for entering extension events named
+`{extension, Module, Name}`.
+
+The hook runner receives a `context()` and returns `pass` to leave the compile
+context unchanged or `{ok, Context}` after updating it with helpers such as
+`put_annotation/2`.
+""".
 -spec enter(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 enter(Module, Name, Run) ->
     new(enter, Module, Name, Run).
 
+-doc """
+Build an Mdast hook for exiting extension events named
+`{extension, Module, Name}`.
+
+Exit hooks run after the matching extension event has been compiled. They use
+the same `pass | {ok, Context}` result contract as enter hooks.
+""".
 -spec exit(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 exit(Module, Name, Run) ->
     new(exit, Module, Name, Run).
 
+-doc """
+Dispatch matching extension event hooks for the current Mdast compile event.
+
+When the current event name is `{extension, Module, Name}`, hooks from
+`markdown_extension_registry:mdast_hooks/1` are run in registry order if their
+phase, module, and name match. Non-extension events are returned unchanged.
+""".
 -spec handle(Phase, CompileContext) -> {ok, CompileContext} when
     Phase :: phase(), CompileContext :: markdown_mdast_compile_context:t().
 handle(
@@ -109,6 +131,12 @@ handle(
             {ok, CompileContext1}
     end.
 
+-doc """
+Store an annotation on the current Mdast tail node.
+
+The annotation is written under the extension module key from the hook context,
+so later Mdast consumers can retrieve data contributed by that extension.
+""".
 -spec put_annotation(Context, Value) -> Result when
     Context :: context(),
     Value :: markdown_mdast_node:annotation_value(),
