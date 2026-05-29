@@ -23,7 +23,17 @@
 %%% % @format
 -module(markdown_mdast_reference).
 -moduledoc """
-A reference to something.
+Compile-time helper for media or link references.
+
+The mdast compiler keeps this record on its media reference stack while it
+decides whether the current image or link is a shortcut, collapsed, full, or
+resource form.  `none` means the parsed media used a resource destination and
+must not be emitted as a reference node.  `{some, Kind}` carries the
+`reference_kind` used later by `markdown_mdast_node:link_reference/1` or
+`markdown_mdast_node:image_reference/1`.
+
+`identifier` is the normalized reference identifier as a UTF-8 binary. `label`
+is the parsed label text as a UTF-8 binary.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -56,6 +66,14 @@ Explicitness of a reference.
 The reference is implicit, its identifier inferred from its content.
 """.
 -type shortcut() :: shortcut.
+-doc """
+Reference helper record used while compiling image and link media.
+
+The `kind` field is `markdown_option:t(kind())`: `none` represents resource
+media, and `{some, shortcut | collapsed | full}` represents reference media.
+`identifier` stores the normalized identifier and `label` stores the parsed
+label text, both as UTF-8 binaries.
+""".
 -type t() :: #markdown_mdast_reference{}.
 
 -export_type([
@@ -74,7 +92,11 @@ The reference is implicit, its identifier inferred from its content.
 %%%=============================================================================
 
 -doc """
-Assume shortcut: removed on a resource, changed on a reference.
+Create the default reference helper.
+
+Compilation starts by assuming a shortcut reference. Entering a resource changes
+`kind` to `none`; entering an explicit reference changes it to `collapsed` or
+`full` once the syntax is known.
 """.
 -spec default() -> Reference when Reference :: t().
 default() ->
@@ -84,6 +106,14 @@ default() ->
         label = <<>>
     }.
 
+-doc """
+Create a reference helper with explicit field values.
+
+Use `none` for resource media that should become a normal link or image. Use
+`{some, Kind}` for reference media, where `Kind` is copied to the resulting
+link-reference or image-reference node. `Identifier` is the normalized
+reference identifier and `Label` is the parsed label text.
+""".
 -spec new(OptionKind, Identifier, Label) -> Reference when
     OptionKind :: markdown_option:t(Kind), Kind :: kind(), Identifier :: binary(), Label :: binary(), Reference :: t().
 new(OptionKind = none, Identifier, Label) when is_binary(Identifier) andalso is_binary(Label) ->
