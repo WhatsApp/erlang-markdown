@@ -21,7 +21,18 @@
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
 %%% @doc
+%%% Shared record definitions for the HTML compiler.
 %%%
+%%% The compile context combines the event stream (`markdown_vec:t/1`),
+%%% source bytes (`binary()`), compile options, output buffers, and the
+%%% per-handler state used while rendering HTML. Optional values use
+%%% `markdown_option:t/1` with `none` or `{some, Value}`, byte indexes use
+%%% `markdown_types:usize()`, and character-reference markers use `byte()`.
+%%%
+%%% Extension and GFM fields are Erlang API state used by
+%%% `markdown_extension_html` and the HTML compiler modules; helper operations
+%%% are exposed as module functions such as
+%%% `markdown_html_compile_context:new/4`, `push/2`, and `resume/1`.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -30,7 +41,7 @@
 -ifndef(MARKDOWN_HTML_HRL).
 -define(MARKDOWN_HTML_HRL, 1).
 
-%% Context used to compile markdown.
+%% Combined state used by the Erlang HTML compiler.
 -record(markdown_html_compile_context, {
     %% Static info.
     %%% List of events.
@@ -77,11 +88,13 @@
     media_stack = markdown_vec:new() :: markdown_vec:t(markdown_html_media:t()),
     %%% Stack of containers.
     tight_stack = markdown_vec:new() :: markdown_vec:t(boolean()),
-    %%% List of definitions.
+    %%% List of link/image definitions.
     definitions = markdown_vec:new() :: markdown_vec:t(markdown_html_definition:t()),
-    %%% List of definitions.
+    %%% GFM footnote definitions as `{Id, Html}` pairs.
     gfm_footnote_definitions = markdown_vec:new() :: markdown_vec:t({binary(), binary()}),
+    %%% GFM footnote call order as `{Id, DefinitionIndex}` pairs.
     gfm_footnote_definition_calls = markdown_vec:new() :: markdown_vec:t({binary(), markdown_types:usize()}),
+    %%% Stack of active GFM footnote definition ranges.
     gfm_footnote_definition_stack = markdown_vec:new() :: markdown_vec:t({
         markdown_types:usize(), markdown_types:usize()
     }),
@@ -91,7 +104,7 @@
     gfm_table_align = none :: markdown_option:t(markdown_vec:t(markdown_align_kind:t())),
     %%% Current GFM table column.
     gfm_table_column = 0 :: markdown_types:usize(),
-    %% Fields used to influance the current compilation.
+    %% Fields used to influence the current compilation.
     %%% Ignore the next line ending.
     slurp_one_line_ending = false :: boolean(),
     %%% Whether to encode HTML.
