@@ -70,6 +70,15 @@ How to handle [`markdown_state:ok()`][] or [`markdown_state:nok()`][].
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Construct a `#markdown_attempt{}` record.
+
+`Ok` and `Nok` are tokenizer continuation states. `Kind` selects whether saved
+progress is restored only when the attempt returns `nok` (`attempt`) or
+regardless of the result (`check`). `OptionProgress` is the optional progress
+snapshot prepared by `markdown_tokenizer:attempt/3` or
+`markdown_tokenizer:check/3`.
+""".
 -spec new(Ok, Nok, Kind, OptionProgress) -> Attempt when
     Ok :: markdown_state:t(),
     Nok :: markdown_state:t(),
@@ -84,6 +93,12 @@ new(Ok, Nok, Kind, OptionProgress) when ?is_kind(Kind) andalso ?is_option_record
 %%% Kind API functions
 %%%=============================================================================
 
+-doc """
+Construct a `#markdown_attempt{}` record with kind `attempt`.
+
+This function only builds the record. Use `markdown_tokenizer:attempt/3` to push
+an attempt onto a tokenizer and prepare the optional progress snapshot.
+""".
 -spec attempt(Ok, Nok, OptionProgress) -> Attempt when
     Ok :: markdown_state:t(),
     Nok :: markdown_state:t(),
@@ -93,6 +108,13 @@ new(Ok, Nok, Kind, OptionProgress) when ?is_kind(Kind) andalso ?is_option_record
 attempt(Ok, Nok, OptionProgress) when ?is_option_record(OptionProgress, markdown_progress) ->
     #markdown_attempt{ok = Ok, nok = Nok, kind = ?FUNCTION_NAME, progress = OptionProgress}.
 
+-doc """
+Construct a `#markdown_attempt{}` record with kind `check`.
+
+This function only builds the record. Use `markdown_tokenizer:check/3` to push a
+check onto a tokenizer and prepare the progress snapshot restored after either
+result.
+""".
 -spec check(Ok, Nok, OptionProgress) -> Attempt when
     Ok :: markdown_state:t(),
     Nok :: markdown_state:t(),
