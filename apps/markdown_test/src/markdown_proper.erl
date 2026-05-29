@@ -23,7 +23,19 @@
 %%% % @format
 -module(markdown_proper).
 -moduledoc """
+PropEr support helpers for markdown property tests.
 
+This module keeps property execution details out of individual Common Test
+suites. It normalizes integer seeds into PropEr seed triples, runs generation
+and shrinking work in a monitored process with a caller-provided timeout,
+prints samples through an Erlang callback, and formats quickcheck failures as
+Common Test results. Failing quickcheck output can also be written to a store
+file for later inspection.
+
+The Rust reference exercises similar parser risk through fuzz targets and a
+fuzz regression corpus. This module is the Erlang-side test support for that
+role: it drives generated markdown inputs through PropEr rather than exposing
+Rust-style fuzz target entry points.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2023-11-10", modified => "2026-05-26"}.
