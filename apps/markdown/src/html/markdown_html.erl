@@ -259,6 +259,9 @@ text_attribute_list_after_at(
             <<>>
     end.
 
+-doc """
+Generate attributes for an ATX heading's text span when it is followed by an attribute list.
+""".
 -spec heading_atx_text_attribute_list_after_at(CompileContext, HeadingIndex) -> Attributes when
     CompileContext :: markdown_html_compile_context:t(),
     HeadingIndex :: markdown_vec:index(),
@@ -273,6 +276,9 @@ heading_atx_text_attribute_list_after_at(
             <<>>
     end.
 
+-doc """
+Find the text span inside an ATX heading event.
+""".
 -spec heading_atx_text_index(Events, HeadingIndex) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -298,6 +304,9 @@ heading_atx_text_index(Events = #markdown_vec{}, Index, End) when Index < End ->
 heading_atx_text_index(_Events, _Index, _End) ->
     none.
 
+-doc """
+Render a heading and allow extensions to rewrite the final heading HTML.
+""".
 -spec render_heading(CompileContext, Rank, Content, Attributes) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t(),
     Rank :: markdown_types:usize(),
@@ -313,6 +322,9 @@ render_heading(CompileContext1 = #markdown_html_compile_context{}, Rank, Content
     ),
     markdown_html_compile_context:push(CompileContext3, Html).
 
+-doc """
+Extract decoded plain text from rendered heading content for extension callbacks.
+""".
 -spec heading_plain_text(Html) -> Text when Html :: binary(), Text :: unicode:unicode_binary().
 heading_plain_text(Html) ->
     markdown_util_character_reference:parse(heading_plain_text(Html, <<>>)).
@@ -405,6 +417,9 @@ generate_footnote_section(
     CompileContext19 = markdown_html_compile_context:line_ending(CompileContext18),
     CompileContext19.
 
+-doc """
+Render each collected footnote call into the generated footnote section.
+""".
 -spec generate_footnote_section_loop(CompileContext, Index, Size) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t(),
     Index :: non_neg_integer(),
@@ -496,6 +511,9 @@ generate_footnote_item(
     CompileContext11 = markdown_html_compile_context:push(CompileContext10, <<"</li>"/utf8>>),
     CompileContext11.
 
+-doc """
+Find the stored footnote definition for a collected footnote call.
+""".
 -spec generate_footnote_item__find_definition_index(GfmFootnoteDefinitions, Id, Index) -> Index when
     GfmFootnoteDefinitions :: markdown_vec:t({Id, Value}),
     Id :: binary(),
@@ -513,6 +531,9 @@ generate_footnote_item__find_definition_index(GfmFootnoteDefinitions, Id, Index)
 generate_footnote_item__find_definition_index(_GfmFootnoteDefinitions, _Id, _Index) ->
     ?'unreachable!'("expected definition", []).
 
+-doc """
+Build one or more backreference anchors for repeated footnote calls.
+""".
 -spec generate_footnote_item__build_backreferences(
     SafeId, CallCount, OptionGfmFootnoteClobberPrefix, OptionGfmFootnoteBackLabel, EncodeHtml, ReferenceIndex, Acc
 ) -> Backreferences when
@@ -581,6 +602,9 @@ generate_footnote_item__build_backreferences(
 ) ->
     Acc.
 
+-doc """
+Return the byte index before trailing line endings in rendered footnote content.
+""".
 -spec generate_footnote_item__skip_trailing_line_endings(Bytes, ByteIndex) -> ByteIndex when
     Bytes :: binary(),
     ByteIndex :: non_neg_integer().
@@ -607,6 +631,9 @@ handle(CompileContext1 = #markdown_html_compile_context{events = Events}, Index)
             exit(CompileContext2)
     end.
 
+-doc """
+First pass over events that renders link definitions and records definition ranges to skip later.
+""".
 -spec handle_loop(Index, CompileContext, DefinitionIndices, DefinitionInside) ->
     {CompileContext, DefinitionIndices, DefinitionInside}
 when
@@ -645,6 +672,9 @@ handle_loop(
 handle_loop(_Index, CompileContext, DefinitionIndices, DefinitionInside) ->
     {CompileContext, DefinitionIndices, DefinitionInside}.
 
+-doc """
+Second pass over events that skips already rendered definition ranges.
+""".
 -spec jump_loop(Index, CompileContext, DefinitionIndex, DefinitionIndices, JumpDefault, Jump) -> CompileContext when
     Index :: markdown_vec:index(),
     CompileContext :: markdown_html_compile_context:t(),
@@ -1339,6 +1369,9 @@ on_exit_attribute_flow_list(
             CompileContext2
     end.
 
+-doc """
+Return whether a flow attribute list belongs to the preceding text-level event.
+""".
 -spec attribute_list_text_follows(Events, Bytes, Index, Name) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1361,6 +1394,9 @@ attribute_list_text_follows(Events = #markdown_vec{}, Bytes, Index, Name) when I
 attribute_list_text_follows(_Events, _Bytes, _Index, _Name) ->
     false.
 
+-doc """
+Return whether a flow attribute list belongs to the preceding extension event.
+""".
 -spec attribute_list_text_follows_extension(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1376,6 +1412,9 @@ attribute_list_text_follows_extension(Events = #markdown_vec{}, Bytes, Index) wh
 attribute_list_text_follows_extension(_Events, _Bytes, _Index) ->
     false.
 
+-doc """
+Find the enter event for the current flow attribute list.
+""".
 -spec attribute_list_enter_index(Events, Index) -> OptionIndex when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -1391,6 +1430,9 @@ attribute_list_enter_index(Events = #markdown_vec{}, Index) when Index >= 0 ->
 attribute_list_enter_index(_Events, _Index) ->
     none.
 
+-doc """
+Check a specific preceding event for extension attribute-list ownership.
+""".
 -spec attribute_list_text_follows_extension_at(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
@@ -2589,6 +2631,9 @@ on_exit_raw_flow(CompileContext1 = #markdown_html_compile_context{}) ->
     CompileContext10 = markdown_html_compile_context:push(CompileContext9, Html),
     CompileContext10.
 
+-doc """
+Allow extensions to rewrite fenced and indented code block HTML.
+""".
 -spec on_exit_raw_flow_rewrite_code_block(CompileContext, DefaultHtml) -> Html when
     CompileContext :: markdown_html_compile_context:t(),
     DefaultHtml :: binary(),
@@ -2607,6 +2652,9 @@ on_exit_raw_flow_rewrite_code_block(
 on_exit_raw_flow_rewrite_code_block(#markdown_html_compile_context{}, DefaultHtml) ->
     DefaultHtml.
 
+-doc """
+Preserve the trailing line ending for unclosed raw flow inside a container.
+""".
 -spec on_exit_raw_flow__maybe_run_to_end(CompileContext) -> CompileContext when
     CompileContext :: markdown_html_compile_context:t().
 on_exit_raw_flow__maybe_run_to_end(
@@ -2728,6 +2776,9 @@ on_exit_raw_text(
         end,
     CompileContext5.
 
+-doc """
+Decode escaped table-cell pipes inside raw text.
+""".
 -spec on_exit_raw_text__gfm_table(Input, Output) -> Output when Input :: binary(), Output :: binary().
 on_exit_raw_text__gfm_table(<<"\\|", Input/bytes>>, Output1) ->
     Output2 = <<Output1/bytes, "|">>,
@@ -2738,6 +2789,9 @@ on_exit_raw_text__gfm_table(<<C/utf8, Input/bytes>>, Output1) ->
 on_exit_raw_text__gfm_table(<<>>, Output) ->
     Output.
 
+-doc """
+Trim matching edge spaces around raw text only when non-space content remains.
+""".
 -spec on_exit_raw_text__trim(Input, Trim, Index, End) -> Output when
     Input :: binary(), Trim :: boolean(), Index :: non_neg_integer(), End :: non_neg_integer(), Output :: binary().
 on_exit_raw_text__trim(Input, Trim1 = false, Index1, End) when Index1 < End ->
