@@ -89,6 +89,9 @@ b
 ```
 """.
 -type line_feed() :: line_feed.
+-doc """
+Line-ending style used when markdown is rendered or inferred from source.
+""".
 -type t() :: carriage_return_line_feed() | carriage_return() | line_feed().
 
 -export_type([
@@ -131,9 +134,20 @@ b
 carriage_return_line_feed() -> carriage_return_line_feed.
 
 -compile({inline, [default/0]}).
+-doc """
+Default line ending.
+
+Returns `line_feed/0`.
+""".
 -spec default() -> LineEnding when LineEnding :: t().
 default() -> line_feed().
 
+-doc """
+Convert a line-ending binary to its API value.
+
+Accepts only `<<"\r\n">>`, `<<"\r">>`, and `<<"\n">>`. Other binaries
+are invalid for this strict conversion function and raise `function_clause`.
+""".
 -spec from_binary(Bytes) -> LineEnding when Bytes :: binary(), LineEnding :: t().
 from_binary(<<"\r\n">>) -> carriage_return_line_feed();
 from_binary(<<"\r">>) -> carriage_return();
@@ -157,6 +171,9 @@ line_feed() -> line_feed.
 %%% Instance API functions
 %%%=============================================================================
 
+-doc """
+Convert a line-ending API value to its binary form.
+""".
 -spec as_binary(LineEnding) -> Bytes when LineEnding :: t(), Bytes :: binary().
 as_binary(carriage_return_line_feed) -> <<"\r\n">>;
 as_binary(carriage_return) -> <<"\r">>;
