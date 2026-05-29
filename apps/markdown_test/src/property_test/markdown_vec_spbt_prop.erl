@@ -23,7 +23,11 @@
 %%% % @format
 -module(markdown_vec_spbt_prop).
 -moduledoc """
+Common Test-facing PropEr property for the stateful `markdown_vec` contract.
 
+This module generates serial `markdown_vec_spbt_statem` command sequences,
+runs them against the list-backed model and `markdown_vec` implementation, and
+reports the state-machine result through `markdown_proper`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-26", modified => "2026-05-26"}.
@@ -45,6 +49,12 @@
 %%% Properties
 %%%=============================================================================
 
+-doc """
+Generate and run a serial `markdown_vec_spbt_statem` command sequence.
+
+The property reports the generated commands, final state, and run result using
+the supplied Common Test configuration.
+""".
 -spec prop_serial_statem(ct_suite:ct_config()) -> proper:test().
 prop_serial_statem(Config) ->
     ?FORALL(
