@@ -23,7 +23,11 @@
 %%% % @format
 -module(markdown_debug_types).
 -moduledoc """
-Debugging utilities for types.
+Generated type metadata for `markdown_debug`.
+
+This module identifies generated Erlang record tuples and supplies the field
+names, tuple sizes, and display names used when formatting parser and mdast
+terms for debugging.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -70,6 +74,14 @@ Debugging utilities for types.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return whether an Erlang tuple record tag and field count describe a generated
+Markdown record known to `markdown_debug`.
+
+`RecordSize` is the number of record fields, excluding the leading tuple tag.
+The special `array` entry describes Erlang `array` terms in the same metadata
+table as generated records.
+""".
 -spec is_record(RecordName | OtherRecordName, RecordSize) -> boolean() when RecordName :: record_name(), OtherRecordName :: atom(), RecordSize :: non_neg_integer().
 ~J{ for record in ctx.records.record_list }.
 ~J{ if record.static }.
@@ -86,6 +98,13 @@ is_record(RecordName, RecordSize) when ?is_markdown_record_name(RecordName) anda
 is_record(_OtherRecordName, _RecordSize) ->
     false.
 
+-doc """
+Return whether a generated record tag is formatted as an enum wrapper by
+`markdown_debug`.
+
+Enum wrapper records use their display name together with the wrapped variant
+when rendered for debugging.
+""".
 -spec is_rust_enum(RustEnum | OtherRecordName) -> boolean() when RustEnum :: rust_enum(), OtherRecordName :: atom().
 ~J{ for record in ctx.records.record_list }.
 ~J{ if record.rust_enum }.
@@ -95,18 +114,38 @@ is_rust_enum(~J< record.name >.) -> true;
 is_rust_enum(_OtherRecordName) ->
     false.
 
+-doc """
+Return the ordered Erlang record fields used by `markdown_debug`.
+
+For generated records this is the compile-time `record_info(fields, Record)`.
+The static `array` entry returns the field names used by Erlang's array record.
+""".
 -spec record_fields(RecordName) -> Fields when RecordName :: record_name(), Fields :: [Field], Field :: atom().
 ~J{ set record_fields_fun_continue = joiner(";") }.
 ~J{ for record in ctx.records.record_list }.
 ~J< record_fields_fun_continue() >.record_fields(~J< record.name >.) -> ~J{ if record.static }.~J< record.fields_string >.~J{ else }.record_info(fields, ~J< record.name >.)~J{ endif }.
 ~J{ endfor }..
 
+-doc """
+Return the source-library display name for a generated Erlang record tag.
+
+`markdown_debug` uses this name instead of the Erlang atom so debug output for
+records such as `markdown_event` or `markdown_tokenizer` remains recognizable
+as `Event` or `Tokenizer`.
+""".
 -spec record_rust_name(RecordName) -> RustName when RecordName :: record_name(), RustName :: binary().
 ~J{ set record_rust_name_continue = joiner(";") }.
 ~J{ for record in ctx.records.record_list }.
 ~J< record_rust_name_continue() >.record_rust_name(~J< record.name >.) -> <<"~J< record.rust_name >.">>
 ~J{ endfor }..
 
+-doc """
+Return the number of fields in a generated Erlang record, excluding the leading
+tuple tag.
+
+`markdown_debug` compares this size with tuple arity before treating a term as
+one of the generated record types.
+""".
 -spec record_size(RecordName) -> RecordSize when RecordName :: record_name(), RecordSize :: non_neg_integer().
 ~J{ set record_size_fun_continue = joiner(";") }.
 ~J{ for record in ctx.records.record_list }.
