@@ -23,7 +23,13 @@
 %%% % @format
 -module(markdown_list_item).
 -moduledoc """
+Internal resolver state for adjacent markdown list items.
 
+This module names the `#markdown_list_item{}` record used by
+`markdown_construct_list_item:resolve/1` while it groups neighboring
+`list_item` events into ordered and unordered list event spans. It is not the
+mdast list item node type; mdast list items are represented by
+`markdown_mdast_list_item:t()`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -39,7 +45,11 @@
 
 %% Types
 -doc """
+Resolver work item for a candidate list span.
 
+The record stores the marker byte (`marker`), nesting balance (`balance`), and
+start/end event indexes (`start` and `'end'`) used while resolving adjacent list
+items.
 """.
 -type t() :: #markdown_list_item{}.
 
