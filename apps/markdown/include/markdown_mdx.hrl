@@ -20,8 +20,7 @@
 %%%
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
-%%% @doc
-%%%
+%%% @doc Shared MDX records for collected source and parser feedback.
 %%% @end
 %%% Created :  10 Oct 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -30,14 +29,17 @@
 -ifndef(MARKDOWN_MDX_HRL).
 -define(MARKDOWN_MDX_HRL, 1).
 
-%% Collect info for MDX.
+%% Result from collecting MDX source fragments out of tokenizer events.
 -record(markdown_mdx_collect_result, {
+    %% Concatenated MDX source text passed to the configured Erlang parser callback.
     value :: unicode:unicode_binary(),
+    %% Relative-to-absolute byte offset mapping for fragments in `value`.
     stops :: markdown_vec:t(markdown_stop:t())
 }).
 
-%% Signal used as feedback when parsing MDX ESM/expressions.
+%% Signal returned by an Erlang MDX ESM or expression parser callback.
 -record(markdown_mdx_signal, {
+    %% Parser feedback: success, syntax error, or incomplete input at EOF.
     inner :: markdown_mdx_signal:inner()
 }).
 
