@@ -23,6 +23,50 @@
 %%% % @format
 -module(markdown_construct_frontmatter).
 -moduledoc """
+Frontmatter occurs in the `document` content type.
+
+## Grammar
+
+Frontmatter forms with the following BNF:
+
+```bnf
+frontmatter ::= yaml | toml
+
+yaml ::= yaml_fence *line yaml_fence
+toml ::= toml_fence *line toml_fence
+
+yaml_fence ::= '---' *space_or_tab eol
+toml_fence ::= '+++' *space_or_tab eol
+```
+
+Frontmatter is not part of CommonMark and is disabled by default.
+Enable it with `#markdown_construct_options.frontmatter = true` in the
+parser options.
+
+Frontmatter can occur only once, at the start of a document, before any
+other markdown content.
+It cannot be indented or nested in containers such as block quotes or list
+items.
+
+The `---` fence represents YAML frontmatter and the `+++` fence represents
+TOML frontmatter.
+This tokenizer recognizes the fenced region and emits events for it; it does
+not parse the YAML or TOML payload.
+
+## Recommendation
+
+Use YAML frontmatter unless a caller specifically requires TOML.
+Keep frontmatter short and machine-oriented, and put human-facing content in
+the markdown document body.
+
+## Tokens
+
+*   `frontmatter`
+*   `frontmatter_fence`
+*   `frontmatter_sequence`
+*   `frontmatter_chunk`
+*   `line_ending`
+*   `space_or_tab`
 
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
