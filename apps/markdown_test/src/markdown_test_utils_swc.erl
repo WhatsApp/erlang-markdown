@@ -34,6 +34,13 @@ SWC-backed parser used by the reference tests with Erlang syntax checks for
 balanced delimiters, comments, statements, and attribute spreads. It is useful
 for exercising the markdown parser's callback integration and diagnostics, but
 it is not a general JavaScript parser.
+
+The callbacks recognize the JavaScript shapes covered by the local MDX
+fixtures and return SWC-like messages. ESM input is checked for balanced
+delimiters only; expression input uses targeted checks for empty expressions,
+comments, statement keywords, extra expression content, and a few incomplete
+forms. Reported byte offsets are chosen to match the exercised MDX diagnostics
+and are not produced by an AST/span pipeline.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-09-27", modified => "2026-05-29"}.
@@ -51,6 +58,14 @@ it is not a general JavaScript parser.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Approximate the MDX ESM parse callback used by tests.
+
+The callback accepts balanced input as `ok/0` and returns `eof/3` when braces,
+brackets, or parentheses are left open. It does not parse JavaScript modules
+or enforce import/export-only module bodies; callers that need real JavaScript
+validation should install a parser-backed `mdx_esm_parse` callback instead.
+""".
 -spec parse_esm(Value) -> Signal when Value :: unicode:unicode_binary(), Signal :: markdown_mdx:signal().
 parse_esm(Value) ->
     % Check if the ESM has balanced braces/brackets/parens
@@ -60,6 +75,21 @@ parse_esm(Value) ->
         false -> markdown_mdx_signal:eof(<<"Unexpected end of file">>, <<"mdx">>, <<"mdx">>)
     end.
 
+-doc """
+Approximate the MDX expression parse callback used by tests.
+
+`Kind` is one of the `markdown_mdx:expression_kind()` values passed by the MDX
+tokenizer. `attribute_expression` is treated as a JSX attribute spread and must
+look like a single `...Expr` spread. Other expression kinds accept empty
+expressions and use targeted checks for comments, statement-like input,
+incomplete expressions, invalid `<` syntax, extra content after an expression,
+and balanced delimiters.
+
+The result is an MDX signal with Erlang terms:
+`markdown_mdx_signal:ok/0`, `markdown_mdx_signal:eof/3`, or
+`markdown_mdx_signal:error/4`. Error reasons and offsets intentionally mirror
+the local MDX fixture expectations; they are not full SWC parser diagnostics.
+""".
 -spec parse_expression(Value, Kind) -> Signal when
     Value :: unicode:unicode_binary(), Kind :: markdown_mdx:expression_kind(), Signal :: markdown_mdx:signal().
 parse_expression(Value, Kind) ->
