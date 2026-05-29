@@ -29,7 +29,8 @@
 %%% `markdown_construct_options`.
 %%%
 %%% Active runtime defaults come from those constructors, not from the record
-%%% field initializers in this legacy header.
+%%% field initializers in this legacy header. The legacy records do not have
+%%% companion constructor modules.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -369,7 +370,7 @@
 %% Record for parsing options.
 %%
 %% @type parse_options() :: #markdown_config_parse_opts{
-%%    constructs              :: markdown_config_constructs:t(),
+%%    constructs              :: #markdown_config_constructs{},
 %%    gfm_strikethrough_single_tilde :: boolean(),
 %%    math_text_single_dollar :: boolean(),
 %%    mdx_expression_parse    :: markdown_mdx:expression_parse() | undefined,
@@ -378,7 +379,7 @@
 
 -record(markdown_config_parse_opts, {
     %% Which constructs to enable and disable.
-    %% @type constructs() :: markdown_config_constructs:t()
+    %% @type constructs() :: #markdown_config_constructs{}
     %%
     %% The default is to follow `CommonMark`.
     %%
@@ -403,7 +404,7 @@
     %%         Options
     %%     )
     %% ```
-    constructs = markdown_config_constructs:default() :: markdown_config_constructs:t(),
+    constructs = #markdown_config_constructs{} :: #markdown_config_constructs{},
 
     %% Whether to support GFM strikethrough with a single tilde
     %%
@@ -501,7 +502,7 @@
     %% The test suite includes SWC-backed callback examples in
     %% `markdown_test_utils_swc`.
     % mdx_expression_parse :: fun((binary()) -> term()) | undefined,
-    mdx_expression_parse = none :: markdown_types:option(markdown_config_parse_opts:mdx_expression_parse()),
+    mdx_expression_parse = none :: markdown_types:option(markdown_mdx:expression_parse()),
 
     %% Function to parse ESM with.
     %%
@@ -517,7 +518,7 @@
     %%
     %% The test suite includes SWC-backed callback examples in
     %% `markdown_test_utils_swc`.
-    mdx_esm_parse = none :: markdown_types:option(markdown_config_parse_opts:mdx_esm_parse())
+    mdx_esm_parse = none :: markdown_types:option(markdown_mdx:esm_parse())
 }).
 
 -endif.
