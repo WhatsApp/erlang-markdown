@@ -165,7 +165,13 @@ defmodule Markdown.ExDoc.Autolink do
   end
 
   def maybe_warn(config, ref, visibility, metadata) do
-    file = Path.relative_to_cwd(config.file)
+    file =
+      case config.file do
+        nil -> "nofile"
+        file -> Path.relative_to_cwd(file)
+      end
+
+    config = %{config | file: file}
 
     unless Enum.any?(
              [config.id, config.module_id, file],

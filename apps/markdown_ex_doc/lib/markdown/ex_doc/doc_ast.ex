@@ -6,8 +6,17 @@ defmodule Markdown.ExDoc.DocAST do
   @void_elements ~w(area base br col command embed hr img input keygen link meta param source track wbr)a
 
   @spec parse!(term(), String.t(), keyword()) :: term()
+  def parse!(doc, format, opts) when is_list(format),
+    do: parse!(doc, List.to_string(format), opts)
+
   def parse!(%{"en" => content}, format, opts), do: parse!(content, format, opts)
   def parse!(%{en: content}, format, opts), do: parse!(content, format, opts)
+
+  def parse!(markdown, "text/markdown", opts) when is_list(markdown) do
+    markdown
+    |> IO.chardata_to_string()
+    |> parse!("text/markdown", opts)
+  end
 
   def parse!(markdown, "text/markdown", opts) when is_binary(markdown) do
     MarkdownAdapter.to_ast(markdown, opts)

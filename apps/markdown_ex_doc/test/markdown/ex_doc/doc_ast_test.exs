@@ -5,6 +5,18 @@ defmodule Markdown.ExDoc.DocASTTest do
 
   @erlang Markdown.ExDoc.Language.Erlang
 
+  test "parses charlist content types from edoc chunks" do
+    assert DocAST.parse!("Call `ok/0`.", ~c"text/markdown", []) == [
+             {:p, [], ["Call ", {:code, [class: "inline"], ["ok/0"], %{}}, "."], %{}}
+           ]
+  end
+
+  test "parses charlist markdown payloads from edoc chunks" do
+    assert DocAST.parse!(~c"Call `ok/0`.", "text/markdown", []) == [
+             {:p, [], ["Call ", {:code, [class: "inline"], ["ok/0"], %{}}, "."], %{}}
+           ]
+  end
+
   test "highlights erlang code blocks with Makeup token spans" do
     ast = {:pre, [], [{:code, [class: "erlang"], ["ok."], %{}}], %{}}
 

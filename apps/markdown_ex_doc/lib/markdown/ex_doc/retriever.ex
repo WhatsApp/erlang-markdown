@@ -353,6 +353,7 @@ defmodule Markdown.ExDoc.Retriever do
   defp normalize_doc_ast(nil, _prefix), do: nil
   defp normalize_doc_ast(ast, prefix), do: DocAST.add_ids_to_headers(ast, [:h2, :h3], prefix)
 
+  defp parse_doc(:hidden, _format, _opts), do: nil
   defp parse_doc(:none, _format, _opts), do: nil
   defp parse_doc(map, _format, _opts) when map == %{}, do: nil
   defp parse_doc(%{"en" => source}, format, opts), do: DocAST.parse!(source, format, opts)

@@ -161,10 +161,11 @@ After initial whitespace, at optional eol.
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 after_first(
     Tokenizer1 = #markdown_tokenizer{
-        tokenize_state = TokenizeState1 = #markdown_tokenize_state{
-            space_or_tab_eol_content = OptionSpaceOrTabEolContent,
-            space_or_tab_eol_connect = SpaceOrTabEolConnect1
-        }
+        tokenize_state =
+            TokenizeState1 = #markdown_tokenize_state{
+                space_or_tab_eol_content = OptionSpaceOrTabEolContent,
+                space_or_tab_eol_connect = SpaceOrTabEolConnect1
+            }
     }
 ) ->
     SpaceOrTabEolConnect2 =

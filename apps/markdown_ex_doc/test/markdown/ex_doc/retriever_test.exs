@@ -99,6 +99,24 @@ defmodule Markdown.ExDoc.RetrieverTest do
     assert html =~ ~s(<code class="inline">CommonMark</code>)
   end
 
+  test "treats hidden moduledocs as absent", %{tmp: tmp} do
+    chunks = Path.join(tmp, "chunks")
+    File.mkdir_p!(chunks)
+
+    chunk =
+      {:docs_v1, [file: ~c"hidden_module.erl", location: 1], :erlang, "text/markdown", :hidden,
+       %{},
+       [
+         {{:function, :visible, 0}, [file: ~c"hidden_module.erl", location: 3], ["visible()"],
+          %{"en" => "Visible docs."}, %{signature: []}}
+       ]}
+
+    File.write!(Path.join(chunks, "hidden_module.chunk"), :erlang.term_to_binary(chunk))
+
+    assert [%ModuleNode{doc: nil} = module] = Retriever.docs_from_chunks(chunks)
+    [%DocNode{id: "visible/0"}] = Enum.flat_map(module.docs_groups, & &1.docs)
+  end
+
   test "derives docs chunk directory from an ebin directory", %{tmp: tmp} do
     ebin = Path.join(tmp, "ebin")
     chunks = Path.join([tmp, "doc", "chunks"])

@@ -189,6 +189,16 @@ defmodule Markdown.ExDoc.AutolinkTest do
                ~s|result() :: <a href="#t:status/0">status</a>() | <>
                  ~s[| <a href="https://www.erlang.org/doc/apps/erts/erlang.html#t:binary/0">binary</a>().]
     end
+
+    test "warns on unresolved spec links without source file metadata" do
+      spec = spec_form("-spec value() -> missing_module:t().")
+
+      assert @erlang.autolink_spec(spec, config(:spec_link_module, file: nil)) ==
+               "value() -> missing_module:t()."
+
+      assert_received {:warn, message, file: "nofile", line: 1}
+      assert message =~ ~s[references type "missing_module:t/0"]
+    end
   end
 
   describe "parsing helpers" do
