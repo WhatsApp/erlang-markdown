@@ -735,6 +735,12 @@ those characters are Unicode punctuation.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return whether `Char` is a Unicode identifier start codepoint.
+
+This is the public predicate used by identifier parsing. It combines the
+generated ASCII fast path with the generated Unicode table lookup.
+""".
 -spec is_id_start(char()) -> boolean().
 is_id_start(Char) ->
     case is_id_start_ascii(Char) of
@@ -745,11 +751,24 @@ is_id_start(Char) ->
     end.
 
 -compile({inline, [is_id_start_ascii/1]}).
+-doc """
+Return whether `Char` is an ASCII identifier start codepoint.
+
+This exported helper is a generated fast path for `is_id_start/1`; callers that
+do not need to distinguish ASCII from non-ASCII input should use
+`is_id_start/1`.
+""".
 -spec is_id_start_ascii(char()) -> boolean().
 is_id_start_ascii(Char) when element(Char + 1, ?ASCII_START) =:= 1 -> true;
 is_id_start_ascii(_) -> false.
 
 -compile({inline, [is_id_start_unicode/1]}).
+-doc """
+Return whether `Char` is a non-ASCII Unicode identifier start codepoint.
+
+This exported helper is the generated Unicode-table half of `is_id_start/1`;
+callers that do not need the split classification should use `is_id_start/1`.
+""".
 -spec is_id_start_unicode(char()) -> boolean().
 is_id_start_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
     Chunk =
@@ -764,6 +783,12 @@ is_id_start_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
 is_id_start_unicode(_) ->
     false.
 
+-doc """
+Return whether `Char` is a Unicode identifier continuation codepoint.
+
+This is the public predicate used by identifier parsing. It combines the
+generated ASCII fast path with the generated Unicode table lookup.
+""".
 -spec is_id_continue(char()) -> boolean().
 is_id_continue(Char) ->
     case is_id_continue_ascii(Char) of
@@ -774,11 +799,25 @@ is_id_continue(Char) ->
     end.
 
 -compile({inline, [is_id_continue_ascii/1]}).
+-doc """
+Return whether `Char` is an ASCII identifier continuation codepoint.
+
+This exported helper is a generated fast path for `is_id_continue/1`; callers
+that do not need to distinguish ASCII from non-ASCII input should use
+`is_id_continue/1`.
+""".
 -spec is_id_continue_ascii(char()) -> boolean().
 is_id_continue_ascii(Char) when element(Char + 1, ?ASCII_CONTINUE) =:= 1 -> true;
 is_id_continue_ascii(_) -> false.
 
 -compile({inline, [is_id_continue_unicode/1]}).
+-doc """
+Return whether `Char` is a non-ASCII Unicode identifier continuation codepoint.
+
+This exported helper is the generated Unicode-table half of `is_id_continue/1`;
+callers that do not need the split classification should use
+`is_id_continue/1`.
+""".
 -spec is_id_continue_unicode(char()) -> boolean().
 is_id_continue_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
     Chunk =
@@ -793,6 +832,12 @@ is_id_continue_unicode(Char) when is_integer(Char) andalso Char >= 0 ->
 is_id_continue_unicode(_) ->
     false.
 
+-doc """
+Return whether `Char` is a Unicode punctuation codepoint.
+
+The generated clauses encode the Unicode punctuation table used by CommonMark
+attention parsing.
+""".
 -spec is_punctuation(char()) -> boolean().
 is_punctuation(16#0021) -> true;
 is_punctuation(16#0022) -> true;
@@ -10270,6 +10315,12 @@ is_punctuation(16#1FBFA) -> true;
 is_punctuation(_) -> false.
 
 %% erlfmt-ignore
+-doc """
+Return whether `Char` is a Unicode whitespace codepoint.
+
+The generated lookup covers Erlang integer codepoints, including ASCII
+whitespace, Unicode space separators, and line-separator codepoints.
+""".
 -spec is_whitespace(char()) -> boolean().
 is_whitespace($\s) ->
     true;
