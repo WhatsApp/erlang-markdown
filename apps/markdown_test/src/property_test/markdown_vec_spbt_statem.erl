@@ -23,7 +23,19 @@
 %%% % @format
 -module(markdown_vec_spbt_statem).
 -moduledoc """
+PropEr state-machine model for `markdown_vec`.
 
+The property drives generated `markdown_vec` commands through
+`markdown_vec_spbt_shim` and compares each result with `markdown_list_vec`, the
+list-backed model. The state is `none` before vector creation and
+`{some, #{model := List, system := Vec}}` after a vector exists, so each
+mutating command can update both representations in lockstep.
+
+`command/1` defines the active coverage boundary. `categorize/2` classifies
+the operation shapes used by result comparison, including some operations that
+are not currently emitted as generated commands. Those non-emitted operations
+remain outside this state machine until they have command generators with
+appropriate preconditions and state updates.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-26", modified => "2026-05-26"}.
@@ -92,10 +104,12 @@
 %%% proper_statem callbacks
 %%%=============================================================================
 
+-doc "Return the symbolic initial state before a vector has been created.".
 -spec initial_state() -> symbolic_state().
 initial_state() ->
     none.
 
+-doc "Generate a command that is valid for the current symbolic vector state.".
 -spec command(symbolic_state()) -> proper_types:type().
 command(none) ->
     oneof([
@@ -249,6 +263,7 @@ command({some, #{model := List, system := Vec}}) ->
         end,
     oneof(AlwaysCommands ++ MaybeChoices).
 
+-doc "Reject generated calls that do not match the current symbolic state.".
 -spec precondition(SymbolicState, SymbolicCall) -> boolean() when
     SymbolicState :: symbolic_state(),
     SymbolicCall :: proper_statem:symbolic_call().
@@ -262,6 +277,7 @@ precondition(none, _SymbolicCall = {call, _, Func, [_Metadata | Args]}) ->
 precondition({some, _Data}, SymbolicCall = {call, _, _Func, [_Metadata | _Args]}) ->
     not precondition(none, SymbolicCall).
 
+-doc "Compare the system result with the list-backed model result.".
 -spec postcondition(DynamicState, SymbolicCall, Result) -> boolean() when
     DynamicState :: dynamic_state(),
     SymbolicCall :: proper_statem:symbolic_call(),
@@ -361,6 +377,7 @@ postcondition(
             false
     end.
 
+-doc "Advance the symbolic or dynamic model after a successful generated call.".
 -spec next_state(State, Result, SymbolicCall) -> State when
     State :: symbolic_state() | dynamic_state(),
     Result :: dynamic(),
@@ -522,6 +539,7 @@ deterministic_uniform_real(AccIn) ->
     AccOut = erlang:phash2(rand:export_seed_s(RandState2)),
     {RandReal, AccOut}.
 
+-doc "Generate vector items, including option-shaped values and arbitrary terms.".
 -spec item() -> proper_types:type().
 item() ->
     oneof([
@@ -531,6 +549,7 @@ item() ->
         term()
     ]).
 
+-doc "Generate deterministic index-aware mapping functions.".
 -spec map_fun() -> proper_types:type().
 map_fun() ->
     ?LET(
@@ -541,6 +560,7 @@ map_fun() ->
         end
     ).
 
+-doc "Generate deterministic left-to-right reducer functions.".
 -spec reduce_func() -> proper_types:type().
 reduce_func() ->
     ?LET(
@@ -551,6 +571,7 @@ reduce_func() ->
         end
     ).
 
+-doc "Generate deterministic right-to-left reducer functions.".
 -spec reduce_right_func() -> proper_types:type().
 reduce_right_func() ->
     ?LET(
@@ -561,6 +582,7 @@ reduce_right_func() ->
         end
     ).
 
+-doc "Generate deterministic right-to-left reducers that may halt early.".
 -spec reduce_right_while_func() -> proper_types:type().
 reduce_right_while_func() ->
     ?LET(
@@ -593,6 +615,7 @@ reduce_right_while_func() ->
         ])
     ).
 
+-doc "Generate deterministic left-to-right reducers that may halt early.".
 -spec reduce_while_func() -> proper_types:type().
 reduce_while_func() ->
     ?LET(
@@ -627,6 +650,7 @@ reduce_while_func() ->
 
 % reduce_while_func
 
+-doc "Generate deterministic index-aware ordering predicates.".
 -spec sort_by_func() -> proper_types:type().
 sort_by_func() ->
     ?LET(
@@ -637,6 +661,7 @@ sort_by_func() ->
         end
     ).
 
+-doc "Generate deterministic index-aware sort key functions.".
 -spec sort_by_key_func() -> proper_types:type().
 sort_by_key_func() ->
     ?LET(
@@ -647,6 +672,7 @@ sort_by_key_func() ->
         end
     ).
 
+-doc "Extract the updated vector from a mutating result or defer extraction symbolically.".
 -spec unwrap(Category, Result) -> MaybeResult when
     Category :: mutate | mutate_query | mutate_split,
     Result :: dynamic(),
