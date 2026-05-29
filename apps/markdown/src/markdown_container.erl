@@ -52,11 +52,11 @@ which they “contain”.
 
 -doc "Container kind.".
 -type kind() ::
-    %% [Block quote][crate::construct::block_quote].
+    %% [Block quote](`m:markdown_construct_block_quote`).
     block_quote
-    %% [List item][crate::construct::list_item].
+    %% [List item](`m:markdown_construct_list_item`).
     | list_item
-    %% [GFM: Footnote definition][crate::construct::gfm_footnote_definition].
+    %% [GFM: Footnote definition](`m:markdown_construct_gfm_footnote_definition`).
     | gfm_footnote_definition.
 
 -doc """
@@ -75,16 +75,34 @@ Practically, these fields are only used for list items.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Returns a block quote container state.
+
+`BlankInitial` records whether the container began from an initial blank line,
+and `Size` records the parsed container prefix size.
+""".
 -spec block_quote(BlankInitial, Size) -> Container when
     BlankInitial :: boolean(), Size :: markdown_types:usize(), Container :: t().
 block_quote(BlankInitial, Size) when is_boolean(BlankInitial) andalso ?is_usize(Size) ->
     #markdown_container{kind = ?FUNCTION_NAME, blank_initial = BlankInitial, size = Size}.
 
+-doc """
+Returns a list item container state.
+
+`BlankInitial` records whether the container began from an initial blank line,
+and `Size` records the parsed container prefix size.
+""".
 -spec list_item(BlankInitial, Size) -> Container when
     BlankInitial :: boolean(), Size :: markdown_types:usize(), Container :: t().
 list_item(BlankInitial, Size) when is_boolean(BlankInitial) andalso ?is_usize(Size) ->
     #markdown_container{kind = ?FUNCTION_NAME, blank_initial = BlankInitial, size = Size}.
 
+-doc """
+Returns a GFM footnote definition container state.
+
+`BlankInitial` records whether the container began from an initial blank line,
+and `Size` records the parsed container prefix size.
+""".
 -spec gfm_footnote_definition(BlankInitial, Size) -> Container when
     BlankInitial :: boolean(), Size :: markdown_types:usize(), Container :: t().
 gfm_footnote_definition(BlankInitial, Size) when is_boolean(BlankInitial) andalso ?is_usize(Size) ->
