@@ -22,6 +22,13 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_unist_position).
+-moduledoc """
+Construct and format unist source positions.
+
+A position stores the start and end points for a parsed source region. The
+`start` point is the first character in the region; the `'end'` point is the
+first character after the region, whether or not that character exists.
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -55,6 +62,12 @@ Location of a node in a source file.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return an `io:format/2` format string and data for a debug-style position.
+
+The rendered text has the same shape as unist position debug output:
+`Line:Column-Line:Column (Offset-Offset)`.
+""".
 -spec fmt(Position) -> {Format, Data} when Position :: t(), Format :: io:format(), Data :: [term()].
 fmt(Position = #markdown_unist_position{}) ->
     Start = Position#markdown_unist_position.start,
@@ -68,11 +81,20 @@ fmt(Position = #markdown_unist_position{}) ->
         End#markdown_unist_point.offset
     ]}.
 
+-doc """
+Construct a position from existing unist points.
+""".
 -spec new(Start, End) -> Position when
     Start :: markdown_unist_point:t(), End :: markdown_unist_point:t(), Position :: t().
 new(Start = #markdown_unist_point{}, End = #markdown_unist_point{}) ->
     #markdown_unist_position{start = Start, 'end' = End}.
 
+-doc """
+Construct a position from start and end coordinates.
+
+Line and column values are 1-indexed positive integers. Offset values are
+0-indexed non-negative integers.
+""".
 -spec new(StartLine, StartColumn, StartOffset, EndLine, EndColumn, EndOffset) -> Position when
     StartLine :: markdown_unist_point:line(),
     StartColumn :: markdown_unist_point:column(),
