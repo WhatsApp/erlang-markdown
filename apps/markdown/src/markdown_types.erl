@@ -22,6 +22,18 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_types).
+-moduledoc """
+Shared Erlang types and Unicode helpers used by the markdown parser.
+
+This module is the portability layer for scalar assumptions that are implicit in
+the source algorithms: `option(T)` uses `none | {some, T}`, unsigned integer
+aliases model bounded non-negative values, and `usize()` is represented with the
+same range as `u64()`.
+
+The Unicode helpers accept Erlang `unicode:chardata()`. Strict conversion
+functions raise `badarg` with formatter metadata on malformed or incomplete
+input; lossy conversion functions replace malformed input with U+FFFD.
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -81,9 +93,22 @@
 %%%=============================================================================
 
 -compile({inline, [dynamic_cast/1]}).
+-doc """
+Returns `X` unchanged while allowing generated or macro-expanded code to cross a
+static type boundary.
+
+This is an Erlang identity helper; it does not validate or convert the value at
+runtime.
+""".
 -spec dynamic_cast(term()) -> dynamic().
 dynamic_cast(X) -> X.
 
+-doc """
+Converts Unicode chardata to a UTF-8 binary.
+
+Malformed or incomplete input raises `badarg`; `format_error/2` turns the
+attached error metadata into a position-oriented Unicode diagnostic.
+""".
 -spec unicode_binary(CharData) -> UnicodeBinary when
     CharData :: unicode:chardata(), UnicodeBinary :: unicode:unicode_binary().
 unicode_binary(CharData) when is_binary(CharData) orelse is_list(CharData) ->
@@ -100,6 +125,12 @@ unicode_binary(CharData) when is_binary(CharData) orelse is_list(CharData) ->
             })
     end.
 
+-doc """
+Converts Unicode chardata to a UTF-8 binary, replacing malformed input with
+U+FFFD.
+
+Use `unicode_binary/1` when invalid input should be rejected.
+""".
 -spec unicode_binary_lossy(CharData) -> UnicodeBinary when
     CharData :: unicode:chardata(), UnicodeBinary :: unicode:unicode_binary().
 unicode_binary_lossy(CharData) when is_binary(CharData) orelse is_list(CharData) ->
@@ -110,6 +141,14 @@ unicode_binary_lossy(CharData) when is_binary(CharData) orelse is_list(CharData)
             unicode_binary_lossy(Encoded, InvalidCharData)
     end.
 
+-doc """
+Reads the next Unicode codepoint from chardata.
+
+The return value is `{Rest, {ok, none}}` at end of input,
+`{Rest, {ok, {some, CodePoint}}}` for a decoded codepoint, or
+`{Rest, {error, Error}}` when the next sequence is malformed. `Rest` is the
+remaining chardata after the consumed bytes, binary segment, or list element.
+""".
 -spec unicode_next(CharData) -> {Rest, Result} when
     CharData :: unicode:chardata(),
     Rest :: unicode:chardata(),
@@ -220,6 +259,12 @@ unicode_next([Chars | Rest]) when is_list(Chars) ->
             {[MoreChars | Rest], Result}
     end.
 
+-doc """
+Counts Unicode codepoints in a UTF-8 binary or Unicode string.
+
+Invalid binaries or strings raise `badarg` with Unicode error metadata that can
+be formatted by `format_error/2`.
+""".
 -spec unicode_length(UnicodeBinary | UnicodeString) -> UnicodeLength when
     UnicodeBinary :: unicode:unicode_binary(), UnicodeString :: string(), UnicodeLength :: non_neg_integer().
 unicode_length(UnicodeBinary) when is_binary(UnicodeBinary) ->
@@ -227,6 +272,12 @@ unicode_length(UnicodeBinary) when is_binary(UnicodeBinary) ->
 unicode_length(UnicodeString) when is_list(UnicodeString) ->
     unicode_string_length(UnicodeString, <<>>, 0).
 
+-doc """
+Converts Unicode chardata to an Erlang Unicode string.
+
+Malformed or incomplete input raises `badarg`; use `unicode_string_lossy/1` to
+replace malformed input with U+FFFD.
+""".
 -spec unicode_string(CharData) -> UnicodeString when CharData :: unicode:chardata(), UnicodeString :: string().
 unicode_string(CharData) when is_binary(CharData) orelse is_list(CharData) ->
     case unicode:characters_to_list(CharData, utf8) of
@@ -242,6 +293,10 @@ unicode_string(CharData) when is_binary(CharData) orelse is_list(CharData) ->
             })
     end.
 
+-doc """
+Converts Unicode chardata to an Erlang Unicode string, replacing malformed input
+with U+FFFD.
+""".
 -spec unicode_string_lossy(CharData) -> UnicodeString when CharData :: unicode:chardata(), UnicodeString :: string().
 unicode_string_lossy(CharData) when is_binary(CharData) orelse is_list(CharData) ->
     case unicode:characters_to_list(CharData, utf8) of
@@ -252,6 +307,12 @@ unicode_string_lossy(CharData) when is_binary(CharData) orelse is_list(CharData)
     end.
 
 -compile({inline, [usize_max/0]}).
+-doc """
+Returns the largest value accepted by `usize()`.
+
+The Erlang port represents `usize()` with the same non-negative range as
+`u64()`.
+""".
 -spec usize_max() -> usize().
 usize_max() ->
     16#FFFFFFFFFFFFFFFF.
@@ -265,6 +326,12 @@ usize_max() ->
 error_with_info(Reason, Args, Cause) ->
     erlang:error(Reason, Args, [{error_info, #{module => ?MODULE, cause => Cause}}]).
 
+-doc """
+Formats Unicode error metadata attached by the strict conversion helpers.
+
+The runtime calls this callback when rendering `badarg` errors raised through
+this module.
+""".
 -spec format_error(dynamic(), dynamic()) -> dynamic().
 format_error(_Reason, [{_M, _F, _As, Info} | _]) ->
     ErrorInfo = proplists:get_value(error_info, Info, #{}),
