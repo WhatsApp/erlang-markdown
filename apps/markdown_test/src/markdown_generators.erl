@@ -37,6 +37,16 @@ output or MDAST structure where applicable.
 - Use `proper_markdown_test` helpers for size/complexity control
 - Prefer small structures via `mostly_small_list/1`
 
+## Coverage scope
+
+These generators are not a port of the upstream fuzz targets, which feed
+arbitrary UTF-8 into multiple parser and renderer modes, and they are not meant
+to recreate every fixed CommonMark, GFM, MDX, frontmatter, or math fixture.
+They build grammar-aware Erlang binaries for focused parser/renderer
+properties where the expected shape is known by construction. Broader fixture
+parity and unconstrained byte/string fuzzing are covered by the dedicated
+example and end-to-end test suites instead of this shared generator surface.
+
 ## Generator categories
 
 - **Text**: plain text, whitespace handling
@@ -45,7 +55,7 @@ output or MDAST structure where applicable.
 - **Documents**: sequences of blocks
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
+-moduledoc #{created => "2026-05-27", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
