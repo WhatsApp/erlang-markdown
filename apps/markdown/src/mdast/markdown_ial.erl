@@ -23,7 +23,12 @@
 %%% % @format
 -module(markdown_ial).
 -moduledoc """
-Inline attribute list annotations for Mdast nodes.
+Kramdown-style inline attribute list extension for Mdast nodes.
+
+This extension enables the `attribute_list_flow` and `attribute_list_text`
+constructs with empty options. Parsed attributes are not native Mdast node
+fields; they are stored as node annotations under this module's key and exposed
+through `attributes/1` and `attributes_set/2`.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
@@ -55,16 +60,28 @@ Inline attribute list annotations for Mdast nodes.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return the parser constructs enabled by the inline attribute list extension.
+""".
 -spec constructs(State) -> Constructs when
     State :: markdown_extension:state(),
     Constructs :: markdown_extension:constructs().
 constructs(_State) ->
     #{attribute_list_flow => true, attribute_list_text => true}.
 
+-doc """
+Return the extension identifier used for option wiring and annotations.
+""".
 -spec id() -> Id when Id :: module().
 id() ->
     ?MODULE.
 
+-doc """
+Initialize the extension.
+
+Only an empty options map is accepted. Non-empty options return
+`{error, invalid_options}`.
+""".
 -spec init(Options) -> Result when Options :: map(), Result :: markdown_extension:init_result().
 init(Options) when map_size(Options) =:= 0 ->
     {ok, #{}};
@@ -73,6 +90,8 @@ init(_Options) ->
 
 -doc """
 Get inline attribute list attributes attached to an Mdast node.
+
+Returns an empty vector when the node has no `markdown_ial` annotation.
 """.
 -spec attributes(Node) -> Attributes when Node :: markdown_mdast_node:t(), Attributes :: attributes().
 attributes(Node = #markdown_mdast_node{}) ->
