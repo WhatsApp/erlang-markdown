@@ -26,6 +26,14 @@
 GFM: alignment of phrasing content.
 
 Used to align the contents of table cells within a table.
+
+Alignment values are represented as Erlang atoms: `left`, `right`, `center`, and
+`none`. The exported type for the `none` atom is named `nope/0` so it does not
+collide with Erlang's built-in `none()` type.
+
+This module deliberately only models the in-memory alignment atoms. JSON or term
+interchange rules such as converting an absent alignment to `null` belong in a
+dedicated mdast interchange API if one is added.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -70,6 +78,8 @@ See the `left` value of the `text-align` CSS property.
 No alignment.
 
 Phrasing content is aligned as defined by the host environment.
+The value returned by `none/0` is the atom `none`; the companion type is named
+`nope/0` to avoid conflicting with Erlang's built-in `none()` type.
 
 ```markdown
   | | aaa |
@@ -90,6 +100,11 @@ See the `right` value of the `text-align` CSS property.
 ```
 """.
 -type right() :: right.
+-doc """
+GFM table-cell alignment kind.
+
+Values are the atoms returned by `left/0`, `right/0`, `center/0`, and `none/0`.
+""".
 -type t() :: left() | right() | center() | nope().
 
 -export_type([
@@ -138,6 +153,8 @@ left() -> left.
 No alignment.
 
 Phrasing content is aligned as defined by the host environment.
+Returns the atom `none`; the exported type for that value is `nope/0` to avoid
+conflicting with Erlang's built-in `none()` type.
 
 ```markdown
   | | aaa |
