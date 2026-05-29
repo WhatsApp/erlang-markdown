@@ -343,7 +343,7 @@ At new container, but not a block quote, list item, or footnote definition.
 
 ```markdown
 > | a
-   ^
+    ^
 ```
 """.
 -spec container_new_before_not_footnote_definition(Tokenizer) -> {Tokenizer, State} when
