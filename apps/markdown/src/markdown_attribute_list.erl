@@ -24,9 +24,25 @@
 -module(markdown_attribute_list).
 -moduledoc """
 Utilities for kramdown-style inline attribute lists.
+
+This module handles the Erlang-local inline attribute-list extension used by
+the tokenizer and HTML renderer.  Raw attribute-list data is the bytes inside a
+`{: ...}` list, including the leading `:`.  `parse/1` accepts class shortcuts
+such as `.warning`, id shortcuts such as `#intro`, and named attributes such as
+`data-x=value`.
+
+Class shortcuts append to the `class` attribute with a space separator.  Id
+shortcuts set `id`.  Named attributes require an ASCII name whose first byte is
+`A..Z`, `a..z`, `0..9`, or `_`, and whose later bytes may also include `-` or
+`:`.
+
+Later named attributes replace earlier attributes with the same name, except
+that class shortcuts merge with an existing `class`.  Attribute values that
+start with a single or double quote are unquoted; a matching trailing quote is
+removed when present.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2026-05-23", modified => "2026-05-23"}.
+-moduledoc #{created => "2026-05-23", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -59,6 +75,11 @@ Utilities for kramdown-style inline attribute lists.
 
 -doc """
 Collect raw attribute-list data after an event at `Index`, if present.
+
+The event at `Index` is skipped as `Name`, followed by one optional
+`line_ending` or `blank_line_ending`.  Collection succeeds only when the next
+event enters `attribute_flow_list`; the returned binary is the concatenation of
+all exited `attribute_list_data` slices inside that list.
 """.
 -spec collect_after(Events, Bytes, Index, Name) -> OptionAttributeData when
     Events :: markdown_vec:t(Event),
@@ -82,6 +103,12 @@ collect_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes
 -doc """
 Collect raw span attribute-list data directly after an event at `Index`, if
 present.
+
+When `Index` already points at an exiting `Name` event, collection starts at
+the following event; otherwise the `Name` event pair is skipped first.  A
+single intervening `data` or `space_or_tab` event pair is treated as span
+attribute spacing only when its bytes are all spaces or tabs and it sits
+between the span exit and an `attribute_flow_list` enter event.
 """.
 -spec collect_text_after(Events, Bytes, Index, Name) -> OptionAttributeData when
     Events :: markdown_vec:t(Event),
@@ -110,6 +137,10 @@ collect_text_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(
 
 -doc """
 Collect raw span attribute-list data directly after an extension event.
+
+This is the extension-event variant of `collect_text_after/4`.  It accepts
+event names shaped as `{extension, Module, Name}` and applies the same
+space-or-tab-only spacing rule before looking for `attribute_flow_list`.
 """.
 -spec collect_text_after_extension(Events, Bytes, Index) -> OptionAttributeData when
     Events :: markdown_vec:t(Event),
@@ -139,6 +170,11 @@ collect_text_after_extension(Events = #markdown_vec{}, Bytes, Index) when is_bin
 
 -doc """
 Return true for the spacing token between a span and its text attribute list.
+
+The token at `Index` may be either the enter or exit side of a `data` or
+`space_or_tab` event pair.  It is considered attribute-list spacing only when
+the previous event exits `Name`, the next event enters `attribute_flow_list`,
+and the source bytes contain no characters other than spaces or tabs.
 """.
 -spec is_text_attribute_space(Events, Bytes, Index, Name) -> boolean() when
     Events :: markdown_vec:t(Event),
@@ -165,6 +201,12 @@ is_text_attribute_space(Events = #markdown_vec{}, Bytes, Index, Name) when is_bi
 -doc """
 Return true for the spacing token between an extension span and its text
 attribute list.
+
+The token at `Index` may be either the enter or exit side of a `data` or
+`space_or_tab` event pair.  It is considered attribute-list spacing only when
+the previous event exits an extension event, the next event enters
+`attribute_flow_list`, and the source bytes contain no characters other than
+spaces or tabs.
 """.
 -spec is_text_attribute_space_after_extension(Events, Bytes, Index) -> boolean() when
     Events :: markdown_vec:t(Event),
@@ -189,6 +231,21 @@ is_text_attribute_space_after_extension(Events = #markdown_vec{}, Bytes, Index) 
 
 -doc """
 Parse raw attribute-list data into normalized HTML attributes.
+
+Only binaries beginning with `:` are parsed; all other inputs return `[]`.
+After trimming leading and trailing ASCII whitespace, tokens are split on ASCII
+space, tab, CR, and LF outside quoted strings.  Backslashes escape the next byte
+inside quoted strings.
+
+Recognized tokens are:
+
+* `.class` to append to `class`.
+* `#id` to set `id`.
+* `name=value` to set a named attribute, splitting at the first `=`.
+
+Empty shortcuts, invalid attribute names, and tokens without `=` are ignored.
+Later duplicate names replace earlier values, while class shortcuts append to
+an existing `class` value.
 """.
 -spec parse(AttributeData) -> Attributes when
     AttributeData :: binary(), Attributes :: [attribute()].
@@ -200,6 +257,10 @@ parse(_AttributeData) ->
 
 -doc """
 Render raw attribute-list data as HTML attributes.
+
+The output starts with a leading space for each rendered attribute, suitable
+for appending inside an HTML start tag.  Attribute values are HTML-encoded when
+`EncodeHtml` is `true`; attribute names are emitted as parsed.
 """.
 -spec render(AttributeData, EncodeHtml) -> Attributes when
     AttributeData :: binary(), EncodeHtml :: boolean(), Attributes :: binary().
