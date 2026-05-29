@@ -26,10 +26,10 @@
 Info on a tag.
 
 JSX tags are parsed on their own.
-They’re matched together here.
+They are matched together here.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
+-moduledoc #{created => "2025-03-04", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
@@ -55,6 +55,15 @@ They’re matched together here.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Construct temporary state for an MDX JSX tag.
+
+`OptionName` is `none` for a fragment and `{some, Name}` for a named tag.
+`Attributes` contains already-parsed MDX JSX attribute content. `Close`
+tracks a closing marker, `SelfClosing` tracks a self-closing marker, and
+`Start`/`End` are the unist points captured for the tag while matching tags
+into mdast nodes.
+""".
 -spec new(OptionName, Attributes, Close, SelfClosing, Start, End) -> JsxTag when
     OptionName :: markdown_option:t(Name),
     Name :: binary(),
