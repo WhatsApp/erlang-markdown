@@ -58,6 +58,17 @@ Label start, looking for an end.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create a pending label-start entry.
+
+`Kind` identifies whether the opening marker starts a link, image, or GFM
+footnote label. `Start` stores the event-index range for the opening marker, and
+`Inactive` tracks link starts that must still find a matching closing bracket but
+can no longer form a link because they would contain another link.
+
+Label-start constructs add these entries while tokenizing; label-end resolution
+later consumes or updates them when a matching `]` is found.
+""".
 -spec new(Kind, Start, Inactive) -> LabelStart when
     Kind :: kind(), Start :: markdown_indices:t(), Inactive :: boolean(), LabelStart :: t().
 new(Kind, Start = #markdown_indices{}, Inactive) when ?is_markdown_label_kind(Kind) andalso is_boolean(Inactive) ->
