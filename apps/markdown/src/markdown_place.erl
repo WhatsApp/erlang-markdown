@@ -58,11 +58,22 @@ Somewhere.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Format a diagnostic place as line and column coordinates.
+
+Point places are formatted as `<line>:<column>`. Position places are formatted
+as `<start_line>:<start_column>-<end_line>:<end_column>`.
+""".
 -spec fmt(Place) -> {Format, Data} when Place :: t(), Format :: io:format(), Data :: [term()].
-fmt(#markdown_place{inner = Point = #markdown_unist_point{}}) ->
-    markdown_unist_point:fmt(Point);
-fmt(#markdown_place{inner = Position = #markdown_unist_position{}}) ->
-    markdown_unist_position:fmt(Position).
+fmt(#markdown_place{inner = #markdown_unist_point{line = Line, column = Column}}) ->
+    {"~w:~w", [Line, Column]};
+fmt(#markdown_place{
+    inner = #markdown_unist_position{
+        start = #markdown_unist_point{line = StartLine, column = StartColumn},
+        'end' = #markdown_unist_point{line = EndLine, column = EndColumn}
+    }
+}) ->
+    {"~w:~w-~w:~w", [StartLine, StartColumn, EndLine, EndColumn]}.
 
 -doc """
 At a point.

@@ -238,14 +238,14 @@ test_diagnostics_unist_and_place_formatting_contracts(_Config) ->
         "should format unist positions as start/end points"
     ),
     ?assertEqual(
-        <<"4:2 (20)">>,
+        <<"4:2">>,
         format_io(markdown_place:fmt(markdown_place:point(Start))),
-        "should delegate point places to unist point formatting"
+        "should format point places without offsets"
     ),
     ?assertEqual(
-        <<"4:2-5:7 (20-31)">>,
+        <<"4:2-5:7">>,
         format_io(markdown_place:fmt(markdown_place:position(Position))),
-        "should delegate position places to unist position formatting"
+        "should format position places as a start/end range without offsets"
     ),
     ok.
 
