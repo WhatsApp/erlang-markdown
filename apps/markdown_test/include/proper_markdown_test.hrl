@@ -9,6 +9,22 @@
 %%% @author Andrew Bennett <potatosaladx@meta.com>
 %%% @copyright (c) Meta Platforms, Inc. and affiliates.
 %%% @doc
+%%% Shared PropEr include for markdown property tests.
+%%%
+%%% This header sets the local PropEr flags before including PropEr itself:
+%%% `PROPER_NO_TRANS' avoids parse-transform expansion, and
+%%% `PROPER_NO_IMPORT_PARSE' avoids importing PropEr's parse helpers into every
+%%% markdown test module.
+%%%
+%%% The standard PropEr macros are redefined to keep the familiar `?FORALL',
+%%% `?LET', `?WHENFAIL', and related forms while wrapping delayed functions and
+%%% generated values with `markdown_test:dynamic_cast/1'.  That cast is an
+%%% identity function used to satisfy static typing around PropEr's dynamic
+%%% terms.
+%%%
+%%% Unless `PROPER_NO_IMPORTS' is set, the header also imports the shared
+%%% generator helpers from `proper_markdown_test' for size, complexity, and
+%%% optional-value control.
 %%%
 %%% @end
 %%% Created :  26 May 2026 by Andrew Bennett <potatosaladx@meta.com>
