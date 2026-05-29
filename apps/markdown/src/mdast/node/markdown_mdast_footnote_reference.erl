@@ -57,6 +57,13 @@ GFM: footnote reference.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return an empty footnote reference.
+
+The reference starts with no position, an empty identifier, and no label. The
+mdast compiler fills `identifier` and `label` from the parsed footnote call
+label when the surrounding media reference exits.
+""".
 -spec new() -> FootnoteReference when
     FootnoteReference :: t().
 new() ->
