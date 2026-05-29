@@ -128,8 +128,8 @@ retry(Name) when ?is_markdown_state_name(Name) -> {retry, Name}.
 -doc """
 Turn a final state into a result.
 
-This doesn’t work on future states ([`State::Next`], [`State::Retry`]),
-or on an attempt ([`State::Nok`]).
+This doesn’t work on future states (`{next, Name}`, `{retry, Name}`),
+or on an attempt failure (`nok`).
 
 But it turns the final result into an error if crashed.
 """.
