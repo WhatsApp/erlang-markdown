@@ -20,8 +20,24 @@
 %%%
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
-%%% @doc
+%%% @doc Shared Rust-to-Erlang utility macro shims.
 %%%
+%%% This include centralizes macros used by ported code to express common Rust
+%%% language and standard-library idioms in Erlang terms:
+%%%
+%%% * `?'format!'/2` returns a Unicode binary from an `io_lib:format/2`
+%%%   format string and argument list.
+%%% * `?'unreachable!'/2` raises `erlang:error(unreachable, [Message])`, where
+%%%   `Message` is the binary produced by `?'format!'/2`.
+%%% * `?'vec!'/1` converts an Erlang list into `markdown_vec:t/1`.
+%%% * `?is_*/1` integer macros are guard-safe checks for the Rust integer
+%%%   widths used by the port; `?is_usize/1` follows `markdown_types:usize()`
+%%%   and is represented as an unsigned 64-bit integer.
+%%% * Rust `Option<T>` is represented as `none | {some, Value}`. The option
+%%%   guard macros check that shape, and `?none` / `?some(Value)` construct it.
+%%%
+%%% The ASCII predicate macros mirror Rust's `is_ascii_*` helpers for byte or
+%%% character codepoints represented as Erlang integers.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
