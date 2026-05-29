@@ -33,7 +33,20 @@ GitHub Flavored Markdown.
 
 ```erlang
 CommonMark = markdown_options:default(),
-Gfm = markdown_options:gfm().
+Gfm = markdown_options:gfm(),
+
+Dangerous = markdown_options:default(#{
+    compile => #{
+        allow_dangerous_html => true,
+        allow_dangerous_protocol => true
+    }
+}),
+
+Mdx = markdown_options:mdx(#{
+    parse => #{
+        mdx_expression_parse => {some, fun expression_parser/2}
+    }
+}).
 ```
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
@@ -108,12 +121,22 @@ Gfm = markdown_options:gfm().
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Casts a compile-options record or overlay using the default top-level profile.
+""".
 -spec cast_compile(From) -> To when
     From :: markdown_compile_options:t() | markdown_compile_options:castable(),
     To :: markdown_compile_options:t().
 cast_compile(From) ->
     cast_compile(From, ?DEFAULT_CONFIG).
 
+-doc """
+Casts a compile-options record or overlay using the selected base options.
+
+When `Config` extends an existing `#markdown_options{}` record, nested compile
+overlays inherit that record's compile options. Other top-level profiles use the
+matching compile profile when one exists, or the default compile profile.
+""".
 -spec cast_compile(From, Config) -> To when
     From :: markdown_compile_options:t() | markdown_compile_options:castable(),
     Config :: config(),
@@ -129,21 +152,42 @@ cast_compile(From, Config) ->
     To = markdown_compile_options:new(From, CompileOptionsConfig),
     To.
 
+-doc """
+Casts one top-level option key and value using the default top-level profile.
+""".
 -spec cast_key_value(key(), castable_value()) -> {key(), value()}.
 cast_key_value(Key, Value) ->
     cast_key_value(Key, Value, ?DEFAULT_CONFIG).
 
+-doc """
+Casts one top-level option key and value.
+
+`compile` values are cast with `cast_compile/2`; `parse` values are cast with
+`cast_parse/2`; `extensions` values are cast to an extension registry. Use
+`new/1,2` or `put/3,4` when the synthetic `extensions` key should be applied to
+both parse and compile options.
+""".
 -spec cast_key_value(key(), castable_value(), config()) -> {key(), value()}.
 cast_key_value(K = compile, V, C) -> {K, cast_compile(markdown_types:dynamic_cast(V), C)};
 cast_key_value(K = parse, V, C) -> {K, cast_parse(markdown_types:dynamic_cast(V), C)};
 cast_key_value(K = extensions, V, _C) -> {K, cast_extensions(V)}.
 
+-doc """
+Casts a parse-options record or overlay using the default top-level profile.
+""".
 -spec cast_parse(From) -> To when
     From :: markdown_parse_options:t() | markdown_parse_options:castable(),
     To :: markdown_parse_options:t().
 cast_parse(From) ->
     cast_parse(From, ?DEFAULT_CONFIG).
 
+-doc """
+Casts a parse-options record or overlay using the selected base options.
+
+When `Config` extends an existing `#markdown_options{}` record, nested parse
+overlays inherit that record's parse options. Profile atoms are forwarded to
+`markdown_parse_options:new/2`.
+""".
 -spec cast_parse(From, Config) -> To when
     From :: markdown_parse_options:t() | markdown_parse_options:castable(),
     Config :: config(),
@@ -204,6 +248,12 @@ gfm() ->
 gfm(Castable) ->
     new(Castable, #{extend => gfm}).
 
+-doc """
+MDX options.
+
+This top-level helper combines `markdown_parse_options:mdx/0` with default HTML
+compile options. Use `mdx/1` to apply an Erlang map or keyword overlay.
+""".
 -spec mdx() -> Options when Options :: t().
 mdx() ->
     #markdown_options{
@@ -211,16 +261,46 @@ mdx() ->
         compile = markdown_compile_options:default()
     }.
 
+-doc """
+MDX options with an Erlang overlay.
+
+This top-level helper combines `markdown_parse_options:mdx/0` with default HTML
+compile options, then applies the supplied map or keyword overlay. It exists so
+callers can configure MDX parsing through the same `#markdown_options{}` API as
+CommonMark and GFM.
+""".
 -spec mdx(Castable) -> Options when Options :: t(), Castable :: castable().
 mdx(Castable) ->
     new(Castable, #{extend => mdx}).
 
+-doc """
+Builds top-level options from an options record, map, or keyword list.
+
+Maps and keyword lists may contain `parse` and `compile` overlays. They may also
+contain `extensions`, which is an Erlang shortcut applied to both nested parse
+and compile options after all other overlays have been cast.
+
+```erlang
+Options = markdown_options:new(#{
+    parse => #{constructs => #{gfm_table => true}},
+    compile => #{gfm_tagfilter => true},
+    extensions => [my_markdown_extension]
+}).
+```
+""".
 -spec new(Options | Castable) -> Options when Options :: t(), Castable :: castable().
 new(Options = #markdown_options{}) ->
     Options;
 new(Castable) ->
     new(Castable, ?DEFAULT_CONFIG).
 
+-doc """
+Builds top-level options from an explicit base profile.
+
+`Config` selects the base through `#{extend := commonmark | default | gfm | mdx
+| Options}`. Overlays are Erlang maps or keyword lists; nested `parse` and
+`compile` maps are cast through their respective option modules.
+""".
 -spec new(Options | Castable, Config) -> Options when Options :: t(), Castable :: castable(), Config :: config().
 new(Options = #markdown_options{}, _Config) ->
     Options;
@@ -255,11 +335,24 @@ new(Castable, Config = #{extend := Extend}) ->
             erlang:error(badarg, [Castable, Config])
     end.
 
+-doc """
+Sets one top-level option value on an existing options record.
+
+Uses the default top-level profile when a nested overlay needs profile-aware
+casting.
+""".
 -spec put(Options, Key, Value) -> Options when
     Options :: t(), Key :: key(), Value :: castable_value().
 put(Options = #markdown_options{}, Key, Value) ->
     put(Options, Key, Value, ?DEFAULT_CONFIG).
 
+-doc """
+Sets one top-level option value on an existing options record.
+
+`compile` and `parse` values replace their nested records after casting. The
+synthetic `extensions` key updates both nested extension registries; it is not a
+stored field on `#markdown_options{}`.
+""".
 -spec put(Options, Key, Value, Config) -> Options when
     Options :: t(), Key :: key(), Value :: castable_value(), Config :: config().
 put(Options = #markdown_options{}, extensions, Value, _Config) ->
