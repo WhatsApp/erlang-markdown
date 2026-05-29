@@ -394,6 +394,10 @@ label_escape(Tokenizer = #markdown_tokenizer{}) ->
 -doc """
 After definition label.
 
+The identifier is taken from the label-string events, materialized as a
+binary slice, and then normalized with
+`markdown_util_normalize_identifier:normalize_identifier/1`.
+
 ```markdown
 > | [^a]: b
         ^
