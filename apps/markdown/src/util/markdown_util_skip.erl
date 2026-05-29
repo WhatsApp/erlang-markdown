@@ -58,6 +58,12 @@ Move across lists of events.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Convert event names to the precomputed set form accepted by the skip helpers.
+
+Pass a `name_list()` when constructing names for one call, or reuse a `name_set()`
+returned from this function when making repeated calls with the same names.
+""".
 -spec names(NameList | NameSet) -> NameSet when NameList :: name_list(), NameSet :: name_set().
 names(NameList) when is_list(NameList) ->
     {set, sets:from_list(NameList, [{version, 2}])};
