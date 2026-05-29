@@ -23,7 +23,18 @@
 %%% % @format
 -module(markdown_vec_spbt_shim).
 -moduledoc """
+Stateful property-test adapter for vector implementations.
 
+This module exposes the generated command set used by
+`markdown_vec_spbt_statem` through one uniform interface. Each wrapper receives
+metadata containing `#{module := Module}` and dispatches to that module, usually
+`markdown_vec` for the implementation under test or `markdown_list_vec` for the
+reference model.
+
+Calls return `{ok, Value}` when the delegated operation succeeds. Exceptions
+from invalid generated commands are normalized to `error`, which lets the
+state-machine assertions compare valid results and rejected operations with the
+same adapter contract.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
