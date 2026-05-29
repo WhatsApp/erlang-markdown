@@ -21,7 +21,13 @@
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
 %%% @doc
+%%% Canonical record definitions for Erlang mdast trees.
 %%%
+%%% This include declares the parser-facing mdast node records, MDX helper
+%%% records, reference metadata, parser-only JSX tag state, and compile context
+%%% used by the `markdown_mdast_*` companion modules. Optional fields use
+%%% `markdown_option:t(T)` (`none` or `{some, Value}`), child lists and other
+%%% sequences use `markdown_vec:t(T)`, and textual payloads are `binary()`.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -31,11 +37,19 @@
 -define(MARKDOWN_MDAST_HRL, 1).
 
 %% MDX: attribute content.
+%%
+%% The inner value is built with `markdown_mdast_attribute_content:expression/1`
+%% for `{...expr}` attributes or `markdown_mdast_attribute_content:property/1`
+%% for named JSX properties.
 -record(markdown_mdast_attribute_content, {
     inner :: markdown_mdast_attribute_content:inner()
 }).
 
 %% MDX: attribute value.
+%%
+%% The inner value is built with `markdown_mdast_attribute_value:expression/1`
+%% for braced expression values or `markdown_mdast_attribute_value:literal/1`
+%% for static binary values.
 -record(markdown_mdast_attribute_value, {
     inner :: markdown_mdast_attribute_value:inner()
 }).
@@ -45,7 +59,10 @@
     stops :: markdown_vec:t(markdown_mdast_stop:t())
 }).
 
-%% HTML-compatible attribute attached to an Mdast block node.
+%% HTML-compatible attribute attached to a mdast block node.
+%%
+%% These attributes are an Erlang extension hook used by HTML and mdast
+%% extension code. They are not part of the upstream mdast node schema.
 -record(markdown_mdast_attribute, {
     name :: binary(),
     value :: binary()
@@ -101,7 +118,12 @@
     meta :: markdown_option:t(binary())
 }).
 
-%% Context used to compile markdown.
+%% Context used to compile markdown events into mdast nodes.
+%%
+%% This Erlang-only record is internal state for `markdown_mdast_compile_context`
+%% and the mdast event handlers. It keeps the immutable input events and source
+%% bytes, extension registry, inferred list metadata, parser flags, JSX tag
+%% matching state, media-reference stack, tree buffers, and current event index.
 -record(markdown_mdast_compile_context, {
     %% Static info.
     %%% List of events.
@@ -357,14 +379,14 @@
     position :: markdown_option:t(markdown_unist_position:t())
 }).
 
-%% Info on a tag.
+%% Parser state for an MDX JSX tag.
 %%
 %% JSX tags are parsed on their own.
-%% They’re matched together here.
+%% They are matched together here before flow or text JSX mdast nodes are built.
 -record(markdown_mdast_jsx_tag, {
     %% Optional tag name.
     %%
-    %% `None` means that it’s a fragment.
+    %% `none` means that it is a fragment.
     name :: markdown_option:t(binary()),
     %% List of attributes.
     attributes :: markdown_vec:t(markdown_mdast_attribute_content:t()),
@@ -528,7 +550,7 @@
 -record(markdown_mdast_mdx_jsx_attribute, {
     %% Void.
     %%% Positional info.
-    %% pub position: Option<Position>,
+    %%% Position is carried by the surrounding MDX JSX node.
     %%% Key.
     name :: binary(),
     %%% Value.
@@ -623,6 +645,11 @@
 }).
 
 %% Nodes.
+%%
+%% `inner` stores one concrete mdast node record wrapped by a constructor such
+%% as `markdown_mdast_node:paragraph/1`. `annotations` is Erlang extension
+%% metadata keyed by module, used by mdast extensions to attach data without
+%% changing the canonical node record shapes.
 -record(markdown_mdast_node, {
     inner :: markdown_mdast_node:inner(),
     annotations = #{} :: markdown_mdast_node:annotations()
@@ -643,10 +670,10 @@
 }).
 
 -record(markdown_mdast_root, {
-    % Parent.
-    %% Content model.
+    %% Parent.
+    %%% Content model.
     children :: markdown_vec:t(markdown_mdast_node:t()),
-    %% Positional info.
+    %%% Positional info.
     position :: markdown_option:t(markdown_unist_position:t())
 }).
 
@@ -657,7 +684,7 @@
     label = <<>> :: binary()
 }).
 
-%% MDX: relative byte index into a string, to an absolute byte index into the
+%% MDX: relative byte index into a binary, to an absolute byte index into the
 %% whole document.
 -record(markdown_mdast_stop, {
     relative :: non_neg_integer(),
