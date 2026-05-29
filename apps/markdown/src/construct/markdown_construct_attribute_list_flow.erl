@@ -137,7 +137,7 @@ can_associate(Events) ->
     Size = markdown_vec:size(Events),
     Size > 0 andalso
         case markdown_vec:get(Events, Size - 1) of
-            #markdown_event{kind = exit, name = line_ending} ->
+            #markdown_event{kind = exit, name = Name} when Name =:= line_ending orelse Name =:= blank_line_ending ->
                 has_association_event(Events, Size - 2);
             _ ->
                 false
@@ -149,7 +149,7 @@ has_association_event(_Events, Index) when Index < 0 ->
     false;
 has_association_event(Events, Index) ->
     case markdown_vec:get(Events, Index) of
-        #markdown_event{name = line_ending} ->
+        #markdown_event{name = Name} when Name =:= line_ending orelse Name =:= blank_line_ending ->
             has_association_event(Events, Index - 1);
         #markdown_event{name = attribute_flow_list} ->
             false;

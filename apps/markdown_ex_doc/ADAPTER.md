@@ -15,17 +15,16 @@ the same BEAM VM. There is no port, NIF, shell-out, or second markdown parser.
 
 ## Build wiring
 
-`mix test` prepends `_build/default/lib/*/ebin` to the code path; when those
-beams are missing, it first runs `rebar3 compile` at the umbrella root. That
-keeps Mix from evaluating the sibling rebar config as a dependency while still
-testing the adapter against the compiled umbrella application.
+`markdown_ex_doc` declares `{:markdown, path: "../markdown", manager: :rebar3}`
+as a normal Mix dependency, so Mix compiles the sibling Erlang application and
+puts it on the code path for tests and tasks.
 
-The umbrella's local `plugins/rebar3_ex_doc/` provider hands work off here via
-the `mix markdown_ex_doc` task (`Mix.Tasks.MarkdownExDoc`). The task uses the
-same `prepare_umbrella` shape as `mix test` — prepend umbrella ebins, call
-`rebar3 compile` if `:markdown` isn't loadable yet — then delegates to
+The umbrella's local `plugins/rebar3_markdown_ex_doc/` provider registers the
+`rebar3 markdown_ex_doc` command and hands work off here via the
+`mix markdown_ex_doc` task (`Mix.Tasks.MarkdownExDoc`). The task delegates to
 `MarkdownExDoc.CLI.main/1` with the upstream `ExDoc.CLI`-shaped argv
-(`[project, version, ebin_dir | switches]`).
+(`[project, version, ebin_dir | switches]`); the `:markdown` modules come from
+the declared dependency.
 
 ## Options
 

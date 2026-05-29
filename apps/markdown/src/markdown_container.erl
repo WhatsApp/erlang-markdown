@@ -25,11 +25,12 @@
 -moduledoc """
 Containers.
 
-Containers are found when tokenizing
-[document content][crate::construct::document].
+Containers are found when tokenizing [document content][].
 They parse a portion at the start of one or more lines.
 The rest of those lines is a different content type (specifically, flow),
 which they “contain”.
+
+[document content]: `m:markdown_construct_document`
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.

@@ -19,10 +19,8 @@ HTML AST tuples is documented in `ADAPTER.md`.
 
 ## Build
 
-The umbrella owns the Erlang code paths. `mix test` prepends
-`_build/default/lib/*/ebin` so calls into `:markdown` resolve at runtime; if
-those beams are not present yet, it first runs `rebar3 compile` at the
-umbrella root. From this directory:
+`markdown_ex_doc` depends on the sibling Erlang `:markdown` application as a
+local `manager: :rebar3` path dependency. From this directory:
 
 ```
 mix compile
@@ -30,25 +28,20 @@ mix test
 mix format
 ```
 
-A direct `{:markdown, path: "../markdown"}` Mix dependency is intentionally
-not used: Mix evaluates the sibling `rebar.config.script` without rebar3
-helper modules loaded, which then attempts to fetch test-only dependencies
-and fails. Compiling through rebar3 sidesteps that path.
-
 ## Status
 
 This project is a spike in progress. The adapter currently converts the
 common MDAST node shapes ExDoc needs (paragraphs, headings, emphasis,
 strong, code blocks, links, images, lists with task-list checkbox state,
 GFM tables with alignment, strikethrough, footnote references, raw HTML
-pass-through, and rewritten math). The local `rebar3 ex_doc` plugin
-(`plugins/rebar3_ex_doc/`) now drives this Mix project end-to-end and
+pass-through, and rewritten math). The local `rebar3 markdown_ex_doc` plugin
+(`plugins/rebar3_markdown_ex_doc/`) now drives this Mix project end-to-end and
 produces a doc tree under each app's `doc/` directory. The first HTML
 formatter slice consumes the provider's edoc chunks, builds ExDoc-shaped
 module/function/type nodes, and writes a module index plus per-module
-pages. Assets, sidebar/search, extras, ePub, and full upstream templates
-are still pending. Track the parity scoreboard in `PARITY.md` once it
-exists.
+pages using the upstream HTML shell, sidebar/search data, extras, and the
+built ExDoc asset output from `formatters/html/dist`. Track the parity
+scoreboard in `PARITY.md`.
 
 See `ADAPTER.md` for the MDAST → HTML AST shape contract.
 
@@ -57,20 +50,31 @@ See `ADAPTER.md` for the MDAST → HTML AST shape contract.
 From the umbrella root:
 
 ```
-rebar3 ex_doc -a markdown
+rebar3 markdown_ex_doc -a markdown
 ```
 
-The umbrella plugin compiles the project, runs `edoc` to generate
+The umbrella `markdown_ex_doc` plugin compiles the project, runs `edoc` to generate
 chunks, writes `docs.config`, and then shells out to
 `mix markdown_ex_doc` (a thin Mix task that delegates to
 `MarkdownExDoc.CLI.main/1`). The current HTML formatter writes
-`apps/markdown/doc/index.html` plus one page per module. The ePub
+`apps/markdown/doc-markdown_ex_doc/index.html` plus one page per module. The ePub
 formatter is still a placeholder `stub.epub` and will be replaced in a
 follow-up slice.
 
 The plugin keeps the upstream `rebar3_ex_doc` option surface (`-a`,
 `-o`, `--language`, `-l`, `-f`, `-n`, plus per-app `ex_doc` config)
-so the existing `apps/*/rebar.config` continues to work unchanged.
+so the existing `apps/*/rebar.config` continues to work unchanged. It also
+reads optional per-app `markdown_ex_doc` config and overlays it on top of
+`ex_doc` for local-only settings.
+
+HTML CSS and JavaScript come from the copied upstream asset tree. When files
+under `assets/` change, rebuild the generated formatter assets from this
+directory:
+
+```
+npm install --prefix assets
+npm run --prefix assets build
+```
 
 ## Rendering math and Mermaid
 

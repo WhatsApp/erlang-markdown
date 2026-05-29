@@ -69,7 +69,7 @@ Collect raw attribute-list data after an event at `Index`, if present.
     OptionAttributeData :: markdown_option:t(binary()).
 collect_after(Events = #markdown_vec{}, Bytes, Index, Name) when is_binary(Bytes) ->
     AfterBlock = markdown_util_skip:opt(Events, Index, [Name]),
-    AfterLineEnding = markdown_util_skip:opt(Events, AfterBlock, [line_ending]),
+    AfterLineEnding = markdown_util_skip:opt(Events, AfterBlock, [line_ending, blank_line_ending]),
     case markdown_vec:get_option(Events, AfterLineEnding) of
         {some, #markdown_event{kind = 'enter', name = attribute_flow_list}} ->
             AttributeEnd = markdown_util_skip:opt(Events, AfterLineEnding, [attribute_flow_list]),

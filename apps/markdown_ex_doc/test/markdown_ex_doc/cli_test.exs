@@ -58,7 +58,7 @@ defmodule MarkdownExDoc.CLITest do
     refute File.exists?(Path.join(output, "stub.epub"))
   end
 
-  test "copies the bundled upstream html assets", %{tmp: tmp} do
+  test "copies the built html asset output", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
@@ -76,7 +76,7 @@ defmodule MarkdownExDoc.CLITest do
       ])
     end)
 
-    source_dist = Path.expand("../../priv/dist", __DIR__)
+    source_dist = Path.expand("../../formatters/html/dist", __DIR__)
 
     source_files =
       source_dist
@@ -165,6 +165,44 @@ defmodule MarkdownExDoc.CLITest do
     assert module_page =~ ~s(<section class="docstring">)
     assert module_page =~ "hello(Name)"
     assert module_page =~ "Says hello."
+  end
+
+  test "applies configured module groups to the sidebar", %{tmp: tmp} do
+    ebin = write_chunk(tmp, :demo_module)
+    write_chunk(tmp, :demo_parser)
+    config = Path.join(tmp, "docs.config")
+
+    File.write!(config, ~S"""
+    {groups_for_modules, [
+        {<<"PUBLIC API">>, [demo_module]},
+        {<<"PARSER">>, [demo_parser]}
+    ]}.
+    """)
+
+    output = Path.join(tmp, "doc")
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "0.0.1",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config,
+        "-f",
+        "html"
+      ])
+    end)
+
+    [sidebar_file] = Path.wildcard(Path.join(output, "dist/sidebar_items-*.js"))
+    sidebar = File.read!(sidebar_file)
+
+    assert sidebar =~ ~s("id":"demo_module")
+    assert sidebar =~ ~s("group":"PUBLIC API")
+    assert sidebar =~ ~s("id":"demo_parser")
+    assert sidebar =~ ~s("group":"PARSER")
   end
 
   test "renders extras and points the main page at the configured extra", %{tmp: tmp} do

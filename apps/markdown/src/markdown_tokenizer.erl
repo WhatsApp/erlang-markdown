@@ -22,8 +22,19 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_tokenizer).
+-moduledoc """
+A tokenizer glues states from the state machine together.
+
+It facilitates everything needed to turn bytes into events with a state
+machine.
+It also enables the logic needed for parsing markdown, such as an
+[`attempt`][] to try and parse something, which can succeed or, when
+unsuccessful, revert the attempt.
+
+[`attempt`]: `attempt/3`
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
--moduledoc #{created => "2025-03-05", modified => "2025-03-05"}.
+-moduledoc #{created => "2025-03-05", modified => "2026-05-29"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
 -compile(warn_missing_spec_all).
 -compile({inline, [byte_action/2, consume_action/6, expect/2, move_one/2, move_one_action/5]}).

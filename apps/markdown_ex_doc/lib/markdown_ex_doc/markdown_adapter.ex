@@ -1,10 +1,48 @@
 defmodule MarkdownExDoc.MarkdownAdapter do
   @moduledoc false
 
+  require Record
+
   @type ast :: term()
   @type message :: {atom(), non_neg_integer(), String.t()}
 
   @admonition_classes ~w(warning error info tip neutral)
+  @mdast_header "markdown/include/markdown_mdast.hrl"
+  @mdast_records [
+    :markdown_mdast_blockquote,
+    :markdown_mdast_break,
+    :markdown_mdast_code,
+    :markdown_mdast_definition,
+    :markdown_mdast_delete,
+    :markdown_mdast_emphasis,
+    :markdown_mdast_attribute,
+    :markdown_mdast_footnote_definition,
+    :markdown_mdast_footnote_reference,
+    :markdown_mdast_heading,
+    :markdown_mdast_html,
+    :markdown_mdast_image,
+    :markdown_mdast_image_reference,
+    :markdown_mdast_inline_code,
+    :markdown_mdast_inline_math,
+    :markdown_mdast_link,
+    :markdown_mdast_link_reference,
+    :markdown_mdast_list,
+    :markdown_mdast_list_item,
+    :markdown_mdast_math,
+    :markdown_mdast_node,
+    :markdown_mdast_paragraph,
+    :markdown_mdast_root,
+    :markdown_mdast_strong,
+    :markdown_mdast_table,
+    :markdown_mdast_table_cell,
+    :markdown_mdast_table_row,
+    :markdown_mdast_text,
+    :markdown_mdast_thematic_break
+  ]
+
+  for record <- @mdast_records do
+    Record.defrecordp(record, Record.extract(record, from_lib: @mdast_header))
+  end
 
   @spec available?() :: boolean()
   def available? do
@@ -26,7 +64,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   @spec as_ast(String.t(), keyword()) :: {:ok | :error, ast(), [message()]}
   def as_ast(text, opts \\ []) when is_binary(text) and is_list(opts) do
-    case apply(:markdown, :to_mdast, [text, parse_options(opts)]) do
+    case :markdown.to_mdast(text, parse_options(opts)) do
       {:ok, mdast} ->
         {:ok, mdast_to_ast(mdast), []}
 
@@ -45,13 +83,10 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         []
       end
 
-    constructs =
-      apply(:markdown_construct_options, :new, [construct_overrides, %{extend: extend}])
-
-    apply(:markdown_parse_options, :new, [
-      [{:constructs, constructs}],
+    :markdown_parse_options.new(
+      [{:constructs, construct_overrides}, {:extensions, [:markdown_ial]}],
       %{extend: extend}
-    ])
+    )
   end
 
   defp print_messages(messages, opts) do
@@ -64,7 +99,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:error, 1, inspect(message)}
   end
 
-  defp mdast_to_ast({:markdown_mdast_node, inner, _annotations}) do
+  defp mdast_to_ast(markdown_mdast_node(inner: inner)) do
     definitions = collect_definitions(inner, %{})
 
     inner
@@ -72,46 +107,48 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     |> fixup()
   end
 
-  defp mdast_to_ast({:markdown_mdast_node, inner, _annotations}, ctx) do
-    mdast_to_ast(inner, ctx)
+  defp mdast_to_ast(node = markdown_mdast_node(inner: inner), ctx) do
+    inner
+    |> mdast_to_ast(ctx)
+    |> apply_ial_attrs(node)
   end
 
-  defp mdast_to_ast({:markdown_mdast_root, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_root(children: children), ctx) do
     children_to_ast(children, ctx)
   end
 
-  defp mdast_to_ast({:markdown_mdast_paragraph, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_paragraph(children: children), ctx) do
     {:p, [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_delete, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_delete(children: children), ctx) do
     {:del, [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_heading, children, _position, depth}, ctx) do
+  defp mdast_to_ast(markdown_mdast_heading(children: children, depth: depth), ctx) do
     {String.to_atom("h#{depth}"), [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_text, value, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_text(value: value), _ctx) do
     value
   end
 
-  defp mdast_to_ast({:markdown_mdast_emphasis, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_emphasis(children: children), ctx) do
     {:em, [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_strong, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_strong(children: children), ctx) do
     {:strong, [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_inline_code, value, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_inline_code(value: value), _ctx) do
     # Match EarmarkParser, which tags inline code spans with class="inline"
     # (ExDoc's HTML stylesheet targets `code.inline`). Block/fenced code goes
     # through the separate :markdown_mdast_code clause below.
     {:code, [class: "inline"], [value], %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_code, value, _position, lang, _meta}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_code(value: value, lang: lang), _ctx) do
     attrs =
       case option_value(lang) do
         nil -> []
@@ -121,11 +158,14 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:pre, [], [{:code, attrs, [value], %{}}], %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_blockquote, children, _position}, ctx) do
+  defp mdast_to_ast(markdown_mdast_blockquote(children: children), ctx) do
     {:blockquote, [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_list, children, _position, ordered?, start, _spread}, ctx) do
+  defp mdast_to_ast(
+         markdown_mdast_list(children: children, ordered: ordered?, start: start, spread: spread),
+         ctx
+       ) do
     tag = if ordered?, do: :ol, else: :ul
 
     attrs =
@@ -133,11 +173,13 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         do: [start: option_value(start)],
         else: []
 
-    {tag, attrs, children_to_ast(children, ctx), %{}}
+    item_ctx = Map.put(ctx, :tight_list?, not spread)
+
+    {tag, attrs, children_to_ast(children, item_ctx), %{}}
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_list_item, children, _position, _spread, checked},
+         markdown_mdast_list_item(children: children, spread: spread, checked: checked),
          ctx
        ) do
     attrs =
@@ -147,43 +189,48 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         false -> [class: "unchecked"]
       end
 
-    {:li, attrs, children_to_ast(children, ctx), %{}}
+    children =
+      children
+      |> children_to_ast(ctx)
+      |> maybe_unwrap_tight_list_paragraphs(ctx, spread)
+
+    {:li, attrs, children, %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_link, children, _position, url, title}, ctx) do
+  defp mdast_to_ast(markdown_mdast_link(children: children, url: url, title: title), ctx) do
     attrs = optional_attr([href: url], :title, option_value(title))
     {:a, attrs, children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_image, _position, alt, url, title}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_image(alt: alt, url: url, title: title), _ctx) do
     attrs = optional_attr([src: url, alt: alt], :title, option_value(title))
     {:img, attrs, [], %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_thematic_break, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_thematic_break(), _ctx) do
     {:hr, [], [], %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_break, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_break(), _ctx) do
     {:br, [], [], %{}}
   end
 
-  defp mdast_to_ast({:markdown_mdast_html, value, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_html(value: value), _ctx) do
     case Regex.run(~r/\A<!--(.*)-->\z/s, value) do
       [_, content] -> {:comment, [], [content], %{comment: true}}
       _ -> value
     end
   end
 
-  defp mdast_to_ast({:markdown_mdast_inline_math, value, _position}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_inline_math(value: value), _ctx) do
     "$#{value}$"
   end
 
-  defp mdast_to_ast({:markdown_mdast_math, value, _position, _meta}, _ctx) do
+  defp mdast_to_ast(markdown_mdast_math(value: value), _ctx) do
     "$$\n#{value}\n$$"
   end
 
-  defp mdast_to_ast({:markdown_mdast_table, children, _position, align}, ctx) do
+  defp mdast_to_ast(markdown_mdast_table(children: children, align: align), ctx) do
     [header_row | body_rows] = vec_to_list(children)
     aligns = vec_to_list(align)
 
@@ -195,7 +242,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_footnote_reference, _position, identifier, _label},
+         markdown_mdast_footnote_reference(identifier: identifier),
          _ctx
        ) do
     href = "#fn:" <> identifier
@@ -205,7 +252,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_footnote_definition, children, _position, identifier, _label},
+         markdown_mdast_footnote_definition(children: children, identifier: identifier),
          ctx
        ) do
     {:section, [class: "footnote-definition", id: "fn:" <> identifier],
@@ -213,14 +260,14 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_definition, _position, _url, _title, _identifier, _label},
+         markdown_mdast_definition(),
          _ctx
        ) do
     []
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_link_reference, children, _position, _kind, identifier, _label},
+         markdown_mdast_link_reference(children: children, identifier: identifier),
          ctx
        ) do
     case Map.get(ctx.definitions, String.downcase(identifier)) do
@@ -234,7 +281,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(
-         {:markdown_mdast_image_reference, _position, alt, _kind, identifier, _label},
+         markdown_mdast_image_reference(alt: alt, identifier: identifier),
          ctx
        ) do
     case Map.get(ctx.definitions, String.downcase(identifier)) do
@@ -261,7 +308,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     end
   end
 
-  defp render_table_row({:markdown_mdast_table_row, cells, _position}, aligns, cell_tag, ctx) do
+  defp render_table_row(markdown_mdast_table_row(children: cells), aligns, cell_tag, ctx) do
     rendered_cells =
       cells
       |> vec_to_list()
@@ -273,30 +320,41 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:tr, [], rendered_cells, %{}}
   end
 
-  defp render_table_row({:markdown_mdast_node, inner, _annotations}, aligns, cell_tag, ctx) do
+  defp render_table_row(markdown_mdast_node(inner: inner), aligns, cell_tag, ctx) do
     render_table_row(inner, aligns, cell_tag, ctx)
   end
 
-  defp render_table_cell({:markdown_mdast_table_cell, children, _position}, align, cell_tag, ctx) do
+  defp render_table_cell(markdown_mdast_table_cell(children: children), align, cell_tag, ctx) do
     {cell_tag, align_style_attrs(align), children_to_ast(children, ctx), %{}}
   end
 
-  defp render_table_cell({:markdown_mdast_node, inner, _annotations}, align, cell_tag, ctx) do
+  defp render_table_cell(markdown_mdast_node(inner: inner), align, cell_tag, ctx) do
     render_table_cell(inner, align, cell_tag, ctx)
   end
 
-  defp collect_definitions({:markdown_mdast_node, inner, _annotations}, acc) do
+  defp maybe_unwrap_tight_list_paragraphs(children, ctx, spread) do
+    if Map.get(ctx, :tight_list?, false) and not spread do
+      Enum.flat_map(children, fn
+        {:p, [], paragraph_children, %{}} -> paragraph_children
+        other -> [other]
+      end)
+    else
+      children
+    end
+  end
+
+  defp collect_definitions(markdown_mdast_node(inner: inner), acc) do
     collect_definitions(inner, acc)
   end
 
-  defp collect_definitions({:markdown_mdast_root, children, _position}, acc) do
+  defp collect_definitions(markdown_mdast_root(children: children), acc) do
     children
     |> vec_to_list()
     |> Enum.reduce(acc, &collect_definitions/2)
   end
 
   defp collect_definitions(
-         {:markdown_mdast_definition, _position, url, title, identifier, _label},
+         markdown_mdast_definition(url: url, title: title, identifier: identifier),
          acc
        ) do
     Map.put(acc, String.downcase(identifier), {url, option_value(title)})
@@ -308,10 +366,9 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   defp fixup({:blockquote, attrs, [{tag, h_attrs, h_content, h_meta} | rest], meta})
        when tag in [:h3, :h4] do
-    case admonition(h_content) do
-      {classes, h_content} ->
+    case admonition(h_attrs, h_content) do
+      {classes, h_attrs, h_content} ->
         section_attrs = admonition_attrs(attrs, classes)
-        h_attrs = Keyword.put(h_attrs, :class, "admonition-title #{classes}")
         fixup({:section, section_attrs, [{tag, h_attrs, h_content, h_meta} | rest], meta})
 
       nil ->
@@ -340,14 +397,33 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   defp fixup_list([head | tail], acc) do
     case fixup(head) do
-      [] -> fixup_list(tail, acc)
-      fixed -> fixup_list(tail, [fixed | acc])
+      [] ->
+        fixup_list(tail, acc)
+
+      fixed ->
+        {fixed, tail} = maybe_attach_following_ial(fixed, tail)
+        fixup_list(tail, [fixed | acc])
     end
   end
 
   defp fixup_list([], acc), do: Enum.reverse(acc)
 
-  defp admonition([text]) when is_binary(text) do
+  defp admonition(attrs, content) do
+    admonition_from_attrs(attrs, content) || admonition_from_content(attrs, content)
+  end
+
+  defp admonition_from_attrs(attrs, content) do
+    with classes when is_binary(classes) <- Keyword.get(attrs, :class),
+         class_names <- String.split(classes),
+         [_ | _] = admonitions <- Enum.filter(class_names, &(&1 in @admonition_classes)) do
+      {Enum.join(admonitions, " "), Keyword.put(attrs, :class, "admonition-title #{classes}"),
+       content}
+    else
+      _ -> nil
+    end
+  end
+
+  defp admonition_from_content(attrs, [text]) when is_binary(text) do
     case Regex.run(~r/\s*\{:\s+((?:\.[[:alnum:]_-]+\s*)+)\}\s*$/u, text) do
       [marker, classes] ->
         class_names =
@@ -358,8 +434,14 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         admonitions = Enum.filter(class_names, &(&1 in @admonition_classes))
 
         case admonitions do
-          [] -> nil
-          [_ | _] -> {Enum.join(admonitions, " "), [String.trim_trailing(text, marker)]}
+          [] ->
+            nil
+
+          [_ | _] ->
+            classes = Enum.join(admonitions, " ")
+
+            {classes, Keyword.put(attrs, :class, "admonition-title #{classes}"),
+             [String.trim_trailing(text, marker)]}
         end
 
       nil ->
@@ -367,7 +449,75 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     end
   end
 
-  defp admonition(_other), do: nil
+  defp admonition_from_content(_attrs, _other), do: nil
+
+  defp apply_ial_attrs(ast = {tag, attrs, children, meta}, node) when is_atom(tag) do
+    case ial_attrs(node) do
+      [] -> ast
+      ial_attrs -> {tag, merge_attrs(attrs, ial_attrs), children, meta}
+    end
+  end
+
+  defp apply_ial_attrs(ast, _node), do: ast
+
+  defp ial_attrs(node) do
+    node
+    |> :markdown_ial.attributes()
+    |> vec_to_list()
+    |> Enum.map(&ial_attr/1)
+  end
+
+  defp ial_attr(markdown_mdast_attribute(name: name, value: value)) do
+    {String.to_atom(name), value}
+  end
+
+  defp maybe_attach_following_ial(ast = {_tag, _attrs, _children, _meta}, [text | tail])
+       when is_binary(text) do
+    case leading_ial_attrs(text) do
+      {:ok, ial_attrs, rest} ->
+        {merge_ast_attrs(ast, ial_attrs), maybe_keep_text(rest, tail)}
+
+      :error ->
+        {ast, [text | tail]}
+    end
+  end
+
+  defp maybe_attach_following_ial(ast, tail), do: {ast, tail}
+
+  defp leading_ial_attrs(text) do
+    case Regex.run(~r/\A[ \t]*\{:(?<attrs>[^}\n]*)\}(?<rest>.*)\z/s, text,
+           capture: ["attrs", "rest"]
+         ) do
+      [attrs, rest] ->
+        case ial_attrs_from_text(":" <> attrs) do
+          [] -> :error
+          ial_attrs -> {:ok, ial_attrs, rest}
+        end
+
+      nil ->
+        :error
+    end
+  end
+
+  defp ial_attrs_from_text(text) do
+    text
+    |> :markdown_attribute_list.parse()
+    |> Enum.map(fn {name, value} -> {String.to_atom(name), value} end)
+  end
+
+  defp maybe_keep_text("", tail), do: tail
+  defp maybe_keep_text(text, tail), do: [text | tail]
+
+  defp merge_ast_attrs({tag, attrs, children, meta}, ial_attrs) do
+    {tag, merge_attrs(attrs, ial_attrs), children, meta}
+  end
+
+  defp merge_attrs(attrs, ial_attrs) do
+    Enum.reduce(ial_attrs, attrs, fn
+      {:class, class}, attrs -> add_class(attrs, class)
+      {key, value}, attrs -> Keyword.put(attrs, key, value)
+    end)
+  end
 
   defp admonition_attrs(attrs, classes) do
     attrs
@@ -395,7 +545,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp align_style_attrs(:center), do: [style: "text-align: center;"]
   defp align_style_attrs(_), do: []
 
-  defp vec_to_list(vec), do: apply(:markdown_vec, :to_list, [vec])
+  defp vec_to_list(vec), do: :markdown_vec.to_list(vec)
 
   defp option_value({:some, value}), do: value
   defp option_value(:none), do: nil

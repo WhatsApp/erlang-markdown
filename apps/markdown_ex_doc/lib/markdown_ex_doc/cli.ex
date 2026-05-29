@@ -116,13 +116,14 @@ defmodule MarkdownExDoc.CLI do
 
     modules =
       ebin_dir
-      |> ExDoc.Retriever.docs_from_dir(retriever_opts)
+      |> Markdown.ExDoc.Retriever.docs_from_dir(retriever_opts)
       |> elem(0)
+      |> group_modules(opts[:groups_for_modules])
 
     extras = build_extras(opts, retriever_opts)
 
     result =
-      ExDoc.Formatter.HTML.run(
+      Markdown.ExDoc.Formatter.HTML.run(
         %{
           project: to_string(project),
           version: to_string(version),
@@ -178,8 +179,46 @@ defmodule MarkdownExDoc.CLI do
         []
 
       list when is_list(list) ->
-        ExDoc.Extras.build(list, retriever_opts)
+        Markdown.ExDoc.Extras.build(list, retriever_opts)
     end
+  end
+
+  defp group_modules(modules, nil), do: modules
+
+  defp group_modules(modules, groups_for_modules) when is_list(groups_for_modules) do
+    groups = normalize_module_groups(groups_for_modules)
+
+    modules
+    |> Enum.map(fn module -> %{module | group: module_group(groups, module)} end)
+    |> Enum.sort_by(fn module -> {group_index(groups, module.group), module.id} end)
+  end
+
+  defp group_modules(modules, _groups_for_modules), do: modules
+
+  defp normalize_module_groups(groups) do
+    Enum.map(groups, fn {group, patterns} -> {to_string(group), List.wrap(patterns)} end)
+  end
+
+  defp module_group(groups, module) do
+    Enum.find_value(groups, fn {group, patterns} ->
+      Enum.any?(patterns, &module_matches_group?(&1, module)) && group
+    end)
+  end
+
+  defp module_matches_group?(%Regex{} = regex, module), do: Regex.match?(regex, module.id)
+  defp module_matches_group?(pattern, module) when is_binary(pattern), do: pattern == module.id
+  defp module_matches_group?(pattern, module) when is_atom(pattern), do: pattern == module.module
+
+  defp module_matches_group?(pattern, module) when is_list(pattern) do
+    to_string(pattern) == module.id
+  end
+
+  defp module_matches_group?(pattern, module) when is_function(pattern) do
+    pattern.(module.metadata)
+  end
+
+  defp group_index(groups, group) do
+    Enum.find_index(groups, fn {candidate, _patterns} -> candidate == group end) || -1
   end
 
   defp string_opt(nil, default), do: default

@@ -1029,12 +1029,14 @@ on_enter_list(
         list_depth = ListDepth2, list_looseness = OptionListLooseness2, tight_stack = TightStack2
     },
     CompileContext3 = markdown_html_compile_context:line_ending_if_needed(CompileContext2),
+    Event = markdown_vec:get(Events, Index),
+    Attributes = block_attribute_list_after(CompileContext3, Event#markdown_event.name),
     %% Note: no `>`.
     CompileContext4 = markdown_html_compile_context:push(
         CompileContext3,
-        case markdown_vec:get(Events, Index) of
-            #markdown_event{name = 'list_ordered'} -> <<"<ol">>;
-            _ -> <<"<ul">>
+        case Event of
+            #markdown_event{name = 'list_ordered'} -> <<"<ol", Attributes/binary>>;
+            _ -> <<"<ul", Attributes/binary>>
         end
     ),
     CompileContext5 = CompileContext4#markdown_html_compile_context{list_expect_first_marker = {some, true}},

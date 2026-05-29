@@ -23,7 +23,7 @@
 %%% % @format
 -module(markdown_construct_block_quote).
 -moduledoc """
-Block quotes occur in the `document` content type.
+Block quotes occur in the [`document`](`m:markdown_construct_document`) content type.
 
 ## Grammar
 
@@ -57,15 +57,15 @@ Never use lazy continuation.
 
 ## Tokens
 
-*   `BlockQuote`
-*   `BlockQuoteMarker`
-*   `BlockQuotePrefix`
-*   `SpaceOrTab`
+* [`block_quote`](`markdown_event:block_quote/3`)
+* [`block_quote_marker`](`markdown_event:block_quote_marker/3`)
+* [`block_quote_prefix`](`markdown_event:block_quote_prefix/3`)
+* [`space_or_tab`](`markdown_event:space_or_tab/3`)
 
 ## References
 
-*   [`block-quote.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/block-quote.js)
-*   [*§ 5.1 Block quotes* in `CommonMark`](https://spec.commonmark.org/0.31/#block-quotes)
+* [`block-quote.js` in `micromark`](https://github.com/micromark/micromark/blob/main/packages/micromark-core-commonmark/dev/lib/block-quote.js)
+* [*§ 5.1 Block quotes* in `CommonMark`](https://spec.commonmark.org/0.31/#block-quotes)
 
 [html-blockquote]: https://html.spec.whatwg.org/multipage/grouping-content.html#the-blockquote-element
 [commonmark-block]: https://spec.commonmark.org/0.31/#phase-1-block-structure
@@ -96,7 +96,7 @@ Start of block quote.
 
 ```markdown
 > | > a
-   ^
+    ^
 ```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
@@ -120,7 +120,7 @@ Start of block quote continuation.
 Also used to parse the first block quote opening.
 
 ```markdown
-| > a
+  | > a
 > | > b
     ^
 ```
@@ -155,7 +155,7 @@ At `>`, after optional whitespace.
 Also used to parse the first block quote opening.
 
 ```markdown
-    | > a
+  | > a
 > | > b
     ^
 ```

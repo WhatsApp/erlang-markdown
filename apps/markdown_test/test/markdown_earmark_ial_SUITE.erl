@@ -55,11 +55,13 @@
     test_earmark_ial_fenced_code_literal/1,
     test_earmark_ial_indented_code_attribute/1,
     test_earmark_ial_indented_code_mdast_attribute/1,
-    test_earmark_ial_list_item_unsupported/1,
+    test_earmark_ial_list_attributes/1,
+    test_earmark_ial_list_mdast_attributes/1,
     test_earmark_block_ial_standalone_verbatim/1,
     test_earmark_block_ial_standalone_mdast_verbatim/1,
     test_earmark_block_ial_standalone_spaced_verbatim/1,
     test_earmark_block_ial_between_paragraphs/1,
+    test_earmark_block_ial_after_blank_line/1,
     test_earmark_block_ial_indented_literal/1,
     test_earmark_block_ial_trailing_spaces/1,
     test_earmark_block_ial_consecutive_unassociated/1,
@@ -183,11 +185,13 @@ groups() ->
             test_earmark_ial_fenced_code_literal,
             test_earmark_ial_indented_code_attribute,
             test_earmark_ial_indented_code_mdast_attribute,
-            test_earmark_ial_list_item_unsupported,
+            test_earmark_ial_list_attributes,
+            test_earmark_ial_list_mdast_attributes,
             test_earmark_block_ial_standalone_verbatim,
             test_earmark_block_ial_standalone_mdast_verbatim,
             test_earmark_block_ial_standalone_spaced_verbatim,
             test_earmark_block_ial_between_paragraphs,
+            test_earmark_block_ial_after_blank_line,
             test_earmark_block_ial_indented_literal,
             test_earmark_block_ial_trailing_spaces,
             test_earmark_block_ial_consecutive_unassociated,
@@ -381,14 +385,30 @@ test_earmark_ial_indented_code_mdast_attribute(_Config) ->
         "should apply a following block IAL attribute to indented code mdast"
     ).
 
--spec test_earmark_ial_list_item_unsupported(Config) -> markdown_test:testcase() when
+-spec test_earmark_ial_list_attributes(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
-test_earmark_ial_list_item_unsupported(_Config) ->
-    %% Source: https://github.com/RobertDober/earmark_parser/blob/master/test/acceptance/ast/ial_test.exs
+test_earmark_ial_list_attributes(_Config) ->
     ?assertMatch(
-        {ok, <<"<ul>\n<li>li with IAL</li>\n</ul>\n"/utf8>>},
+        {ok, <<"<ul class=\"class1 class2\">\n<li>li with IAL</li>\n</ul>\n"/utf8>>},
         markdown:to_html_with_options(<<"- li with IAL\n{:.class1 .class2}\n"/utf8>>, ?ial),
-        "should leave list-item block IALs unsupported"
+        "should apply block IAL classes to the previous list"
+    ),
+    ?assertMatch(
+        {ok, <<"<ol style=\"list-style: lower-latin\">\n<li>one</li>\n<li>two</li>\n</ol>\n"/utf8>>},
+        markdown:to_html_with_options(<<"1. one\n2. two\n{:style=\"list-style: lower-latin\"}\n"/utf8>>, ?ial),
+        "should apply style block IALs to the previous ordered list"
+    ).
+
+-spec test_earmark_ial_list_mdast_attributes(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_ial_list_mdast_attributes(_Config) ->
+    {ok, #markdown_mdast_node{inner = #markdown_mdast_root{children = Children}}} =
+        markdown:to_mdast(<<"1. one\n2. two\n{:style=\"list-style: lower-latin\"}\n"/utf8>>, ?ial_parse),
+    List = markdown_vec:get(Children, 0),
+    ?assertEqual(
+        ?'vec!'([markdown_mdast_attribute:new(<<"style">>, <<"list-style: lower-latin">>)]),
+        markdown_ial:attributes(List),
+        "should apply style block IALs to list mdast"
     ).
 
 -spec test_earmark_block_ial_standalone_verbatim(Config) -> markdown_test:testcase() when
@@ -436,6 +456,15 @@ test_earmark_block_ial_between_paragraphs(_Config) ->
         {ok, <<"<p hello=\"world\">Before</p>\n<p>After</p>\n"/utf8>>},
         markdown:to_html_with_options(<<"Before\n{:hello=world}\nAfter\n"/utf8>>, ?ial),
         "should associate a block IAL only with the preceding paragraph"
+    ).
+
+-spec test_earmark_block_ial_after_blank_line(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_earmark_block_ial_after_blank_line(_Config) ->
+    ?assertMatch(
+        {ok, <<"<p hello=\"world\">Before</p>\n<p>After</p>\n"/utf8>>},
+        markdown:to_html_with_options(<<"Before\n\n{:hello=world}\nAfter\n"/utf8>>, ?ial),
+        "should associate a block IAL with the previous block across blank lines"
     ).
 
 -spec test_earmark_block_ial_indented_literal(Config) -> markdown_test:testcase() when

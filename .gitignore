@@ -12,10 +12,13 @@
 /apps/markdown/deps/
 /apps/markdown_ex_doc/deps/
 /apps/markdown_test/deps/
+/apps/markdown_ex_doc/assets/node_modules/
 
 # Where third-party dependencies like ExDoc output generated docs.
 /doc/
 /apps/markdown/doc/
+/apps/markdown/doc-ex_doc/
+/apps/markdown/doc-markdown_ex_doc/
 /apps/markdown_test/doc/
 
 # Ignore .fetch files in case you like to edit your project deps locally.
@@ -37,6 +40,8 @@ markdown_test-*.tar
 # rebar3 and erlang.mk related files.
 .rebar3
 _*
+!/apps/markdown_ex_doc/assets/css/_*.css
+!/apps/markdown_ex_doc/assets/css/custom-props/_*.css
 .eunit
 *.o
 *.beam

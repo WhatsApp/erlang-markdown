@@ -23,7 +23,16 @@
 %%% % @format
 -module(markdown_construct_document).
 -moduledoc """
-How to handle [`markdown_state:ok()`][] or [`markdown_state:nok()`][].
+The document content type.
+
+**Document** represents the containers, such as block quotes, list items,
+or GFM footnotes, which structure the document and contain other sections.
+
+The constructs found in flow are:
+
+* [Block quote](`m:markdown_construct_block_quote`)
+* [List item](`m:markdown_construct_list_item`)
+* [GFM: Footnote definition](`m:markdown_construct_gfm_footnote_definition`)
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -53,33 +62,37 @@ How to handle [`markdown_state:ok()`][] or [`markdown_state:nok()`][].
 %% Types
 -doc """
 Phases where we can exit containers.
+
+- **`'after'`** - After parsing a line of lazy flow which resulted in something that
+  exits containers before the line.
+
+  ```markdown
+    | * a
+  > | ```js
+           ^
+    | b
+    | ```
+  ```
+
+- **`prefix`** - When a new container replaces an existing container.
+
+  ```markdown
+    | * a
+  > | > b
+      ^
+  ```
+
+- **`eof`** - After everything.
+
+  ```markdown
+  > | * a
+         ^
+  ```
+
 """.
 -type phase() ::
-    %% After parsing a line of lazy flow which resulted in something that
-    %% exits containers before the line.
-    %%
-    %% ```markdown
-    %%   | * a
-    %% > | ```js
-    %%          ^
-    %%   | b
-    %%   | ```
-    %% ```
     'after'
-    %% When a new container replaces an existing container.
-    %%
-    %% ```markdown
-    %%   | * a
-    %% > | > b
-    %%     ^
-    %% ```
     | 'prefix'
-    %% After everything.
-    %%
-    %% ```markdown
-    %% > | * a
-    %%        ^
-    %% ```
     | 'eof'.
 
 -export_type([
@@ -507,7 +520,7 @@ flow_inside(Tokenizer1 = #markdown_tokenizer{current = Current}) ->
 After flow (after eol or at eof).
 
 ```markdown
-    | * a
+  | * a
 > | > b
     ^  ^
 ```

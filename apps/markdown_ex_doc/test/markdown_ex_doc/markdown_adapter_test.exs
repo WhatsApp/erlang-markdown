@@ -120,6 +120,101 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
     assert {:li, [class: "unchecked"], _, %{}} = second
   end
 
+  test "renders tight list items without paragraph wrappers" do
+    markdown = """
+    - [Block quote](markdown_construct_block_quote.html)
+    - List item
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:ul, [],
+              [
+                {:li, [],
+                 [
+                   {:a, [href: "markdown_construct_block_quote.html"], ["Block quote"], %{}}
+                 ], %{}},
+                {:li, [], ["List item"], %{}}
+              ], %{}}
+           ]
+  end
+
+  test "keeps paragraph wrappers in loose list items" do
+    markdown = """
+    - Block quote
+
+    - List item
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:ul, [],
+              [
+                {:li, [], [{:p, [], ["Block quote"], %{}}], %{}},
+                {:li, [], [{:p, [], ["List item"], %{}}], %{}}
+              ], %{}}
+           ]
+  end
+
+  test "applies block inline attribute lists to lists" do
+    markdown = """
+    1. one
+    2. two
+    {:style="list-style: lower-latin"}
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:ol, [style: "list-style: lower-latin"],
+              [
+                {:li, [], ["one"], %{}},
+                {:li, [], ["two"], %{}}
+              ], %{}}
+           ]
+  end
+
+  test "applies block inline attribute lists from mdast annotations" do
+    markdown = """
+    text
+    {:#pid .lead}
+    """
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:p, [class: "lead", id: "pid"], ["text"], %{}}
+           ]
+  end
+
+  test "applies span inline attribute lists from mdast annotations" do
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast("`code`{:#cid .custom}")
+
+    assert ast == [
+             {:p, [], [{:code, [class: "inline custom", id: "cid"], ["code"], %{}}], %{}}
+           ]
+  end
+
+  test "applies trailing inline attribute lists to preceding inline elements" do
+    markdown = "- **`'after'`**{: #tag-t-phase-after } - After parsing\n"
+
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast(markdown)
+
+    assert ast == [
+             {:ul, [],
+              [
+                {:li, [],
+                 [
+                   {:strong, [id: "tag-t-phase-after"],
+                    [{:code, [class: "inline"], ["'after'"], %{}}], %{}},
+                   " - After parsing"
+                 ], %{}}
+              ], %{}}
+           ]
+  end
+
   test "preserves raw HTML pass-through" do
     markdown = "<div class=\"x\">raw</div>"
 

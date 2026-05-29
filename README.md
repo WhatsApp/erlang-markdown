@@ -101,9 +101,10 @@ functions for their own payloads.
 
 ## Documentation
 
-Run `make self-docs` to generate static documentation into `_build/docs`.
-The generator reads the existing docs metadata from
-`apps/markdown/rebar.config` and renders Markdown input through this project.
+Run `gmake markdown_ex_doc` to generate documentation with the local
+Markdown-aware ExDoc fork into `apps/markdown/doc-markdown_ex_doc`. Run
+`gmake ex_doc` to generate documentation with upstream ExDoc into
+`apps/markdown/doc-ex_doc`.
 
 ## Property And External Comparison Tests
 

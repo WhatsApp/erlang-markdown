@@ -1,0 +1,51 @@
+pre {
+  position: relative;
+}
+
+.copy-button {
+  display: flex;
+  opacity: 0;
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 8px;
+  background-color: transparent;
+  backdrop-filter: blur(8px);
+  border-radius: var(--borderRadius-sm);
+  border: 1px solid var(--codeBorder);
+  cursor: pointer;
+  transition: var(--transition-all);
+  font-size: var(--text-sm);
+  line-height: 24px;
+  color: currentColor;
+
+  & svg {
+    opacity: 0.5;
+    transition: var(--transition-all);
+    width: 20px;
+
+    &[aria-live="polite"] {
+      display: none;
+    }
+  }
+
+  pre:hover &,
+  &:focus,
+  &.clicked,
+  &:is(:hover, :focus-visible) svg {
+    opacity: 1;
+  }
+
+  &.clicked {
+    color: var(--success);
+
+    & svg {
+      display: none;
+      color: currentColor;
+
+      &[aria-live="polite"] {
+        display: block;
+      }
+    }
+  }
+}

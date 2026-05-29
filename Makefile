@@ -27,7 +27,7 @@ PROJECT_VERSION = 1.0.0
 
 include erlang.mk
 
-.PHONY: bench cover eqwalizer distclean-eqwalizer ex-docs self-docs
+.PHONY: bench cover eqwalizer distclean-eqwalizer ex_doc markdown_ex_doc
 
 # Arch detection.
 
@@ -65,6 +65,8 @@ endif
 ELP_OPTS ?=
 ELP_BUILD_DIR ?= $(CURDIR)/_elp_build
 ELP_ARCHIVE = elp-$(ELP_VERSION).tar.gz
+EX_DOC_OUTPUT ?= doc-ex_doc
+MARKDOWN_EX_DOC_OUTPUT ?= doc-markdown_ex_doc
 
 # Core targets.
 
@@ -76,15 +78,16 @@ help::
 help::
 	$(verbose) printf "%s\n" "" \
 		"documentation targets:" \
-		"  self-docs    Generate project documentation with markdown_doc" \
-		"  ex-docs      Generate project documentation with the ex_doc fork"
+		"  markdown_ex_doc  Generate project documentation with the markdown_ex_doc fork" \
+		"  ex_doc           Generate project documentation with upstream ExDoc"
 
-self-docs:
-	$(verbose) rebar3 markdown_doc
+markdown_ex_doc:
+	$(verbose) rebar3 markdown_ex_doc -a markdown -o $(MARKDOWN_EX_DOC_OUTPUT)
+	$(verbose) printf "markdown_ex_doc output: apps/markdown/$(MARKDOWN_EX_DOC_OUTPUT)/index.html\n"
 
-ex-docs:
-	$(verbose) rebar3 ex_doc -a markdown
-	$(verbose) printf "ExDoc output: apps/markdown/doc/index.html\n"
+ex_doc:
+	$(verbose) rebar3 ex_doc -a markdown -o $(EX_DOC_OUTPUT)
+	$(verbose) printf "ExDoc output: apps/markdown/$(EX_DOC_OUTPUT)/index.html\n"
 
 BENCH_OUTPUT ?= _build/bench/markdown_bench/results.term
 

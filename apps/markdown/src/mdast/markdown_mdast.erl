@@ -868,6 +868,7 @@ on_enter_list(
     Event = markdown_vec:get(Events, Index),
     Ordered = Event#markdown_event.name =:= list_ordered,
     Spread = markdown_util_infer:list_loose_with_cache(Events, OptionListLooseness2, Index, false),
+    Attributes = block_attributes_after(CompileContext2, Event#markdown_event.name),
     List = (markdown_mdast_list:new())#markdown_mdast_list{
         ordered = Ordered,
         spread = Spread
@@ -875,7 +876,7 @@ on_enter_list(
     CompileContext3 =
         markdown_mdast_compile_context:tail_push(
             CompileContext2,
-            markdown_mdast_node:list(List)
+            ial_attributes_set(markdown_mdast_node:list(List), Attributes)
         ),
     {ok, CompileContext3}.
 
