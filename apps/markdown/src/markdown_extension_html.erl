@@ -212,6 +212,12 @@ HTML hook helpers for markdown extensions.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Append trusted HTML to the current extension event output.
+
+Use this for HTML that is already safe to emit. Untrusted text should be
+appended with `append_text/2` so that it is encoded first.
+""".
 -spec append_safe_html(Context, Html) -> Result when
     Context :: context(), Html :: binary(), Result :: {ok, context()}.
 append_safe_html(Context1 = #markdown_extension_html_context{compile_context = CompileContext1}, Html) when
@@ -220,6 +226,9 @@ append_safe_html(Context1 = #markdown_extension_html_context{compile_context = C
     CompileContext2 = markdown_html_compile_context:push(CompileContext1, Html),
     {ok, Context1#markdown_extension_html_context{compile_context = CompileContext2}}.
 
+-doc """
+Encode text as HTML and append it to the current extension event output.
+""".
 -spec append_text(Context, Text) -> Result when
     Context :: context(), Text :: unicode:unicode_binary(), Result :: {ok, context()}.
 append_text(Context, Text) when is_binary(Text) ->
@@ -305,11 +314,26 @@ Return the current rendered HTML for the document currently being rewritten.
 document_html(#markdown_extension_html_document_context{html = Html}) ->
     Html.
 
+-doc """
+Build an HTML hook for entering extension events named
+`{extension, Module, Name}`.
+
+The hook runner receives a `context()` and returns `pass` to leave output
+unchanged or `{ok, Context}` after using helpers such as `append_text/2` or
+`append_safe_html/2`.
+""".
 -spec enter(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 enter(Module, Name, Run) ->
     new(enter, Module, Name, Run).
 
+-doc """
+Build an HTML hook for exiting extension events named
+`{extension, Module, Name}`.
+
+Exit hooks can inspect the consumed source with `source/1` and append encoded
+text or trusted HTML to the output context.
+""".
 -spec exit(Module, Name, Run) -> Hook when
     Module :: module(), Name :: atom(), Run :: run(), Hook :: hook().
 exit(Module, Name, Run) ->
@@ -392,6 +416,13 @@ Replace the rendered HTML for the document currently being rewritten.
 replace_document(Context1 = #markdown_extension_html_document_context{}, Html) when is_binary(Html) ->
     {ok, Context1#markdown_extension_html_document_context{html = Html}}.
 
+-doc """
+Dispatch matching extension event hooks for the current HTML compile event.
+
+When the current event name is `{extension, Module, Name}`, hooks from
+`markdown_extension_registry:html_hooks/1` are run in registry order if their
+phase, module, and name match. Non-extension events are returned unchanged.
+""".
 -spec handle(Phase, CompileContext) -> CompileContext when
     Phase :: phase(), CompileContext :: markdown_html_compile_context:t().
 handle(Phase, CompileContext1 = #markdown_html_compile_context{events = Events, index = Index}) ->
@@ -449,7 +480,10 @@ heading_text(#markdown_extension_html_heading_context{text = Text}) ->
     Text.
 
 -doc """
-Return per-document HTML hook state for `Key`.
+Return heading-hook state for `Key` within the current document render.
+
+The state is stored on the shared HTML compile context, but this public helper
+currently accepts heading rewrite contexts only.
 """.
 -spec get_state(Context, Key, Default) -> Value when
     Context :: heading_context(),
@@ -461,7 +495,10 @@ get_state(#markdown_extension_html_heading_context{compile_context = CompileCont
     maps:get(Key, State, Default).
 
 -doc """
-Set per-document HTML hook state for `Key`.
+Set heading-hook state for `Key` within the current document render.
+
+The state is stored on the shared HTML compile context, but this public helper
+currently accepts heading rewrite contexts only.
 """.
 -spec put_state(Context, Key, Value) -> Result when
     Context :: heading_context(),
