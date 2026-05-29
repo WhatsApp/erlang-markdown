@@ -100,5 +100,13 @@ Dialyzer need an explicit dynamic boundary in tests.
 %%% Public API functions
 %%%=============================================================================
 
+-doc """
+Return `Term` unchanged as `dynamic()`.
+
+This is a test-only type erasure helper used by `?DYNAMIC(...)` in
+`proper_markdown_test.hrl` so shared PropEr macros can wrap generators and
+property callbacks without making those macro expansions carry each caller's
+more specific types.
+""".
 -spec dynamic_cast(term()) -> dynamic().
 dynamic_cast(X) -> X.
