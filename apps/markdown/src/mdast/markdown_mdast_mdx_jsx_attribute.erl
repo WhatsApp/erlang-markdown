@@ -23,10 +23,10 @@
 %%% % @format
 -module(markdown_mdast_mdx_jsx_attribute).
 -moduledoc """
-MDX: JSX expression attribute.
+MDX: JSX attribute.
 
 ```markdown
-> | <a {...b} />
+> | <a b />
        ^
 ```
 """.
@@ -55,6 +55,19 @@ MDX: JSX expression attribute.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Construct a named MDX JSX attribute.
+
+`Name` is the binary attribute name. `OptionValue` is `none` for an attribute
+without an explicit value, such as:
+
+```markdown
+> | <a b />
+       ^
+```
+
+Use `{some, Value}` when the attribute has a static or expression value.
+""".
 -spec new(Name, OptionValue) -> MdxJsxAttribute when
     Name :: binary(),
     OptionValue :: markdown_option:t(Value),
