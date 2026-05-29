@@ -161,12 +161,22 @@ After initial whitespace, at optional eol.
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 after_first(
     Tokenizer1 = #markdown_tokenizer{
-        tokenize_state = TokenizeState1 = #markdown_tokenize_state{space_or_tab_eol_content = none}
+        tokenize_state = TokenizeState1 = #markdown_tokenize_state{
+            space_or_tab_eol_content = OptionSpaceOrTabEolContent,
+            space_or_tab_eol_connect = SpaceOrTabEolConnect1
+        }
     }
 ) ->
-    TokenizeState2 = TokenizeState1#markdown_tokenize_state{space_or_tab_eol_ok = true},
+    SpaceOrTabEolConnect2 =
+        case OptionSpaceOrTabEolContent of
+            none -> SpaceOrTabEolConnect1;
+            {some, _} -> true
+        end,
+    TokenizeState2 = TokenizeState1#markdown_tokenize_state{
+        space_or_tab_eol_connect = SpaceOrTabEolConnect2,
+        space_or_tab_eol_ok = true
+    },
     Tokenizer2 = Tokenizer1#markdown_tokenizer{tokenize_state = TokenizeState2},
-    %% If this state is ever reached with content, set `space_or_tab_eol_connect` to `true` in that case.
     State = markdown_state:retry(space_or_tab_eol_at_eol),
     {Tokenizer2, State}.
 

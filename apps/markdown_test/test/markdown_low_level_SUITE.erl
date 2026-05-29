@@ -59,6 +59,7 @@
     test_event_void_classification/1,
     test_mdx_expression_kind_accessors/1,
     test_option_contracts/1,
+    test_space_or_tab_eol_after_first_contentful_state/1,
     test_util_char_formatting_contracts/1,
     test_tokenize_state_default_contract/1,
     test_unicode_conversion_contracts/1,
@@ -92,6 +93,7 @@ groups() ->
             test_event_void_classification,
             test_mdx_expression_kind_accessors,
             test_option_contracts,
+            test_space_or_tab_eol_after_first_contentful_state,
             test_util_char_formatting_contracts,
             test_tokenize_state_default_contract,
             test_unicode_conversion_contracts,
@@ -350,6 +352,39 @@ test_option_contracts(_Config) ->
             Value * 2
         end),
         "some should map exactly the wrapped value"
+    ),
+    ok.
+
+-spec test_space_or_tab_eol_after_first_contentful_state(Config) -> markdown_test:testcase() when
+    Config :: ct_suite:ct_config().
+test_space_or_tab_eol_after_first_contentful_state(_Config) ->
+    TokenizeState1 = #markdown_tokenize_state{
+        space_or_tab_eol_content = {some, string},
+        space_or_tab_eol_connect = false,
+        space_or_tab_eol_ok = false
+    },
+    Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1},
+    {Tokenizer2, State} = markdown_construct_partial_space_or_tab_eol:after_first(Tokenizer1),
+    TokenizeState2 = Tokenizer2#markdown_tokenizer.tokenize_state,
+    ?assertEqual(
+        markdown_state:retry(space_or_tab_eol_at_eol),
+        State,
+        "should continue to the optional line-ending state"
+    ),
+    ?assertEqual(
+        true,
+        TokenizeState2#markdown_tokenize_state.space_or_tab_eol_ok,
+        "should mark the preceding whitespace as sufficient"
+    ),
+    ?assertEqual(
+        true,
+        TokenizeState2#markdown_tokenize_state.space_or_tab_eol_connect,
+        "should keep contentful whitespace connected to following content events"
+    ),
+    ?assertEqual(
+        {some, string},
+        TokenizeState2#markdown_tokenize_state.space_or_tab_eol_content,
+        "should leave content cleanup to the later at_eol state"
     ),
     ok.
 
