@@ -1024,11 +1024,11 @@
     virtual :: markdown_point:virtual()
 }).
 
-%% Location of a node in a source file.
+%% A byte range between two tokenizer points.
 -record(markdown_position, {
-    %% Represents the place of the first character of the parsed source region.
+    %% Start tokenizer point.
     start :: markdown_point:t(),
-    %% Represents the place of the first character after the parsed source region, whether it exists or not.
+    %% End tokenizer point.
     'end' :: markdown_point:t()
 }).
 

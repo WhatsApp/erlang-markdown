@@ -30,6 +30,25 @@
           "title": "Rust Enum",
           "type": "boolean"
         },
+        "doc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc"
+        },
+        "field_docs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Field Docs",
+          "type": "object"
+        },
         "static": {
           "const": false,
           "default": false,
@@ -175,6 +194,25 @@
           "default": false,
           "title": "Rust Enum",
           "type": "boolean"
+        },
+        "doc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc"
+        },
+        "field_docs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Field Docs",
+          "type": "object"
         },
         "static": {
           "const": true,

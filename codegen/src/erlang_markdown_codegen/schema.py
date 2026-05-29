@@ -59,6 +59,8 @@ class RecordBase(Model):
     name: str
     rust_name: str
     rust_enum: bool = False
+    doc: str | None = None
+    field_docs: dict[str, str] = Field(default_factory=dict)
 
 
 class StaticRecord(RecordBase):

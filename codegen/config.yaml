@@ -3764,6 +3764,10 @@ records:
     rust_name: Point
   - name: markdown_position
     rust_name: Position
+    doc: A byte range between two tokenizer points.
+    field_docs:
+      start: Start tokenizer point.
+      end: End tokenizer point.
   - name: markdown_progress
     rust_name: Progress
   - name: markdown_sequence

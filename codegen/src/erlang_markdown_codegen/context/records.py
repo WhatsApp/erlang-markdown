@@ -37,6 +37,8 @@ class Record:
     name: str = field(init=False)
     static: bool = field(init=False)
     fields: Optional[list[str]] = field(init=False)
+    doc: Optional[str] = field(init=False)
+    field_docs: dict[str, str] = field(init=False)
     rust_enum: bool = field(init=False)
     rust_name: str = field(init=False)
     size: Optional[int] = field(init=False)
@@ -44,6 +46,8 @@ class Record:
 
     def __post_init__(self) -> None:
         self.name = self.schema.name
+        self.doc = self.schema.doc
+        self.field_docs = self.schema.field_docs
         self.rust_enum = self.schema.rust_enum  # optional
         self.rust_name = self.schema.rust_name
         self.static = self.schema.static  # optional
