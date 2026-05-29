@@ -22,7 +22,17 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_extension_test_ex_doc_math).
--moduledoc false.
+-moduledoc """
+ExDoc compatibility fixture for delimiter-preserving math text.
+
+This test extension is intentionally narrow: it recognizes non-empty `$...$`
+and `$$...$$` spans in text and emits their source text without parsing the
+inner bytes as Markdown. Display-style `$$...$$` source is rewritten to the
+newline form expected by ExDoc tests.
+
+It is not a general-purpose math extension. It does not implement flow math,
+matching fence lengths, marker adjacency checks, or math-specific HTML classes.
+""".
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
 -behaviour(markdown_extension).
@@ -36,12 +46,19 @@
     parser_hooks/1
 ]).
 
+-doc """
+Leaves the core construct table unchanged; this fixture is registered through
+parser and HTML hooks only.
+""".
 -spec constructs(State) -> Constructs when
     State :: markdown_extension:state(),
     Constructs :: markdown_extension:constructs().
 constructs(_State) ->
     #{}.
 
+-doc """
+Registers the HTML hook that writes recognized math source back as text.
+""".
 -spec html_hooks(State) -> Hooks when
     State :: markdown_extension:state(),
     Hooks :: markdown_extension:html_hooks().
@@ -50,14 +67,24 @@ html_hooks(_State) ->
         markdown_extension_html:exit(?MODULE, math, fun html_math/1)
     ].
 
+-doc """
+Returns the extension module identifier used by test options.
+""".
 -spec id() -> Id when Id :: module().
 id() ->
     ?MODULE.
 
+-doc """
+Carries extension options through unchanged.
+""".
 -spec init(Options) -> Result when Options :: map(), Result :: markdown_extension:init_result().
 init(Options) ->
     {ok, Options}.
 
+-doc """
+Registers a text parser hook for `$` so ExDoc fixture math is consumed before
+inner Markdown can be interpreted.
+""".
 -spec parser_hooks(State) -> Hooks when
     State :: markdown_extension:state(),
     Hooks :: markdown_extension:parser_hooks().
@@ -70,6 +97,9 @@ parser_hooks(_State) ->
 %%% Internal functions
 %%%-----------------------------------------------------------------------------
 
+-doc """
+Appends the delimiter-preserving math text for a recognized math event.
+""".
 -spec html_math(Context) -> Result when
     Context :: markdown_extension_html:context(),
     Result :: markdown_extension_html:result().
@@ -77,6 +107,10 @@ html_math(Context) ->
     Source = markdown_extension_html:source(Context),
     markdown_extension_html:append_text(Context, source_to_text(Source)).
 
+-doc """
+Consumes a text math span only when a matching non-empty closing delimiter is
+present in the remaining source.
+""".
 -spec parse_math(Context) -> Result when
     Context :: markdown_extension_parser:context(),
     Result :: markdown_extension_parser:result().
@@ -90,6 +124,12 @@ parse_math(Context1) ->
             none
     end.
 
+-doc """
+Returns the first `$...$` or `$$...$$` source span from the current position.
+
+The scan deliberately uses the first matching delimiter of the same spelling and
+requires at least one byte of content between delimiters.
+""".
 -spec math_source(Remaining) -> Source when
     Remaining :: binary(),
     Source :: markdown_types:option(binary()).
@@ -114,6 +154,12 @@ math_source(<<"$", Rest/bytes>> = Remaining) ->
 math_source(_Remaining) ->
     none.
 
+-doc """
+Converts recognized math source to the text form expected by ExDoc fixtures.
+
+Inline `$...$` source is preserved exactly. Display-style `$$...$$` source keeps
+the delimiters but inserts line endings around the content.
+""".
 -spec source_to_text(Source) -> Text when
     Source :: binary(),
     Text :: binary().
