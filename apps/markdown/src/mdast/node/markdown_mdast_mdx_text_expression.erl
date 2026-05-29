@@ -23,12 +23,15 @@
 %%% % @format
 -module(markdown_mdast_mdx_text_expression).
 -moduledoc """
-MDX: expression (flow).
+MDX: expression (text).
 
 ```markdown
 > | a {b}
       ^^^
 ```
+
+`value` holds the expression text as a binary, `position` stores optional
+source coordinates, and `stops` records where each slice of `value` came from.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-06-26", modified => "2025-06-26"}.
@@ -54,6 +57,12 @@ MDX: expression (flow).
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Returns an empty MDX text expression node.
+
+The returned record starts with `value = <<>>`, `position = none`, and an empty
+`markdown_vec` for `stops`.
+""".
 -spec new() -> MdxTextExpression when
     MdxTextExpression :: t().
 new() ->
