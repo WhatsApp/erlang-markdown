@@ -20,8 +20,14 @@
 %%%
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
-%%% @doc
+%%% @doc Shared parser records and guard macros for the markdown app.
 %%%
+%%% This include defines the record contracts used by parser configuration,
+%%% tokenizer state, events, source locations, and small parser utility values.
+%%% Most callers should use the public constructor modules, such as
+%%% `markdown_options`, `markdown_parse_options`,
+%%% `markdown_construct_options`, and `markdown_compile_options`, instead of
+%%% constructing these records directly.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -30,7 +36,7 @@
 -ifndef(MARKDOWN_PARSER_HRL).
 -define(MARKDOWN_PARSER_HRL, 1).
 
-%% How to handle [`State::Ok`][] or [`State::Nok`][].
+%% How to continue after `markdown_state:ok/0` or `markdown_state:nok/0`.
 -record(markdown_attempt, {
     %% Where to go to when successful.
     ok :: markdown_state:t(),
@@ -40,9 +46,9 @@
     kind :: markdown_attempt:kind(),
     %% If needed, the progress to revert to.
     %%
-    %% It is not needed to discard an [`AttemptKind::Attempt`] that has a
-    %% `nok` of [`State::Nok`][], because that means it is used in *another*
-    %% attempt, which will receive that `Nok`, and has to handle it.
+    %% It is not needed to discard an `attempt` kind whose `nok` continuation is
+    %% `markdown_state:nok/0`, because that means it is used in another
+    %% attempt, which will receive that continuation and has to handle it.
     progress :: markdown_types:option(markdown_progress:t())
 }).
 
@@ -635,7 +641,7 @@
     %% ```
     %%
     %% > 👉 **Note**: to support ESM, you *must* pass
-    %% > [`mdx_esm_parse`][MdxEsmParse] in [`ParseOptions`][] too.
+    %% > `#markdown_parse_options.mdx_esm_parse` too.
     %% > Otherwise, ESM is treated as normal markdown.
     mdx_esm = false :: boolean(),
 
@@ -647,8 +653,8 @@
     %% ```
     %%
     %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions according to a certain grammar (typically,
+    %% > `#markdown_parse_options.mdx_expression_parse` too, to parse
+    %% > expressions according to a certain grammar (typically,
     %% > a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
@@ -662,8 +668,8 @@
     %% ```
     %%
     %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions according to a certain grammar (typically,
+    %% > `#markdown_parse_options.mdx_expression_parse` too, to parse
+    %% > expressions according to a certain grammar (typically,
     %% > a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
@@ -680,8 +686,8 @@
     %% > as it's preferred when on over `mdx_jsx_flow`.
     %%
     %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions in JSX according to a certain grammar
+    %% > `#markdown_parse_options.mdx_expression_parse` too, to parse
+    %% > expressions in JSX according to a certain grammar
     %% > (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
@@ -698,8 +704,8 @@
     %% > as it's preferred when on over `mdx_jsx_text`.
     %%
     %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions in JSX according to a certain grammar
+    %% > `#markdown_parse_options.mdx_expression_parse` too, to parse
+    %% > expressions in JSX according to a certain grammar
     %% > (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
@@ -755,12 +761,13 @@
 }).
 
 -record(markdown_index, {
-    %% 0-indexed integer representing a byte in a source file.
+    %% Zero-based byte offset in the source binary.
     offset :: markdown_index:offset(),
-    %% 0-indexed integer representing a virtual byte in a source file.
+    %% Zero-based virtual byte offset after tab expansion.
     virtual :: markdown_index:virtual()
 }).
 
+%% Start and end offsets into an event vector or source binary.
 -record(markdown_indices, {
     start :: markdown_indices:offset(),
     'end' :: markdown_indices:offset()
@@ -781,6 +788,7 @@
 
 %% Valid label.
 -record(markdown_label, {
+    %% Kind of label.
     kind :: markdown_label:kind(),
     %% Indices of label start.
     start :: markdown_indices:t(),
@@ -789,13 +797,17 @@
 }).
 
 -record(markdown_list_item, {
+    %% Marker byte that opened the list item.
     marker :: byte(),
+    %% Current bracket balance while tokenizing the list item.
     balance :: non_neg_integer(),
+    %% Start offset of the list item marker.
     start :: non_neg_integer(),
+    %% End offset of the list item marker.
     'end' :: non_neg_integer()
 }).
 
-% Deal with positions in a file.
+%% Maps source offsets to line and column points.
 -record(markdown_location, {
     indices :: array:array(markdown_point:offset())
 }).
@@ -832,28 +844,29 @@
 
 -record(markdown_parse_options, {
     %% Which constructs to enable and disable.
-    %% @type constructs() :: #constructs{}
+    %% @type constructs() :: markdown_construct_options:t()
     %%
     %% The default is to follow `CommonMark`.
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` follows CommonMark by default:
-    %% <<"<pre><code>indented code?\n</code></pre>">> =
-    %%     to_html(<<"    indented code?">>),
+    %% {ok, <<"<pre><code>indented code?\n</code></pre>">>} =
+    %%     markdown:to_html(<<"    indented code?">>),
     %%
     %% % Pass `constructs` to choose what to enable and disable:
-    %% <<"<p>indented code?</p>">> =
-    %%     to_html_with_options(
+    %% Options = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => markdown_construct_options:default(#{
+    %%             code_indented => false
+    %%         })
+    %%     }
+    %% }),
+    %% {ok, <<"<p>indented code?</p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"    indented code?">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     code_indented = false
-    %%                 }
-    %%             }
-    %%         }
+    %%         Options
     %%     )
     %% ```
     constructs = markdown_construct_options:default() :: markdown_construct_options:t(),
@@ -871,28 +884,23 @@
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` supports single tildes by default:
-    %% <<"<p><del>a</del></p>">> =
-    %%     to_html_with_options(
+    %% GfmOptions = markdown_options:gfm(),
+    %% {ok, <<"<p><del>a</del></p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"~a~">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = constructs:gfm()
-    %%             }
-    %%         }
+    %%         GfmOptions
     %%     ),
     %%
     %% % Pass `gfm_strikethrough_single_tilde: false` to turn that off:
-    %% <<"<p>~a~</p>">> =
-    %%     to_html_with_options(
+    %% StrictGfmOptions = markdown_options:gfm(#{
+    %%     parse => #{gfm_strikethrough_single_tilde => false}
+    %% }),
+    %% {ok, <<"<p>~a~</p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"~a~">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = constructs:gfm(),
-    %%                 gfm_strikethrough_single_tilde = false
-    %%             }
-    %%         }
+    %%         StrictGfmOptions
     %%     )
     %% ```
     gfm_strikethrough_single_tilde = false :: boolean(),
@@ -913,32 +921,34 @@
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` supports single dollars by default:
-    %% <<"<p><code class=\"language-math math-inline\">a</code></p>">> =
-    %%     to_html_with_options(
+    %% MathOptions = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => markdown_construct_options:default(#{
+    %%             math_text => true
+    %%         })
+    %%     }
+    %% }),
+    %% {ok, <<"<p><code class=\"language-math math-inline\">a</code></p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"$a$">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     math_text = true
-    %%                 }
-    %%             }
-    %%         }
+    %%         MathOptions
     %%     ),
     %%
     %% % Pass `math_text_single_dollar: false` to turn that off:
-    %% <<"<p>$a$</p>">> =
-    %%     to_html_with_options(
+    %% StrictMathOptions = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => markdown_construct_options:default(#{
+    %%             math_text => true
+    %%         }),
+    %%         math_text_single_dollar => false
+    %%     }
+    %% }),
+    %% {ok, <<"<p>$a$</p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"$a$">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     math_text = true
-    %%                 },
-    %%                 math_text_single_dollar = false
-    %%             }
-    %%         }
+    %%         StrictMathOptions
     %%     )
     %% ```
     math_text_single_dollar = false :: boolean(),
@@ -979,13 +989,13 @@
 %% Info needed, in all content types, when parsing markdown.
 %%
 %% Importantly, this contains a set of known definitions.
-%% It also references the input value as bytes (`u8`).
+%% It also keeps the input markdown as a source binary.
 -record(markdown_parse_state, {
     %% Location.
     location :: markdown_types:option(markdown_location:t()),
     %% Configuration.
     options :: markdown_parse_options:t(),
-    %% List of chars.
+    %% Source markdown bytes.
     bytes :: binary(),
     %% Set of defined definition identifiers.
     definitions = markdown_vec:new() :: markdown_vec:t(unicode:unicode_binary()),
@@ -1000,18 +1010,17 @@
 
 %% One place in a source file.
 %%
-%% The interface for the location in the document comes from unist
-%% [`Point`](https://github.com/syntax-tree/unist#point).
+%% The public location shape is compatible with unist points.
 -record(markdown_point, {
-    %% 1-indexed integer representing a line in a source file.
+    %% One-based line number in a source file.
     line :: markdown_point:line(),
-    %% 1-indexed integer representing a column in a source file.
+    %% One-based column number in a source file.
     %%
     %% This is increased up to a tab stop for tabs.
     column :: markdown_point:column(),
-    %% 0-indexed integer representing a byte in a source file.
+    %% Zero-based byte offset in a source file.
     offset :: markdown_point:offset(),
-    %% 0-indexed integer representing a virtual byte in a source file.
+    %% Zero-based virtual byte offset after tab expansion.
     virtual :: markdown_point:virtual()
 }).
 
@@ -1046,7 +1055,7 @@
 
 %% Attention sequence that we can take markers from.
 -record(markdown_sequence, {
-    %% Marker as a byte (`u8`) used in this sequence.
+    %% Marker byte used in this sequence.
     marker :: byte(),
     %% We track whether sequences are in balanced events, and where those
     %% events start, so that one attention doesn't start in say, one link, and
@@ -1085,6 +1094,7 @@
     content :: markdown_types:option(markdown_event:content())
 }).
 
+%% Options for tokenizing a bounded run of spaces or tabs.
 -record(markdown_space_or_tab_options, {
     %% Minimum allowed bytes (inclusive).
     min :: markdown_types:usize(),
@@ -1098,12 +1108,13 @@
     content :: markdown_types:option(markdown_event:content())
 }).
 
-%% Relative byte index into a string, to an absolute byte index into the whole document.
+%% Relative byte index into a string and absolute byte index into the document.
 -record(markdown_stop, {
     relative :: non_neg_integer(),
     absolute :: non_neg_integer()
 }).
 
+%% Result from subtokenizing pending event content.
 -record(markdown_subresult, {
     done = false :: boolean(),
     gfm_footnote_definitions = markdown_vec:new() :: markdown_vec:t(unicode:unicode_binary()),
