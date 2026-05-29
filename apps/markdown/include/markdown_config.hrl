@@ -20,8 +20,16 @@
 %%%
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
-%%% @doc
+%%% @doc Legacy configuration records for markdown parsing.
 %%%
+%%% This header is retained for older include users. New code should use
+%%% `markdown_options:t()`, `markdown_parse_options:t()`, and
+%%% `markdown_construct_options:t()` with the constructors in
+%%% `markdown_options`, `markdown_parse_options`, and
+%%% `markdown_construct_options`.
+%%%
+%%% Active runtime defaults come from those constructors, not from the record
+%%% field initializers in this legacy header.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -282,9 +290,9 @@
     %%     ^^^^^^^^^^^^^^^^^
     %% ```
     %%
-    %% > 👉 **Note**: to support ESM, you *must* pass
-    %% > [`mdx_esm_parse`][MdxEsmParse] in [`ParseOptions`][] too.
-    %% > Otherwise, ESM is treated as normal markdown.
+    %% > Note: to support ESM, pass `mdx_esm_parse` in
+    %% > `markdown_parse_options:t()` too. Otherwise, ESM is treated as normal
+    %% > markdown.
     mdx_esm = false :: boolean(),
 
     %% MDX: expression (flow).
@@ -294,10 +302,9 @@
     %%     ^^^^^^^^^
     %% ```
     %%
-    %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions according to a certain grammar (typically,
-    %% > a programming language).
+    %% > Note: you can pass `mdx_expression_parse` in
+    %% > `markdown_parse_options:t()` too, to parse expressions according to a
+    %% > certain grammar (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
     mdx_expression_flow = false :: boolean(),
@@ -309,10 +316,9 @@
     %%       ^^^^^^^^^
     %% ```
     %%
-    %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions according to a certain grammar (typically,
-    %% > a programming language).
+    %% > Note: you can pass `mdx_expression_parse` in
+    %% > `markdown_parse_options:t()` too, to parse expressions according to a
+    %% > certain grammar (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
     mdx_expression_text = false :: boolean(),
@@ -324,13 +330,12 @@
     %%     ^^^^^^^^^^^^^
     %% ```
     %%
-    %% > 👉 **Note**: You *must* pass `html_flow: false` to use this,
-    %% > as it's preferred when on over `mdx_jsx_flow`.
+    %% > Note: pass `html_flow => false` to use this, as `html_flow` is
+    %% > preferred over `mdx_jsx_flow` when both are enabled.
     %%
-    %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions in JSX according to a certain grammar
-    %% > (typically, a programming language).
+    %% > Note: you can pass `mdx_expression_parse` in
+    %% > `markdown_parse_options:t()` too, to parse expressions in JSX
+    %% > according to a certain grammar (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
     mdx_jsx_flow = false :: boolean(),
@@ -342,13 +347,12 @@
     %%       ^^^^^^^^^^^^^
     %% ```
     %%
-    %% > 👉 **Note**: You *must* pass `html_text: false` to use this,
-    %% > as it's preferred when on over `mdx_jsx_text`.
+    %% > Note: pass `html_text => false` to use this, as `html_text` is
+    %% > preferred over `mdx_jsx_text` when both are enabled.
     %%
-    %% > 👉 **Note**: You *can* pass
-    %% > [`mdx_expression_parse`][MdxExpressionParse] in [`ParseOptions`][]
-    %% > too, to parse expressions in JSX according to a certain grammar
-    %% > (typically, a programming language).
+    %% > Note: you can pass `mdx_expression_parse` in
+    %% > `markdown_parse_options:t()` too, to parse expressions in JSX
+    %% > according to a certain grammar (typically, a programming language).
     %% > Otherwise, expressions are parsed with a basic algorithm that only
     %% > cares about braces.
     mdx_jsx_text = false :: boolean(),
@@ -364,38 +368,39 @@
 
 %% Record for parsing options.
 %%
-%% @type parse_options() :: #parse_options{
-%%    constructs              :: constructs(),
+%% @type parse_options() :: #markdown_config_parse_opts{
+%%    constructs              :: markdown_config_constructs:t(),
 %%    gfm_strikethrough_single_tilde :: boolean(),
 %%    math_text_single_dollar :: boolean(),
-%%    mdx_expression_parse    :: function() | undefined,
-%%    mdx_esm_parse :: fun((binary()) -> term()) | undefined           :: function() | undefined
+%%    mdx_expression_parse    :: markdown_mdx:expression_parse() | undefined,
+%%    mdx_esm_parse           :: markdown_mdx:esm_parse() | undefined
 %% }.
 
 -record(markdown_config_parse_opts, {
     %% Which constructs to enable and disable.
-    %% @type constructs() :: #constructs{}
+    %% @type constructs() :: markdown_config_constructs:t()
     %%
     %% The default is to follow `CommonMark`.
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` follows CommonMark by default:
-    %% <<"<pre><code>indented code?\n</code></pre>">> =
-    %%     to_html(<<"    indented code?">>),
+    %% {ok, <<"<pre><code>indented code?\n</code></pre>">>} =
+    %%     markdown:to_html(<<"    indented code?">>),
     %%
     %% % Pass `constructs` to choose what to enable and disable:
-    %% <<"<p>indented code?</p>">> =
-    %%     to_html_with_options(
-    %%         <<"    indented code?">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     code_indented = false
-    %%                 }
-    %%             }
+    %% Options = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => #{
+    %%             code_indented => false
     %%         }
+    %%     }
+    %% }),
+    %% {ok, <<"<p>indented code?</p>">>} =
+    %%     markdown:to_html_with_options(
+    %%         <<"    indented code?">>,
+    %%         Options
     %%     )
     %% ```
     constructs = markdown_config_constructs:default() :: markdown_config_constructs:t(),
@@ -406,35 +411,32 @@
     %% `constructs`.
     %% This option does not affect strikethrough with double tildes.
     %%
-    %% The default is `true`, which follows how markdown on `github.com`
-    %% works, as strikethrough with single tildes is supported.
+    %% The active `markdown_parse_options` default is `true`, which follows how
+    %% markdown on `github.com` works, as strikethrough with single tildes is
+    %% supported. The legacy record initializer below remains `false`.
     %% Pass `false`, to follow the GFM spec more strictly, by not allowing
     %% strikethrough with single tildes.
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` supports single tildes by default:
-    %% <<"<p><del>a</del></p>">> =
-    %%     to_html_with_options(
+    %% {ok, <<"<p><del>a</del></p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"~a~">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = constructs:gfm()
-    %%             }
-    %%         }
+    %%         markdown_options:gfm()
     %%     ),
     %%
-    %% % Pass `gfm_strikethrough_single_tilde: false` to turn that off:
-    %% <<"<p>~a~</p>">> =
-    %%     to_html_with_options(
+    %% % Pass `gfm_strikethrough_single_tilde => false` to turn that off:
+    %% StrictGfm = markdown_options:gfm(#{
+    %%     parse => #{
+    %%         gfm_strikethrough_single_tilde => false
+    %%     }
+    %% }),
+    %% {ok, <<"<p>~a~</p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"~a~">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = constructs:gfm(),
-    %%                 gfm_strikethrough_single_tilde = false
-    %%             }
-    %%         }
+    %%         StrictGfm
     %%     )
     %% ```
     gfm_strikethrough_single_tilde = false :: boolean(),
@@ -445,8 +447,9 @@
     %% `constructs`.
     %% This option does not affect math (text) with two or more dollars.
     %%
-    %% The default is `true`, which is more close to how code (text) and
-    %% Pandoc work, as it allows math with a single dollar to form.
+    %% The active `markdown_parse_options` default is `true`, which is closer
+    %% to how code (text) and Pandoc work, as it allows math with a single
+    %% dollar to form. The legacy record initializer below remains `false`.
     %% However, single dollars can interfere with "normal" dollars in text.
     %% Pass `false`, to only allow math (text) to form when two or more
     %% dollars are used.
@@ -455,32 +458,34 @@
     %%
     %% == Examples ==
     %%
-    %% ```
+    %% ```erlang
     %% % `erlang-markdown` supports single dollars by default:
-    %% <<"<p><code class=\"language-math math-inline\">a</code></p>">> =
-    %%     to_html_with_options(
-    %%         <<"$a$">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     math_text = true
-    %%                 }
-    %%             }
+    %% MathOptions = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => #{
+    %%             math_text => true
     %%         }
+    %%     }
+    %% }),
+    %% {ok, <<"<p><code class=\"language-math math-inline\">a</code></p>">>} =
+    %%     markdown:to_html_with_options(
+    %%         <<"$a$">>,
+    %%         MathOptions
     %%     ),
     %%
-    %% % Pass `math_text_single_dollar: false` to turn that off:
-    %% <<"<p>$a$</p>">> =
-    %%     to_html_with_options(
+    %% % Pass `math_text_single_dollar => false` to turn that off:
+    %% StrictMathOptions = markdown_options:default(#{
+    %%     parse => #{
+    %%         constructs => #{
+    %%             math_text => true
+    %%         },
+    %%         math_text_single_dollar => false
+    %%     }
+    %% }),
+    %% {ok, <<"<p>$a$</p>">>} =
+    %%     markdown:to_html_with_options(
     %%         <<"$a$">>,
-    %%         #options{
-    %%             parse = #parse_options{
-    %%                 constructs = #constructs{
-    %%                     math_text = true
-    %%                 },
-    %%                 math_text_single_dollar = false
-    %%             }
-    %%         }
+    %%         StrictMathOptions
     %%     )
     %% ```
     math_text_single_dollar = false :: boolean(),
@@ -491,7 +496,7 @@
     %% languages within expressions.
     %%
     %% It only makes sense to pass this when compiling to a syntax tree
-    %% with `to_mdast()`.
+    %% with `markdown:to_mdast/2`.
     %%
     %% The test suite includes SWC-backed callback examples in
     %% `markdown_test_utils_swc`.
@@ -508,7 +513,7 @@
     %% parsing beyond JavaScript-specific module syntax.
     %%
     %% It only makes sense to pass this when compiling to a syntax tree
-    %% with `to_mdast()`.
+    %% with `markdown:to_mdast/2`.
     %%
     %% The test suite includes SWC-backed callback examples in
     %% `markdown_test_utils_swc`.
