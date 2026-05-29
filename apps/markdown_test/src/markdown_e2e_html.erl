@@ -41,12 +41,27 @@ HTML fragment normalization helpers for external renderer comparisons.
 %%% Public API
 %%%=============================================================================
 
+-doc """
+Return whether two rendered HTML fragments are equivalent after normalization.
+
+This is intended for end-to-end comparisons against external renderers, where
+insignificant formatting differences in the fragment text should not fail the
+test.
+""".
 -spec equivalent(Left, Right) -> boolean() when
     Left :: binary(),
     Right :: binary().
 equivalent(Left, Right) when is_binary(Left) andalso is_binary(Right) ->
     normalize_fragment(Left) =:= normalize_fragment(Right).
 
+-doc """
+Normalize an HTML fragment for renderer comparison.
+
+The normalization preserves the fragment structure while canonicalizing line
+endings, whitespace between tags, default ordered-list type attributes, a final
+newline before a closing code block, and leading or trailing fragment
+whitespace.
+""".
 -spec normalize_fragment(Html) -> Html when Html :: binary().
 normalize_fragment(Html) when is_binary(Html) ->
     trim(
