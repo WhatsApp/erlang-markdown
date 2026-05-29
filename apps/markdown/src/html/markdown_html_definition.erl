@@ -50,6 +50,13 @@ Representation of a definition.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create a definition record for a normalized link-reference label.
+
+`Id` is the already-normalized definition identifier. `OptionDestination`
+and `OptionTitle` are optional binary fields represented as
+`markdown_option:t(binary())`.
+""".
 -spec new(Id, OptionDestination, OptionTitle) -> Definition when
     Id :: binary(),
     OptionDestination :: markdown_option:t(Destination),
