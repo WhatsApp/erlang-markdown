@@ -507,6 +507,10 @@ resource_before(Tokenizer1 = #markdown_tokenizer{current = Current}) ->
             {Tokenizer1, State}
     end.
 
+-doc """
+In resource, after `(`, consuming optional space-or-tab-eol before a
+destination or closing marker.
+""".
 -spec resource_before_whitespace(Tokenizer) -> {Tokenizer, State} when
     Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 resource_before_whitespace(Tokenizer1) ->
