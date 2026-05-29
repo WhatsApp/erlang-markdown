@@ -51,6 +51,13 @@ render the same HTML across conforming implementations.
 %%% Public API
 %%%=============================================================================
 
+-doc """
+Generate a non-empty CommonMark document as a binary.
+
+The document is assembled from conservative block generators separated by blank
+lines. It is intended for external renderer comparison tests, not for arbitrary
+binary input generation or exhaustive CommonMark coverage.
+""".
 -spec commonmark_document() -> proper_types:type().
 commonmark_document() ->
     ?LET(
@@ -59,10 +66,22 @@ commonmark_document() ->
         blocks_to_binary(Blocks)
     ).
 
+-doc """
+Generate a paragraph containing one or more alphanumeric words.
+
+The emitted binary avoids inline punctuation and extension syntax so renderer
+comparisons exercise plain CommonMark text.
+""".
 -spec commonmark_paragraph() -> proper_types:type().
 commonmark_paragraph() ->
     plain_text().
 
+-doc """
+Generate an ATX heading as a binary.
+
+The heading depth is between 1 and 6, followed by a single space and plain
+alphanumeric text.
+""".
 -spec commonmark_heading() -> proper_types:type().
 commonmark_heading() ->
     ?LET(
@@ -71,6 +90,13 @@ commonmark_heading() ->
         heading_to_binary(Depth, Text)
     ).
 
+-doc """
+Generate an unordered list as a binary.
+
+Each item is a single-line `- ` list item containing plain alphanumeric text.
+Nested lists, loose items, and continuation blocks are outside this conservative
+comparison subset.
+""".
 -spec commonmark_unordered_list() -> proper_types:type().
 commonmark_unordered_list() ->
     ?LET(
@@ -79,6 +105,13 @@ commonmark_unordered_list() ->
         unordered_list_to_binary(Items)
     ).
 
+-doc """
+Generate an ordered list as a binary.
+
+Items are numbered from 1 with `N. ` markers and contain plain alphanumeric
+text. Nested lists, loose items, and alternate start numbers are outside this
+conservative comparison subset.
+""".
 -spec commonmark_ordered_list() -> proper_types:type().
 commonmark_ordered_list() ->
     ?LET(
@@ -87,10 +120,22 @@ commonmark_ordered_list() ->
         ordered_list_to_binary(Items)
     ).
 
+-doc """
+Generate a block quote as a binary.
+
+The quote is a single `> ` line containing plain alphanumeric text; nested or
+multi-line quote structures are intentionally outside this generator.
+""".
 -spec commonmark_block_quote() -> proper_types:type().
 commonmark_block_quote() ->
     ?LET(Text, plain_text(), block_quote_to_binary(Text)).
 
+-doc """
+Generate a fenced code block as a binary.
+
+The block uses plain triple-backtick fences and one or more alphanumeric content
+lines. Info strings and nested fences are intentionally outside this generator.
+""".
 -spec commonmark_fenced_code() -> proper_types:type().
 commonmark_fenced_code() ->
     ?LET(Lines, non_empty(mostly_small_list(plain_text())), fenced_code_to_binary(Lines)).
