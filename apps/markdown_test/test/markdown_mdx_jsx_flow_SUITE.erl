@@ -180,7 +180,7 @@ test_mdx_jsx_flow_compile_context_errors(_Config) ->
     assert_mdast_error(
         <<"<Box></Panel>\n">>,
         <<
-            "1:6: Unexpected closing tag `</Panel>`, expected corresponding closing tag for `<Box>` (1:1) ",
+            "1:6-1:14: Unexpected closing tag `</Panel>`, expected corresponding closing tag for `<Box>` (1:1) ",
             "(erlang-markdown:end-tag-mismatch)"
         >>
     ),
@@ -248,14 +248,14 @@ test_mdx_jsx_flow_multiline_whitespace(_Config) ->
     Config :: ct_suite:ct_config().
 test_mdx_jsx_flow_user_facing_errors(_Config) ->
     CommentMessage = <<
-        "1:2: Unexpected character ! before name , expected a character that can start a name, such as a letter, ",
+        "1:2: Unexpected character `!` (U+0021) before name , expected a character that can start a name, such as a letter, ",
         "`$`, or `_` (note: to create a comment in MDX, use `{/* text */}`) ",
         "(erlang-markdown:unexpected-character)"
     >>,
     ElementAttributeMessage = <<
-        "1:12: Unexpected character < before attribute value , expected a character that can start an attribute ",
-        "value, such as `\"`, `'`, or `{` (note: to use an element or fragment as a prop value in MDX, use ",
-        "`{<element />}`) (erlang-markdown:unexpected-character)"
+        "1:12: Unexpected character `<` (U+003C) before attribute value , expected a character that can start ",
+        "an attribute value, such as `\"`, `'`, or `{` (note: to use an element or fragment as a prop value in ",
+        "MDX, use `{<element />}`) (erlang-markdown:unexpected-character)"
     >>,
     OpenQuoteMessage = <<
         "1:17: Unexpected end of file in attribute value , expected a corresponding closing quote `\"` (U+0022) ",
@@ -270,24 +270,24 @@ test_mdx_jsx_flow_user_facing_errors(_Config) ->
         markdown:to_html_with_options(<<"< Box />\n">>, ?swc),
         "should treat whitespace after `<` as text instead of JSX"
     ),
-    ?assertEqual(
-        {ok, CommentMessage},
-        markdown:to_html_with_options(<<"<!---->\n">>, ?swc),
+    assert_html_parse_error(
+        <<"<!---->\n">>,
+        CommentMessage,
         "should explain MDX comment syntax for HTML-style comments"
     ),
-    ?assertEqual(
-        {ok, ElementAttributeMessage},
-        markdown:to_html_with_options(<<"<Box value=<Span /> />\n">>, ?swc),
+    assert_html_parse_error(
+        <<"<Box value=<Span /> />\n">>,
+        ElementAttributeMessage,
         "should explain expression wrapping for element-valued attributes"
     ),
-    ?assertEqual(
-        {ok, OpenQuoteMessage},
-        markdown:to_html_with_options(<<"<Box title=\"open\n">>, ?swc),
+    assert_html_parse_error(
+        <<"<Box title=\"open\n">>,
+        OpenQuoteMessage,
         "should report unterminated literal attribute values"
     ),
-    ?assertEqual(
-        {ok, LazyLineMessage},
-        markdown:to_html_with_options(<<"> <Box\ncontinued />\n">>, ?swc),
+    assert_html_parse_error(
+        <<"> <Box\ncontinued />\n">>,
+        LazyLineMessage,
         "should reject lazy continuation lines inside JSX flow tags"
     ),
     ok.
@@ -308,6 +308,13 @@ root_children(Bytes) ->
 assert_mdast_error(Bytes, Expected) ->
     {error, Message} = markdown:to_mdast(Bytes, ?swc_parse),
     ?assertEqual(Expected, markdown_message:format(Message)),
+    ok.
+
+-spec assert_html_parse_error(Bytes, Expected, Comment) -> ok when
+    Bytes :: unicode:unicode_binary(), Expected :: unicode:unicode_binary(), Comment :: string().
+assert_html_parse_error(Bytes, Expected, Comment) ->
+    {error, Message} = markdown:to_html_with_options(Bytes, ?swc),
+    ?assertEqual(Expected, markdown_message:format(Message), Comment),
     ok.
 
 -spec node_children(Node) -> Children when Node :: markdown_mdast_node:t(), Children :: [markdown_mdast_node:t()].

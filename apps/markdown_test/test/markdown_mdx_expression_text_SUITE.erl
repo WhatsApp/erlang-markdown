@@ -261,9 +261,10 @@ test_mdx_expression_text_case_7(_Config) ->
 -spec test_mdx_expression_text_case_8(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_8(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"a {//} b"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a {//} b"/utf8>>,
+        ?swc,
+        <<"1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>,
         "should crash on an incorrect line comment (1)"
     ),
     ok.
@@ -271,9 +272,10 @@ test_mdx_expression_text_case_8(_Config) ->
 -spec test_mdx_expression_text_case_9(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_9(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:13: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"a { // b } c"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a { // b } c"/utf8>>,
+        ?swc,
+        <<"1:13: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>,
         "should crash on an incorrect line comment (2)"
     ),
     ok.
@@ -351,9 +353,10 @@ test_mdx_expression_text_case_16(_Config) ->
 -spec test_mdx_expression_text_case_17(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_17(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:4: Could not parse expression with swc: Expression expected (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"a {var b = \"c\"} d"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a {var b = \"c\"} d"/utf8>>,
+        ?swc,
+        <<"1:4: Could not parse expression with swc: Expression expected (mdx:swc)"/utf8>>,
         "should crash on non-expressions"
     ),
     ok.
@@ -371,9 +374,10 @@ test_mdx_expression_text_case_18(_Config) ->
 -spec test_mdx_expression_text_case_19(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_19(_Config) ->
-    ?assertMatch(
-        {ok, <<"2:8: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"> a {\n> b<} c"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"> a {\n> b<} c"/utf8>>,
+        ?swc,
+        <<"2:8: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>,
         "should crash on incorrect expressions in containers (1)"
     ),
     ok.
@@ -381,9 +385,10 @@ test_mdx_expression_text_case_19(_Config) ->
 -spec test_mdx_expression_text_case_20(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_20(_Config) ->
-    ?assertMatch(
-        {ok, <<"3:7: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"> a {\n> b\n> c} d"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"> a {\n> b\n> c} d"/utf8>>,
+        ?swc,
+        <<"3:7: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>,
         "should crash on incorrect expressions in containers (2)"
     ),
     ok.
@@ -411,10 +416,10 @@ test_mdx_expression_text_case_22(_Config) ->
 -spec test_mdx_expression_text_case_23(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_23(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"a {b c"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"a {b c"/utf8>>,
+        ?mdx,
+        <<"1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (1)"
     ),
     ok.
@@ -422,10 +427,10 @@ test_mdx_expression_text_case_23(_Config) ->
 -spec test_mdx_expression_text_case_24(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_24(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:13: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"a {b { c } d"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"a {b { c } d"/utf8>>,
+        ?mdx,
+        <<"1:13: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (2)"
     ),
     ok.
@@ -506,9 +511,10 @@ test_mdx_expression_text_case_29(_Config) ->
 -spec test_mdx_expression_text_case_30(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_30(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"a {??} b"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a {??} b"/utf8>>,
+        ?swc,
+        <<"1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)"/utf8>>,
         "should crash on an incorrect expression"
     ),
     ok.
@@ -526,10 +532,10 @@ test_mdx_expression_text_case_31(_Config) ->
 -spec test_mdx_expression_text_case_32(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_32(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"a {b c"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a {b c"/utf8>>,
+        ?swc,
+        <<"1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (1)"
     ),
     ok.
@@ -537,9 +543,10 @@ test_mdx_expression_text_case_32(_Config) ->
 -spec test_mdx_expression_text_case_33(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_text_case_33(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:13: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"a {b { c } d"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"a {b { c } d"/utf8>>,
+        ?swc,
+        <<"1:13: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>,
         "should crash if no closing brace is found (2)"
     ),
     ok.
@@ -642,4 +649,18 @@ test_mdx_expression_text_case_39(_Config) ->
         markdown:to_mdast(<<"> alpha {`\n> bravo\n>  charlie\n>   delta\n>    echo\n> `} foxtrot."/utf8>>, ?swc_parse),
         "should keep the correct number of spaces in a blockquote (text)"
     ),
+    ok.
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+-spec assert_html_parse_error(Bytes, Options, Expected, Comment) -> ok when
+    Bytes :: unicode:unicode_binary(),
+    Options :: markdown_options:t(),
+    Expected :: unicode:unicode_binary(),
+    Comment :: string().
+assert_html_parse_error(Bytes, Options, Expected, Comment) ->
+    {error, Message} = markdown:to_html_with_options(Bytes, Options),
+    ?assertEqual(Expected, markdown_message:format(Message), Comment),
     ok.

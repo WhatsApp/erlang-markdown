@@ -242,10 +242,10 @@ test_mdx_expression_flow_case_4(_Config) ->
 -spec test_mdx_expression_flow_case_5(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_5(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:3: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"{a"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"{a"/utf8>>,
+        ?mdx,
+        <<"1:3: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (1)"
     ),
     ok.
@@ -253,10 +253,10 @@ test_mdx_expression_flow_case_5(_Config) ->
 -spec test_mdx_expression_flow_case_6(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_6(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:9: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"{b { c }"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"{b { c }"/utf8>>,
+        ?mdx,
+        <<"1:9: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (2)"
     ),
     ok.
@@ -304,10 +304,10 @@ test_mdx_expression_flow_case_10(_Config) ->
 -spec test_mdx_expression_flow_case_11(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_11(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"2:1: Unexpected lazy line in expression in container, expected line to be prefixed with `>` when in a block quote, whitespace when in a list, etc (erlang-markdown:unexpected-lazy)"/utf8>>},
-        markdown:to_html_with_options(<<"> {a\nb}"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"> {a\nb}"/utf8>>,
+        ?mdx,
+        <<"2:1: Unexpected lazy line in expression in container, expected line to be prefixed with `>` when in a block quote, whitespace when in a list, etc (erlang-markdown:unexpected-lazy)"/utf8>>,
         "should not support lazyness (1)"
     ),
     ok.
@@ -335,10 +335,10 @@ test_mdx_expression_flow_case_13(_Config) ->
 -spec test_mdx_expression_flow_case_14(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_14(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"3:1: Unexpected lazy line in expression in container, expected line to be prefixed with `>` when in a block quote, whitespace when in a list, etc (erlang-markdown:unexpected-lazy)"/utf8>>},
-        markdown:to_html_with_options(<<"> {\n> a\nb}"/utf8>>, ?mdx),
+    assert_html_parse_error(
+        <<"> {\n> a\nb}"/utf8>>,
+        ?mdx,
+        <<"3:1: Unexpected lazy line in expression in container, expected line to be prefixed with `>` when in a block quote, whitespace when in a list, etc (erlang-markdown:unexpected-lazy)"/utf8>>,
         "should not support lazyness (4)"
     ),
     ok.
@@ -416,10 +416,10 @@ test_mdx_expression_flow_case_18(_Config) ->
 -spec test_mdx_expression_flow_case_19(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_19(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:3: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>},
-        markdown:to_html_with_options(<<"{a"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"{a"/utf8>>,
+        ?swc,
+        <<"1:3: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"/utf8>>,
         "should crash if no closing brace is found (1)"
     ),
     ok.
@@ -427,9 +427,10 @@ test_mdx_expression_flow_case_19(_Config) ->
 -spec test_mdx_expression_flow_case_20(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_20(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:8: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"{b { c }"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"{b { c }"/utf8>>,
+        ?swc,
+        <<"1:8: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"/utf8>>,
         "should crash if no closing brace is found (2)"
     ),
     ok.
@@ -724,10 +725,10 @@ test_mdx_expression_flow_case_33(_Config) ->
 -spec test_mdx_expression_flow_case_34(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_34(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {b} />"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {b} />"/utf8>>,
+        ?swc,
+        <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>,
         "should crash if not a spread"
     ),
     ok.
@@ -735,9 +736,10 @@ test_mdx_expression_flow_case_34(_Config) ->
 -spec test_mdx_expression_flow_case_35(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_35(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:13: Could not parse expression with swc: Expression expected (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {...?} />"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {...?} />"/utf8>>,
+        ?swc,
+        <<"1:13: Could not parse expression with swc: Expression expected (mdx:swc)"/utf8>>,
         "should crash on an incorrect spread"
     ),
     ok.
@@ -745,9 +747,10 @@ test_mdx_expression_flow_case_35(_Config) ->
 -spec test_mdx_expression_flow_case_36(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_36(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:12: Could not parse expression with swc: assignment property is invalid syntax (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {b=c}={} d>"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {b=c}={} d>"/utf8>>,
+        ?swc,
+        <<"1:12: Could not parse expression with swc: assignment property is invalid syntax (mdx:swc)"/utf8>>,
         "should crash on an incorrect spread that looks like an assignment"
     ),
     ok.
@@ -755,10 +758,10 @@ test_mdx_expression_flow_case_36(_Config) ->
 -spec test_mdx_expression_flow_case_37(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_37(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:5: Unexpected extra content in spread (such as `{...x,y}`): only a single spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {...b,c} d>"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {...b,c} d>"/utf8>>,
+        ?swc,
+        <<"1:5: Unexpected extra content in spread (such as `{...x,y}`): only a single spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>,
         "should crash if a spread and other things"
     ),
     ok.
@@ -766,9 +769,10 @@ test_mdx_expression_flow_case_37(_Config) ->
 -spec test_mdx_expression_flow_case_38(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_38(_Config) ->
-    ?assertMatch(
-        {ok, <<"1:12: Could not parse expression with swc: assignment property is invalid syntax (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {b=c} />"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {b=c} />"/utf8>>,
+        ?swc,
+        <<"1:12: Could not parse expression with swc: assignment property is invalid syntax (mdx:swc)"/utf8>>,
         "should crash if not an identifier"
     ),
     ok.
@@ -777,10 +781,10 @@ test_mdx_expression_flow_case_38(_Config) ->
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_39(_Config) ->
     %% Note: `erlang-markdown` has no `allowEmpty`.
-    ?assertMatch(
-        {ok,
-            <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {} />"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {} />"/utf8>>,
+        ?swc,
+        <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>,
         "should crash on an empty spread"
     ),
     ok.
@@ -788,10 +792,24 @@ test_mdx_expression_flow_case_39(_Config) ->
 -spec test_mdx_expression_flow_case_40(Config) -> markdown_test:testcase() when
     Config :: ct_suite:ct_config().
 test_mdx_expression_flow_case_40(_Config) ->
-    ?assertMatch(
-        {ok,
-            <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>},
-        markdown:to_html_with_options(<<"<a {/* b */} />"/utf8>>, ?swc),
+    assert_html_parse_error(
+        <<"<a {/* b */} />"/utf8>>,
+        ?swc,
+        <<"1:5: Unexpected prop in spread (such as `{x}`): only a spread is supported (such as `{...x}`) (mdx:swc)"/utf8>>,
         "should crash on a comment spread"
     ),
+    ok.
+
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+-spec assert_html_parse_error(Bytes, Options, Expected, Comment) -> ok when
+    Bytes :: unicode:unicode_binary(),
+    Options :: markdown_options:t(),
+    Expected :: unicode:unicode_binary(),
+    Comment :: string().
+assert_html_parse_error(Bytes, Options, Expected, Comment) ->
+    {error, Message} = markdown:to_html_with_options(Bytes, Options),
+    ?assertEqual(Expected, markdown_message:format(Message), Comment),
     ok.
