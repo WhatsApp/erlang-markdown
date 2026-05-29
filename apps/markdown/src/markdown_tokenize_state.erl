@@ -23,7 +23,12 @@
 %%% % @format
 -module(markdown_tokenize_state).
 -moduledoc """
+Shared scratch state used while tokenizing markdown.
 
+This module wraps the `#markdown_tokenize_state{}` record used by
+`markdown_tokenizer`. The record holds temporary state that is reused by
+document, whitespace, label, definition, MDX, and construct tokenizers while
+they scan input and emit events.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -41,7 +46,11 @@
 %% Types
 
 -doc """
+Shared tokenizer scratch-state record.
 
+Fields are updated by tokenizer state machines as they parse a document. Use
+`default/0` when constructing a fresh tokenizer state instead of depending on
+individual record defaults at call sites.
 """.
 -type t() :: #markdown_tokenize_state{}.
 
@@ -55,6 +64,12 @@
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return a fresh tokenizer scratch-state record.
+
+All counters, markers, option fields, event-name slots, and vectors start with
+their record defaults, making the value suitable for a new tokenizer.
+""".
 -spec default() -> TokenizeState when TokenizeState :: t().
 default() ->
     #markdown_tokenize_state{}.
