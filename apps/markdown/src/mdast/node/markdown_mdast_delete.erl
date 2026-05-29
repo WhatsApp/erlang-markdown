@@ -23,11 +23,11 @@
 %%% % @format
 -module(markdown_mdast_delete).
 -moduledoc """
-Block quote.
+GFM: delete.
 
 ```markdown
-> | > a
-    ^^^
+> | ~~a~~
+    ^^^^^
 ```
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
