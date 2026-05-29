@@ -22,7 +22,20 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_extension_test_ex_doc_livebook).
--moduledoc false.
+-moduledoc """
+ExDoc/Livebook compatibility fixture used by the test suite.
+
+Livebook marks output cells with the exact HTML comment
+`<!-- livebook:{"output":true} -->`. The marker is consumed from the rendered
+document and, when the next rendered node is an adjacent `<pre><code>` block,
+the block's `<code>` tag receives an `output` class. Existing `class`
+attributes are preserved by appending `output`.
+
+The scan is intentionally narrow. This module is not a general HTML parser and
+does not add parser-level syntax. It only recognizes the exact marker emitted
+by Livebook and the simple HTML shapes produced by the markdown compiler for
+code blocks in these ExDoc compatibility tests.
+""".
 -compile(warn_missing_spec_all).
 -oncall("whatsapp_clr").
 -behaviour(markdown_extension).
@@ -75,6 +88,10 @@ html_document(Context1) ->
     Html = markdown_extension_html:document_html(Context1),
     markdown_extension_html:replace_document(Context1, rewrite_livebook_outputs(Html)).
 
+%% Consume exact Livebook output markers and rewrite only the immediately
+%% following rendered code block. A marker followed by any other rendered node is
+%% discarded without affecting later code blocks; that keeps adjacency
+%% load-bearing and matches ExDoc's treatment of output cells.
 -spec rewrite_livebook_outputs(Html) -> Html when Html :: binary().
 rewrite_livebook_outputs(Html) ->
     rewrite_livebook_outputs(Html, []).
@@ -108,6 +125,9 @@ take_livebook_marker(Html) ->
             none
     end.
 
+%% A rewritten output block must be the next rendered node after the consumed
+%% marker. The compiler may leave one line ending after an HTML comment, so
+%% take_livebook_marker/1 strips only that single separator before this check.
 -spec take_pre_code_block(Html) -> Result when
     Html :: binary(), Result :: none | {some, CodeBlock :: binary(), Rest :: binary()}.
 take_pre_code_block(Html = <<"<pre", _Rest/bytes>>) ->
@@ -121,6 +141,9 @@ take_pre_code_block(Html = <<"<pre", _Rest/bytes>>) ->
 take_pre_code_block(_Html) ->
     none.
 
+%% Split the rendered document into just enough nodes to preserve marker/code
+%% adjacency. This deliberately scans for tags and compiler-produced `<pre>`
+%% blocks instead of accepting arbitrary HTML.
 -spec take_node(Html) -> {Node, Rest} when Html :: binary(), Node :: binary(), Rest :: binary().
 take_node(Html = <<"<pre", _Rest/bytes>>) ->
     case take_pre_code_block(Html) of
@@ -220,6 +243,9 @@ tag_name(_Html, <<>>) ->
 tag_name(_Html, Acc) ->
     {some, Acc}.
 
+%% Add the ExDoc output class to the compiler-produced `<code>` opening tag.
+%% The helper preserves all non-class attributes and appends to an existing
+%% class value instead of replacing language or highlighter classes.
 -spec add_output_class(CodeBlock) -> CodeBlock when CodeBlock :: binary().
 add_output_class(CodeBlock) ->
     case binary:match(CodeBlock, <<"<code">>) of
