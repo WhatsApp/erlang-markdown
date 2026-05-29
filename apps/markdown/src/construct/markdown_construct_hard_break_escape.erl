@@ -86,9 +86,9 @@ Start of hard break (escape).
 
 ```markdown
 > | a\\
-    ^
- | b
-\```
+     ^
+  | b
+```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 start(
@@ -112,9 +112,9 @@ After `\\`, at eol.
 
 ```markdown
 > | a\\
-     ^
- | b
-\```
+      ^
+  | b
+```
 """.
 -spec 'after'(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 'after'(Tokenizer1 = #markdown_tokenizer{current = {some, $\n}}) ->
