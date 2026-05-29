@@ -290,6 +290,8 @@ eol_after(Tokenizer1 = #markdown_tokenizer{}) ->
     {Tokenizer1, State}.
 
 -doc """
+Consume up to two spaces or tabs of line prefix after an MDX expression
+line ending, then continue with expression data.
 """.
 -spec prefix(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
 prefix(
