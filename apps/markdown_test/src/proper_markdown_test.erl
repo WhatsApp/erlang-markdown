@@ -8,7 +8,15 @@
 %%%-----------------------------------------------------------------------------
 -module(proper_markdown_test).
 -moduledoc """
+Shared PropEr helper combinators for markdown property tests.
 
+`complex/1` and `with_complexity/1` track recursive generator depth through
+the `proper_markdown_complexity` parameter, shrinking each nested generator's
+available size so recursive markdown structures do not grow too quickly.
+
+`mostly/2`, `mostly_small_list/1`, and `mostly_small_size/0` bias generation
+toward empty, singleton, and other small cases while still occasionally using
+PropEr's full-sized list and size generators.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2023-11-10", modified => "2025-08-14"}.
