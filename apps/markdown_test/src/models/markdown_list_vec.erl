@@ -23,7 +23,12 @@
 %%% % @format
 -module(markdown_list_vec).
 -moduledoc """
+List-backed model for `markdown_vec` property tests.
 
+The model uses ordinary Erlang lists to describe the expected behavior of a
+persistent vector API. Indexes are zero-based, and update operations return a
+new list value instead of changing the input in place. Capacity-only concerns
+from mutable vector implementations are intentionally outside this model.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-26", modified => "2026-05-26"}.
