@@ -25,8 +25,9 @@
 -moduledoc """
 Info needed, in all content types, when parsing markdown.
 
-Importantly, this contains a set of known definitions.
-It also references the input value as bytes (`u8`).
+The parse state carries the parse options, optional source location support, the
+original source bytes as a binary, and known definition identifiers collected
+while tokenizing content.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -48,8 +49,14 @@ It also references the input value as bytes (`u8`).
 -doc """
 Info needed, in all content types, when parsing markdown.
 
-Importantly, this contains a set of known definitions.
-It also references the input value as bytes (`u8`).
+Fields:
+
+- `location`: optional source location support.
+- `options`: parser configuration.
+- `bytes`: original source bytes as a binary.
+- `definitions`: definition identifiers as a `markdown_vec`.
+- `gfm_footnote_definitions`: GFM footnote definition identifiers as a
+  `markdown_vec`.
 """.
 -type t() :: #markdown_parse_state{}.
 
@@ -61,6 +68,13 @@ It also references the input value as bytes (`u8`).
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Append definitions collected by a subtokenizer into the long-lived parse state.
+
+Regular definition identifiers and GFM footnote definition identifiers are both
+stored as `markdown_vec:t(unicode:unicode_binary())` values and appended without
+changing the source bytes, location, or options.
+""".
 -spec append(ParseState, Subresult) -> ParseState when ParseState :: t(), Subresult :: markdown_subresult:t().
 append(
     ParseState = #markdown_parse_state{gfm_footnote_definitions = FnDefsA, definitions = DefsA},
@@ -70,9 +84,18 @@ append(
     DefsC = markdown_vec:append(DefsA, DefsB),
     ParseState#markdown_parse_state{gfm_footnote_definitions = FnDefsC, definitions = DefsC}.
 
+-doc """
+Return the original source bytes for this parse.
+""".
 -spec bytes(ParseState) -> Bytes when ParseState :: t(), Bytes :: binary().
 bytes(#markdown_parse_state{bytes = Bytes}) -> Bytes.
 
+-doc """
+Create a parse state for one source document.
+
+`OptionLocation` is a `markdown_types:option(markdown_location:t())` value.
+Definition vectors start empty and are later extended with `append/2`.
+""".
 -spec new(OptionLocation, ParseOptions, Bytes) -> ParseState when
     OptionLocation :: markdown_types:option(Location),
     Location :: markdown_location:t(),
