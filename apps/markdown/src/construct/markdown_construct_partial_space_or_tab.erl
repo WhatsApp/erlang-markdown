@@ -126,7 +126,7 @@ Start of `space_or_tab`.
 
 ```markdown
 > | a␠␠b
-        ^
+     ^
 ```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
