@@ -50,13 +50,13 @@ The interface for the location in the document comes from unist
 ]).
 
 %% Types
--doc "1-indexed integer representing a line in a source file.".
--type column() :: pos_integer().
 -doc """
 1-indexed integer representing a column in a source file.
 
 This is increased up to a tab stop for tabs.
 """.
+-type column() :: pos_integer().
+-doc "1-indexed integer representing a line in a source file.".
 -type line() :: pos_integer().
 -doc "0-indexed integer representing a byte in a source file.".
 -type offset() :: non_neg_integer().
