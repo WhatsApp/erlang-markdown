@@ -54,6 +54,13 @@ Heading.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create an empty heading node with no source position and depth `1`.
+
+The parser/compiler may construct an intermediate heading with depth `0` and
+then update `#markdown_mdast_heading.depth` from the ATX sequence or setext
+underline once that rank is known.
+""".
 -spec new() -> Heading when
     Heading :: t().
 new() ->
