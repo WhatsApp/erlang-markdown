@@ -28,9 +28,10 @@ Deal with content in other content.
 To deal with content in content, *you* (a `erlang-markdown` contributor) add
 info on events.
 Events are a flat list, but they can be connected to each other with a
-[`Link`][crate::event::Link].
-Links must occur on [`Enter`][Kind::Enter] events only, which are void
-(they are followed by their corresponding [`Exit`][Kind::Exit] event).
+`markdown_event_link:t/0`.
+Links must occur on `#markdown_event{kind = 'enter'}` events only, which are
+void (they are followed by their corresponding
+`#markdown_event{kind = 'exit'}` event).
 
 Links will then be passed through a tokenizer for the corresponding content
 type by `subtokenize`.
@@ -67,7 +68,7 @@ any level that can include references can be parsed.
 %%%=============================================================================
 
 -doc """
-Link two [`Event`][]s.
+Link two `markdown_event:t/0` values.
 
 Arbitrary (void) events can be linked together.
 This optimizes for the common case where the event at `index` is connected
@@ -81,7 +82,7 @@ link(Events = #markdown_vec{size = EventsLength}, Index) when
     link_to(Events, Index - 2, Index).
 
 -doc """
-Link two arbitrary [`Event`][]s together.
+Link two arbitrary `markdown_event:t/0` values together.
 """.
 -spec link_to(Events, Previous, Next) -> Events when
     Events :: markdown_vec:t(Event),
