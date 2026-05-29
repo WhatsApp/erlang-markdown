@@ -21,7 +21,13 @@
 %%% %CopyrightEnd%
 %%%-----------------------------------------------------------------------------
 %%% @doc
+%%% Shared hand-written parser records.
 %%%
+%%% This include keeps `#markdown_point{}` available to low-level tokenizer and
+%%% event code without pulling in the generated parser record include. The
+%%% generated include also contains parser state records such as
+%%% `#markdown_attempt{}`, which are intentionally kept out of this smaller
+%%% dependency surface.
 %%% @end
 %%% Created :  04 Mar 2025 by Andrew Bennett <potatosaladx@meta.com>
 %%%-----------------------------------------------------------------------------
@@ -29,22 +35,6 @@
 %%% % @oncall whatsapp_clr
 -ifndef(MARKDOWN_HRL).
 -define(MARKDOWN_HRL, 1).
-
-% %% How to handle [`State::Ok`][] or [`State::Nok`][].
-% -record(markdown_attempt, {
-%     %% Where to go to when successful.
-%     ok :: markdown_state:t(),
-%     %% Where to go to when unsuccessful.
-%     nok :: markdown_state:t(),
-%     %% Kind of attempt.
-%     kind :: markdown_attempt:kind(),
-%     %% If needed, the progress to revert to.
-%     %%
-%     %% It is not needed to discard an [`AttemptKind::Attempt`] that has a
-%     %% `nok` of [`State::Nok`][], because that means it is used in *another*
-%     %% attempt, which will receive that `Nok`, and has to handle it.
-%     progress: Option<Progress>,
-% }).
 
 %% One place in a source file.
 %%
