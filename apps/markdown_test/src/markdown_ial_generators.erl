@@ -94,6 +94,7 @@ code, and shortcut/collapsed/full image-reference IAL, with simple word-only
 %%% Block IAL generators
 %%%=============================================================================
 
+-doc "Generate either a paragraph or ATX heading with a following block IAL.".
 -spec block_ial() -> proper_types:type().
 block_ial() ->
     frequency([
@@ -101,6 +102,7 @@ block_ial() ->
         {1, block_ial_heading()}
     ]).
 
+-doc "Generate a paragraph followed by a block IAL attribute line.".
 -spec block_ial_paragraph() -> proper_types:type().
 block_ial_paragraph() ->
     ?LET(
@@ -109,6 +111,7 @@ block_ial_paragraph() ->
         block_ial_case(paragraph, Text, AttributeValues)
     ).
 
+-doc "Generate an ATX heading followed by a block IAL attribute line.".
 -spec block_ial_heading() -> proper_types:type().
 block_ial_heading() ->
     ?LET(
@@ -121,6 +124,7 @@ block_ial_heading() ->
 %%% Span IAL generators
 %%%=============================================================================
 
+-doc "Generate a link, image, or inline code span with an immediately attached IAL.".
 -spec span_ial() -> proper_types:type().
 span_ial() ->
     frequency([
@@ -129,6 +133,7 @@ span_ial() ->
         {1, span_ial_inline_code()}
     ]).
 
+-doc "Generate an inline link with an immediately attached span IAL.".
 -spec span_ial_link() -> proper_types:type().
 span_ial_link() ->
     ?LET(
@@ -137,6 +142,7 @@ span_ial_link() ->
         span_ial_case({link, Label, Url}, AttributeValues)
     ).
 
+-doc "Generate an inline image with an immediately attached span IAL.".
 -spec span_ial_image() -> proper_types:type().
 span_ial_image() ->
     ?LET(
@@ -145,6 +151,7 @@ span_ial_image() ->
         span_ial_case({image, Alt, Url}, AttributeValues)
     ).
 
+-doc "Generate an inline code span with an immediately attached span IAL.".
 -spec span_ial_inline_code() -> proper_types:type().
 span_ial_inline_code() ->
     ?LET(
@@ -153,6 +160,7 @@ span_ial_inline_code() ->
         span_ial_case({inline_code, Code}, AttributeValues)
     ).
 
+-doc "Generate a link, image, or inline code span with a space before its IAL.".
 -spec spaced_span_ial() -> proper_types:type().
 spaced_span_ial() ->
     frequency([
@@ -161,6 +169,7 @@ spaced_span_ial() ->
         {1, spaced_span_ial_inline_code()}
     ]).
 
+-doc "Generate an inline link with a space before its span IAL.".
 -spec spaced_span_ial_link() -> proper_types:type().
 spaced_span_ial_link() ->
     ?LET(
@@ -169,6 +178,7 @@ spaced_span_ial_link() ->
         spaced_span_ial_case({link, Label, Url}, AttributeValues)
     ).
 
+-doc "Generate an inline image with a space before its span IAL.".
 -spec spaced_span_ial_image() -> proper_types:type().
 spaced_span_ial_image() ->
     ?LET(
@@ -177,6 +187,7 @@ spaced_span_ial_image() ->
         spaced_span_ial_case({image, Alt, Url}, AttributeValues)
     ).
 
+-doc "Generate an inline code span with a space before its span IAL.".
 -spec spaced_span_ial_inline_code() -> proper_types:type().
 spaced_span_ial_inline_code() ->
     ?LET(
@@ -185,6 +196,7 @@ spaced_span_ial_inline_code() ->
         spaced_span_ial_case({inline_code, Code}, AttributeValues)
     ).
 
+-doc "Generate a shortcut reference image with an immediately attached IAL.".
 -spec reference_image_ial() -> proper_types:type().
 reference_image_ial() ->
     ?LET(
@@ -193,6 +205,7 @@ reference_image_ial() ->
         reference_image_ial_case(Label, Url, Title, AttributeValues)
     ).
 
+-doc "Generate a full reference image with an immediately attached IAL.".
 -spec full_reference_image_ial() -> proper_types:type().
 full_reference_image_ial() ->
     ?LET(
@@ -201,6 +214,7 @@ full_reference_image_ial() ->
         full_reference_image_ial_case(Alt, Identifier, Url, Title, AttributeValues)
     ).
 
+-doc "Generate a collapsed reference image with an immediately attached IAL.".
 -spec collapsed_reference_image_ial() -> proper_types:type().
 collapsed_reference_image_ial() ->
     ?LET(
