@@ -109,6 +109,9 @@ add_before(EditMap = #markdown_edit_map{}, Index, Remove, Add) when
 
 -doc """
 Done, change the events.
+
+Link rewriting is skipped when cumulative additions and removals keep event
+indices stable.
 """.
 -spec consume(EditMap, Events) -> {EditMap, Events} when
     EditMap :: markdown_edit_map:t(),
@@ -354,49 +357,6 @@ This fixes links in case there are events removed or added between them.
     Jump :: {markdown_types:usize(), markdown_types:usize(), markdown_types:usize()}.
 shift_links(Events1 = #markdown_vec{}, Jumps = #markdown_vec{}) ->
     shift_links_loop(Events1, Jumps, shift_links_jump_state(Jumps, 0), 0, 0, 0).
-
-% /// Shift `previous` and `next` links according to `jumps`.
-% ///
-% /// This fixes links in case there are events removed or added between them.
-% fn shift_links(events: &mut [Event], jumps: &[(usize, usize, usize)]) {
-%     let mut jump_index = 0;
-%     let mut index = 0;
-%     let mut add = 0;
-%     let mut rm = 0;
-
-%     while index < events.len() {
-%         let rm_curr = rm;
-
-%         while jump_index < jumps.len() && jumps[jump_index].0 <= index {
-%             add = jumps[jump_index].2;
-%             rm = jumps[jump_index].1;
-%             jump_index += 1;
-%         }
-
-%         // Ignore items that will be removed.
-%         if rm > rm_curr {
-%             index += rm - rm_curr;
-%         } else {
-%             if let Some(link) = &events[index].link {
-%                 if let Some(next) = link.next {
-%                     events[next].link.as_mut().unwrap().previous = Some(index + add - rm);
-
-%                     while jump_index < jumps.len() && jumps[jump_index].0 <= next {
-%                         add = jumps[jump_index].2;
-%                         rm = jumps[jump_index].1;
-%                         jump_index += 1;
-%                     }
-
-%                     events[index].link.as_mut().unwrap().next = Some(next + add - rm);
-%                     index = next;
-%                     continue;
-%                 }
-%             }
-
-%             index += 1;
-%         }
-%     }
-% }
 
 -spec shift_links_jump_state(Jumps, JumpIndex) -> JumpState when
     Jumps :: markdown_vec:t(Jump),
