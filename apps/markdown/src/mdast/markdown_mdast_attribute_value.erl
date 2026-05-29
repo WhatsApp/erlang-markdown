@@ -23,7 +23,7 @@
 %%% % @format
 -module(markdown_mdast_attribute_value).
 -moduledoc """
-MDX: attribute content.
+MDX: attribute value.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -95,10 +95,10 @@ Static value.
          ^^^
 ```
 """.
--spec literal(String) -> AttributeValue when String :: literal(), AttributeValue :: t().
-literal(String) when is_binary(String) ->
+-spec literal(Binary) -> AttributeValue when Binary :: literal(), AttributeValue :: t().
+literal(Binary) when is_binary(Binary) ->
     #markdown_mdast_attribute_value{
-        inner = {literal, String}
+        inner = {literal, Binary}
     }.
 
 %%%-----------------------------------------------------------------------------
