@@ -284,7 +284,7 @@ trim_data_start(
                 column = EnterPoint#markdown_point.column + Index,
                 virtual = 0
             },
-            EditMap2 = markdown_edit_map:add(EditMap1, ExitIndex + 1, 0, [
+            EditMap2 = markdown_edit_map:add(EditMap1, ExitIndex - 1, 0, [
                 markdown_event:space_or_tab(enter, EnterPoint, none),
                 markdown_event:space_or_tab(exit, ExitPoint, none)
             ]),
