@@ -23,7 +23,34 @@
 %%% % @format
 -module(markdown_mdast_node).
 -moduledoc """
+Mdast node wrapper.
 
+This module represents the mdast `Node` sum type as a single Erlang record whose
+`inner` field contains one concrete mdast node record, such as
+`#markdown_mdast_root{}` or `#markdown_mdast_text{}`. The constructor functions
+(`root/1`, `paragraph/1`, `text/1`, and the other node-kind functions) wrap an
+already-created concrete record in `#markdown_mdast_node{}`.
+
+The accessor functions mirror the common node operations:
+
+- `children/1` returns `{some, Children}` for parent nodes and `none` for nodes
+  without child content.
+- `children_mut/3` is the immutable Erlang replacement for mutating a node's
+  child vector. The callback receives the current `markdown_vec` and an
+  accumulator and must return `{NewChildren, AccOut}`. Non-parent nodes are
+  returned unchanged with the original accumulator.
+- `position/1` returns the node's `markdown_option` position, and
+  `position_set/2` returns a new wrapper with that position replaced.
+
+Annotations are Erlang-only metadata stored on the wrapper, keyed by module.
+They are intended for extension and compiler state that should travel with a
+node without changing the underlying mdast node record. Use `annotations/1`,
+`annotation_get/2`, `annotation_put/3`, and `annotation_update/3` to inspect or
+replace those values.
+
+`to_string/1` extracts mdast text content. Parent nodes concatenate their
+children, literal nodes return their `value` binary, and void nodes return
+`<<>>`. It is not a Markdown serializer.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
