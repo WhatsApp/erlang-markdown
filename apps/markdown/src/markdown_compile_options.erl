@@ -120,6 +120,13 @@ French = markdown_compile_options:gfm(#{
 %%%=============================================================================
 
 -compile({inline, [default/0]}).
+-doc """
+Returns the default compile options.
+
+These are safe CommonMark-oriented HTML compile defaults: raw HTML and
+dangerous protocols are encoded or filtered, GFM tag filtering is disabled,
+and all GFM footnote label overrides are `none`.
+""".
 -spec default() -> CompileOptions when CompileOptions :: t().
 default() ->
     #markdown_compile_options{
@@ -137,6 +144,20 @@ default() ->
         extensions = markdown_extension_registry:default()
     }.
 
+-doc """
+Returns default compile options with an Erlang overlay applied.
+
+`Castable` can be either a map or keyword list keyed by compile option name.
+Values are cast before storage, so optional binary fields use `none` or
+`{some, Binary}`:
+
+```erlang
+Options = markdown_compile_options:default(#{
+    allow_dangerous_html => true,
+    gfm_footnote_label => {some, <<"Footnotes">>}
+}).
+```
+""".
 -spec default(Castable) -> CompileOpts when CompileOpts :: t(), Castable :: castable().
 default(Castable) ->
     new(Castable, #{extend => default}).
@@ -147,7 +168,7 @@ GFM.
 GFM stands for **GitHub flavored markdown**.
 On the compilation side, GFM turns on the GFM tag filter.
 The tagfilter is useless, but it’s included here for consistency, and
-this method exists for parity to parse options.
+this function exists for parity with parse options.
 
 For more information, see the GFM specification:
 <https://github.github.com/gfm/>.
@@ -160,16 +181,48 @@ gfm() ->
         gfm_tagfilter = true
     }.
 
+-doc """
+Returns GFM compile options with an Erlang overlay applied.
+
+This starts from `gfm/0`, then applies the map or keyword list in `Castable`.
+For example, to compile most GFM output while keeping raw HTML unfiltered:
+
+```erlang
+Options = markdown_compile_options:gfm(#{
+    allow_dangerous_html => true,
+    gfm_tagfilter => false
+}).
+```
+""".
 -spec gfm(Castable) -> CompileOpts when CompileOpts :: t(), Castable :: castable().
 gfm(Castable) ->
     new(Castable, #{extend => gfm}).
 
+-doc """
+Normalizes compile options.
+
+Existing `#markdown_compile_options{}` records are returned unchanged. Maps
+and keyword lists are applied over `default/0`.
+""".
 -spec new(CompileOpts | Castable) -> CompileOpts when CompileOpts :: t(), Castable :: castable().
 new(CompileOpts = #markdown_compile_options{}) ->
     CompileOpts;
 new(Castable) ->
     new(Castable, ?DEFAULT_CONFIG).
 
+-doc """
+Normalizes compile options with an explicit base profile.
+
+`Config` must contain `extend`, which selects the base options used before
+applying a map or keyword overlay:
+
+- `default` starts from `default/0`.
+- `gfm` starts from `gfm/0`.
+- A `#markdown_compile_options{}` record starts from that record.
+
+Use the `extensions` key to pass an extension registry or registry overlay
+through to HTML compilation.
+""".
 -spec new(CompileOpts | Castable, Config) -> CompileOpts when
     CompileOpts :: t(), Castable :: castable(), Config :: config().
 new(CompileOpts = #markdown_compile_options{}, _Config) ->
@@ -201,11 +254,24 @@ new(Castable, Config = #{extend := Extend}) ->
             erlang:error(badarg, [Castable])
     end.
 
+-doc """
+Returns compile options with one option replaced.
+
+`CastableValue` is validated and cast according to `Key`. Footnote string
+options accept `none` or `{some, Binary}`. `extensions` accepts values castable
+by `markdown_extension_registry:new/1`.
+""".
 -spec put(CompileOpts, Key, CastableValue) -> CompileOpts when
     CompileOpts :: t(), Key :: key(), CastableValue :: castable_value().
 put(CompileOpts = #markdown_compile_options{}, Key, CastableValue) ->
     put(CompileOpts, Key, CastableValue, ?DEFAULT_CONFIG).
 
+-doc """
+Returns compile options with one option replaced under an explicit config.
+
+This is the single-key form of `new/2`; callers that need to apply many
+changes should prefer a map or keyword overlay.
+""".
 -spec put(CompileOpts, Key, Value, Config) -> CompileOpts when
     CompileOpts :: t(), Key :: key(), Value :: castable_value(), Config :: config().
 put(CompileOpts = #markdown_compile_options{}, Key, CastableValue, _Config) ->
