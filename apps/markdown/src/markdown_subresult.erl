@@ -23,7 +23,13 @@
 %%% % @format
 -module(markdown_subresult).
 -moduledoc """
+Result collected while flushing or subtokenizing nested markdown content.
 
+A `markdown_subresult:t/0` wraps the `#markdown_subresult{}` record used by
+tokenizer and subtokenizer passes. The `done` field tells the parser whether
+another subtokenization pass is needed. The definition vectors carry GFM
+footnote definitions and link definitions discovered while resolving nested
+tokenizers.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -42,7 +48,11 @@
 %% Types
 
 -doc """
+Subtokenization result record.
 
+`gfm_footnote_definitions` and `definitions` are
+`markdown_vec:t(unicode:unicode_binary())` values collected from nested
+tokenizer flushes.
 """.
 -type t() :: #markdown_subresult{}.
 
@@ -54,6 +64,13 @@
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Append definitions from a nested result into an existing result.
+
+The returned result keeps the completion flag from the first argument and
+concatenates the GFM footnote definition and link definition vectors from both
+inputs.
+""".
 -spec append(SubresultA, SubresultB) -> SubresultC when SubresultA :: t(), SubresultB :: t(), SubresultC :: t().
 append(
     SubresultA = #markdown_subresult{gfm_footnote_definitions = FnDefsA, definitions = DefsA},
@@ -64,6 +81,12 @@ append(
     SubresultC = SubresultA#markdown_subresult{gfm_footnote_definitions = FnDefsC, definitions = DefsC},
     SubresultC.
 
+-doc """
+Create an empty subtokenization result.
+
+The result starts as not complete and contains empty GFM footnote definition
+and link definition vectors.
+""".
 -spec default() -> Subresult when Subresult :: t().
 default() ->
     #markdown_subresult{
