@@ -105,7 +105,10 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast({:markdown_mdast_inline_code, value, _position}, _ctx) do
-    {:code, [], [value], %{}}
+    # Match EarmarkParser, which tags inline code spans with class="inline"
+    # (ExDoc's HTML stylesheet targets `code.inline`). Block/fenced code goes
+    # through the separate :markdown_mdast_code clause below.
+    {:code, [class: "inline"], [value], %{}}
   end
 
   defp mdast_to_ast({:markdown_mdast_code, value, _position, lang, _meta}, _ctx) do

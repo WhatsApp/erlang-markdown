@@ -96,7 +96,7 @@ defmodule ExDoc.RetrieverTest do
 
     html = ExDoc.DocAST.to_html(entry.doc)
     assert html =~ "Turn markdown into HTML."
-    assert html =~ "<code>CommonMark</code>"
+    assert html =~ ~s(<code class="inline">CommonMark</code>)
   end
 
   test "derives docs chunk directory from an ebin directory", %{tmp: tmp} do

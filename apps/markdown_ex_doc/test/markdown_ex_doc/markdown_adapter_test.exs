@@ -38,6 +38,14 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
            ]
   end
 
+  test "tags inline code spans with class=\"inline\" (EarmarkParser parity)" do
+    assert {:ok, ast, []} = MarkdownAdapter.as_ast("Call `foo/1` now.")
+
+    assert ast == [
+             {:p, [], ["Call ", {:code, [class: "inline"], ["foo/1"], %{}}, " now."], %{}}
+           ]
+  end
+
   test "converts GFM strikethrough to <del>" do
     assert {:ok, ast, []} = MarkdownAdapter.as_ast("~~gone~~")
 
