@@ -22,6 +22,27 @@
 %%%-----------------------------------------------------------------------------
 %%% % @format
 -module(markdown_construct_options).
+-moduledoc """
+Configuration for the markdown constructs accepted by the parser.
+
+A construct option record stores one boolean flag per construct. Use
+`commonmark/0` or `default/0` for CommonMark parsing, `gfm/0` for GitHub
+Flavored Markdown constructs, and `mdx/0` for MDX constructs. The `/1`
+variants apply map or keyword-list overlays to the selected profile.
+
+`new/1,2` cast overlays into a `#markdown_construct_options{}` record, and
+`put/3,4` updates a single construct flag.
+
+## Examples
+
+```erlang
+GfmWithMath = markdown_construct_options:gfm(#{
+    math_flow => true,
+    math_text => true
+}),
+NoHtml = markdown_construct_options:put(GfmWithMath, html_flow, false).
+```
+""".
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
 -moduledoc #{copyright => "Meta Platforms, Inc. and affiliates."}.
@@ -113,6 +134,7 @@
 %%%=============================================================================
 
 -compile({inline, [commonmark/0]}).
+-doc "Returns the CommonMark construct profile.".
 -spec commonmark() -> Constructs when Constructs :: t().
 commonmark() ->
     #markdown_construct_options{
@@ -158,20 +180,29 @@ commonmark() ->
         thematic_break = true
     }.
 
+-doc "Returns the CommonMark construct profile with the given construct overlay applied.".
 -spec commonmark(Castable) -> Constructs when Constructs :: t(), Castable :: castable().
 commonmark(Castable) ->
     new(Castable, #{extend => commonmark}).
 
 -compile({inline, [default/0]}).
+-doc "Returns the default construct profile, currently the same as `commonmark/0`.".
 -spec default() -> Constructs when Constructs :: t().
 default() ->
     commonmark().
 
+-doc "Returns the default construct profile with the given construct overlay applied.".
 -spec default(Castable) -> Constructs when Constructs :: t(), Castable :: castable().
 default(Castable) ->
     new(Castable, #{extend => default}).
 
 -compile({inline, [gfm/0]}).
+-doc """
+Returns the GitHub Flavored Markdown construct profile.
+
+This extends `commonmark/0` with autolink literals, footnotes, strikethrough,
+tables, and task list items.
+""".
 -spec gfm() -> Constructs when Constructs :: t().
 gfm() ->
     CommonMark = commonmark(),
@@ -184,11 +215,19 @@ gfm() ->
         gfm_task_list_item = true
     }.
 
+-doc "Returns the GitHub Flavored Markdown construct profile with the given construct overlay applied.".
 -spec gfm(Castable) -> Constructs when Constructs :: t(), Castable :: castable().
 gfm(Castable) ->
     new(Castable, #{extend => gfm}).
 
 -compile({inline, [mdx/0]}).
+-doc """
+Returns the MDX construct profile.
+
+This extends `commonmark/0` by enabling MDX ESM, expression, and JSX constructs,
+while disabling constructs that conflict with MDX parsing: autolinks, indented
+code, and raw HTML.
+""".
 -spec mdx() -> Constructs when Constructs :: t().
 mdx() ->
     CommonMark = commonmark(),
@@ -204,6 +243,7 @@ mdx() ->
         mdx_jsx_text = true
     }.
 
+-doc "Returns the MDX construct profile with the given construct overlay applied.".
 -spec mdx(Castable) -> Constructs when Constructs :: t(), Castable :: castable().
 mdx(Castable) ->
     new(Castable, #{extend => mdx}).
@@ -232,12 +272,25 @@ mdx(Castable) ->
 %     end,
 %     maps:iterator(maps:without(['__struct__'], Env), KeyOrderFun).
 
+-doc """
+Casts a construct option record, map, or keyword-list overlay to construct
+options.
+
+Maps and keyword lists are applied over `default/0`.
+""".
 -spec new(Constructs | Castable) -> Constructs when Constructs :: t(), Castable :: castable().
 new(Constructs = #markdown_construct_options{}) ->
     Constructs;
 new(Castable) ->
     new(Castable, ?DEFAULT_CONFIG).
 
+-doc """
+Casts a construct option record, map, or keyword-list overlay to construct
+options with an explicit base profile.
+
+Set `extend` to `commonmark`, `default`, `gfm`, `mdx`, or an existing construct
+option record.
+""".
 -spec new(Constructs | Castable, Config) -> Constructs when
     Constructs :: t(), Castable :: castable(), Config :: config().
 new(Constructs = #markdown_construct_options{}, _Config) ->
@@ -325,11 +378,13 @@ new(Castable, Config = #{extend := Extend}) ->
 %         thematic_break = maps:get(thematic_break, Map, false)
 %     }.
 
+-doc "Sets one construct flag on an existing construct option record.".
 -spec put(Constructs, Key, Value) -> Constructs when
     Constructs :: t(), Key :: key(), Value :: boolean().
 put(Constructs = #markdown_construct_options{}, Key, Value) when is_boolean(Value) ->
     put(Constructs, Key, Value, ?DEFAULT_CONFIG).
 
+-doc "Sets one construct flag on an existing construct option record with an explicit config.".
 -spec put(Constructs, Key, Value, Config) -> Constructs when
     Constructs :: t(), Key :: key(), Value :: boolean(), Config :: config().
 put(Constructs = #markdown_construct_options{}, Key, Value, _Config) when is_boolean(Value) ->
