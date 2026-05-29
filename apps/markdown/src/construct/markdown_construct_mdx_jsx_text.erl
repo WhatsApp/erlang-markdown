@@ -40,7 +40,7 @@ See `markdown_construct_partial_mdx_jsx` for more info.
 
 ## Tokens
 
-*   `MdxJsxTextTag`
+*   `mdx_jsx_text_tag`
 *   see `markdown_construct_partial_mdx_jsx` for more
 
 ## Recommendation
@@ -77,7 +77,7 @@ Start of MDX: JSX (text).
 
 ```markdown
 > | a <B /> c
-     ^
+       ^
 ```
 """.
 -spec start(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
@@ -108,7 +108,7 @@ After an MDX JSX (text) tag.
 
 ```markdown
 > | a <b> c
-        ^
+          ^
 ```
 """.
 -spec 'after'(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
@@ -123,7 +123,7 @@ At something that wasn't an MDX JSX (text) tag.
 
 ```markdown
 > | a < b
-     ^
+       ^
 ```
 """.
 -spec nok(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: markdown_state:t().
