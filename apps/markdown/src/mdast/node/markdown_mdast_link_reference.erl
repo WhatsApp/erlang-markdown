@@ -23,7 +23,7 @@
 %%% % @format
 -module(markdown_mdast_link_reference).
 -moduledoc """
-Image reference.
+Link reference.
 
 ```markdown
 > | [a]
