@@ -23,7 +23,20 @@
 %%% % @format
 -module(markdown_construct_partial_attribute_list).
 -moduledoc """
+Shared tokenizer for the `{...}` payload of attribute lists.
 
+This partial is used by flow and text attribute-list constructs after the
+caller has selected the outer token in `#markdown_tokenize_state.token_1`.
+It enters that token, consumes the opening and closing braces as
+`attribute_list_marker`, and emits each data run as `attribute_list_data`.
+
+The payload must contain attribute data: either a colon starts the first
+data run, or a previous data run allows following characters to continue
+the list. Empty lists and lists ending before any data are rejected.
+
+Line endings are accepted only after data has been seen. They are emitted
+as `line_ending`, after which tokenization retries the same data/closing
+brace checks on the next line so multiline attribute lists can continue.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
