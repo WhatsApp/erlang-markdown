@@ -23,7 +23,12 @@
 %%% % @format
 -module(markdown_label).
 -moduledoc """
-Valid label.
+A resolved label span.
+
+This module wraps the `#markdown_label{}` record used after
+`markdown_construct_label_end` matches a pending `markdown_label_start:t()`.
+The record keeps the label kind plus the start and end event index ranges used
+by later resolvers.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -82,7 +87,10 @@ Valid label.
     | gfm_undefined_footnote.
 
 -doc """
-Valid label.
+Resolved label span.
+
+The `start` and `end` fields store `markdown_indices:t()` values for the
+matched opening and closing label events.
 """.
 -type t() :: #markdown_label{}.
 
@@ -95,6 +103,9 @@ Valid label.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Build a resolved label span from its kind and start/end event index ranges.
+""".
 -spec new(Kind, Start, End) -> Label when
     Kind :: kind(),
     Start :: markdown_indices:t(),
