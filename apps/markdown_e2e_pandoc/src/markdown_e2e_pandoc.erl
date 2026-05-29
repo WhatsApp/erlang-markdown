@@ -47,10 +47,30 @@ Pandoc command runner for external markdown renderer comparisons.
 %%% Public API
 %%%=============================================================================
 
+-doc """
+Return whether the `pandoc` executable can be found on `PATH`.
+
+This is an availability check only; it does not start pandoc or verify that
+rendering succeeds. The e2e comparison tests use this to skip when pandoc is not
+installed.
+""".
 -spec available() -> boolean().
 available() ->
     os:find_executable("pandoc") =/= false.
 
+-doc """
+Render CommonMark markdown by writing `Markdown` to a temporary file and running
+`pandoc --from=commonmark --to=html --wrap=none` with that file path.
+
+On success, returns `{ok, Html}` with pandoc's standard output as a `binary()`.
+If pandoc is missing, the temporary file cannot be written, or pandoc exits with
+a nonzero status, returns `{error, Reason}`. Command standard error is merged
+into standard output, so `{exit_status, Status, Output}` includes the captured
+diagnostic output.
+
+This adapter is intended for e2e comparison tests against the library renderer.
+Use `markdown:to_html/1` for normal in-process rendering.
+""".
 -spec to_html(Markdown) -> {ok, Html} | {error, Reason} when
     Markdown :: binary(),
     Html :: binary(),
@@ -60,6 +80,13 @@ to_html(Markdown) when is_binary(Markdown) ->
         run_pandoc(["--from=commonmark", "--to=html", "--wrap=none", Filename])
     end).
 
+-doc """
+Return the `pandoc --version` output.
+
+The result shape matches `to_html/1`: `{ok, Version}` contains the command's
+standard output as a `binary()`, and `{error, Reason}` reports missing pandoc,
+command exit status, or file-related errors.
+""".
 -spec version() -> {ok, Version} | {error, Reason} when
     Version :: binary(),
     Reason :: error_reason().
