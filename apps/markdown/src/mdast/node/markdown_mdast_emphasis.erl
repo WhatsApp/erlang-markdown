@@ -23,10 +23,10 @@
 %%% % @format
 -module(markdown_mdast_emphasis).
 -moduledoc """
-Block quote.
+Emphasis.
 
 ```markdown
-> | > a
+> | *a*
     ^^^
 ```
 """.
@@ -54,6 +54,9 @@ Block quote.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Return an emphasis node with no children and no source position.
+""".
 -spec new() -> Emphasis when
     Emphasis :: t().
 new() ->
