@@ -55,6 +55,13 @@ MDX: JSX expression attribute.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Create an MDX JSX expression attribute.
+
+`Value` is the collected expression body without the surrounding braces, such
+as `<<"...b">>` for `{...b}`. `Stops` contains the MDX parser stop offsets for
+the expression as a vector of `markdown_mdast_stop:t()` values.
+""".
 -spec new(Value, Stops) -> MdxJsxExpressionAttribute when
     Value :: binary(), Stops :: markdown_vec:t(Stop), Stop :: markdown_mdast_stop:t(), MdxJsxExpressionAttribute :: t().
 new(Value, Stops = #markdown_vec{}) when is_binary(Value) ->
