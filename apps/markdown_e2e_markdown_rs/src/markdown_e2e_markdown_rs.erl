@@ -50,10 +50,26 @@ markdown-rs command runner for external markdown renderer comparisons.
 %%% Public API
 %%%=============================================================================
 
+-doc """
+Return whether the `markdown-rs-render` executable can be found on `PATH`.
+
+This is an availability check only; it does not start the executable or verify
+that rendering succeeds.
+""".
 -spec available() -> boolean().
 available() ->
     executable() =/= false.
 
+-doc """
+Render markdown by writing `Markdown` to a temporary file and running
+`markdown-rs-render` with that file path.
+
+On success, returns `{ok, Html}` with the external command's standard output as
+a `binary()`. If the executable is missing, the temporary file cannot be
+written, or the command exits with a nonzero status, returns `{error, Reason}`.
+Command standard error is merged into standard output, so
+`{exit_status, Status, Output}` includes the captured diagnostic output.
+""".
 -spec to_html(Markdown) -> {ok, Html} | {error, Reason} when
     Markdown :: binary(),
     Html :: binary(),
@@ -63,6 +79,13 @@ to_html(Markdown) when is_binary(Markdown) ->
         run_markdown_rs([Filename])
     end).
 
+-doc """
+Return the `markdown-rs-render --version` output.
+
+The result shape matches `to_html/1`: `{ok, Version}` contains the command's
+standard output as a `binary()`, and `{error, Reason}` reports missing
+executable, command exit status, or file-related errors.
+""".
 -spec version() -> {ok, Version} | {error, Reason} when
     Version :: binary(),
     Reason :: error_reason().
