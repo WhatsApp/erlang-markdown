@@ -24,6 +24,38 @@
 -module(markdown_bench).
 -moduledoc """
 Benchmark entry point for Markdown parser and renderer cases.
+
+`markdown_bench` runs a small set of real and synthetic Markdown inputs through
+parser, HTML renderer, mdast compiler, and mdast term serialization cases.  The
+result is written as an Erlang term text artifact:
+`{markdown_bench_result, Metadata}`.
+
+## Entry points
+
+Use `run/0` to run the default fixture registry and write to the configured
+artifact path, `run/1` to choose only the artifact path, or `run/2` to run a
+single input file and choose the artifact path.
+
+## Environment
+
+The default fixture registry can be adjusted without changing code:
+
+* `MARKDOWN_BENCH_OUTPUT` sets the artifact path for `run/0`.
+* `MARKDOWN_BENCH_INPUT` replaces the registry with one custom file fixture.
+* `MARKDOWN_BENCH_SUITE` selects `all`, `real`, or `synthetic` fixtures when
+  `MARKDOWN_BENCH_INPUT` is unset.
+* `MARKDOWN_BENCH_ITERATIONS` sets the measured sample count.
+* `MARKDOWN_BENCH_WARMUP` sets the unmeasured warmup count before sampling.
+
+Malformed or non-positive iteration and warmup values fall back to the defaults.
+
+## Artifact metrics
+
+The artifact includes OTP/runtime metadata, input metadata, iteration counts,
+and per-case summaries.  Each case reports `min`, `median`, `p99`, and `max` for
+elapsed microseconds, reductions, process memory after the run, memory delta,
+total heap size after the run, garbage collection count, and reclaimed garbage
+collection words.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-27", modified => "2026-05-27"}.
@@ -70,14 +102,36 @@ Benchmark entry point for Markdown parser and renderer cases.
 %%% API functions
 %%%=============================================================================
 
+-doc """
+Run the default benchmark registry and write an artifact to the configured path.
+
+`MARKDOWN_BENCH_OUTPUT` controls the output path and defaults to
+`_build/bench/markdown_bench/results.term`.  `MARKDOWN_BENCH_INPUT` can replace
+the registry with a single file fixture; otherwise `MARKDOWN_BENCH_SUITE`
+selects `all`, `real`, or `synthetic` fixtures.
+""".
 -spec run() -> ok.
 run() ->
     run(default_output_path()).
 
+-doc """
+Run the default benchmark registry and write an artifact to `OutputPath`.
+
+This entry point ignores `MARKDOWN_BENCH_OUTPUT` because the output path is
+provided explicitly.  Fixture selection still follows `MARKDOWN_BENCH_INPUT`
+and `MARKDOWN_BENCH_SUITE`.
+""".
 -spec run(OutputPath) -> ok when OutputPath :: file:filename_all().
 run(OutputPath) ->
     run_with_fixtures(fixture_registry(), OutputPath).
 
+-doc """
+Run benchmark cases for one input file and write an artifact to `OutputPath`.
+
+The input is recorded as the `custom` fixture.  Iteration and warmup counts still
+come from `MARKDOWN_BENCH_ITERATIONS` and `MARKDOWN_BENCH_WARMUP` when those
+environment variables contain positive integers.
+""".
 -spec run(InputPath, OutputPath) -> ok when InputPath :: file:filename_all(), OutputPath :: file:filename_all().
 run(InputPath, OutputPath) ->
     run_with_fixtures([read_file_fixture(custom, InputPath)], OutputPath).
