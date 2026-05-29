@@ -244,7 +244,7 @@ start(
                     false -> infinity
                 end,
             {Tokenizer4, StateName} = markdown_construct_partial_space_or_tab:space_or_tab_min_max(
-                Tokenizer3, 0, MaxIndent
+                Tokenizer3, 1, MaxIndent
             ),
             State = markdown_state:retry(StateName),
             {Tokenizer4, State};
