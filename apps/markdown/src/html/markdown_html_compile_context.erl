@@ -91,6 +91,16 @@ line_ending_if_needed(CompileContext = #markdown_html_compile_context{buffers = 
             end
     end.
 
+-doc """
+Create an HTML compile context for an event stream.
+
+The context keeps the source event vector, source bytes, compile options, and
+default output line ending together with the mutable rendering state threaded
+through the HTML compiler. Erlang-specific state is initialized for heading
+attributes, raw flow/code metadata, media and footnote stacks, GFM table state,
+extension hook state, and the output buffer stack. List looseness and list
+depth use the record defaults until inferred by the compiler.
+""".
 -spec new(Events, Bytes, CompileOptions, LineEnding) -> CompileContext when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
