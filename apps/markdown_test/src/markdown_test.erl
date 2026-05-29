@@ -23,7 +23,12 @@
 %%% % @format
 -module(markdown_test).
 -moduledoc """
+Shared support types and helpers for markdown test suites.
 
+This module collects Common Test callback return types used by generated and
+hand-written suites, so specs can refer to one stable test-only facade. It also
+provides `dynamic_cast/1`, an identity helper used where PropEr macros or
+Dialyzer need an explicit dynamic boundary in tests.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-09-27", modified => "2025-09-27"}.
