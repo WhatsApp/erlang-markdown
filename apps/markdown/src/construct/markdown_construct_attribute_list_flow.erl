@@ -23,7 +23,27 @@
 %%% % @format
 -module(markdown_construct_attribute_list_flow).
 -moduledoc """
+Flow attribute lists attach attributes to the preceding block construct.
 
+This construct is enabled by
+`#markdown_construct_options.attribute_list_flow` and recognizes an
+attribute list after optional indentation, such as:
+
+```markdown
+Paragraph
+{.lead}
+```
+
+Only the block-level wrapper is handled here. The `{...}` payload is
+parsed by `markdown_construct_partial_attribute_list`, with
+`attribute_flow_list` stored in `#markdown_tokenize_state.token_1` so the
+shared tokenizer emits the flow token.
+
+The opening `{` is accepted only when `can_associate/1` finds a preceding
+non-line-ending event after the current line ending. This prevents an
+attribute list from standing alone, and also prevents consecutive flow
+attribute lists from being associated with each other. After the payload,
+only space or tab may appear before end of line or end of file.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
