@@ -23,7 +23,11 @@
 %%% % @format
 -module(markdown_formatter).
 -moduledoc """
-Link to another event.
+Mutable formatter state for debug output.
+
+The formatter writes UTF-8 character data to either an accumulated iolist or an
+`io:device()`. It also tracks indentation depth and a free-form environment map
+for callers that need to carry formatting context while walking Erlang terms.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -83,6 +87,13 @@ Link to another event.
 %%% New API functions
 %%%=============================================================================
 
+-doc """
+Returns a formatter that writes directly to `IoDevice`.
+
+The optional `env`, `depth`, and `indent` entries initialize formatter context.
+When this formatter is finalized, a trailing newline is written to the device and
+`ok` is returned.
+""".
 -spec new_io_device(IoDevice, Options) -> Formatter when
     IoDevice :: io:device(), Options :: options(), Formatter :: t().
 new_io_device(IoDevice, Options) when is_map(Options) ->
@@ -91,6 +102,12 @@ new_io_device(IoDevice, Options) when is_map(Options) ->
     Indent = maps:get(indent, Options, 4),
     #markdown_formatter{env = Env, depth = Depth, indent = Indent, output = IoDevice}.
 
+-doc """
+Returns a formatter that accumulates output as an iolist.
+
+The optional `env`, `depth`, and `indent` entries initialize formatter context.
+Use `finalize/1` to retrieve the accumulated iolist.
+""".
 -spec new_string(Options) -> Formatter when Options :: options(), Formatter :: t().
 new_string(Options) when is_map(Options) ->
     Env = maps:get(env, Options, #{}),
@@ -102,6 +119,12 @@ new_string(Options) when is_map(Options) ->
 %%% Formatter API functions
 %%%=============================================================================
 
+-doc """
+Applies formatter actions in order and returns the updated formatter.
+
+This is a convenience wrapper around the individual formatter operations for
+callers that build structured debug output.
+""".
 -spec do(Formatter, ActionList) -> Formatter when
     Formatter :: t(),
     ActionList :: [Action],
@@ -142,6 +165,9 @@ do(Formatter1, [write_indent | Actions]) ->
 do(Formatter, []) ->
     Formatter.
 
+-doc """
+Removes `Key` from the formatter environment.
+""".
 -spec erase(Formatter1, Key) -> Formatter2 when
     Formatter1 :: t(), Key :: key(), Formatter2 :: t().
 erase(Formatter1 = #markdown_formatter{env = Env1}, Key) ->
@@ -149,11 +175,20 @@ erase(Formatter1 = #markdown_formatter{env = Env1}, Key) ->
     Formatter2 = Formatter1#markdown_formatter{env = Env2},
     Formatter2.
 
+-doc """
+Returns the formatter environment value for `Key`, or `Default` if it is absent.
+""".
 -spec get(Formatter, Key, Default) -> Value | Default when
     Formatter :: t(), Key :: key(), Default :: value(), Value :: value().
 get(#markdown_formatter{env = Env}, Key, Default) ->
     maps:get(Key, Env, Default).
 
+-doc """
+Finishes formatter output.
+
+String formatters return the accumulated iolist. Device formatters write a final
+newline to the device and return `ok`.
+""".
 -spec finalize(Formatter) -> ok | iolist() when Formatter :: t().
 finalize(#markdown_formatter{output = Output}) when is_list(Output) ->
     Output;
@@ -161,6 +196,12 @@ finalize(Formatter = #markdown_formatter{}) ->
     Formatter = write(Formatter, <<"\n">>),
     ok.
 
+-doc """
+Writes formatted character data with `io_lib:format/2` or `io:format/3`.
+
+String formatters append the formatted iolist to the accumulator. Device
+formatters write the formatted data to the configured `io:device()`.
+""".
 -spec format(Formatter1, Format :: io:format(), Data :: [term()]) -> Formatter2 when
     Formatter1 :: t(), Formatter2 :: t().
 format(Formatter1 = #markdown_formatter{output = Output1}, Format, Data) when is_list(Output1) ->
@@ -171,6 +212,9 @@ format(Formatter1 = #markdown_formatter{output = IoDevice}, Format, Data) ->
     ok = io:format(IoDevice, Format, Data),
     Formatter1.
 
+-doc """
+Stores `Value` under `Key` in the formatter environment.
+""".
 -spec put(Formatter1, Key, Value) -> Formatter2 when
     Formatter1 :: t(), Key :: key(), Value :: value(), Formatter2 :: t().
 put(Formatter1 = #markdown_formatter{env = Env1}, Key, Value) ->
@@ -178,18 +222,27 @@ put(Formatter1 = #markdown_formatter{env = Env1}, Key, Value) ->
     Formatter2 = Formatter1#markdown_formatter{env = Env2},
     Formatter2.
 
+-doc """
+Decreases indentation depth by one level.
+""".
 -spec shift_left(Formatter1) -> Formatter2 when Formatter1 :: t(), Formatter2 :: t().
 shift_left(Formatter1 = #markdown_formatter{depth = Depth1}) ->
     Depth2 = Depth1 - 1,
     Formatter2 = Formatter1#markdown_formatter{depth = Depth2},
     Formatter2.
 
+-doc """
+Increases indentation depth by one level.
+""".
 -spec shift_right(Formatter1) -> Formatter2 when Formatter1 :: t(), Formatter2 :: t().
 shift_right(Formatter1 = #markdown_formatter{depth = Depth1}) ->
     Depth2 = Depth1 + 1,
     Formatter2 = Formatter1#markdown_formatter{depth = Depth2},
     Formatter2.
 
+-doc """
+Writes UTF-8 character data to the formatter output.
+""".
 -spec write(Formatter, CharData) -> Formatter when Formatter :: t(), CharData :: unicode:chardata().
 write(Formatter1 = #markdown_formatter{output = Output1}, CharData) when is_list(Output1) ->
     Output2 = [Output1, CharData],
@@ -199,6 +252,11 @@ write(Formatter1 = #markdown_formatter{output = IoDevice}, CharData) ->
     ok = io:put_chars(IoDevice, CharData),
     Formatter1.
 
+-doc """
+Writes spaces for the current indentation depth.
+
+The number of spaces is `depth * indent`.
+""".
 -spec write_indent(Formatter1) -> Formatter2 when Formatter1 :: t(), Formatter2 :: t().
 write_indent(Formatter1 = #markdown_formatter{depth = Depth, indent = Indent}) ->
     Formatter2 = write(Formatter1, binary:copy(<<" ">>, Indent * Depth)),
