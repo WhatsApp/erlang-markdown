@@ -24,6 +24,15 @@
 -module(markdown_extension_registry).
 -moduledoc """
 Normalized markdown extension registry.
+
+The registry stores initialized extension modules in the order supplied by the
+caller. Each entry is a module implementing the `markdown_extension` behaviour,
+plus the state returned from `markdown_extension:init/1`.
+
+`markdown_extension:constructs/1` is required and is used to extend parser
+construct options. `markdown_extension:parser_hooks/1`,
+`markdown_extension:html_hooks/1`, and `markdown_extension:mdast_hooks/1` are
+optional callbacks; missing hook callbacks are treated as empty hook lists.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2026-05-24", modified => "2026-05-24"}.
@@ -70,27 +79,66 @@ Normalized markdown extension registry.
 %%%=============================================================================
 
 -compile({inline, [default/0]}).
+-doc """
+Return an empty extension registry.
+""".
 -spec default() -> Registry when Registry :: t().
 default() ->
     #markdown_extension_registry{}.
 
+-doc """
+Apply extension construct options to an existing construct option record.
+
+Extension modules are called in registry order. Each extension receives the
+state returned by its `markdown_extension:init/1` callback, and each merged
+construct option record becomes the base for the next extension.
+""".
 -spec merge_constructs(Constructs, Registry) -> Constructs when
     Constructs :: markdown_construct_options:t(), Registry :: t().
 merge_constructs(Constructs, #markdown_extension_registry{entries = Entries}) ->
     lists:foldl(fun merge_constructs_fold/2, Constructs, Entries).
 
+-doc """
+Return HTML hooks exported by registered extensions.
+
+Hooks are concatenated in registry order. Extensions that do not export
+`markdown_extension:html_hooks/1` contribute no hooks.
+""".
 -spec html_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_html:hook()].
 html_hooks(#markdown_extension_registry{entries = Entries}) ->
     lists:append([html_hooks_entry(Entry) || Entry <- Entries]).
 
+-doc """
+Return Mdast hooks exported by registered extensions.
+
+Hooks are concatenated in registry order. Extensions that do not export
+`markdown_extension:mdast_hooks/1` contribute no hooks.
+""".
 -spec mdast_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_mdast:hook()].
 mdast_hooks(#markdown_extension_registry{entries = Entries}) ->
     lists:append([mdast_hooks_entry(Entry) || Entry <- Entries]).
 
+-doc """
+Return registered extension modules in registry order.
+""".
 -spec modules(Registry) -> Modules when Registry :: t(), Modules :: [module()].
 modules(#markdown_extension_registry{entries = Entries}) ->
     [Module || #markdown_extension_entry{module = Module} <- Entries].
 
+-doc """
+Normalize extension configuration into a registry.
+
+Accepted entries are `Module` and `{Module, Options}`. A bare module is
+equivalent to `{Module, #{}}`. Each module must implement
+`markdown_extension:id/0`, `markdown_extension:init/1`, and
+`markdown_extension:constructs/1`; optional hook callbacks are discovered when
+hooks are collected.
+
+Duplicate modules are rejected with `erlang:error(badarg, [Entry])`, where
+`Entry` is the duplicate input entry. If `Module:init(Options)` returns
+`{error, Reason}`, the reason is not exposed and the registry raises
+`erlang:error(badarg, [{Module, Options}])`.
+""".
 -spec new(Castable | Registry) -> Registry when Castable :: castable(), Registry :: t().
 new(Registry = #markdown_extension_registry{}) ->
     Registry;
@@ -98,6 +146,12 @@ new(Castable) when is_list(Castable) ->
     Entries = new_entries(Castable),
     #markdown_extension_registry{entries = Entries}.
 
+-doc """
+Return parser hooks exported by registered extensions.
+
+Hooks are concatenated in registry order. Extensions that do not export
+`markdown_extension:parser_hooks/1` contribute no hooks.
+""".
 -spec parser_hooks(Registry) -> Hooks when Registry :: t(), Hooks :: [markdown_extension_parser:hook()].
 parser_hooks(#markdown_extension_registry{entries = Entries}) ->
     lists:append([parser_hooks_entry(Entry) || Entry <- Entries]).
