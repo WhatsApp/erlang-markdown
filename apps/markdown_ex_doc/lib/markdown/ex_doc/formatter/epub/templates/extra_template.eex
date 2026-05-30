@@ -1,0 +1,6 @@
+<%= head_template(config, node.title) %>
+    <h1 id="content"><%= extra_title(node) %></h1>
+    <%= render_doc(node.doc) %>
+    <%= config.before_closing_body_tag.(:epub) %>
+  </body>
+</html>

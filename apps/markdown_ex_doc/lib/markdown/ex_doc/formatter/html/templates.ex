@@ -92,22 +92,63 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
     api_reference_template(config, modules, tasks)
   end
 
+  @spec redirect_template(map(), String.t()) :: String.t()
+  def redirect_template(config, target) do
+    """
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <title>#{h(config.project)} v#{h(config.version)} — Documentation</title>
+        <meta http-equiv="refresh" content="0; url=#{h(target)}">
+        <meta name="generator" content="markdown_ex_doc v#{Markdown.ExDoc.version()}">
+      </head>
+      <body></body>
+    </html>
+    """
+  end
+
   @spec module_template(map(), Markdown.ExDoc.ModuleNode.t(), [
           Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
         ]) :: String.t()
   def module_template(config, module, _extras), do: module_template(config, module)
 
-  @spec extra_template(map(), Markdown.ExDoc.ExtraNode.t()) :: String.t()
-  def extra_template(config, extra) do
+  @spec extra_template(map(), Markdown.ExDoc.ExtraNode.t(), [
+          Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
+        ]) :: String.t()
+  def extra_template(config, extra, extras \\ []) do
     """
     #{head_template(config, extra.title, false)}
     #{sidebar_template(config, extra.type)}
-          <nav class="breadcrumbs"><a href="index.html">#{h(config.project)}</a></nav>
-          <h1>#{extra_title(extra)}</h1>
-          #{cheatsheet_print_link(extra)}
+    <div id="top-content">
+      <div class="heading-with-actions top-heading">
+        <h1>#{extra_title(extra)}</h1>
+        #{cheatsheet_print_link(extra)}
           #{extra_source_link(extra)}
-          #{doc_block(extra)}
+      </div>
+
+    #{doc_block(extra)}
+    </div>
+
+    #{bottom_actions(extra, extras)}
     #{footer_template(config, extra.source_path)}
+    """
+  end
+
+  @spec not_found_template(map()) :: String.t()
+  def not_found_template(config) do
+    """
+    #{head_template(config, "404", true)}
+    #{sidebar_template(config, :extra)}
+    <h1>
+      <span>Page not found</span>
+    </h1>
+
+    <p>Sorry, but the page you were trying to get to, does not exist. You
+    may want to try searching this site using the sidebar
+    #{api_reference_not_found_link(config)}
+    to find what you were looking for.</p>
+    #{footer_template(config, nil)}
     """
   end
 
@@ -247,7 +288,12 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
   defp extra_source_link(%{source_url: ""}), do: ""
 
   defp extra_source_link(extra) do
-    ~s(<p class="source-link"><a href="#{h(extra.source_url)}">View source</a></p>)
+    """
+    <a href="#{h(extra.source_url)}" title="View Source" class="icon-action" rel="help nofollow">
+      <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+      <span class="sr-only">View Source</span>
+    </a>
+    """
   end
 
   defp cheatsheet_print_link(%Markdown.ExDoc.ExtraNode{type: :cheatmd}) do
@@ -270,17 +316,81 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
       |> DocAST.sectionize([:h2, :h3])
       |> render_doc()
 
-    ~s(<div class="doc">#{doc}</div>)
+    doc
   end
 
   defp doc_block(%Markdown.ExDoc.ExtraNode{doc: doc}) do
-    ~s(<div class="doc">#{render_doc(doc)}</div>)
+    render_doc(doc)
   end
 
   defp doc_block(nil), do: ~s(<p class="doc-empty">No documentation available.</p>)
 
   defp doc_block(doc) do
-    ~s(<div class="doc">#{render_doc(doc)}</div>)
+    render_doc(doc)
+  end
+
+  defp bottom_actions(extra, extras) do
+    pages = Enum.filter(extras, &match?(%Markdown.ExDoc.ExtraNode{}, &1))
+    index = Enum.find_index(pages, &(&1.id == extra.id))
+
+    if is_nil(index) do
+      ""
+    else
+      previous = if index > 0, do: Enum.at(pages, index - 1)
+      next = if index < length(pages) - 1, do: Enum.at(pages, index + 1)
+
+      """
+      <div class="bottom-actions" id="bottom-actions">
+        <div class="bottom-actions-item">
+      #{bottom_action(previous, :prev)}
+        </div>
+        <div class="bottom-actions-item">
+      #{bottom_action(next, :next)}
+        </div>
+      </div>
+      """
+    end
+  end
+
+  defp bottom_action(nil, _direction), do: ""
+
+  defp bottom_action(extra, :prev) do
+    """
+        <a href="#{enc(extra.id)}.html" class="bottom-actions-button" rel="prev">
+          <span class="subheader">
+            ← Previous Page
+          </span>
+          <span class="title">
+    #{bottom_action_title(extra)}
+          </span>
+        </a>
+    """
+  end
+
+  defp bottom_action(extra, :next) do
+    """
+        <a href="#{enc(extra.id)}.html" class="bottom-actions-button" rel="next">
+          <span class="subheader">
+            Next Page →
+          </span>
+          <span class="title">
+    #{bottom_action_title(extra)}
+          </span>
+        </a>
+    """
+  end
+
+  defp bottom_action_title(%Markdown.ExDoc.ExtraNode{title_doc: title_doc})
+       when not is_nil(title_doc) and not is_binary(title_doc) do
+    title_doc |> DocAST.text() |> h()
+  end
+
+  defp bottom_action_title(%Markdown.ExDoc.ExtraNode{title: title}), do: h(title)
+
+  defp api_reference_not_found_link(%{api_reference: false}), do: ""
+
+  defp api_reference_not_found_link(_config) do
+    ~s(\n  or using our <a href="api-reference.html">API Reference</a> page\n)
   end
 
   defp extra_title(%Markdown.ExDoc.ExtraNode{title_doc: title_doc})

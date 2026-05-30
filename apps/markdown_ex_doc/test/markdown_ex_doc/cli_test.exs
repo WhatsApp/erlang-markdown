@@ -58,7 +58,7 @@ defmodule MarkdownExDoc.CLITest do
     refute File.exists?(Path.join(output, "stub.epub"))
   end
 
-  test "copies the built html asset output", %{tmp: tmp} do
+  test "copies the selected built html asset output", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
@@ -76,13 +76,6 @@ defmodule MarkdownExDoc.CLITest do
       ])
     end)
 
-    source_dist = Path.expand("../../formatters/html/dist", __DIR__)
-
-    source_files =
-      source_dist
-      |> File.ls!()
-      |> Enum.sort()
-
     copied_files =
       output
       |> Path.join("dist")
@@ -94,10 +87,27 @@ defmodule MarkdownExDoc.CLITest do
       |> Enum.reject(&String.starts_with?(&1, "search_data-"))
       |> Enum.sort()
 
-    assert copied_asset_files == source_files
+    assert Enum.any?(copied_asset_files, &String.match?(&1, ~r/^html-[A-Z0-9]+\.js$/))
+    assert Enum.any?(copied_asset_files, &String.match?(&1, ~r/^html-erlang-[A-Z0-9]+\.css$/))
+
+    assert Enum.any?(
+             copied_asset_files,
+             &String.match?(&1, ~r/^lato-latin-400-normal-.*\.woff2$/)
+           )
+
+    assert Enum.any?(
+             copied_asset_files,
+             &String.match?(&1, ~r/^lato-latin-ext-400-normal-.*\.woff2$/)
+           )
+
+    assert Enum.any?(copied_asset_files, &String.match?(&1, ~r/^remixicon-.*\.woff2$/))
+    refute Enum.any?(copied_asset_files, &String.starts_with?(&1, "html-elixir-"))
+    refute Enum.any?(copied_asset_files, &String.starts_with?(&1, "inline_html-"))
+    refute Enum.any?(copied_asset_files, &String.starts_with?(&1, "lato-all-"))
     assert Enum.any?(copied_files, &String.match?(&1, ~r/^sidebar_items-[A-F0-9]+\.js$/))
     assert Enum.any?(copied_files, &String.match?(&1, ~r/^search_data-[A-F0-9]+\.js$/))
     assert File.exists?(Path.join(output, "docs_config.js"))
+    assert File.exists?(Path.join(output, "404.html"))
   end
 
   test "merges docs.config file options", %{tmp: tmp} do
@@ -205,7 +215,7 @@ defmodule MarkdownExDoc.CLITest do
     assert sidebar =~ ~s("group":"PARSER")
   end
 
-  test "renders extras and points the main page at the configured extra", %{tmp: tmp} do
+  test "renders extras and redirects the main page to the configured extra", %{tmp: tmp} do
     File.write!(Path.join(tmp, "README.md"), "# Project README\n\nWelcome to the project.\n")
     File.write!(Path.join(tmp, "LICENSE.md"), "# License\n\nAll rights reserved.\n")
 
@@ -244,8 +254,9 @@ defmodule MarkdownExDoc.CLITest do
     assert license =~ "<title>License — demo v1.0.0</title>"
     assert license =~ "All rights reserved."
 
-    assert index =~ "<title>Project README — demo v1.0.0</title>"
-    assert index =~ "Welcome to the project."
+    assert index =~ ~s(<meta http-equiv="refresh" content="0; url=readme.html">)
+    assert index =~ ~s(<body></body>)
+    refute index =~ "Welcome to the project."
   end
 
   test "renders cheatmd extras with cheatsheet sections", %{tmp: tmp} do
@@ -289,6 +300,7 @@ defmodule MarkdownExDoc.CLITest do
     page = File.read!(Path.join(output, "guide.html"))
 
     assert page =~ ~s(<main class="content page-cheatmd" id="main" data-type="extras">)
+    assert page =~ ~s(class="heading-with-actions top-heading")
     assert page =~ ~s(title="Print Cheatsheet")
     assert page =~ ~s(<section class="h2"><h2 id="getting-started" class="section-heading">)
     assert page =~ ~s(<section class="h3"><h3 id="hello-world" class="section-heading">)
@@ -332,8 +344,15 @@ defmodule MarkdownExDoc.CLITest do
 
   test "renders all requested formatters", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
-    ebin = Path.join(tmp, "ebin")
-    File.mkdir_p!(ebin)
+    ebin = write_chunk(tmp, :demo_module)
+    File.mkdir_p!(output)
+    File.write!(Path.join(output, "stub.epub"), "stale")
+    File.write!(Path.join(tmp, "README.md"), "# README\n\nWelcome.\n")
+
+    config = Path.join(tmp, "docs.config")
+    File.write!(config, ~S({main, <<"readme">>}.
+{extras, [<<"README.md">>]}.
+))
 
     capture_io(fn ->
       MarkdownExDoc.CLI.main([
@@ -343,6 +362,8 @@ defmodule MarkdownExDoc.CLITest do
         "--quiet",
         "--output",
         output,
+        "--config",
+        config,
         "-f",
         "html",
         "-f",
@@ -351,7 +372,22 @@ defmodule MarkdownExDoc.CLITest do
     end)
 
     assert File.exists?(Path.join(output, "index.html"))
-    assert File.exists?(Path.join(output, "stub.epub"))
+    assert File.exists?(Path.join(output, "demo.epub"))
+    refute File.exists?(Path.join(output, "stub.epub"))
+
+    assert File.read!(Path.join(output, "readme.html")) =~ ~s(href="demo.epub")
+
+    entries = epub_entries(Path.join(output, "demo.epub"))
+
+    assert entries["mimetype"] == "application/epub+zip"
+    assert entries["META-INF/container.xml"] =~ "OEBPS/content.opf"
+    assert entries["OEBPS/content.opf"] =~ ~s(href="readme.xhtml")
+    assert entries["OEBPS/content.opf"] =~ ~s(href="demo_module.xhtml")
+    assert entries["OEBPS/nav.xhtml"] =~ "Table of contents"
+    assert entries["OEBPS/readme.xhtml"] =~ "Welcome."
+    assert entries["OEBPS/demo_module.xhtml"] =~ "Says hello."
+    assert Enum.any?(Map.keys(entries), &String.match?(&1, ~r|^OEBPS/dist/epub-erlang-.*\.css$|))
+    assert Enum.any?(Map.keys(entries), &String.match?(&1, ~r|^OEBPS/dist/epub-.*\.js$|))
   end
 
   test "injects before_closing_*_tag runtime hooks from docs.config", %{tmp: tmp} do
@@ -448,6 +484,14 @@ defmodule MarkdownExDoc.CLITest do
   defp index_of(haystack, needle) do
     [prefix, _] = String.split(haystack, needle, parts: 2)
     byte_size(prefix)
+  end
+
+  defp epub_entries(path) do
+    {:ok, entries} = :zip.extract(String.to_charlist(path), [:memory])
+
+    Map.new(entries, fn {name, content} ->
+      {List.to_string(name), IO.iodata_to_binary(content)}
+    end)
   end
 
   defp write_markdown_chunk(tmp, module) do

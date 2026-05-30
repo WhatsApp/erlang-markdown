@@ -57,9 +57,9 @@ The umbrella `markdown_ex_doc` plugin compiles the project, runs `edoc` to gener
 chunks, writes `docs.config`, and then shells out to
 `mix markdown_ex_doc` (a thin Mix task that delegates to
 `MarkdownExDoc.CLI.main/1`). The current HTML formatter writes
-`apps/markdown/doc-markdown_ex_doc/index.html` plus one page per module. The ePub
-formatter is still a placeholder `stub.epub` and will be replaced in a
-follow-up slice.
+`apps/markdown/doc-markdown_ex_doc/index.html` plus one page per module, and the
+EPUB formatter writes `apps/markdown/doc-markdown_ex_doc/markdown.epub` with the
+same modules and extras.
 
 The plugin keeps the upstream `rebar3_ex_doc` option surface (`-a`,
 `-o`, `--language`, `-l`, `-f`, `-n`, plus per-app `ex_doc` config)

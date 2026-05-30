@@ -88,6 +88,40 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchTest do
 
       refute Map.has_key?(items, "external.html")
     end
+
+    test "preserves opaque type labels" do
+      modules = [
+        %ModuleNode{
+          id: "demo_module",
+          title: "demo_module",
+          type: :module,
+          doc: nil,
+          docs_groups: [
+            %DocGroupNode{
+              title: "Types",
+              docs: [
+                %DocNode{
+                  id: "t:payload/0",
+                  name: :payload,
+                  arity: 0,
+                  type: :opaque,
+                  doc: [{:p, [], ["Opaque payload."], %{}}]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+
+      items = SearchData.create(modules, [], :erlang) |> decode_items()
+
+      assert items["demo_module.html#t:payload/0"] == %{
+               "doc" => "Opaque payload.",
+               "ref" => "demo_module.html#t:payload/0",
+               "title" => "demo_module.payload/0",
+               "type" => "opaque"
+             }
+    end
   end
 
   describe "section splitting" do

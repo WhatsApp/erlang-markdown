@@ -1,39 +1,30 @@
 defmodule Markdown.ExDoc.Formatter.HTML.Assets do
   @moduledoc false
 
-  @spec copy_dist!(Path.t()) :: [Path.t()]
-  def copy_dist!(output) do
+  @spec copy_dist!(Path.t(), atom() | String.t()) :: [Path.t()]
+  def copy_dist!(output, proglang) do
     target = Path.join(output, "dist")
     File.mkdir_p!(target)
 
-    Enum.map(dist_files(), fn source ->
+    Enum.map(dist_files(proglang), fn source ->
       destination = Path.join(target, Path.basename(source))
       File.cp!(source, destination)
       Path.relative_to(destination, output)
     end)
   end
 
-  @spec dist_files() :: [Path.t()]
-  def dist_files do
-    dist_dir = dist_dir()
-
-    files =
-      dist_dir
-      |> Path.join("*")
-      |> Path.wildcard()
-      |> Enum.filter(&File.regular?/1)
-      |> Enum.sort()
-
-    case files do
-      [] ->
-        raise """
-        could not find built HTML assets in #{dist_dir}.
-        Run `npm run --prefix assets build` from apps/markdown_ex_doc.
-        """
-
-      files ->
-        files
-    end
+  @spec dist_files(atom() | String.t()) :: [Path.t()]
+  def dist_files(proglang) do
+    [
+      "html-*.js",
+      "html-#{normalize_proglang(proglang)}-*.css",
+      "lato-latin-*.woff2",
+      "lato-latin-ext-*.woff2",
+      "remixicon-*.woff2"
+    ]
+    |> Enum.flat_map(&find_all!/1)
+    |> Enum.uniq()
+    |> Enum.sort()
   end
 
   @spec inline_js_source() :: String.t()
@@ -76,6 +67,19 @@ defmodule Markdown.ExDoc.Formatter.HTML.Assets do
     |> File.read!()
   end
 
+  defp find_all!(pattern) do
+    matches =
+      dist_dir()
+      |> Path.join(pattern)
+      |> Path.wildcard()
+      |> Enum.filter(&File.regular?/1)
+
+    case matches do
+      [] -> raise "could not find built HTML asset matching #{pattern} in #{dist_dir()}"
+      paths -> paths
+    end
+  end
+
   defp find_one!(pattern) do
     dist_dir = dist_dir()
 
@@ -90,6 +94,12 @@ defmodule Markdown.ExDoc.Formatter.HTML.Assets do
       paths -> raise "expected one asset matching #{pattern}, got: #{inspect(paths)}"
     end
   end
+
+  defp normalize_proglang(:elixir), do: "elixir"
+  defp normalize_proglang(:erlang), do: "erlang"
+  defp normalize_proglang("elixir"), do: "elixir"
+  defp normalize_proglang("erlang"), do: "erlang"
+  defp normalize_proglang(_other), do: "erlang"
 
   defp dist_dir do
     Path.expand("../../../../../formatters/html/dist", __DIR__)

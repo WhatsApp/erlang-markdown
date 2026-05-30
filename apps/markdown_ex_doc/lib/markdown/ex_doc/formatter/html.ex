@@ -12,24 +12,26 @@ defmodule Markdown.ExDoc.Formatter.HTML do
   def run(config, modules, extras \\ []) do
     config = normalize_config(config)
     {modules, extras} = Markdown.ExDoc.Autolinker.run(modules, extras, config)
+    main_id = main_extra_id(config.main, extras)
+    config = if main_id, do: %{config | main: main_id}, else: config
+
     clean_output!(config.output)
     File.mkdir_p!(config.output)
 
-    asset_files = Assets.copy_dist!(config.output)
+    asset_files = Assets.copy_dist!(config.output, config.proglang)
     sidebar_items = write_sidebar_items!(config, modules, extras)
     search_data = write_search_data!(config, modules, extras)
     search = write!(config, "search.html", Templates.search_template(config))
     docs_config = write_docs_config!(config)
     api_reference = write_api_reference!(config, modules)
+    not_found = write!(config, "404.html", Templates.not_found_template(config))
 
     extra_files =
       extras
       |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
       |> Enum.map(fn extra ->
-        write!(config, "#{extra.id}.html", Templates.extra_template(config, extra))
+        write!(config, "#{extra.id}.html", Templates.extra_template(config, extra, extras))
       end)
-
-    main_id = main_extra_id(config.main, extras)
 
     main_extra =
       main_id && Enum.find(extras, &match?(%Markdown.ExDoc.ExtraNode{id: ^main_id}, &1))
@@ -37,7 +39,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
     index_content =
       cond do
         main_extra ->
-          Templates.extra_template(config, main_extra)
+          Templates.redirect_template(config, "#{main_extra.id}.html")
 
         true ->
           Templates.index_template(config, modules, extras)
@@ -61,6 +63,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
              docs_config,
              search,
              api_reference,
+             not_found,
              index | extra_files ++ module_files
            ])
         |> Enum.reject(&is_nil/1)
@@ -72,14 +75,31 @@ defmodule Markdown.ExDoc.Formatter.HTML do
   defp main_extra_id(nil, _extras), do: nil
   defp main_extra_id("", _extras), do: nil
 
-  defp main_extra_id(main, extras) when is_binary(main) do
-    target = String.downcase(main)
+  defp main_extra_id(main, extras) when is_atom(main),
+    do: main_extra_id(Atom.to_string(main), extras)
 
-    case Enum.find(extras, &match?(%Markdown.ExDoc.ExtraNode{id: ^target}, &1)) do
-      %Markdown.ExDoc.ExtraNode{} -> target
+  defp main_extra_id(main, extras) when is_binary(main) do
+    candidates =
+      [
+        main,
+        String.downcase(main),
+        main |> Path.basename() |> Path.rootname() |> Markdown.ExDoc.Utils.text_to_id()
+      ]
+      |> Enum.uniq()
+
+    case Enum.find(extras, &main_extra?(&1, main, candidates)) do
+      %Markdown.ExDoc.ExtraNode{id: id} -> id
       _ -> nil
     end
   end
+
+  defp main_extra?(%Markdown.ExDoc.ExtraNode{id: id, source_path: source_path}, main, candidates) do
+    id in candidates or
+      (is_binary(source_path) and
+         (source_path == main or Path.basename(source_path) == Path.basename(main)))
+  end
+
+  defp main_extra?(_extra, _main, _candidates), do: false
 
   defp normalize_config(config) do
     defaults = %{
