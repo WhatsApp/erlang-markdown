@@ -2,7 +2,9 @@
 
 All asset sources for `ExDoc` live in this directory. The built, ready-to-use versions are found in `formatters/{html,epub}/dist`.
 
-To work on these assets you need to have [Node.js] and [npm] installed. (npm is usually installed along with Node.js.) The build process is currently tested in Node 18 LTS.
+To work on these assets you need [Node.js] and [npm]. The build and tests use Node 26.10.0 and npm 12.2.0.
+
+The lint configuration uses the latest `eslint-config-standard` release, which requires ESLint 8, `eslint-plugin-n` 15 or 16, and `eslint-plugin-promise` 6. These packages stay at the newest compatible releases until that configuration supports newer versions.
 
 Assets are built with [esbuild], which, along with the JavaScript linter and test-runner, is set as a dependency in the assets `package.json` and installed via [npm]:
 
