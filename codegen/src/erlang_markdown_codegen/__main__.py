@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Command-line interface for codegen."""
+
 import json
 from pathlib import Path
 

@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Context Event models for codegen."""
+
 from collections import OrderedDict
 from dataclasses import dataclass, field
 

@@ -85,11 +85,13 @@ to_html_with_options:
   message: should support a multiline comment (5)
   options: swc
 - name: test_mdx_expression_text_case_8
+  error: true
   input: a {//} b
   output: '1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)'
   message: should crash on an incorrect line comment (1)
   options: swc
 - name: test_mdx_expression_text_case_9
+  error: true
   input: a { // b } c
   output: '1:13: Could not parse expression with swc: Unexpected eof (mdx:swc)'
   message: should crash on an incorrect line comment (2)
@@ -138,6 +140,7 @@ to_html_with_options:
   message: should support expression statements (3)
   options: swc
 - name: test_mdx_expression_text_case_17
+  error: true
   input: "a {var b = \"c\"} d"
   output: '1:4: Could not parse expression with swc: Expression expected (mdx:swc)'
   message: should crash on non-expressions
@@ -153,6 +156,7 @@ to_html_with_options:
   message: should support expressions in containers
   options: swc
 - name: test_mdx_expression_text_case_19
+  error: true
   input: |-
     > a {
     > b<} c
@@ -160,6 +164,7 @@ to_html_with_options:
   message: should crash on incorrect expressions in containers (1)
   options: swc
 - name: test_mdx_expression_text_case_20
+  error: true
   input: |-
     > a {
     > b
@@ -178,11 +183,13 @@ to_html_with_options:
   message: should support an empty expression
   options: mdx
 - name: test_mdx_expression_text_case_23
+  error: true
   input: a {b c
   output: "1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"
   message: should crash if no closing brace is found (1)
   options: mdx
 - name: test_mdx_expression_text_case_24
+  error: true
   input: a {b { c } d
   output: "1:13: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"
   message: should crash if no closing brace is found (2)
@@ -210,6 +217,7 @@ to_html_with_options:
   message: should support an expression
   options: swc
 - name: test_mdx_expression_text_case_30
+  error: true
   input: a {??} b
   output: '1:9: Could not parse expression with swc: Unexpected eof (mdx:swc)'
   message: should crash on an incorrect expression
@@ -220,11 +228,13 @@ to_html_with_options:
   message: should support an empty expression
   options: swc
 - name: test_mdx_expression_text_case_32
+  error: true
   input: a {b c
   output: "1:7: Unexpected end of file in expression, expected a corresponding closing brace for `{` (erlang-markdown:unexpected-eof)"
   message: should crash if no closing brace is found (1)
   options: swc
 - name: test_mdx_expression_text_case_33
+  error: true
   input: a {b { c } d
   output: "1:13: Could not parse expression with swc: Unexpected content after expression (mdx:swc)"
   message: should crash if no closing brace is found (2)

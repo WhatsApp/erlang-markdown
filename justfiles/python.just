@@ -23,16 +23,11 @@
 
 [linux]
 setup-python:
-    # Use the latest available pip
-    pip install --upgrade pip
-    # Use the latest available poetry
-    pip install --upgrade poetry
-    # Setup poetry export plugin
-    poetry self add poetry-plugin-export
+    # Pin the supported codegen toolchain and its Poetry plugins.
+    pip install --upgrade pip==26.2.1
+    pip install poetry==2.5.1 poetry-plugin-export==1.10.1 poetry-plugin-shell==1.0.1
     # Ensure that virtualenvs are installed in .venv
     poetry config virtualenvs.in-project true
-    # Setup poetry shell plugin
-    poetry self add poetry-plugin-shell
 
 [linux]
 [working-directory: '/project/codegen']

@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Context CommonMark models for codegen."""
+
 import re
 from collections import OrderedDict
 from dataclasses import dataclass, field

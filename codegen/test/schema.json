@@ -844,6 +844,11 @@
             }
           ],
           "title": "Options"
+        },
+        "error": {
+          "default": false,
+          "title": "Error",
+          "type": "boolean"
         }
       },
       "required": [

@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Context Unicode models for codegen."""
+
 import re
 from collections import deque, OrderedDict
 from dataclasses import dataclass, field

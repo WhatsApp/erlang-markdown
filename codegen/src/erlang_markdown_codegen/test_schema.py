@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Models for codegen for tests."""
+
 import datetime
 from typing import Literal, Optional
 
@@ -125,6 +126,7 @@ class TestCaseToHtml(TestCaseBase):
 class TestCaseToHtmlWithOptions(TestCaseBase):
     kind: Literal["to_html_with_options"] = "to_html_with_options"
     options: str | Options
+    error: bool = False
 
 
 class TestCaseToMdast(TestCaseBase):

@@ -119,11 +119,20 @@ end_per_group(_Group, _Config) ->
     ~J< ctx.erlang_comment(test_case.comment) >.
 ~J{ endif }.
 ~J{ if test_case.kind == "to_html_with_options" }.
+~J{ if test_case.error }.
+    assert_html_parse_error(
+        ~J< ctx.erlang_multiline_binary(test_case.input) >.,
+        ~J< test_case.options_for_erlang >.,
+        ~J< ctx.erlang_multiline_binary(test_case.output) >.,
+        "~J< ctx.escape_string_for_erlang(test_case.message) >."
+    ),
+~J{ else }.
     ?assertMatch(
         {ok, ~J< ctx.erlang_multiline_binary(test_case.output) >.},
         markdown:to_html_with_options(~J< ctx.erlang_multiline_binary(test_case.input) >., ~J< test_case.options_for_erlang >.),
         "~J< ctx.escape_string_for_erlang(test_case.message) >."
     ),
+~J{ endif }.
 ~J{ elif test_case.kind == "to_mdast" }.
     ?assertEqual(
         {ok, ~J< test_case.output >.},
@@ -140,3 +149,18 @@ end_per_group(_Group, _Config) ->
     ok.
 
 ~J{ endfor }.
+~J{ if test.has_html_parse_errors }.
+%%%-----------------------------------------------------------------------------
+%%% Internal functions
+%%%-----------------------------------------------------------------------------
+
+-spec assert_html_parse_error(Bytes, Options, Expected, Comment) -> ok when
+    Bytes :: unicode:unicode_binary(),
+    Options :: markdown_options:t(),
+    Expected :: unicode:unicode_binary(),
+    Comment :: string().
+assert_html_parse_error(Bytes, Options, Expected, Comment) ->
+    {error, Message} = markdown:to_html_with_options(Bytes, Options),
+    ?assertEqual(Expected, markdown_message:format(Message), Comment),
+    ok.
+~J{ endif }.

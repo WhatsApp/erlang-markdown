@@ -22,6 +22,7 @@
 ###-----------------------------------------------------------------------------
 
 """Context Test models for codegen."""
+
 import abc
 import bisect
 from collections import OrderedDict
@@ -46,7 +47,6 @@ from ..test_schema import (
     TestSuite as TestSuiteSchema,
 )
 from . import Atom, Context, Export
-
 
 TestCase = Union["TestCaseToHtml", "TestCaseToHtmlWithOptions", "TestCaseToMdast"]
 TestShared = Union["TestSharedOptions", "TestSharedParseOptions"]
@@ -104,6 +104,10 @@ class Test:
     @property
     def has_shared(self) -> bool:
         return len(self.shared_list) > 0
+
+    @property
+    def has_html_parse_errors(self) -> bool:
+        return any(isinstance(case, TestCaseToHtmlWithOptions) and case.error for case in self.case_list)
 
 
 @dataclass
@@ -198,6 +202,10 @@ class TestCaseToHtmlWithOptions(TestCaseMixin):
     @property
     def kind(self) -> Literal["to_html_with_options"]:
         return "to_html_with_options"
+
+    @property
+    def error(self) -> bool:
+        return self.schema.error
 
     @property
     def options_for_erlang(self) -> str:
