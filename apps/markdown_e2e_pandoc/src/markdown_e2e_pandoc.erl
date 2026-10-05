@@ -105,7 +105,8 @@ with_temp_file(Markdown, Fun) ->
     Filename = temp_filename(),
     case file:write_file(Filename, Markdown) of
         ok ->
-            try Fun(Filename)
+            try
+                Fun(Filename)
             after
                 _ = file:delete(Filename)
             end;

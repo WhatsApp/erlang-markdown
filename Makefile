@@ -131,6 +131,13 @@ export ERLFMT
 
 ERLFMT_URL ?= https://github.com/WhatsApp/erlfmt/archive/refs/tags/v$(ERLFMT_VERSION).tar.gz
 ERLFMT_OPTS ?=
+ERLFMT_FILES ?= \
+	'apps/{markdown,markdown_debug,markdown_test,markdown_bench,markdown_e2e_pandoc,markdown_e2e_markdown_rs}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+	'apps/{markdown,markdown_debug,markdown_test,markdown_bench,markdown_e2e_pandoc,markdown_e2e_markdown_rs}/{rebar.config,rebar.config.script}' \
+	'apps/{markdown,markdown_debug,markdown_test,markdown_bench,markdown_e2e_pandoc,markdown_e2e_markdown_rs}/test/**/*.config' \
+	'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+	'plugins/*/{rebar.config,rebar.config.script}' \
+	'{rebar.config,rebar.config.script}'
 ERLFMT_BUILD_DIR ?= $(CURDIR)/_erlfmt_build
 ERLFMT_CODE_ARCHIVE = $(ERLFMT_VERSION).tar.gz
 
@@ -143,7 +150,7 @@ help::
 	$(verbose) printf "%s\n" "" \
 		"erlfmt targets:" \
 		"  erlfmt       Run erlfmt or download the default otherwise" \
-		"  elrfmt-check Run erlfmt --check"
+		"  erlfmt-check Run erlfmt --check"
 
 distclean:: distclean-erlfmt
 
@@ -173,22 +180,10 @@ endif
 	$(verbose) rm -rf $(ERLFMT_BUILD_DIR)
 
 erlfmt: $(ERLFMT)
-	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/test/**/*.config' \
-		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'plugins/*/{rebar.config,rebar.config.script}' \
-		'{rebar.config,rebar.config.script}'
+	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 $(ERLFMT_FILES)
 
 erlfmt-check: $(ERLFMT)
-	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/test/**/*.config' \
-		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'plugins/*/{rebar.config,rebar.config.script}' \
-		'{rebar.config,rebar.config.script}'
+	$(verbose) $(ERLFMT) --verbose --check --require-pragma --print-width=120 $(ERLFMT_FILES)
 
 distclean-erlfmt:
 	$(gen_verbose) rm -rf $(ERLFMT)
