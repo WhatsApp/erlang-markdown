@@ -323,12 +323,6 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
     render_doc(doc)
   end
 
-  defp doc_block(nil), do: ~s(<p class="doc-empty">No documentation available.</p>)
-
-  defp doc_block(doc) do
-    render_doc(doc)
-  end
-
   defp bottom_actions(extra, extras) do
     pages = Enum.filter(extras, &match?(%Markdown.ExDoc.ExtraNode{}, &1))
     index = Enum.find_index(pages, &(&1.id == extra.id))
