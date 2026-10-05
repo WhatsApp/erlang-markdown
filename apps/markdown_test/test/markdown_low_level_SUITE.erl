@@ -363,7 +363,11 @@ test_space_or_tab_eol_after_first_contentful_state(_Config) ->
         space_or_tab_eol_connect = false,
         space_or_tab_eol_ok = false
     },
-    Tokenizer1 = #markdown_tokenizer{tokenize_state = TokenizeState1},
+    Tokenizer0 = markdown_tokenizer:new(
+        markdown_point:new(1, 1, 0, 0),
+        markdown_parse_state:new(none, markdown_parse_options:default(), <<>>)
+    ),
+    Tokenizer1 = Tokenizer0#markdown_tokenizer{tokenize_state = TokenizeState1},
     {Tokenizer2, State} = markdown_construct_partial_space_or_tab_eol:after_first(Tokenizer1),
     TokenizeState2 = Tokenizer2#markdown_tokenizer.tokenize_state,
     ?assertEqual(

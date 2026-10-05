@@ -63,6 +63,9 @@ else
 endif
 
 ELP_OPTS ?=
+# The analysis profile adds eqwalizer_support, which supplies eqWAlizer's OTP spec
+# overrides. ELP applies --as only together with --rebar.
+ELP_PROFILE ?= test,analysis
 ELP_BUILD_DIR ?= $(CURDIR)/_elp_build
 ELP_ARCHIVE = elp-$(ELP_VERSION).tar.gz
 EX_DOC_OUTPUT ?= doc-ex_doc
@@ -116,7 +119,7 @@ $(ELP):
 	$(verbose) rm -rf $(ELP_BUILD_DIR)
 
 eqwalizer: $(ELP)
-	$(verbose) $(ELP) eqwalize-all
+	$(verbose) $(ELP) eqwalize-all --rebar --as $(ELP_PROFILE) --bail-on-error $(ELP_OPTS)
 
 distclean-eqwalizer:
 	$(gen_verbose) rm -rf $(ELP)

@@ -68,10 +68,13 @@ equivalence check. Unknown elements and attributes are preserved.
 -spec normalize_fragment(Html) -> Html when Html :: binary().
 normalize_fragment(Html) when is_binary(Html) ->
     %% Keep tags intact even when an attribute contains `>` or tag-like text.
-    Parts = re:split(
-        normalize_newlines(Html),
-        <<"(<!--.*?-->|</?[A-Za-z](?:[^\"'>]|\"[^\"]*\"|'[^']*')*>)">>,
-        [dotall, {return, binary}]
+    %% `{return, binary}` yields only binaries, which the `re:split/3` spec cannot express.
+    Parts = markdown_test:dynamic_cast(
+        re:split(
+            normalize_newlines(Html),
+            <<"(<!--.*?-->|</?[A-Za-z](?:[^\"'>]|\"[^\"]*\"|'[^']*')*>)">>,
+            [dotall, {return, binary}]
+        )
     ),
     iolist_to_binary(normalize_parts(Parts, [], true)).
 
