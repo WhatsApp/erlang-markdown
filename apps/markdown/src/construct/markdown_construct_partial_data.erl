@@ -168,7 +168,7 @@ resolve__find_farthest_data_exit(Events = #markdown_vec{size = EventsLength}, Ex
     ExitIndex + 1 < EventsLength
 ->
     case markdown_vec:get(Events, ExitIndex + 1) of
-        #markdown_event{name = data} ->
+        #markdown_event{name = data, link = none} ->
             resolve__find_farthest_data_exit(Events, ExitIndex + 2);
         _ ->
             ExitIndex
@@ -185,7 +185,9 @@ resolve__merge_data_events(
     Events1 = #markdown_vec{size = EventsLength}, EditMap1 = #markdown_edit_map{}, Index1
 ) when Index1 < EventsLength ->
     case markdown_vec:get(Events1, Index1) of
-        #markdown_event{kind = enter, name = data} ->
+        %% Linked chunks (such as label text split across container lines)
+        %% must stay separate.
+        #markdown_event{kind = enter, name = data, link = none} ->
             %% Move to exit.
             {Events2, EditMap2, Index2} = resolve__move_to_exit(Events1, EditMap1, Index1),
             Index3 = Index2 + 1,

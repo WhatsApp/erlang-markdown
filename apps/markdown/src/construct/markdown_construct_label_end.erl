@@ -1069,65 +1069,127 @@ mark_as_data__loop(Tokenizer = #markdown_tokenizer{}, _LabelStart, _Index) ->
 
 -spec resolve_label_text(Tokenizer) -> Tokenizer when Tokenizer :: markdown_tokenizer:t().
 resolve_label_text(Tokenizer1 = #markdown_tokenizer{events = Events1, map = EditMap1}) ->
-    EditMap2 = resolve_label_text__loop(Events1, 0, EditMap1, none, 0),
+    %% The map is empty after the preceding consume, so the replacements added
+    %% here (in index order) determine every final event index.
+    {EditMap2, _Shift} = resolve_label_text__loop(Events1, 0, {EditMap1, 0}, none, 0),
     {EditMap3, Events2} = markdown_edit_map:consume(EditMap2, Events1),
     Tokenizer1#markdown_tokenizer{events = Events2, map = EditMap3}.
 
--spec resolve_label_text__loop(Events, Index, EditMap, OptionStart, Depth) -> EditMap when
+-spec resolve_label_text__loop(Events, Index, Acc, OptionStart, Depth) -> Acc when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
     Index :: markdown_vec:index(),
+    Acc :: {EditMap, Shift},
     EditMap :: markdown_edit_map:t(),
+    Shift :: integer(),
     OptionStart :: markdown_types:option({StartIndex, StartPoint}),
     StartIndex :: markdown_vec:index(),
     StartPoint :: markdown_point:t(),
     Depth :: non_neg_integer().
-resolve_label_text__loop(Events1, Index, EditMap1, OptionStart1, Depth1) when
+resolve_label_text__loop(Events1, Index, Acc1, OptionStart1, Depth1) when
     Index >= 0 andalso Index < ?markdown_vec_size(Events1)
 ->
     Event = markdown_vec:get(Events1, Index),
-    {EditMap2, OptionStart2, Depth2} =
+    {Acc2, OptionStart2, Depth2} =
         case Event of
             #markdown_event{kind = 'enter', name = label_text, point = Point} when Depth1 =:= 0 ->
-                {EditMap1, {some, {Index, Point}}, 1};
+                {Acc1, {some, {Index, Point}}, 1};
             #markdown_event{kind = 'enter', name = label_text} ->
-                {EditMap1, OptionStart1, Depth1 + 1};
+                {Acc1, OptionStart1, Depth1 + 1};
             #markdown_event{kind = 'exit', name = label_text, point = Point} when Depth1 =:= 1 ->
                 {some, {StartIndex, StartPoint}} = OptionStart1,
-                EditMap3 = resolve_label_text__replace(Events1, EditMap1, StartIndex, Index, StartPoint, Point),
-                {EditMap3, none, 0};
+                Acc3 = resolve_label_text__replace(Events1, Acc1, StartIndex, Index, StartPoint, Point),
+                {Acc3, none, 0};
             #markdown_event{kind = 'exit', name = label_text} when Depth1 > 1 ->
-                {EditMap1, OptionStart1, Depth1 - 1};
+                {Acc1, OptionStart1, Depth1 - 1};
             _ ->
-                {EditMap1, OptionStart1, Depth1}
+                {Acc1, OptionStart1, Depth1}
         end,
-    resolve_label_text__loop(Events1, Index + 1, EditMap2, OptionStart2, Depth2);
-resolve_label_text__loop(_Events, _Index, EditMap, _OptionStart, _Depth) ->
-    EditMap.
+    resolve_label_text__loop(Events1, Index + 1, Acc2, OptionStart2, Depth2);
+resolve_label_text__loop(_Events, _Index, Acc, _OptionStart, _Depth) ->
+    Acc.
 
--spec resolve_label_text__replace(Events, EditMap, StartIndex, EndIndex, StartPoint, EndPoint) -> EditMap when
+-spec resolve_label_text__replace(Events, Acc, StartIndex, EndIndex, StartPoint, EndPoint) -> Acc when
     Events :: markdown_vec:t(Event),
     Event :: markdown_event:t(),
+    Acc :: {EditMap, Shift},
     EditMap :: markdown_edit_map:t(),
+    Shift :: integer(),
     StartIndex :: markdown_vec:index(),
     EndIndex :: markdown_vec:index(),
     StartPoint :: markdown_point:t(),
     EndPoint :: markdown_point:t().
-resolve_label_text__replace(Events, EditMap1, StartIndex, EndIndex, StartPoint, EndPoint) when
+resolve_label_text__replace(Events, Acc = {EditMap1, Shift}, StartIndex, EndIndex, StartPoint, EndPoint) when
     EndIndex > StartIndex + 1
 ->
     case resolve_label_text__needs_reparse(Events, StartIndex + 1, EndIndex) of
         true ->
-            Link = markdown_event_link:new(none, none, text),
-            markdown_edit_map:add(EditMap1, StartIndex + 1, EndIndex - StartIndex - 1, [
-                markdown_event:data('enter', StartPoint, {some, Link}),
-                markdown_event:data('exit', EndPoint, none)
-            ]);
+            At = StartIndex + 1,
+            Remove = EndIndex - At,
+            Chunks = resolve_label_text__chunks(Events, At, EndIndex, StartPoint, EndPoint),
+            Add = resolve_label_text__chunk_events(Chunks, At + Shift, none),
+            {markdown_edit_map:add(EditMap1, At, Remove, Add), Shift + length(Add) - Remove};
         false ->
-            EditMap1
+            Acc
     end;
-resolve_label_text__replace(_Events, EditMap, _StartIndex, _EndIndex, _StartPoint, _EndPoint) ->
-    EditMap.
+resolve_label_text__replace(_Events, Acc, _StartIndex, _EndIndex, _StartPoint, _EndPoint) ->
+    Acc.
+
+-doc """
+Split label text into the chunks of its lines.
+
+Inside containers, the bytes between a line ending and the next line's text
+(such as `> ` in a block quote) are not label content. Like the lines of a
+paragraph, each such line becomes a separate chunk that ends after its line
+ending; a label without skipped bytes stays one chunk.
+""".
+-spec resolve_label_text__chunks(Events, Index, EndIndex, ChunkStart, EndPoint) -> Chunks when
+    Events :: markdown_vec:t(Event),
+    Event :: markdown_event:t(),
+    Index :: markdown_vec:index(),
+    EndIndex :: markdown_vec:index(),
+    ChunkStart :: markdown_point:t(),
+    EndPoint :: markdown_point:t(),
+    Chunks :: [{markdown_point:t(), markdown_point:t()}, ...].
+resolve_label_text__chunks(Events, Index, EndIndex, ChunkStart, EndPoint) when Index < EndIndex ->
+    case markdown_vec:get(Events, Index) of
+        #markdown_event{kind = 'exit', name = line_ending, point = LineEnd = #markdown_point{offset = O, virtual = V}} ->
+            case markdown_vec:get(Events, Index + 1) of
+                #markdown_event{point = #markdown_point{offset = O, virtual = V}} ->
+                    resolve_label_text__chunks(Events, Index + 1, EndIndex, ChunkStart, EndPoint);
+                _ when Index + 1 =:= EndIndex ->
+                    [{ChunkStart, LineEnd}];
+                #markdown_event{point = NextStart} ->
+                    [
+                        {ChunkStart, LineEnd}
+                        | resolve_label_text__chunks(Events, Index + 1, EndIndex, NextStart, EndPoint)
+                    ]
+            end;
+        _ ->
+            resolve_label_text__chunks(Events, Index + 1, EndIndex, ChunkStart, EndPoint)
+    end;
+resolve_label_text__chunks(_Events, _Index, _EndIndex, ChunkStart, EndPoint) ->
+    [{ChunkStart, EndPoint}].
+
+-spec resolve_label_text__chunk_events(Chunks, Enter, OptionPrevious) -> Events when
+    Chunks :: [{markdown_point:t(), markdown_point:t()}],
+    Enter :: markdown_vec:index(),
+    OptionPrevious :: markdown_types:option(markdown_vec:index()),
+    Events :: [markdown_event:t()].
+resolve_label_text__chunk_events([], _Enter, _OptionPrevious) ->
+    [];
+resolve_label_text__chunk_events([{Start, End} | Chunks], Enter, OptionPrevious) ->
+    OptionNext =
+        case Chunks of
+            [] -> none;
+            [_ | _] -> {some, Enter + 2}
+        end,
+    Link = markdown_event_link:new(OptionPrevious, OptionNext, text),
+    [
+        markdown_event:data('enter', Start, {some, Link}),
+        markdown_event:data('exit', End, none)
+        | resolve_label_text__chunk_events(Chunks, Enter + 2, {some, Enter})
+    ].
 
 -spec resolve_label_text__needs_reparse(Events, Index, EndIndex) -> boolean() when
     Events :: markdown_vec:t(Event),
