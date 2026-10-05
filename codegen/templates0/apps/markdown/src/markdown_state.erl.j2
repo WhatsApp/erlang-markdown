@@ -44,13 +44,7 @@ States of the state machine.
     to_result/1
 ]).
 %% Call API
--export([
-    call/2,
-~J{ set name_api_continue = joiner(",") }.
-~J{ for name in ctx.state.name_list }.
-    ~J< name_api_continue() >.~J< name.key >./1
-~J{ endfor }.
-]).
+-export([call/2]).
 
 %% Types
 -doc """
@@ -143,25 +137,7 @@ to_result({error, Message = #markdown_message{}}) -> {error, Message}.
 %%%=============================================================================
 
 -spec call(Tokenizer, Name) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), Name :: name(), State :: t().
-call(Tokenizer1 = #markdown_tokenizer{}, Name) when ?is_markdown_state_name(Name) ->
-    % TokenizerBeforeString = markdown_debug:rust_debug_string(Tokenizer1),
-    % io:format("\n\n[~w:~w] BEFORE state:~ts\n\n", [markdown:counter_get(), markdown:stack_push(), markdown_debug:rust_debug_string(Name)]),
-    {Tokenizer2, State} = ?MODULE:Name(Tokenizer1),
-    % TokenizerAfterString = markdown_debug:rust_debug_string(Tokenizer2),
-    % TokenizerString =
-    %     case TokenizerBeforeString =:= TokenizerAfterString of
-    %         true ->
-    %             <<"NO CHANGE">>;
-    %         false ->
-    %             TokenizerAfterString
-    %     end,
-    % io:format("\n\n[~w:~w] AFTER state:~ts\n~ts\n~ts\n\n", [markdown:counter_get(), markdown:stack_pop(), markdown_debug:rust_debug_string(Name), markdown_debug:rust_debug_string(State), TokenizerString]),
-    {Tokenizer2, State}.
-
 ~J{ for name in ctx.state.name_list }.
--spec ~J< name.key >.(Tokenizer) -> {Tokenizer, State} when Tokenizer :: markdown_tokenizer:t(), State :: t().
--compile({inline, [~J< name.key >./1]}).
-~J< name.key >.(Tokenizer = #markdown_tokenizer{}) ->
-    markdown_construct_~J< name.mod >.:'~J< name.fun >.'(Tokenizer).
-
+call(Tokenizer = #markdown_tokenizer{}, ~J< name.key >.) ->
+    markdown_construct_~J< name.mod >.:'~J< name.fun >.'(Tokenizer)~J< "." if loop.last else ";" >.
 ~J{ endfor }.
