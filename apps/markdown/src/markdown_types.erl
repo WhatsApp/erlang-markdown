@@ -33,6 +33,8 @@ same range as `u64()`.
 The Unicode helpers accept Erlang `unicode:chardata()`. Strict conversion
 functions raise `badarg` with formatter metadata on malformed or incomplete
 input; lossy conversion functions replace malformed input with U+FFFD.
+The lossy functions and `unicode_next/1` also accept `lossy_chardata()`, whose
+lists may contain integers outside the Unicode scalar range.
 """.
 -moduledoc #{author => ["Andrew Bennett <potatosaladx@meta.com>"]}.
 -moduledoc #{created => "2025-03-04", modified => "2025-03-04"}.
@@ -65,8 +67,14 @@ input; lossy conversion functions replace malformed input with U+FFFD.
 -type u32() :: 16#00000000..16#FFFFFFFF.
 -type u64() :: 16#0000000000000000..16#FFFFFFFFFFFFFFFF.
 -type usize() :: u64().
+-type lossy_chardata() ::
+    unicode:unicode_binary()
+    | maybe_improper_list(
+        non_neg_integer() | unicode:unicode_binary() | lossy_chardata(), unicode:unicode_binary() | []
+    ).
 
 -export_type([
+    lossy_chardata/0,
     option/1,
     u8/0,
     u16/0,
@@ -132,9 +140,10 @@ U+FFFD.
 Use `unicode_binary/1` when invalid input should be rejected.
 """.
 -spec unicode_binary_lossy(CharData) -> UnicodeBinary when
-    CharData :: unicode:chardata(), UnicodeBinary :: unicode:unicode_binary().
+    CharData :: lossy_chardata(), UnicodeBinary :: unicode:unicode_binary().
 unicode_binary_lossy(CharData) when is_binary(CharData) orelse is_list(CharData) ->
-    case unicode:characters_to_binary(CharData, utf8) of
+    %% OTP's chardata() omits the out-of-range integers that this reports as errors.
+    case unicode:characters_to_binary(dynamic_cast(CharData), utf8) of
         UnicodeBinary when is_binary(UnicodeBinary) ->
             UnicodeBinary;
         {Reason, Encoded, InvalidCharData} when (Reason =:= error orelse Reason =:= incomplete) ->
@@ -150,8 +159,8 @@ The return value is `{Rest, {ok, none}}` at end of input,
 remaining chardata after the consumed bytes, binary segment, or list element.
 """.
 -spec unicode_next(CharData) -> {Rest, Result} when
-    CharData :: unicode:chardata(),
-    Rest :: unicode:chardata(),
+    CharData :: lossy_chardata(),
+    Rest :: lossy_chardata(),
     Result :: {ok, OptionCodePoint} | {error, Error},
     OptionCodePoint :: markdown_option:t(CodePoint),
     CodePoint :: char(),
@@ -297,9 +306,10 @@ unicode_string(CharData) when is_binary(CharData) orelse is_list(CharData) ->
 Converts Unicode chardata to an Erlang Unicode string, replacing malformed input
 with U+FFFD.
 """.
--spec unicode_string_lossy(CharData) -> UnicodeString when CharData :: unicode:chardata(), UnicodeString :: string().
+-spec unicode_string_lossy(CharData) -> UnicodeString when CharData :: lossy_chardata(), UnicodeString :: string().
 unicode_string_lossy(CharData) when is_binary(CharData) orelse is_list(CharData) ->
-    case unicode:characters_to_list(CharData, utf8) of
+    %% OTP's chardata() omits the out-of-range integers that this reports as errors.
+    case unicode:characters_to_list(dynamic_cast(CharData), utf8) of
         UnicodeString when is_list(UnicodeString) ->
             UnicodeString;
         {Reason, Encoded, InvalidCharData} when (Reason =:= error orelse Reason =:= incomplete) ->
@@ -364,7 +374,7 @@ unicode_binary_length(<<Rest/bytes>>, Encoded, Length) ->
     }).
 
 -spec unicode_binary_lossy(Encoded, InvalidCharData) -> Encoded when
-    Encoded :: unicode:unicode_binary(), InvalidCharData :: unicode:chardata().
+    Encoded :: unicode:unicode_binary(), InvalidCharData :: lossy_chardata().
 unicode_binary_lossy(Encoded, InvalidCharData) ->
     case unicode_next(InvalidCharData) of
         {<<>>, {ok, none}} ->
@@ -378,7 +388,7 @@ unicode_binary_lossy(Encoded, InvalidCharData) ->
             unicode_binary_lossy(<<Encoded/bytes, ?REPLACEMENT_CHARACTER/utf8>>, Rest)
     end.
 
--spec unicode_chardata(CharData | CodePoint) -> CharData when CharData :: unicode:chardata(), CodePoint :: char().
+-spec unicode_chardata(CharData | CodePoint) -> CharData when CharData :: lossy_chardata(), CodePoint :: char().
 unicode_chardata(CharData) when is_binary(CharData) ->
     CharData;
 unicode_chardata([<<>> | CharData]) ->
@@ -401,7 +411,7 @@ unicode_string_length(Rest, Encoded, Length) ->
     }).
 
 -spec unicode_string_lossy(Encoded, InvalidCharData) -> Encoded when
-    Encoded :: string(), InvalidCharData :: unicode:chardata().
+    Encoded :: string(), InvalidCharData :: lossy_chardata().
 unicode_string_lossy(Encoded, InvalidCharData) ->
     case unicode_next(InvalidCharData) of
         {<<>>, {ok, none}} ->
