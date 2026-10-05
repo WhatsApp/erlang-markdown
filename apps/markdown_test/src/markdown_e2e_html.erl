@@ -57,20 +57,23 @@ equivalent(Left, Right) when is_binary(Left) andalso is_binary(Right) ->
 -doc """
 Normalize an HTML fragment for renderer comparison.
 
-The normalization preserves the fragment structure while canonicalizing line
-endings, whitespace between tags, default ordered-list type attributes, a final
-newline before a closing code block, and leading or trailing fragment
-whitespace.
+Canonicalize line endings, default ordered-list type attributes, and formatting
+whitespace at block boundaries. Whitespace between inline elements remains a
+separator. Contents of pre/code and raw-text elements retain their whitespace,
+including final code newlines.
+
+This is a conservative comparison of renderer fragments, not a browser/CSS
+equivalence check. Unknown elements and attributes are preserved.
 """.
 -spec normalize_fragment(Html) -> Html when Html :: binary().
 normalize_fragment(Html) when is_binary(Html) ->
-    trim(
-        normalize_intertag_whitespace(
-            normalize_terminal_code_newline(
-                normalize_default_ordered_list_type(normalize_newlines(Html))
-            )
-        )
-    ).
+    %% Keep tags intact even when an attribute contains `>` or tag-like text.
+    Parts = re:split(
+        normalize_newlines(Html),
+        <<"(<!--.*?-->|</?[A-Za-z](?:[^\"'>]|\"[^\"]*\"|'[^']*')*>)">>,
+        [dotall, {return, binary}]
+    ),
+    iolist_to_binary(normalize_parts(Parts, [], true)).
 
 %%%=============================================================================
 %%% Internal functions
@@ -81,24 +84,100 @@ normalize_newlines(Html) ->
     Html1 = binary:replace(Html, <<"\r\n">>, <<"\n">>, [global]),
     binary:replace(Html1, <<"\r">>, <<"\n">>, [global]).
 
--spec normalize_intertag_whitespace(binary()) -> binary().
-normalize_intertag_whitespace(Html) ->
-    re:replace(Html, <<">\\s+<">>, <<"><">>, [global, {return, binary}]).
+-spec normalize_parts([binary()], [binary()], boolean()) -> iodata().
+normalize_parts([Text, Tag | Rest], Protected, PreviousBlock) ->
+    Info = tag_info(Tag),
+    Block = is_block(Info),
+    [
+        normalize_text(Text, Protected, PreviousBlock orelse Block),
+        normalize_tag(Tag, Protected),
+        normalize_parts(Rest, protect(Info, Protected), Block)
+    ];
+normalize_parts([Text], Protected, _PreviousBlock) ->
+    normalize_text(Text, Protected, true);
+normalize_parts([], _Protected, _PreviousBlock) ->
+    [].
 
--spec normalize_default_ordered_list_type(binary()) -> binary().
-normalize_default_ordered_list_type(Html) ->
-    binary:replace(Html, <<"<ol type=\"1\">">>, <<"<ol>">>, [global]).
+-spec normalize_text(binary(), [binary()], boolean()) -> binary().
+normalize_text(<<>>, _Protected, _BlockBoundary) ->
+    <<>>;
+normalize_text(Text, [], BlockBoundary) ->
+    case {trim(Text), BlockBoundary} of
+        {<<>>, true} -> <<>>;
+        {<<>>, false} -> <<" ">>;
+        _ -> Text
+    end;
+normalize_text(Text, _Protected, _BlockBoundary) ->
+    Text.
 
--spec normalize_terminal_code_newline(binary()) -> binary().
-normalize_terminal_code_newline(Html) ->
-    binary:replace(Html, <<"\n</code></pre>">>, <<"</code></pre>">>, [global]).
+-spec normalize_tag(binary(), [binary()]) -> binary().
+normalize_tag(<<"<ol type=\"1\">">>, []) ->
+    <<"<ol>">>;
+normalize_tag(Tag, _Protected) ->
+    Tag.
+
+-spec tag_info(binary()) -> {open | close, binary()} | other.
+tag_info(Tag) ->
+    case
+        re:run(Tag, <<"^<(/?)([A-Za-z][A-Za-z0-9]*)(?=[\\s/>])">>, [
+            {capture, [1, 2], binary}
+        ])
+    of
+        {match, [<<>>, Name]} -> {open, string:lowercase(Name)};
+        {match, [<<"/">>, Name]} -> {close, string:lowercase(Name)};
+        nomatch -> other
+    end.
+
+-spec is_block({open | close, binary()} | other) -> boolean().
+is_block({_Direction, Name}) ->
+    lists:member(Name, [
+        <<"blockquote">>,
+        <<"div">>,
+        <<"dl">>,
+        <<"dt">>,
+        <<"dd">>,
+        <<"h1">>,
+        <<"h2">>,
+        <<"h3">>,
+        <<"h4">>,
+        <<"h5">>,
+        <<"h6">>,
+        <<"hr">>,
+        <<"li">>,
+        <<"ol">>,
+        <<"p">>,
+        <<"pre">>,
+        <<"ul">>,
+        <<"table">>,
+        <<"thead">>,
+        <<"tbody">>,
+        <<"tfoot">>,
+        <<"tr">>,
+        <<"th">>,
+        <<"td">>
+    ]);
+is_block(other) ->
+    false.
+
+-spec protect({open | close, binary()} | other, [binary()]) -> [binary()].
+protect({open, Name}, Protected) when
+    Name =:= <<"pre">> orelse Name =:= <<"code">> orelse
+        Name =:= <<"textarea">> orelse Name =:= <<"script">> orelse Name =:= <<"style">>
+->
+    [Name | Protected];
+protect({close, Name}, [Name | Rest]) ->
+    Rest;
+protect(_Info, Protected) ->
+    Protected.
 
 -spec trim(binary()) -> binary().
 trim(Html) ->
     trim_right(trim_left(Html)).
 
 -spec trim_left(binary()) -> binary().
-trim_left(<<Char, Rest/bytes>>) when Char =:= $\s orelse Char =:= $\t orelse Char =:= $\n ->
+trim_left(<<Char, Rest/bytes>>) when
+    Char =:= $\s orelse Char =:= $\t orelse Char =:= $\n orelse Char =:= $\f
+->
     trim_left(Rest);
 trim_left(Html) ->
     Html.
@@ -110,7 +189,7 @@ trim_right(Html) ->
 -spec trim_right(binary(), non_neg_integer()) -> binary().
 trim_right(Html, Size) when Size > 0 ->
     case binary:at(Html, Size - 1) of
-        Char when Char =:= $\s orelse Char =:= $\t orelse Char =:= $\n ->
+        Char when Char =:= $\s orelse Char =:= $\t orelse Char =:= $\n orelse Char =:= $\f ->
             trim_right(Html, Size - 1);
         _Char ->
             binary:part(Html, 0, Size)
