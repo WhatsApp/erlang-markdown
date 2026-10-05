@@ -34,7 +34,8 @@
         stdlib,
         common_test,
         proper,
-        markdown
+        markdown,
+        markdown_debug
     ]},
     {env, []}
 ]}.

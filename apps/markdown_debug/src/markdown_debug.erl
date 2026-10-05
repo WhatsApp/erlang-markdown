@@ -46,6 +46,23 @@ not as a stable serialization format.
 
 %% API
 -export([
+    counter_get/0,
+    counter_reset/0,
+    stack_pop/0,
+    stack_push/0,
+    display/3,
+    doc/0,
+    pretty_format/1,
+    pretty_print/1,
+    record_defs/0,
+    record_print_fun/0,
+    record_print_fun/1,
+    mdast/0,
+    mdast/2,
+    test/0,
+    test/1,
+    test/2,
+    test/3,
     erlang_debug/1,
     % matchable/1,
     redbug_everything/1,
@@ -61,6 +78,19 @@ not as a stable serialization format.
 ]).
 
 %% Types
+-type encoding() ::
+    'latin1' | 'unicode' | 'utf8' | 'utf16' | 'utf32' | {'utf16', 'big' | 'little'} | {'utf32', 'big' | 'little'}.
+
+-export_type([
+    encoding/0
+]).
+
+%% Macros
+-define(RECORD_KEY(X), ({X, record_info(size, X) - 1})).
+-define(RECORD_VAL(X), (record_info(fields, X))).
+-define(RECORD(X), ({?RECORD_KEY(X), ?RECORD_VAL(X)})).
+
+%% Traversal types
 -type walk_action() :: cont | halt.
 -type walk_event() ::
     {error, dynamic()}
@@ -1407,3 +1437,218 @@ xform_tuple(Tuple1, Acc1, Fun, Index) when Index =< tuple_size(Tuple1) ->
     xform_tuple(Tuple2, Acc2, Fun, Index + 1);
 xform_tuple(Tuple, Acc, _Fun, _Index) ->
     {Tuple, Acc}.
+
+%%%=============================================================================
+%%% Shell inspection helpers (formerly exported by markdown)
+%%%=============================================================================
+
+-spec counter_get() -> non_neg_integer().
+counter_get() ->
+    atomics:add_get(counter_ref(), 1, 1) - 1.
+
+-spec counter_ref() -> atomics:atomics_ref().
+counter_ref() ->
+    case persistent_term:get(markdown_display_counter, undefined) of
+        undefined ->
+            CounterRef = atomics:new(2, [{signed, false}]),
+            ok = persistent_term:put(markdown_display_counter, CounterRef),
+            CounterRef;
+        CounterRef ->
+            CounterRef
+    end.
+
+-spec counter_reset() -> ok.
+counter_reset() ->
+    atomics:put(counter_ref(), 1, 0),
+    atomics:put(counter_ref(), 2, 0),
+    ok.
+
+-spec doc() -> binary().
+doc() ->
+    <<"a\\\nb."/utf8>>.
+% <<"[foo [bar](/uri)](/uri)\n"/utf8>>.
+    % <<"*foo __bar *baz bim__ bam*"/utf8>>.
+    % <<"[bar](/foo)">>.
+    % %% erlfmt-ignore
+    % <<16#EF, 16#BB, 16#BF, """
+    % # Hello
+
+    % ## World
+
+    % I am _**strong**_ and I am _emphasized_ here, ~strike-through~.
+
+    % * one
+    % * two
+    % * three
+
+    % 1. hello
+    % 2. world
+
+    % """>>.
+% test(<<10,42,42,102,111,111,32,98,97,114,42,42,10>>).
+% test(<<10,35,32,72,101,108,108,111,10,10,35,35,32,87,111,114,108,100,10,10,73,32,97,109,32,42,115,116,114,111,110,103,42,32,97,110,100,32,73,32,97,109,32,95,101,109,112,104,97,115,105,122,101,100,95,32,104,101,114,101,46,10,10,42,42,119,101,105,114,100,10,99,97,115,101,42,42,10,10>>).
+% test(<<"""
+
+% # Hello
+
+% ## World
+
+% I am *strong* and I am _emphasized_ here.
+
+% **weird
+% case**
+
+% """>>).
+% test(<<16#EF, 16#BB, 16#BF, """
+% # Hello
+
+% ## World
+
+% I am *strong* and I am _emphasized_ here.
+
+% * one
+% * two
+% * three
+
+% 1. hello
+% 2. world
+
+% """>>, #{}, #{}).
+
+-spec stack_pop() -> non_neg_integer().
+stack_pop() ->
+    atomics:sub_get(counter_ref(), 2, 1) + 1.
+
+-spec stack_push() -> non_neg_integer().
+stack_push() ->
+    atomics:add_get(counter_ref(), 2, 1) - 1.
+
+-spec display(dynamic(), dynamic(), dynamic()) -> ok.
+display(Format, Args, Term) ->
+    io:format("\n\n[~w] ", [counter_get()]),
+    io:format(Format, Args),
+    markdown_debug:rust_debug(Term),
+    io:format("~tp~n", [erlang:process_info(self(), current_stacktrace)]),
+    ok.
+
+-spec pretty_format(term()) -> io_lib:chars().
+pretty_format(Term) ->
+    io_lib_pretty:print(
+        Term,
+        markdown_types:dynamic_cast([
+            {column, 1},
+            {line_length, columns()},
+            {depth, -1},
+            {max_chars, 60},
+            {record_print_fun, record_print_fun(record_defs())}
+            | enc()
+        ])
+    ).
+
+-spec pretty_print(term()) -> ok.
+pretty_print(Term) ->
+    io:format("~ts~n", [pretty_format(Term)]).
+
+-spec record_defs() -> dynamic().
+record_defs() ->
+    maps:from_list([
+        {{array, 4}, [size, max, default, elements]},
+        ?RECORD(markdown_attempt),
+        ?RECORD(markdown_construct_options),
+        ?RECORD(markdown_container),
+        ?RECORD(markdown_edit_map),
+        ?RECORD(markdown_event),
+        ?RECORD(markdown_event_link),
+        ?RECORD(markdown_index),
+        ?RECORD(markdown_label_start),
+        ?RECORD(markdown_label),
+        ?RECORD(markdown_location),
+        ?RECORD(markdown_message),
+        ?RECORD(markdown_parse_options),
+        ?RECORD(markdown_parse_state),
+        ?RECORD(markdown_place),
+        ?RECORD(markdown_point),
+        ?RECORD(markdown_position),
+        ?RECORD(markdown_progress),
+        ?RECORD(markdown_slice),
+        ?RECORD(markdown_space_or_tab_options),
+        ?RECORD(markdown_subresult),
+        ?RECORD(markdown_tokenize_state),
+        ?RECORD(markdown_tokenizer),
+        ?RECORD(markdown_vec)
+    ]).
+% record_info(fields, Record) -> [Field]
+% record_info(size, Record) -> Size
+
+-spec record_print_fun() -> dynamic().
+record_print_fun() ->
+    record_print_fun(record_defs()).
+
+-spec record_print_fun(dynamic()) -> dynamic().
+record_print_fun(RecDefs) ->
+    fun(Tag, NoFields) ->
+        % io:format("record_print_fun(~tp, ~tp)~n", [Tag, NoFields]),
+        case RecDefs of
+            #{{Tag, NoFields} := Fields} ->
+                Fields;
+            #{} ->
+                no
+        end
+    end.
+
+-spec mdast() -> dynamic().
+mdast() ->
+    mdast(doc(), #{}).
+
+-spec mdast(dynamic(), dynamic()) -> dynamic().
+mdast(Value, ParseOptions) ->
+    case test(Value, ParseOptions) of
+        {ok, {Events, ParseState}} ->
+            Bytes = markdown_parse_state:bytes(ParseState),
+            Extensions = ParseState#markdown_parse_state.options#markdown_parse_options.extensions,
+            markdown_mdast:compile(Events, Bytes, Extensions);
+        Error = {error, _Message} ->
+            Error
+    end.
+
+-spec test() -> dynamic().
+test() ->
+    test(doc(), #{}, #{allow_dangerous_html => true, allow_dangerous_protocol => true}).
+
+-spec test(dynamic()) -> dynamic().
+test(Value) ->
+    test(Value, #{}).
+
+-spec test(dynamic(), dynamic()) -> dynamic().
+test(Value, ParseOptions) ->
+    atomics:put(counter_ref(), 1, 0),
+    atomics:put(counter_ref(), 2, 0),
+    ParseOptions1 = markdown_parse_options:new(ParseOptions),
+    markdown_parser:parse(Value, ParseOptions1).
+
+-spec test(dynamic(), dynamic(), dynamic()) -> dynamic().
+test(Value, ParseOptions, CompileOptions) ->
+    case test(Value, ParseOptions) of
+        {ok, {Events, ParseState}} ->
+            io:format("~ts\n", [markdown_debug:rust_debug_string(Events)]),
+            Bytes = markdown_parse_state:bytes(ParseState),
+            CompileOptions1 = markdown_compile_options:new(CompileOptions),
+            markdown_html:compile(Events, Bytes, CompileOptions1);
+        Error = {error, _Message} ->
+            Error
+    end.
+
+-spec columns() -> non_neg_integer().
+columns() ->
+    case io:columns() of
+        {ok, N} -> N;
+        _ -> 80
+    end.
+
+-spec enc() -> [{encoding, encoding()}].
+enc() ->
+    case lists:keyfind(encoding, 1, markdown_types:dynamic_cast(io:getopts())) of
+        % should never happen
+        false -> [{encoding, latin1}];
+        Enc -> [Enc]
+    end.

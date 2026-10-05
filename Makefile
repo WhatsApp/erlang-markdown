@@ -82,18 +82,18 @@ help::
 		"  ex_doc           Generate project documentation with upstream ExDoc"
 
 markdown_ex_doc:
-	$(verbose) rebar3 markdown_ex_doc -a markdown -o $(MARKDOWN_EX_DOC_OUTPUT)
+	$(verbose) rebar3 as docs markdown_ex_doc -a markdown -o $(MARKDOWN_EX_DOC_OUTPUT)
 	$(verbose) printf "markdown_ex_doc output: apps/markdown/$(MARKDOWN_EX_DOC_OUTPUT)/index.html\n"
 
 ex_doc:
-	$(verbose) rebar3 ex_doc -a markdown -o $(EX_DOC_OUTPUT)
+	$(verbose) rebar3 as docs ex_doc -a markdown -o $(EX_DOC_OUTPUT)
 	$(verbose) printf "ExDoc output: apps/markdown/$(EX_DOC_OUTPUT)/index.html\n"
 
 BENCH_OUTPUT ?= _build/bench/markdown_bench/results.term
 
 bench:
-	$(verbose) rebar3 compile
-	$(verbose) MARKDOWN_BENCH_OUTPUT="$(BENCH_OUTPUT)" erl -noshell -pa _build/default/lib/*/ebin \
+	$(verbose) rebar3 as bench compile
+	$(verbose) MARKDOWN_BENCH_OUTPUT="$(BENCH_OUTPUT)" erl -noshell -pa _build/bench/lib/*/ebin \
 		-eval 'markdown_bench:run(), halt().'
 
 cover:
@@ -174,18 +174,18 @@ endif
 
 erlfmt: $(ERLFMT)
 	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_test,markdown_bench}/test/**/*.config' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/test/**/*.config' \
 		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'
 
 erlfmt-check: $(ERLFMT)
 	$(verbose) $(ERLFMT) --verbose --write --require-pragma --print-width=120 \
-		'apps/{markdown,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
-		'apps/{markdown,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
-		'apps/{markdown,markdown_test,markdown_bench}/test/**/*.config' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/{rebar.config,rebar.config.script}' \
+		'apps/{markdown,markdown_debug,markdown_test,markdown_bench}/test/**/*.config' \
 		'plugins/*/{src,include,test}/**/*.{hrl,erl,app.src,app.src.script}' \
 		'plugins/*/{rebar.config,rebar.config.script}' \
 		'{rebar.config,rebar.config.script}'

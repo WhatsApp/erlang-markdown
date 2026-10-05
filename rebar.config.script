@@ -1,0 +1,47 @@
+%%%-----------------------------------------------------------------------------
+%%% %CopyrightBegin%
+%%%
+%%% SPDX-License-Identifier: Apache-2.0
+%%%
+%%% Copyright (c) Meta Platforms, Inc. and affiliates.
+%%% Copyright (c) WhatsApp LLC
+%%%
+%%% Licensed under the Apache License, Version 2.0 (the "License");
+%%% you may not use this file except in compliance with the License.
+%%% You may obtain a copy of the License at
+%%%
+%%%     http://www.apache.org/licenses/LICENSE-2.0
+%%%
+%%% Unless required by applicable law or agreed to in writing, software
+%%% distributed under the License is distributed on an "AS IS" BASIS,
+%%% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+%%% See the License for the specific language governing permissions and
+%%% limitations under the License.
+%%%
+%%% %CopyrightEnd%
+%%%-----------------------------------------------------------------------------
+%%% % @format
+%%% % @oncall whatsapp_clr
+RootDir = filename:dirname(filename:absname(SCRIPT)),
+AppSrcFile = filename:join([RootDir, "apps", "markdown", "src", "markdown.app.src"]),
+{ok, [{application, markdown, Desc}]} = file:consult(AppSrcFile),
+{vsn, Vsn} = lists:keyfind(vsn, 1, Desc),
+{ok, DocsConfig} = file:consult(filename:join([RootDir, "config", "ex_doc.config"])),
+SourceUrlPattern = erlang:iolist_to_binary(
+    io_lib:format("https://github.com/WhatsApp/erlang-markdown/blob/v~ts/apps/markdown/%{path}#L%{line}", [Vsn])
+),
+ExDocConfig = lists:keystore(
+    source_url_pattern,
+    1,
+    proplists:get_value(ex_doc, DocsConfig),
+    {source_url_pattern, SourceUrlPattern}
+),
+Profiles = proplists:get_value(profiles, CONFIG),
+DocsProfile = proplists:get_value(docs, Profiles),
+Profiles1 = lists:keystore(
+    docs,
+    1,
+    Profiles,
+    {docs, [{ex_doc, ExDocConfig}, {hex, proplists:get_value(hex, DocsConfig)} | DocsProfile]}
+),
+lists:keystore(profiles, 1, CONFIG, {profiles, Profiles1}).

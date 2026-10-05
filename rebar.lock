@@ -1,17 +1,1 @@
-{"1.2.0",
-[{<<"eqwalizer_support">>,
-  {git_subdir,"https://github.com/WhatsApp/eqwalizer.git",
-              {ref,"c57aa9e3a05553d1ba66ea647a2177eaa469211b"},
-              "eqwalizer_support"},
-  0},
- {<<"proper">>,
-  {git,"https://github.com/proper-testing/proper.git",
-       {ref,"b55f7dfa032c9a2c0b40cc801087a5fbf60fe85a"}},
-  0},
- {<<"redbug">>,{pkg,<<"redbug">>,<<"2.1.0">>},0}]}.
-[
-{pkg_hash,[
- {<<"redbug">>, <<"30477A303BF6A62EF02D7C7AC53A6325104DBB7E791D52FE9E7F8B92488B07EF">>}]},
-{pkg_hash_ext,[
- {<<"redbug">>, <<"55D6D59697481CA4CC5AD54749AA6D78299AA8A8096027E7AE1F59DB9DC94C78">>}]}
-].
+[].

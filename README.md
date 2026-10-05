@@ -99,6 +99,30 @@ The base Mdast records do not grow IAL-specific fields. Future extensions
 should use their module name as the annotation key and expose typed helper
 functions for their own payloads.
 
+## Build Profiles
+
+The default `rebar3 compile` builds only `apps/markdown`. The parser, HTML
+compiler, and Mdast compiler depend only on Erlang/OTP's `kernel` and `stdlib`;
+they do not fetch ExDoc, redbug, property-test libraries, or frontend assets.
+The supported toolchain is Erlang/OTP 28 and Rebar3 3.27.0.
+
+Development tools are selected explicitly:
+
+| Command | Applications or tools added to the parser build |
+| --- | --- |
+| `rebar3 as debug shell` | `markdown_debug`, record formatting, and redbug 2.1.0 |
+| `rebar3 ct` | Shared tests, debug tools, and both external comparison suites |
+| `rebar3 as test proper` | PropEr provider and the test applications |
+| `make bench` | `markdown_bench` in the `bench` profile |
+| `make markdown_ex_doc` / `make ex_doc` | Documentation providers in the `docs` profile |
+| `rebar3 as analysis compile` | Eqwalizer support at the pinned source revision |
+
+The former `markdown` shell helpers (`test/*`, `mdast/*`, `doc/0`,
+`pretty_format/1`, `pretty_print/1`, `record_defs/0`, `record_print_fun/*`,
+`display/3`, and the counter/stack helpers) now live in `markdown_debug`.
+The parser entry points above keep their existing signatures and behavior.
+See [markdown_debug](apps/markdown_debug/README.md) for examples.
+
 ## Documentation
 
 Run `gmake markdown_ex_doc` to generate documentation with the local
