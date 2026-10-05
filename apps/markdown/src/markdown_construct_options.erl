@@ -389,7 +389,7 @@ put(Constructs = #markdown_construct_options{}, Key, Value) when is_boolean(Valu
     Constructs :: t(), Key :: key(), Value :: boolean(), Config :: config().
 put(Constructs = #markdown_construct_options{}, Key, Value, _Config) when is_boolean(Value) ->
     Index = key_to_index(Key),
-    setelement(Index, Constructs, Value).
+    #markdown_construct_options{} = setelement(Index, Constructs, Value).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions

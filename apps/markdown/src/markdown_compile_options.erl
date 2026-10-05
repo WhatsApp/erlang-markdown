@@ -277,7 +277,7 @@ changes should prefer a map or keyword overlay.
 put(CompileOpts = #markdown_compile_options{}, Key, CastableValue, _Config) ->
     Value = cast_value(Key, CastableValue),
     Index = key_to_index(Key),
-    setelement(Index, CompileOpts, Value).
+    #markdown_compile_options{} = setelement(Index, CompileOpts, Value).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions

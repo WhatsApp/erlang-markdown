@@ -127,7 +127,7 @@ pick(RawType, Size, RawSeed, Timeout) when
 ->
     clean_execute(proper_gen, pick, [RawType, Size, cook_seed(RawSeed)], Timeout).
 
--spec present_result(module(), list(), tuple(), proplists:proplist()) -> boolean().
+-spec present_result(module(), list(), {[term()], term(), term()}, proplists:proplist()) -> boolean().
 present_result(Module, Cmds, Triple, Config0) ->
     Config = [{property_test_tool, proper}] ++ Config0,
     ct_property_test:present_result(Module, Cmds, Triple, Config).

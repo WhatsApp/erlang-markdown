@@ -104,7 +104,8 @@ functions for their own payloads.
 The default `rebar3 compile` builds only `apps/markdown`. The parser, HTML
 compiler, and Mdast compiler depend only on Erlang/OTP's `kernel` and `stdlib`;
 they do not fetch ExDoc, redbug, property-test libraries, or frontend assets.
-The supported toolchain is Erlang/OTP 28 and Rebar3 3.27.0.
+The supported toolchain is Erlang/OTP 29.1.1 and Rebar3 3.27.1. The optional
+ExDoc application uses Elixir/Mix 1.20.4.
 
 Development tools are selected explicitly:
 
@@ -116,6 +117,20 @@ Development tools are selected explicitly:
 | `make bench` | `markdown_bench` in the `bench` profile |
 | `make markdown_ex_doc` / `make ex_doc` | Documentation providers in the `docs` profile |
 | `rebar3 as analysis compile` | Eqwalizer support at the pinned source revision |
+
+`make eqwalizer` uses ELP 2026-10-05's OTP 29 build in standalone mode;
+`make erlfmt-check` uses erlfmt 1.8.0. Both tools install to versioned paths
+under `_build/tools`, so changing a pin cannot reuse an older root-level binary.
+The analysis profile pins `eqwalizer_support` at `01f151ca206bb019db0999a2c9c8c8aaae79bbab`:
+its published release tags predate the support code already used here. The
+vendored Erlang.mk is built from `beafddd3f722d8cacf857e0fed205e66d8a7a064`.
+
+When changing dependency sources, validate with a fresh `REBAR_BASE_DIR`.
+Rebar3 can otherwise retain a Git checkout after a dependency switches to Hex:
+
+```sh
+REBAR_BASE_DIR=_build/fresh rebar3 as test,analysis compile
+```
 
 The former `markdown` shell helpers (`test/*`, `mdast/*`, `doc/0`,
 `pretty_format/1`, `pretty_print/1`, `record_defs/0`, `record_print_fun/*`,
@@ -137,6 +152,11 @@ Run the full Common Test suite with:
 ```sh
 rebar3 ct
 ```
+
+The comparison tools were validated with Pandoc 3.12 and markdown-rs 1.0.0
+(Rust/Cargo 1.99.0, locked `unicode-id` 0.3.7). Pandoc retains a known difference
+at the end of fenced code: it omits the final code newline, while Erlang and
+markdown-rs retain it. The three Pandoc cases expose that difference.
 
 Focused property suites can be run directly. The MDAST round-trip properties
 live in the shared markdown test app:

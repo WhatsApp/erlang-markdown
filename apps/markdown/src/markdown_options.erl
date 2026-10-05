@@ -360,7 +360,7 @@ put(Options = #markdown_options{}, extensions, Value, _Config) ->
 put(Options = #markdown_options{}, Key, Value, Config) ->
     {CastKey, CastValue} = cast_key_value(Key, Value, Config),
     Index = key_to_index(CastKey),
-    setelement(Index, Options, CastValue).
+    #markdown_options{} = setelement(Index, Options, CastValue).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions

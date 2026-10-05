@@ -25,6 +25,9 @@ PROJECT = markdown
 PROJECT_DESCRIPTION = markdown
 PROJECT_VERSION = 1.0.0
 
+# Keep Erlang.mk's dependency bootstrap on the supported Rebar3 release.
+REBAR3_COMMIT ?= 3.27.1
+
 include erlang.mk
 
 .PHONY: bench cover eqwalizer distclean-eqwalizer ex_doc markdown_ex_doc
@@ -50,10 +53,10 @@ export ARCH
 endif
 
 # Configuration.
-ELP_VERSION ?= 2026-02-27
-ELP_OTP_VERSION ?= 28
+ELP_VERSION ?= 2026-10-05
+ELP_OTP_VERSION ?= 29.0
 
-ELP ?= $(CURDIR)/elp
+ELP ?= $(CURDIR)/_build/tools/elp-$(ELP_VERSION)-otp-$(ELP_OTP_VERSION)-$(PLATFORM)-$(ARCH)
 export ELP
 
 ifeq ($(PLATFORM),darwin)
@@ -62,7 +65,8 @@ else
 	ELP_URL ?= https://github.com/WhatsApp/erlang-language-platform/releases/download/${ELP_VERSION}/elp-linux-${ARCH}-unknown-linux-gnu-otp-${ELP_OTP_VERSION}.tar.gz
 endif
 
-ELP_OPTS ?=
+# Batch checks must finish independently of ELP's persistent daemon.
+ELP_OPTS ?= --no-connect
 # The analysis profile adds eqwalizer_support, which supplies eqWAlizer's OTP spec
 # overrides. ELP applies --as only together with --rebar.
 ELP_PROFILE ?= test,analysis
@@ -109,7 +113,7 @@ distclean:: distclean-eqwalizer
 # Plugin-specific targets.
 
 $(ELP):
-	$(verbose) mkdir -p $(ELP_BUILD_DIR)
+	$(verbose) mkdir -p $(ELP_BUILD_DIR) $(dir $(ELP))
 	$(verbose) echo "Downloading eqwalizer from: "$(ELP_URL)
 	$(verbose) $(call core_http_get,$(ELP_BUILD_DIR)/$(ELP_ARCHIVE),$(ELP_URL))
 	$(verbose) cd $(ELP_BUILD_DIR) && \
@@ -129,7 +133,7 @@ distclean-eqwalizer:
 # Configuration.
 ERLFMT_VERSION ?= 1.8.0
 
-ERLFMT ?= $(CURDIR)/erlfmt
+ERLFMT ?= $(CURDIR)/_build/tools/erlfmt-$(ERLFMT_VERSION)
 export ERLFMT
 
 ERLFMT_URL ?= https://github.com/WhatsApp/erlfmt/archive/refs/tags/v$(ERLFMT_VERSION).tar.gz
@@ -160,7 +164,7 @@ distclean:: distclean-erlfmt
 # Plugin-specific targets.
 
 $(ERLFMT):
-	$(verbose) mkdir -p $(ERLFMT_BUILD_DIR)
+	$(verbose) mkdir -p $(ERLFMT_BUILD_DIR) $(dir $(ERLFMT))
 ifeq ($(shell command -v $(ERLFMT_REBAR3)),)
 	$(verbose) echo "Downloading Rebar3 from: "$(ERLFMT_REBAR3_URL)
 	$(verbose) $(call core_http_get,$(ERLFMT_BUILD_DIR)/rebar3,$(ERLFMT_REBAR3_URL))
@@ -174,7 +178,7 @@ endif
 	$(verbose) cd $(ERLFMT_BUILD_DIR) && \
 		tar -xzf $(ERLFMT_CODE_ARCHIVE) && \
 		cd erlfmt-$(ERLFMT_VERSION) && \
-		$(ERLFMT_REBAR3) as release escriptize
+		REBAR_BASE_DIR=_build $(ERLFMT_REBAR3) as release escriptize
 	$(gen_verbose) cp $(ERLFMT_BUILD_DIR)/erlfmt-$(ERLFMT_VERSION)/_build/release/bin/erlfmt $(ERLFMT)
 	$(verbose) chmod +x $(ERLFMT)
 	$(verbose) rm -rf $(ERLFMT_BUILD_DIR)/erlfmt-$(ERLFMT_VERSION)

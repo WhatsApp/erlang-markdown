@@ -43,6 +43,7 @@ not as a stable serialization format.
 -include_lib("markdown/include/markdown_resolve.hrl").
 -include_lib("markdown/include/markdown_util.hrl").
 -include_lib("markdown/include/markdown_vec.hrl").
+-include_lib("markdown_debug/include/markdown_debug_types.hrl").
 
 %% API
 -export([
@@ -1362,13 +1363,18 @@ xform_map(MapIterator1, Acc1, Fun, TypeAcc1) ->
 xform_maybe_record(MaybeRecord1, Acc1, Fun) ->
     RecordTag1 = element(1, MaybeRecord1),
     RecordSize = tuple_size(MaybeRecord1) - 1,
-    case markdown_debug_types:is_record(RecordTag1, RecordSize) of
-        true ->
-            RecordFields = markdown_debug_types:record_fields(RecordTag1),
-            {RecordTag2, Acc2} = xform_with_hint(RecordTag1, {record_tag, RecordFields}, Acc1, Fun),
-            MaybeRecord2 = setelement(1, MaybeRecord1, RecordTag2),
-            xform_record(MaybeRecord2, Acc2, Fun, 2, RecordFields);
-        false ->
+    case RecordTag1 of
+        _ when ?is_markdown_record_name(RecordTag1) ->
+            case markdown_debug_types:is_record(RecordTag1, RecordSize) of
+                true ->
+                    RecordFields = markdown_debug_types:record_fields(RecordTag1),
+                    {RecordTag2, Acc2} = xform_with_hint(RecordTag1, {record_tag, RecordFields}, Acc1, Fun),
+                    MaybeRecord2 = setelement(1, MaybeRecord1, RecordTag2),
+                    xform_record(MaybeRecord2, Acc2, Fun, 2, RecordFields);
+                false ->
+                    xform_tuple(MaybeRecord1, Acc1, Fun, 1)
+            end;
+        _ ->
             xform_tuple(MaybeRecord1, Acc1, Fun, 1)
     end.
 

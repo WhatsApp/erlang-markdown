@@ -411,7 +411,7 @@ put(ParseOpts = #markdown_parse_options{}, extensions, Value, _Config) ->
 put(ParseOpts = #markdown_parse_options{}, Key, Value, Config) ->
     {CastKey, CastValue} = cast_key_value(Key, Value, Config),
     Index = key_to_index(CastKey),
-    setelement(Index, ParseOpts, CastValue).
+    #markdown_parse_options{} = setelement(Index, ParseOpts, CastValue).
 
 %%%-----------------------------------------------------------------------------
 %%% Internal functions
