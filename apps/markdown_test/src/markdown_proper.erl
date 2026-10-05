@@ -132,21 +132,18 @@ present_result(Module, Cmds, Triple, Config0) ->
     Config = [{property_test_tool, proper}] ++ Config0,
     ct_property_test:present_result(Module, Cmds, Triple, Config).
 
+%% PropEr declares both test() and outer_test() opaque. OTP 28+ treats opaque
+%% types nominally, so a plain property is not an outer_test() outside proper;
+%% accept both and cast once at the proper:quickcheck/2 boundary.
 -spec quickcheck(OuterTest, Options) -> true | {fail, Reason} when
-    OuterTest :: proper:outer_test(),
+    OuterTest :: proper:test() | proper:outer_test(),
     Options :: dynamic(),
     Reason :: dynamic().
 quickcheck(OuterTest, Options0) ->
-    {Store, Options1} =
-        case lists:keytake(store, 1, Options0) of
-            {value, StoreTuple = {store, _}, Opts1} ->
-                {StoreTuple, Opts1};
-            false ->
-                {false, Options0}
-        end,
+    {Store, Options1} = take_store_option(Options0, []),
     Options = [long_result, {to_file, user}] ++ Options1,
     Result =
-        try proper:quickcheck(OuterTest, Options) of
+        try proper:quickcheck(markdown_test:dynamic_cast(OuterTest), Options) of
             true -> true;
             {error, Reason} -> #{failure => Reason};
             [CounterExample] -> #{counterexample => CounterExample};
@@ -446,3 +443,16 @@ shrink_and_print(ImmInstance, Type, PrintFunction, Seen1, State1) ->
             Seen2 = Seen1#{Shrunk => []},
             shrink_and_print(Shrunk, Type, PrintFunction, Seen2, init)
     end.
+
+%% PropEr options may be bare atoms such as `verbose`, which lists:keytake/3
+%% does not accept; take the first `{store, File}` and keep the rest in order.
+-spec take_store_option(Options, Skipped) -> {false | StoreOption, Options} when
+    Options :: [dynamic()],
+    Skipped :: [dynamic()],
+    StoreOption :: {store, dynamic()}.
+take_store_option([StoreOption = {store, _} | Rest], Skipped) ->
+    {StoreOption, lists:reverse(Skipped, Rest)};
+take_store_option([Option | Rest], Skipped) ->
+    take_store_option(Rest, [Option | Skipped]);
+take_store_option([], Skipped) ->
+    {false, lists:reverse(Skipped)}.
