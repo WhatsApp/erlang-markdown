@@ -8,6 +8,9 @@ defmodule MarkdownExDoc.MixProject do
       app: :markdown_ex_doc,
       version: @version,
       elixir: "~> 1.20",
+      # Documentation may link to any installed OTP application, including
+      # tools such as xref that are not dependencies of this formatter.
+      prune_code_paths: false,
       deps: deps()
     ]
   end

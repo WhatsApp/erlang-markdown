@@ -7,6 +7,8 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
   alias __MODULE__.{Assets, Templates}
   alias Markdown.ExDoc.Formatter
 
+  def autolink_options, do: [extension: ".xhtml", highlight_tag: "samp"]
+
   @spec run(
           map(),
           [Markdown.ExDoc.ModuleNode.t()],
@@ -14,7 +16,14 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
         ) :: %{entrypoint: Path.t(), build: [Path.t()]}
   def run(config, modules, extras) when is_map(config) do
     config = normalize_config(config)
-    {modules, extras} = Markdown.ExDoc.Autolinker.run(modules, extras, config)
+
+    {modules, extras} =
+      if match?(%Formatter.Config{}, config) do
+        {modules, extras}
+      else
+        Markdown.ExDoc.Autolinker.run(modules, extras, config)
+      end
+
     page_extras = Enum.filter(extras, &match?(%Markdown.ExDoc.ExtraNode{}, &1))
 
     File.rm_rf!(config.output)

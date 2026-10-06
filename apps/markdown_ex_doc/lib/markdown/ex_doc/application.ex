@@ -10,6 +10,15 @@ defmodule Markdown.ExDoc.Application do
       extensions: []
     )
 
-    Supervisor.start_link([], strategy: :one_for_one)
+    # Match upstream startup so BEAM retrieval and autolinking share a stable
+    # reference table owned by the application, rather than a caller process.
+    Enum.each([:eex, :ex_unit, :iex, :logger, :mix], &Application.load/1)
+
+    for {app, _, _} <- Application.loaded_applications(),
+        match?("makeup_" <> _, Atom.to_string(app)) do
+      Application.ensure_all_started(app)
+    end
+
+    Supervisor.start_link([Markdown.ExDoc.Refs], strategy: :one_for_one)
   end
 end

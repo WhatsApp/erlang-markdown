@@ -1,8 +1,13 @@
+# TODO: source_doc should only be a string once we remove application/html+erlang.
 defmodule Markdown.ExDoc.ModuleNode do
-  @moduledoc false
+  @moduledoc """
+  Represents a module.
+  """
 
   defstruct id: nil,
             title: nil,
+            nested_context: nil,
+            nested_title: nil,
             module: nil,
             group: nil,
             deprecated: nil,
@@ -14,14 +19,40 @@ defmodule Markdown.ExDoc.ModuleNode do
             source_path: nil,
             source_url: nil,
             docs_groups: [],
+            typespecs: [],
             type: nil,
             language: nil,
             annotations: [],
-            metadata: %{}
+            metadata: nil
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          title: String.t(),
+          nested_context: String.t() | nil,
+          nested_title: String.t() | nil,
+          module: module(),
+          group: atom() | nil,
+          deprecated: String.t() | nil,
+          doc: Markdown.ExDoc.DocAST.t() | nil,
+          source_doc: term() | nil,
+          source_format: String.t() | nil,
+          moduledoc_line: non_neg_integer(),
+          moduledoc_file: String.t(),
+          source_path: String.t() | nil,
+          source_url: String.t() | nil,
+          docs_groups: [Markdown.ExDoc.DocGroupNode.t()],
+          typespecs: [Markdown.ExDoc.DocNode.t()],
+          type: atom(),
+          language: module(),
+          annotations: [atom()],
+          metadata: map()
+        }
 end
 
 defmodule Markdown.ExDoc.DocNode do
-  @moduledoc false
+  @moduledoc """
+  Represents a function, macro, callback, or type.
+  """
 
   defstruct id: nil,
             name: nil,
@@ -39,16 +70,49 @@ defmodule Markdown.ExDoc.DocNode do
             doc_line: nil,
             doc_file: nil,
             source_url: nil
+
+  @type annotation :: String.t()
+  @type function_default :: {name :: atom(), arity :: non_neg_integer()}
+  @type spec_ast :: term()
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          name: atom(),
+          arity: non_neg_integer(),
+          defaults: [function_default()],
+          deprecated: String.t() | nil,
+          doc: Markdown.ExDoc.DocAST.t() | nil,
+          source_doc: term() | nil,
+          type: atom(),
+          signature: String.t(),
+          source_specs: [spec_ast()],
+          specs: [String.t()],
+          annotations: [annotation()],
+          group: String.t() | nil,
+          doc_file: String.t(),
+          doc_line: non_neg_integer(),
+          source_url: String.t() | nil
+        }
 end
 
 defmodule Markdown.ExDoc.DocGroupNode do
-  @moduledoc false
-
+  @moduledoc """
+  Represents a group of functions, macros, callbacks, or types.
+  """
   defstruct title: nil, description: nil, doc: nil, docs: []
+
+  @type t :: %__MODULE__{
+          title: String.t() | atom(),
+          description: String.t() | nil,
+          doc: Markdown.ExDoc.DocAST.t() | nil,
+          docs: [Markdown.ExDoc.DocNode.t()]
+        }
 end
 
 defmodule Markdown.ExDoc.ExtraNode do
-  @moduledoc false
+  @moduledoc """
+  Represents an extra page.
+  """
 
   defstruct id: nil,
             title: nil,
@@ -60,13 +124,35 @@ defmodule Markdown.ExDoc.ExtraNode do
             source_path: nil,
             source_url: nil,
             search_data: nil
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          title: String.t(),
+          title_doc: Markdown.ExDoc.DocAST.t() | String.t(),
+          group: atom() | nil,
+          type: atom(),
+          doc: Markdown.ExDoc.DocAST.t() | nil,
+          source_doc: String.t(),
+          source_path: String.t(),
+          source_url: String.t(),
+          search_data: [map()] | nil
+        }
 end
 
 defmodule Markdown.ExDoc.URLNode do
-  @moduledoc false
+  @moduledoc """
+  Represents an extra URL.
+  """
 
   defstruct id: nil,
             title: nil,
             group: nil,
             url: nil
+
+  @type t :: %__MODULE__{
+          id: String.t(),
+          title: String.t(),
+          group: atom() | nil,
+          url: String.t()
+        }
 end

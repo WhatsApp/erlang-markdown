@@ -8,9 +8,11 @@ defmodule Markdown.ExDoc.Formatter.HTML do
 
   @assets_dir "assets"
 
+  def autolink_options, do: [extension: ".html"]
+
   # Mirrors upstream `ExDoc.Formatter.HTML.run/3`, including the file list it
-  # returns for the `.build` manifest. Autolinking runs here because this fork
-  # calls formatters directly rather than through upstream's `ExDoc.Formatter`.
+  # returns for the `.build` manifest. Direct callers using the legacy map
+  # configuration still receive an autolink pass here.
   @spec run(map(), [Markdown.ExDoc.ModuleNode.t()], [
           Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
         ]) ::
@@ -23,7 +25,13 @@ defmodule Markdown.ExDoc.Formatter.HTML do
             ~S("main" cannot be set to "index", otherwise it will recursively link to itself)
     end
 
-    {project_nodes, extras} = Markdown.ExDoc.Autolinker.run(project_nodes, extras, config)
+    {project_nodes, extras} =
+      if match?(%Formatter.Config{}, config) do
+        {project_nodes, extras}
+      else
+        Markdown.ExDoc.Autolinker.run(project_nodes, extras, config)
+      end
+
     main_id = main_extra_id(config.main, extras)
     config = if main_id, do: %{config | main: main_id}, else: config
 

@@ -2,11 +2,8 @@ defmodule Markdown.ExDoc.Autolink do
   # Encapsulates all functionality related to autolinking,
   # decoupled from language and Markdown.ExDoc structs.
   #
-  # Ported from upstream `ExDoc.Autolink`. The typespec-autolinking helpers
-  # (`autolink_spec`) live in the language module upstream; this fork has not
-  # ported spec autolinking yet, so only the doc-reference resolution is here.
-  # The `skip_*` defaults are plain "never skip" functions because this fork
-  # does not carry `Markdown.ExDoc.Formatter.Config`.
+  # Ported from upstream `ExDoc.Autolink`. Typespec autolinking lives in the
+  # language modules; this module resolves documentation references.
   @moduledoc false
 
   # * `:apps` - the apps that the docs are being generated for. When linking modules they are
@@ -74,9 +71,8 @@ defmodule Markdown.ExDoc.Autolink do
   @type t :: %__MODULE__{}
 
   # Default for the `:skip_*` config callbacks: never skip. Struct defaults must
-  # be remote function captures (anonymous functions cannot be escaped), so this
-  # stands in for upstream's `ExDoc.Formatter.Config.skip_*` defaults, which this
-  # fork does not carry.
+  # be remote function captures (anonymous functions cannot be escaped). The
+  # formatter replaces these with the configured callbacks during generation.
   @doc false
   def skip_default(_), do: false
 
@@ -98,6 +94,11 @@ defmodule Markdown.ExDoc.Autolink do
     else
       app_module_url(tool, module, anchor, config)
     end
+  end
+
+  @doc false
+  def ex_doc_app_url(module, config, path, ext, suffix) do
+    app_url(:ex_doc, module, config, path, ext, suffix)
   end
 
   defp app_url(tool, module, config, path, ext, suffix) do

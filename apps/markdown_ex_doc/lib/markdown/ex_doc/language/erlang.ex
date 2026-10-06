@@ -3,11 +3,200 @@ defmodule Markdown.ExDoc.Language.Erlang do
 
   @behaviour Markdown.ExDoc.Language
 
-  # Autolink-focused port of upstream `ExDoc.Language.Erlang`. This fork retrieves
-  # modules/docs in `Markdown.ExDoc.Retriever` (not via `module_data/3` + `doc_data/2`),
-  # so only the autolink, highlighting, and spec-formatting callbacks are mirrored here.
-
+  alias Markdown.ExDoc.Language.Source
   alias Markdown.ExDoc.{Autolink, Refs}
+
+  @impl true
+  @spec module_data(atom, any, any) ::
+          false
+          | %{
+              docs: any,
+              id: binary,
+              language: Markdown.ExDoc.Language.Erlang,
+              source_line: pos_integer,
+              source_file: Path.t(),
+              source_basedir: Path.t(),
+              module: module,
+              nesting_info: nil,
+              private: %{abst_code: any, callbacks: map, optional_callbacks: any, specs: map},
+              title: binary,
+              type: :module | :behaviour
+            }
+  def module_data(module, docs_chunk, _config) do
+    if abst_code = Source.get_abstract_code(module) do
+      id = Atom.to_string(module)
+      source_basedir = Source.fetch_basedir!(abst_code, module)
+
+      {source_file, source_line} =
+        Source.fetch_module_location!(abst_code, source_basedir, module)
+
+      type = module_type(module)
+
+      %{
+        module: module,
+        default_groups: ~w(Types Callbacks Functions),
+        docs: docs_chunk,
+        language: __MODULE__,
+        id: id,
+        title: id,
+        type: type,
+        source_line: source_line,
+        source_file: source_file,
+        source_basedir: source_basedir,
+        nesting_info: nil,
+        private: %{
+          abst_code: abst_code,
+          specs: Source.get_specs(abst_code, source_basedir),
+          callbacks: Source.get_callbacks(abst_code, source_basedir),
+          optional_callbacks: Source.get_optional_callbacks(module, type)
+        }
+      }
+    else
+      Markdown.ExDoc.warn(
+        "skipping docs for module #{inspect(module)}, reason: :no_debug_info",
+        []
+      )
+
+      false
+    end
+  end
+
+  @impl true
+  def doc_data(entry, module_data) do
+    {{kind, name, arity}, anno, signature, doc_content, metadata} = entry
+
+    cond do
+      doc_content == :hidden ->
+        false
+
+      # Edoc on Erlang/OTP24.1+ includes private functions in
+      # the chunk, so we manually yank them out.
+      kind == :function and function_exported?(module_data.module, name, arity) ->
+        function_data(name, arity, signature, metadata, module_data)
+
+      kind == :callback ->
+        callback_data(name, arity, anno, signature, metadata, module_data)
+
+      kind == :type ->
+        type_data(name, arity, signature, metadata, module_data)
+
+      true ->
+        false
+    end
+  end
+
+  defp function_data(name, arity, signature, metadata, module_data) do
+    specs =
+      case Map.fetch(module_data.private.specs, {name, arity}) do
+        {:ok, spec} ->
+          [spec]
+
+        :error ->
+          case Map.fetch(module_data.private.specs, {module_data.module, name, arity}) do
+            {:ok, spec} ->
+              [spec]
+
+            :error ->
+              []
+          end
+      end
+
+    {file, line} = Source.fetch_function_location!(module_data, {name, arity})
+
+    %{
+      id_key: "",
+      default_group: "Functions",
+      doc_fallback: fn -> equiv_data(module_data.module, file, line, metadata) end,
+      extra_annotations: [],
+      signature: signature,
+      source_file: file,
+      source_line: line,
+      specs: specs,
+      type: :function
+    }
+  end
+
+  defp callback_data(name, arity, anno, signature, metadata, module_data) do
+    extra_annotations =
+      if {name, arity} in module_data.private.optional_callbacks, do: ["optional"], else: []
+
+    {specs, anno} =
+      case Map.fetch(module_data.private.callbacks, {name, arity}) do
+        {:ok, spec} ->
+          {[spec], elem(spec, 1)}
+
+        :error ->
+          {[], anno}
+      end
+
+    file = Source.anno_file(anno)
+    line = Source.anno_line(anno)
+
+    %{
+      id_key: "c:",
+      default_group: "Callbacks",
+      doc_fallback: fn -> equiv_data(module_data.module, file, line, metadata, "c:") end,
+      extra_annotations: extra_annotations,
+      signature: signature,
+      source_file: file,
+      source_line: line,
+      specs: specs,
+      type: :callback
+    }
+  end
+
+  defp type_data(name, arity, signature, metadata, module_data) do
+    %{attr: attr, source_file: file, source_line: line, type: type} =
+      Source.fetch_type!(module_data, name, arity)
+
+    %{
+      id_key: "t:",
+      default_group: "Types",
+      doc_fallback: fn -> equiv_data(module_data.module, file, line, metadata, "t:") end,
+      extra_annotations: [],
+      signature: signature,
+      source_file: file,
+      source_line: line,
+      specs: [attr],
+      type: type
+    }
+  end
+
+  defp equiv_data(module, file, line, metadata, prefix \\ "") do
+    case metadata[:equiv] do
+      nil ->
+        nil
+
+      equiv when is_binary(equiv) ->
+        ## We try to parse the equiv in order to link to the target
+        with {:ok, toks, _} <- :erl_scan.string(:unicode.characters_to_list(equiv <> ".")),
+             {:ok, [{:call, _, {:atom, _, func}, args}]} <- :erl_parse.parse_exprs(toks) do
+          equivalent_to(
+            {:a, [href: "`#{prefix}#{func}/#{length(args)}`"],
+             [{:code, [class: "inline"], [equiv], %{}}], %{}}
+          )
+        else
+          {:ok, [{:op, _, :/, {:atom, _, _}, {:integer, _, _}}]} ->
+            equivalent_to({:code, [class: "inline"], ["#{prefix}#{equiv}"], %{}})
+
+          _ ->
+            equivalent_to({:code, [class: "inline"], [equiv], %{}})
+        end
+
+      equiv ->
+        Markdown.ExDoc.warn("invalid equiv #{inspect(equiv)}",
+          file: file,
+          line: line,
+          module: module
+        )
+
+        nil
+    end
+  end
+
+  defp equivalent_to(node) do
+    [{:p, [], ["Equivalent to ", node, "."], %{}}]
+  end
 
   @impl true
   def autolink_doc(ast, %Autolink{} = config) do
@@ -18,29 +207,47 @@ defmodule Markdown.ExDoc.Language.Erlang do
   end
 
   @impl true
-  def autolink_spec(nil, _config), do: nil
+  def autolink_spec(nil, _opts) do
+    nil
+  end
 
   def autolink_spec(ast, %Autolink{} = config) do
     {name, anno, quoted} =
       case ast do
-        {:attribute, anno, kind, {mfa, specs}} when kind in [:spec, :callback, :macrocallback] ->
+        {:attribute, anno, kind, {mfa, ast}} when kind in [:spec, :callback] ->
           {mn, name} =
             case mfa do
-              {name, _arity} -> {name, name}
-              {module, name, _arity} -> {{module, name}, name}
+              {name, _} -> {name, name}
+              {module, name, _} -> {{module, name}, name}
             end
 
-          {mn, anno, Enum.map(specs, &Code.Typespec.spec_to_quoted(name, &1))}
+          {mn, anno, Enum.map(ast, &Code.Typespec.spec_to_quoted(name, &1))}
 
-        {:attribute, anno, kind, spec} when kind in [:type, :opaque, :nominal] ->
-          {name, _definition, _args} = spec
-          {name, anno, Code.Typespec.type_to_quoted(spec)}
+        {:attribute, anno, kind, ast} when kind in [:type, :opaque, :nominal] ->
+          {name, _, _} = ast
+          {name, anno, Code.Typespec.type_to_quoted(ast)}
       end
 
     formatted = format_spec(ast)
-    config = %{config | file: anno_file(anno), line: anno_line(anno)}
+    config = %{config | file: Source.anno_file(anno), line: Source.anno_line(anno)}
     autolink_spec(quoted, name, formatted, config)
   end
+
+  @impl true
+  def highlight_info() do
+    %{
+      language_name: "erlang",
+      lexer: Makeup.Lexers.ErlangLexer,
+      opts: []
+    }
+  end
+
+  @impl true
+  def format_spec_attribute(%{type: :type}), do: "-type"
+  def format_spec_attribute(%{type: :opaque}), do: "-opaque"
+  def format_spec_attribute(%{type: :nominal}), do: "-nominal"
+  def format_spec_attribute(%{type: :callback}), do: "-callback"
+  def format_spec_attribute(%{}), do: "-spec"
 
   ## Autolink
 
@@ -222,238 +429,6 @@ defmodule Markdown.ExDoc.Language.Erlang do
   end
 
   @impl true
-  def highlight_info do
-    %{
-      language_name: "erlang",
-      lexer: Makeup.Lexers.ErlangLexer,
-      opts: []
-    }
-  end
-
-  @impl true
-  def format_spec_attribute(%{type: :callback}), do: "-callback"
-  def format_spec_attribute(%{type: :macrocallback}), do: "-macrocallback"
-  def format_spec_attribute(%{type: :opaque}), do: "-opaque"
-  def format_spec_attribute(%{type: :nominal}), do: "-nominal"
-  def format_spec_attribute(%{type: :type}), do: "-type"
-  def format_spec_attribute(_node), do: "-spec"
-
-  @impl true
-  def format_spec({:attribute, _anno, kind, _spec} = ast) do
-    # Match upstream ExDoc's effective width. We render the attribute in its own
-    # span, but the Erlang pretty-printer still needs to account for it when
-    # deciding where continuation lines belong.
-    offset = byte_size(Atom.to_string(kind)) + 2
-
-    spec =
-      ast
-      |> :erl_pp.attribute(linewidth: 98 + offset)
-      |> IO.chardata_to_string()
-      |> String.trim()
-      |> String.trim_leading("-#{kind} ")
-
-    if kind == :opaque, do: String.replace(spec, ~r/ ::.*$/s, ""), else: spec
-  end
-
-  # Traverses quoted and formatted typespec ASTs, replacing type references with
-  # links while preserving the Erlang pretty-printer's original text layout.
-  defp autolink_spec(quoted, name, formatted, config) do
-    acc =
-      for quoted <- List.wrap(quoted) do
-        {_quoted, acc} =
-          Macro.prewalk(quoted, [], fn
-            {{:., _, [module, name]}, _, args}, acc ->
-              {{:t, [], args}, [{pp({module, name}), {module, name, length(args)}} | acc]}
-
-            {name, _, _}, acc when name in [:<<>>, :..] ->
-              {nil, acc}
-
-            {op, _, [int]}, acc when is_integer(int) and op in [:+, :-] ->
-              {nil, acc}
-
-            {:->, _, [[{name, _, _}], {:any, _, _}]} = node, acc when name == :... ->
-              if Version.match?(System.version(), ">= 1.18.0-rc") do
-                {node, acc}
-              else
-                {nil, acc}
-              end
-
-            {:field_type, _, [name, {{:., _, [record_module, record_type]}, _, args}]}, acc ->
-              {{name, [], args},
-               [
-                 {pp({record_module, record_type}), {record_module, record_type, length(args)}}
-                 | acc
-               ]}
-
-            {:field_type, _, [name, type]}, acc when is_atom(name) ->
-              {[type], acc}
-
-            {name, _, args} = ast, acc when is_atom(name) and is_list(args) ->
-              arity = length(args)
-
-              cond do
-                name == :record and args != [] and acc != [] ->
-                  {ast, acc}
-
-                name in [:"::", :when, :%{}, :{}, :|, :->, :..., :fun] ->
-                  {ast, acc}
-
-                name in [:required, :optional] and arity == 1 ->
-                  {ast, acc}
-
-                true ->
-                  {ast, [{pp(name), {name, arity}} | acc]}
-              end
-
-            other, acc ->
-              {other, acc}
-          end)
-
-        acc
-        |> Enum.reverse()
-        |> Enum.drop(1)
-      end
-      |> Enum.concat()
-
-    put_stack(acc)
-
-    name = pp(name)
-    formatted = trim_name(formatted, name)
-    formatted = replace(formatted, acc, config)
-    name <> formatted
-  end
-
-  defp trim_name(string, name) do
-    name_size = byte_size(name)
-    binary_part(string, name_size, byte_size(string) - name_size)
-  end
-
-  defp replace(formatted, [], _config), do: formatted
-
-  defp replace(formatted, acc, config) do
-    String.replace(formatted, Enum.map(acc, &"#{elem(&1, 0)}("), fn string ->
-      string = String.trim_trailing(string, "(")
-
-      ref =
-        case get_stack() do
-          [{^string, ref} | tail] ->
-            put_stack(tail)
-            ref
-
-          _ ->
-            Autolink.maybe_warn(
-              config,
-              "internal inconsistency when processing #{inspect(formatted)}",
-              nil,
-              nil
-            )
-        end
-
-      what =
-        case config.current_kfa do
-          {:function, _name, _arity} -> :spec
-          {kind, _name, _arity} -> kind
-          nil -> :spec
-        end
-
-      url =
-        case ref do
-          {name, arity} ->
-            ref = {:type, config.current_module, name, arity}
-            visibility = Refs.get_visibility(ref)
-
-            cond do
-              config.skip_code_autolink_to.("t:#{name}/#{arity}") ->
-                nil
-
-              visibility == :public ->
-                final_url({:type, name, arity}, config)
-
-              :erl_internal.is_type(name, arity) ->
-                final_url({:type, :erlang, name, arity}, config)
-
-              true ->
-                Autolink.maybe_warn(
-                  config,
-                  "#{what} references type \"#{name}/#{arity}\" but it is " <>
-                    Autolink.format_visibility(visibility, :type),
-                  nil,
-                  nil
-                )
-
-                nil
-            end
-
-          {module, name, arity} ->
-            ref = {:type, module, name, arity}
-            visibility = Refs.get_visibility(ref)
-
-            cond do
-              config.skip_code_autolink_to.("t:#{module}:#{name}/#{arity}") ->
-                nil
-
-              visibility == :public ->
-                final_url(ref, config)
-
-              true ->
-                Autolink.maybe_warn(
-                  config,
-                  "#{what} references type \"#{module}:#{name}/#{arity}\" but it is " <>
-                    Autolink.format_visibility(visibility, :type),
-                  nil,
-                  nil
-                )
-
-                nil
-            end
-        end
-
-      if url do
-        ~s|<a href="#{url}">#{string}</a>(|
-      else
-        string <> "("
-      end
-    end)
-  end
-
-  defp put_stack(items) do
-    Process.put({__MODULE__, :stack}, items)
-  end
-
-  defp get_stack do
-    Process.get({__MODULE__, :stack})
-  end
-
-  defp pp(:fun), do: "fun"
-
-  defp pp(name) when is_atom(name) do
-    :io_lib.format("~p", [name]) |> IO.iodata_to_binary()
-  end
-
-  defp pp({module, name}) when is_atom(module) and is_atom(name) do
-    :io_lib.format("~p:~p", [module, name]) |> IO.iodata_to_binary()
-  end
-
-  defp anno_line(line) when is_integer(line), do: abs(line)
-
-  defp anno_line(anno) do
-    anno
-    |> :erl_anno.line()
-    |> abs()
-  end
-
-  defp anno_file(anno) do
-    anno
-    |> :erl_anno.file()
-    |> file_to_string()
-  end
-
-  defp file_to_string(:undefined), do: nil
-  defp file_to_string(nil), do: nil
-  defp file_to_string(file) when is_binary(file), do: file
-  defp file_to_string(file), do: to_string(file)
-
-  @impl true
   def parse_module_function(string) do
     case String.split(string, ":") do
       [module_string, function_string] ->
@@ -510,6 +485,257 @@ defmodule Markdown.ExDoc.Language.Erlang do
 
       _ ->
         :error
+    end
+  end
+
+  @impl true
+  def format_spec(ast) do
+    {:attribute, _, type, _} = ast
+
+    # `-type ` => 6
+    offset = byte_size(Atom.to_string(type)) + 2
+
+    options = [linewidth: 98 + offset]
+
+    spec =
+      :erl_pp.attribute(ast, options)
+      |> IO.chardata_to_string()
+      |> String.trim()
+      |> String.trim_leading("-#{Atom.to_string(type)} ")
+
+    if type == :opaque do
+      String.replace(spec, ~r/ ::.*$/s, "")
+    else
+      spec
+    end
+  end
+
+  # Traverses quoted and formatted string of the typespec AST, replacing refs with links.
+  #
+  # Let's say we have this typespec:
+  #
+  #     -spec f(X) -> #{atom() => bar(), integer() => X}.
+  #
+  # We traverse the AST and find types and their string representations:
+  #
+  #     -spec f(X) -> #{atom() => bar(), integer() => X}.
+  #                     ^^^^      ^^^    ^^^^^^^
+  #
+  #     atom/0    => atom
+  #     bar/0     => bar
+  #     integer/0 => integer
+  #
+  # We then traverse the formatted string, *in order*, replacing the type strings with links:
+  #
+  #     "atom("    => "atom("
+  #     "bar("     => "<a>bar</a>("
+  #     "integer(" => "integer("
+  #
+  # Finally we end up with:
+  #
+  #     -spec f(X) -> #{atom() => <a>bar</a>(), integer() => X}.
+  #
+  # All of this hassle is to preserve the original *text layout* of the initial representation,
+  # all the spaces, newlines, etc.
+  defp autolink_spec(quoted, name, formatted, config) do
+    acc =
+      for quoted <- List.wrap(quoted) do
+        {_quoted, acc} =
+          Macro.prewalk(quoted, [], fn
+            # module.name(args)
+            {{:., _, [module, name]}, _, args}, acc ->
+              {{:t, [], args}, [{pp({module, name}), {module, name, length(args)}} | acc]}
+
+            {name, _, _}, acc when name in [:<<>>, :..] ->
+              {nil, acc}
+
+            # -1, +1
+            {op, _, [int]}, acc when is_integer(int) and op in [:+, :-] ->
+              {nil, acc}
+
+            # fun() (spec_to_quoted expands it to (... -> any() in Elixir v1.17 and earlier)
+            # TODO: Remove me when we require Elixir v1.18+
+            {:->, _, [[{name, _, _}], {:any, _, _}]} = node, acc when name == :... ->
+              if Version.match?(System.version(), ">= 1.18.0-rc") do
+                {node, acc}
+              else
+                {nil, acc}
+              end
+
+            # record{type :: remote:type/arity}
+            {:field_type, _, [name, {{:., _, [r_mod, r_type]}, _, args}]}, acc ->
+              {{name, [], args}, [{pp({r_mod, r_type}), {r_mod, r_type, length(args)}} | acc]}
+
+            # #{x :: t()}
+            {:field_type, _, [name, type]}, acc when is_atom(name) ->
+              {[type], acc}
+
+            {name, _, args} = ast, acc when is_atom(name) and is_list(args) ->
+              arity = length(args)
+
+              cond do
+                name == :record and args != [] and acc != [] ->
+                  {ast, acc}
+
+                name in [:"::", :when, :%{}, :{}, :|, :->, :..., :fun] ->
+                  {ast, acc}
+
+                # %{required(...) => ..., optional(...) => ...}
+                name in [:required, :optional] and arity == 1 ->
+                  {ast, acc}
+
+                # name(args)
+                true ->
+                  {ast, [{pp(name), {name, arity}} | acc]}
+              end
+
+            other, acc ->
+              {other, acc}
+          end)
+
+        acc
+        |> Enum.reverse()
+        # drop the name of the typespec
+        |> Enum.drop(1)
+      end
+      |> Enum.concat()
+
+    put_stack(acc)
+
+    # Drop and re-add type name (it, the first element in acc, is dropped there too)
+    #
+    #     1. foo() :: bar()
+    #     2.    () :: bar()
+    #     3.    () :: <a>bar</a>()
+    #     4. foo() :: <a>bar</a>()
+    name = pp(name)
+    formatted = trim_name(formatted, name)
+    formatted = replace(formatted, acc, config)
+    name <> formatted
+  end
+
+  defp trim_name(string, name) do
+    name_size = byte_size(name)
+    binary_part(string, name_size, byte_size(string) - name_size)
+  end
+
+  defp replace(formatted, [], _config) do
+    formatted
+  end
+
+  defp replace(formatted, acc, config) do
+    String.replace(formatted, Enum.map(acc, &"#{elem(&1, 0)}("), fn string ->
+      string = String.trim_trailing(string, "(")
+
+      ref =
+        case get_stack() do
+          [{^string, ref} | tail] ->
+            put_stack(tail)
+            ref
+
+          _ ->
+            Autolink.maybe_warn(
+              config,
+              "internal inconsistency when processing #{inspect(formatted)}",
+              nil,
+              nil
+            )
+        end
+
+      what =
+        case config.current_kfa do
+          {:function, _, _} -> :spec
+          {kind, _, _} -> kind
+          nil -> :spec
+        end
+
+      url =
+        case ref do
+          {name, arity} ->
+            ref = {:type, config.current_module, name, arity}
+            visibility = Refs.get_visibility(ref)
+
+            cond do
+              config.skip_code_autolink_to.("t:#{name}/#{arity}") ->
+                nil
+
+              visibility in [:public] ->
+                final_url({:type, name, arity}, config)
+
+              :erl_internal.is_type(name, arity) ->
+                final_url({:type, :erlang, name, arity}, config)
+
+              true ->
+                Autolink.maybe_warn(
+                  config,
+                  "#{what} references type \"#{name}/#{arity}\" but it is " <>
+                    Autolink.format_visibility(visibility, :type),
+                  nil,
+                  nil
+                )
+
+                nil
+            end
+
+          {module, name, arity} ->
+            ref = {:type, module, name, arity}
+            visibility = Refs.get_visibility(ref)
+
+            cond do
+              config.skip_code_autolink_to.("t:#{module}:#{name}/#{arity}") ->
+                nil
+
+              visibility in [:public] ->
+                final_url(ref, config)
+
+              true ->
+                Autolink.maybe_warn(
+                  config,
+                  "#{what} references type \"#{module}:#{name}/#{arity}\" but it is " <>
+                    Autolink.format_visibility(visibility, :type),
+                  nil,
+                  nil
+                )
+
+                nil
+            end
+        end
+
+      if url do
+        ~s|<a href="#{url}">#{string}</a>(|
+      else
+        string <> "("
+      end
+    end)
+  end
+
+  defp put_stack(items) do
+    Process.put({__MODULE__, :stack}, items)
+  end
+
+  defp get_stack() do
+    Process.get({__MODULE__, :stack})
+  end
+
+  defp pp(:fun), do: "fun"
+
+  defp pp(name) when is_atom(name) do
+    :io_lib.format("~p", [name]) |> IO.iodata_to_binary()
+  end
+
+  defp pp({module, name}) when is_atom(module) and is_atom(name) do
+    :io_lib.format("~p:~p", [module, name]) |> IO.iodata_to_binary()
+  end
+
+  ## Helpers
+
+  defp module_type(module) do
+    cond do
+      function_exported?(module, :behaviour_info, 1) ->
+        :behaviour
+
+      true ->
+        :module
     end
   end
 end

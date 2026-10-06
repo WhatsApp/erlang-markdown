@@ -1,55 +1,170 @@
 defmodule Markdown.ExDoc.Language do
   @moduledoc false
 
-  # Reduced port of upstream `ExDoc.Language`: only the callbacks exercised by
-  # the autolink pass (`Markdown.ExDoc.Autolink` + `Markdown.ExDoc.Language.Erlang`) are declared
-  # here. Upstream also declares retriever (`module_data/3`, `doc_data/2`),
-  # typespec autolinking (`autolink_spec/2`), and spec formatting are declared here.
+  @typedoc """
+  The map has the following keys:
 
-  @type spec_ast :: term()
+    * `:module` - the module
 
-  @doc "Autolinks docs (the `Markdown.ExDoc.DocAST`)."
-  @callback autolink_doc(doc :: term(), opts :: Markdown.ExDoc.Autolink.t()) :: term()
+    * `:default_groups` - the default groups used by this module
 
-  @doc "Autolinks a spec or type declaration."
-  @callback autolink_spec(spec_ast(), Markdown.ExDoc.Autolink.t()) :: iodata()
+    * `:docs` - the docs chunk
 
-  @doc "Parses a `string` into a module."
-  @callback parse_module(string :: String.t(), mode :: :regular_link | :custom_link) ::
-              {:module, module()} | :error
+    * `:language` - the language callback
 
-  @doc "Parses a `string` into a possibly remote function reference."
-  @callback parse_module_function(string :: String.t()) ::
-              {:local, atom()} | {:remote, module(), atom()} | :error
+    * `:id` - module page name
 
-  @doc "Returns a URL for an autoimported function or `nil`."
-  @callback try_autoimported_function(
-              name :: atom(),
-              arity(),
-              mode :: :regular_link | :custom_link,
-              config :: Markdown.ExDoc.Autolink.t(),
-              original_text :: String.t()
-            ) :: String.t() | nil
+    * `:title` - module display title
 
-  @doc "Returns a URL for a built-in type or `nil`."
-  @callback try_builtin_type(
-              name :: atom(),
-              arity(),
-              mode :: :regular_link | :custom_link,
-              config :: Markdown.ExDoc.Autolink.t(),
-              original_text :: String.t()
-            ) :: String.t() | nil
+    * `:type` - module type
 
-  @doc "Returns the default syntax-highlighting lexer."
+    * `:source_line` - the line where the module code is located, defmodule in Elixir, or -module in Erlang
+
+    * `:source_file` - the source file the module code is located, defmodule in Elixir, or -module in Erlang
+
+    * `:source_basedir` - the absolute directory where the Elixir/Erlang compiler was run.
+
+    * `:nesting_info` - a `{nested_title, nested_context}` tuple or `nil`.
+      For example, `"A.B.C"` becomes `{"C", "A.B."}`.
+
+    * `:private` - a map with language-specific data
+  """
+  @type module_data() :: %{
+          module: module(),
+          default_groups: [binary()],
+          docs: tuple(),
+          language: module(),
+          id: String.t(),
+          title: String.t(),
+          type: atom() | nil,
+          source_basedir: String.t(),
+          source_file: String.t() | nil,
+          source_line: non_neg_integer(),
+          nesting_info: {String.t(), String.t()} | nil,
+          private: map()
+        }
+
+  @doc """
+  Returns a map with module information.
+  """
+  @callback module_data(module(), tuple(), Markdown.ExDoc.Config.t()) :: module_data() | false
+
+  @doc """
+  Returns a map with documentation information about a given node or `false`.
+
+  The map has the following keys:
+
+    * `:id_key` - the key used to namespace this entry
+
+    * `:default_group` - the default group this definition falls under
+
+    * `:doc_fallback` - if set, a 0-arity function that returns DocAST which
+       will be used as fallback to empty docs on the function node
+
+    * `:extra_annotations` - additional annotations
+
+    * `:signature` - the function signature
+
+    * `:source_file` - the source file where the code in located
+
+    * `:source_line` - the line where the code is located, def/defp in Elixir, foo(...) in Erlang
+
+    * `:specs` - a list of specs that will be later formatted by `c:typespec/2`
+
+    * `:type` - the type of the doc (`:function`, `:macro`, `:type`, etc)
+
+  """
+  @callback doc_data(entry :: tuple(), module_data()) ::
+              %{
+                id_key: binary(),
+                default_group: binary(),
+                doc_fallback: (-> Markdown.ExDoc.DocAST.t()),
+                extra_annotations: [String.t()],
+                signature: [binary()],
+                source_file: String.t() | nil,
+                source_line: non_neg_integer() | nil,
+                specs: [Markdown.ExDoc.DocNode.spec_ast()],
+                type: atom()
+              }
+              | false
+
+  @doc """
+  Autolinks docs.
+  """
+  @callback autolink_doc(doc :: Markdown.ExDoc.DocAST.t(), config :: Markdown.ExDoc.Autolink.t()) ::
+              Markdown.ExDoc.DocAST.t()
+
+  @doc """
+  Autolinks typespecs.
+  """
+  @callback autolink_spec(spec :: term(), config :: Markdown.ExDoc.Autolink.t()) :: iodata()
+
+  @doc """
+  Formats typespecs (without autolinking).
+  """
+  @callback format_spec(spec :: term()) :: iodata()
+
+  @doc """
+  Returns information for syntax highlighting.
+  """
   @callback highlight_info() :: %{
               language_name: String.t(),
               lexer: module(),
               opts: keyword()
             }
 
-  @doc "Returns the Erlang attribute rendered before a spec or type declaration."
-  @callback format_spec_attribute(Markdown.ExDoc.DocNode.t()) :: String.t()
+  @doc """
+  Return an attribute in the canonical representation.
+  """
+  @callback format_spec_attribute(%Markdown.ExDoc.DocNode{}) :: String.t()
 
-  @doc "Formats a spec or type declaration without the leading attribute."
-  @callback format_spec(spec_ast()) :: String.t()
+  @doc """
+  Parse a module.function string and return it.
+  """
+  @callback parse_module_function(String.t()) ::
+              {:local, function :: atom()}
+              | {:remote, module :: module(), function :: atom()}
+              | :error
+
+  @doc """
+  Parse a module string and return it.
+  """
+  @callback parse_module(String.t(), mode :: :regular_link | :custom_link) ::
+              {:module, atom()} | :error
+
+  @doc """
+  Return a URL to autoimported function if atom+arity are autoimported
+  """
+  @callback try_autoimported_function(
+              name :: atom(),
+              arity :: non_neg_integer(),
+              mode :: :regular_link | :custom_link,
+              config :: Markdown.ExDoc.Autolink.t(),
+              original_text :: String.t()
+            ) ::
+              nil | String.t()
+
+  @doc """
+  Return a URL to built-in type if atom+arity are built-in
+  """
+  @callback try_builtin_type(
+              name :: atom(),
+              arity :: non_neg_integer(),
+              mode :: :regular_link | :custom_link,
+              config :: Markdown.ExDoc.Autolink.t(),
+              original_text :: String.t()
+            ) ::
+              nil | String.t()
+
+  def get(:elixir, _module), do: {:ok, Markdown.ExDoc.Language.Elixir}
+  def get(:erlang, _module), do: {:ok, Markdown.ExDoc.Language.Erlang}
+
+  def get(language, module) when is_atom(language) and is_atom(module) do
+    Markdown.ExDoc.warn(
+      "skipping module #{module}, reason: unsupported language (#{language})",
+      []
+    )
+
+    :error
+  end
 end

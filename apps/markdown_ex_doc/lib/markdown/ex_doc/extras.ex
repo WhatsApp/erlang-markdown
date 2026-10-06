@@ -1,168 +1,58 @@
 defmodule Markdown.ExDoc.Extras do
   @moduledoc false
 
-  alias Markdown.ExDoc.{DocAST, ExtraNode, URLNode, Utils}
+  alias Markdown.ExDoc.{Config, Utils}
+  alias Markdown.ExDoc.Markdown, as: MarkdownEngine
 
   @reserved_filenames ~w(404.html search.html)
 
-  @type build_opts :: [
-          app_dir: Path.t() | nil,
-          markdown_processor: {module(), keyword()} | module() | nil,
-          source_url_pattern:
-            (Path.t(), pos_integer() -> String.t() | nil)
-            | String.t()
-            | nil
-        ]
+  # Preserve the original file API's :app_dir option. The generation pipeline
+  # passes an upstream Config and resolves paths relative to its working directory.
+  def build(extras_input, options) when is_list(options) do
+    inputs =
+      Enum.map(extras_input, fn
+        {input, opts} -> file_input(input, Map.new(opts), options[:app_dir])
+        input -> file_input(input, %{}, options[:app_dir])
+      end)
+
+    build(inputs, Config.build(options))
+  end
 
   @doc """
-  Build the extras list for the given inputs.
-
-  `inputs` is the value carried by the `:extras` key in `docs.config`. Each
-  entry may be:
-
-    * a string / charlist / binary path to a file, or
-    * a `{path, opts}` tuple, where `opts` is a keyword list or map carrying
-      `title:` / `filename:` overrides (or `url:` for an external link).
+  Build a list of `Markdown.ExDoc.ExtraNode` and `Markdown.ExDoc.URLNode`.
   """
-  @spec build([term()], build_opts()) :: [ExtraNode.t() | URLNode.t()]
-  def build(inputs, opts) when is_list(inputs) do
-    extras = Enum.map(inputs, &build_one(&1, opts))
+  def build(extras_input, config) do
+    groups = config.groups_for_extras
+
+    extras =
+      extras_input
+      |> Enum.map(&build_extra(&1, groups, config))
+
     validate_no_reserved_filenames!(extras)
     validate_no_duplicate_extras!(extras)
+
+    ids_count = Enum.reduce(extras, %{}, &Map.update(&2, &1.id, 1, fn c -> c + 1 end))
+
     extras
+    |> Enum.map_reduce(1, fn extra, idx ->
+      if ids_count[extra.id] > 1, do: {disambiguate_id(extra, idx), idx + 1}, else: {extra, idx}
+    end)
+    |> elem(0)
+    |> Enum.sort_by(fn extra -> Config.index(groups, extra.group) end)
   end
 
-  defp build_one(input, opts) when is_binary(input) or is_list(input) do
-    build_one({to_string(input), %{}}, opts)
-  end
+  defp file_input(input, %{url: _} = opts, _app_dir), do: {input, opts}
 
-  defp build_one(input, opts) when is_atom(input) do
-    build_one({Atom.to_string(input), %{}}, opts)
-  end
-
-  defp build_one({input, kw}, opts) when is_list(kw) do
-    build_one({input, Map.new(kw)}, opts)
-  end
-
-  defp build_one({input, %{url: _} = entry_opts}, _opts) do
-    title = string_field(entry_opts, :title) || to_string(input)
-    url = string_field(entry_opts, :url)
-
-    %URLNode{
-      id: Utils.text_to_id(title),
-      title: title,
-      url: url
-    }
-  end
-
-  defp build_one({input, entry_opts}, opts) when is_map(entry_opts) do
+  defp file_input(input, opts, app_dir) do
     input = to_string(input)
-    app_dir = Keyword.get(opts, :app_dir)
-    source_file = string_field(entry_opts, :source) || input
-    absolute = resolve_path(source_file, app_dir)
-
-    id =
-      string_field(entry_opts, :filename) ||
-        input |> filename_to_title() |> Utils.text_to_id()
-
-    {extension, source, ast} = render_source(absolute, opts)
-
-    {title_doc, title_text, ast} =
-      case DocAST.extract_title(ast) do
-        {:ok, title_inner, rest} -> {title_inner, DocAST.text(title_inner), rest}
-        :error -> {nil, nil, ast}
-      end
-
-    title =
-      string_field(entry_opts, :title) || title_text || filename_to_title(input)
-
-    %ExtraNode{
-      id: id,
-      title: title,
-      title_doc: title_doc || title,
-      type: extra_type(extension),
-      doc: ast,
-      source_doc: source,
-      source_path: source_file,
-      source_url: source_url(opts[:source_url_pattern], source_file)
-    }
-  end
-
-  defp render_source(path, opts) do
-    extension = path |> Path.extname() |> String.downcase()
-
-    case extension do
-      ext when ext in ["", ".txt"] ->
-        source = File.read!(path)
-        ast = [{:pre, [], ["\n" <> source], %{}}]
-        {extension, source, ast}
-
-      ext when ext in [".md", ".livemd", ".cheatmd"] ->
-        source = File.read!(path)
-
-        adapter_opts =
-          opts
-          |> markdown_adapter_opts()
-          |> Keyword.put(:file, path)
-          |> Keyword.put(:line, 1)
-
-        ast =
-          source
-          |> DocAST.parse!("text/markdown", adapter_opts)
-          |> DocAST.add_ids_to_headers([:h2, :h3])
-
-        {extension, source, ast}
-
-      other ->
-        raise ArgumentError,
-              "extra file extension not recognized: #{inspect(other)}; " <>
-                "supported: .md, .livemd, .cheatmd, .txt (or no extension)"
-    end
-  end
-
-  defp markdown_adapter_opts(opts) do
-    case Keyword.get(opts, :markdown_processor) do
-      {_mod, processor_opts} when is_list(processor_opts) -> processor_opts
-      _ -> []
-    end
-  end
-
-  defp resolve_path(path, nil), do: path
-  defp resolve_path(path, app_dir), do: Path.expand(path, app_dir)
-
-  defp filename_to_title(input) do
-    input |> Path.basename() |> Path.rootname()
-  end
-
-  defp extra_type(".cheatmd"), do: :cheatmd
-  defp extra_type(".livemd"), do: :livemd
-  defp extra_type(_), do: :extra
-
-  defp source_url(nil, _path), do: nil
-  defp source_url("", _path), do: nil
-
-  defp source_url(pattern, path) when is_function(pattern, 2), do: pattern.(path, 1)
-
-  defp source_url(pattern, path) when is_binary(pattern) do
-    pattern
-    |> String.replace("%{path}", path)
-    |> String.replace("%{line}", "1")
-  end
-
-  defp string_field(%{} = map, key) do
-    case Map.get(map, key) do
-      nil -> nil
-      binary when is_binary(binary) -> binary
-      list when is_list(list) -> List.to_string(list)
-      atom when is_atom(atom) -> Atom.to_string(atom)
-      other -> to_string(other)
-    end
+    path = if app_dir, do: Path.expand(input, app_dir), else: input
+    {path, Map.put_new(opts, :source, input)}
   end
 
   defp validate_no_reserved_filenames!(extras) do
     conflicts =
       extras
-      |> Enum.filter(&match?(%ExtraNode{}, &1))
+      |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
       |> Enum.filter(fn extra -> "#{extra.id}.html" in @reserved_filenames end)
 
     if conflicts != [] do
@@ -172,21 +62,170 @@ defmodule Markdown.ExDoc.Extras do
         end)
 
       raise ArgumentError,
-            "extra(s) would conflict with built-in pages: #{entries}; " <>
-              "rename or set :filename"
+            "extra(s) would conflict with built-in Markdown.ExDoc page(s): #{entries}; " <>
+              "rename your extra file(s) or use the :filename option to set different output filename(s)"
     end
   end
 
+  # Detects duplicate ExtraNode entries by checking for collisions on the
+  # {source_path, id} pair.
+  #   - URLNodes are excluded since they don't produce output files.
+  #   - Two nodes are duplicates when they share both source_path and ID — meaning
+  #     the same file would generate the same output page.
+  #   - Nodes with different source paths or different IDs (e.g. via the
+  #     :filename option) are not duplicates.
+  #   - Nodes from different source files that happen to share an ID are handled
+  #     by disambiguate_id/2 instead.
   defp validate_no_duplicate_extras!(extras) do
     duplicates =
       extras
-      |> Enum.filter(&match?(%ExtraNode{}, &1))
+      |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
       |> Enum.frequencies_by(fn extra -> {extra.source_path, extra.id} end)
       |> Enum.filter(fn {_, count} -> count > 1 end)
 
     if duplicates != [] do
       entries = Enum.map_join(duplicates, ", ", fn {{source, _}, _} -> inspect(source) end)
-      raise ArgumentError, "duplicate extras: #{entries}"
+
+      raise ArgumentError,
+            "duplicate extras: #{entries}"
     end
   end
+
+  defp disambiguate_id(extra, discriminator) do
+    Map.put(extra, :id, "#{extra.id}-#{discriminator}")
+  end
+
+  defp build_extra(input, groups, config) when is_binary(input) do
+    build_extra({input, %{}}, groups, config)
+  end
+
+  defp build_extra({input, opts}, groups, config) when is_list(opts) do
+    build_extra({input, Map.new(opts)}, groups, config)
+  end
+
+  defp build_extra({input, %{url: _} = input_options}, groups, _config) do
+    input = to_string(input)
+    title = validate_extra_string!(input_options, :title) || input
+    url = validate_extra_string!(input_options, :url)
+    group = Config.match_extra(groups, url)
+
+    %Markdown.ExDoc.URLNode{
+      group: group,
+      id: Utils.text_to_id(title),
+      title: title,
+      url: url
+    }
+  end
+
+  defp build_extra({input, input_options}, groups, config) do
+    input = to_string(input)
+
+    id =
+      validate_extra_string!(input_options, :filename) ||
+        input |> filename_to_title() |> Utils.text_to_id()
+
+    source_file = validate_extra_string!(input_options, :source) || input
+    opts = [file: source_file, line: 1, markdown_processor: config.markdown_processor]
+
+    {extension, source, ast} =
+      case extension_name(input) do
+        extension when extension in ["", ".txt"] ->
+          source = File.read!(input)
+          ast = [{:pre, [], ["\n" <> source], %{}}]
+          {extension, source, ast}
+
+        extension when extension in [".md", ".livemd", ".cheatmd"] ->
+          source = File.read!(input)
+
+          ast =
+            source
+            |> MarkdownEngine.to_ast(opts)
+            |> Markdown.ExDoc.DocAST.add_ids_to_headers([:h2, :h3])
+
+          {extension, source, ast}
+
+        _ ->
+          raise ArgumentError,
+                "file extension not recognized, allowed extension is either .cheatmd, .livemd, .md, .txt or no extension"
+      end
+
+    {title_doc, title_text, ast} =
+      case Markdown.ExDoc.DocAST.extract_title(ast) do
+        {:ok, title_doc, ast} -> {title_doc, Markdown.ExDoc.DocAST.text(title_doc), ast}
+        :error -> {nil, nil, ast}
+      end
+
+    title =
+      validate_extra_string!(input_options, :title) || title_text || filename_to_title(input)
+
+    group = Config.match_extra(groups, input)
+    source_path = source_file |> Path.relative_to(File.cwd!()) |> String.replace_leading("./", "")
+    source_url = config.source_url_pattern.(source_path, 1)
+    search_data = validate_search_data!(input_options[:search_data])
+
+    %Markdown.ExDoc.ExtraNode{
+      type: extra_type(extension),
+      source_doc: source,
+      group: group,
+      id: id,
+      doc: ast,
+      source_path: source_path,
+      source_url: source_url,
+      search_data: search_data,
+      title: title,
+      title_doc: title_doc || title
+    }
+  end
+
+  defp validate_extra_string!(input_options, key) do
+    case input_options[key] do
+      nil ->
+        nil
+
+      binary when is_binary(binary) ->
+        binary
+
+      other ->
+        raise ArgumentError,
+              "extra field #{inspect(key)} must be a string, got: #{inspect(other)}"
+    end
+  end
+
+  @search_data_keys [:anchor, :body, :title, :type]
+
+  defp validate_search_data!(nil), do: nil
+
+  defp validate_search_data!(search_data) when is_list(search_data) do
+    Enum.each(search_data, fn search_data ->
+      has_keys = Map.keys(search_data)
+
+      if Enum.sort(has_keys) != @search_data_keys do
+        raise ArgumentError,
+              "expected search data to be a list of maps with the keys: #{inspect(@search_data_keys)}, " <>
+                "found keys: #{inspect(has_keys)}"
+      end
+    end)
+
+    search_data
+  end
+
+  defp validate_search_data!(search_data) do
+    raise ArgumentError,
+          "expected search data to be a list of maps with the keys: #{inspect(@search_data_keys)}, " <>
+            "found: #{inspect(search_data)}"
+  end
+
+  defp extension_name(input) do
+    input
+    |> Path.extname()
+    |> String.downcase()
+  end
+
+  defp filename_to_title(input) do
+    input |> Path.basename() |> Path.rootname()
+  end
+
+  defp extra_type(".cheatmd"), do: :cheatmd
+  defp extra_type(".livemd"), do: :livemd
+  defp extra_type(_), do: :extra
 end

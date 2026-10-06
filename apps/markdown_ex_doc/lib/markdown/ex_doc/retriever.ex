@@ -1,473 +1,424 @@
 defmodule Markdown.ExDoc.Retriever do
+  # Functions to extract documentation information from modules.
   @moduledoc false
 
-  alias Markdown.ExDoc.{DocAST, DocGroupNode, DocNode, ModuleNode}
+  defmodule Error do
+    @moduledoc false
+    defexception [:message]
+  end
 
-  @type options :: [
-          app_dir: Path.t(),
-          ebin_dir: Path.t(),
-          source_url_pattern: String.t() | nil,
-          markdown_processor: {module(), keyword()} | module()
-        ]
+  alias Markdown.ExDoc.{Config, DocAST, Refs}
+  alias Markdown.ExDoc.Retriever.Error
+
+  # Compatibility for callers of the original explicit edoc-chunk API.
+  # Normal generation uses the upstream list-of-ebin-directories entrypoint.
+  defdelegate docs_from_chunks(path, opts \\ []), to: __MODULE__.Chunks
+
+  def docs_from_dir(dir, opts \\ [])
+
+  def docs_from_dir(dir, opts) when is_binary(dir) and is_list(opts),
+    do: __MODULE__.Chunks.docs_from_dir(dir, opts)
 
   @doc """
-  Extract docs from the edoc chunk directory produced by the local rebar3 provider.
-  """
-  @spec docs_from_chunks(Path.t(), options()) :: [ModuleNode.t()]
-  def docs_from_chunks(chunks_dir, opts \\ []) do
-    opts = Keyword.put_new(opts, :ebin_dir, ebin_dir_from_chunks(chunks_dir))
+  Extract documentation from all modules in the specified directories.
 
-    chunks_dir
-    |> Path.join("*.chunk")
-    |> Path.wildcard()
-    |> Enum.sort()
-    |> Enum.map(&module_from_chunk(&1, opts))
-    |> Enum.reject(&is_nil/1)
+  Returns a tuple containing `{modules, filtered}`, using `config.filter_modules`
+  as a filter criteria.
+  """
+  @spec docs_from_dir([Path.t()], Markdown.ExDoc.Config.t()) ::
+          {[Markdown.ExDoc.ModuleNode.t()], [Markdown.ExDoc.ModuleNode.t()]}
+  def docs_from_dir(dirs, config) when is_list(dirs) do
+    dirs
+    |> Enum.reduce({[], []}, &docs_from_dir(&1, &2, config))
+    |> sort_modules(config)
+  end
+
+  defp docs_from_dir(dir, acc, config) do
+    files = Path.wildcard(Path.expand("*.beam", dir))
+
+    files
+    |> Enum.map(&filename_to_module/1)
+    |> docs_from_modules(acc, config)
   end
 
   @doc """
-  Upstream-shaped entry point. Returns `{modules, filtered}`.
+  Extract documentation from all modules and returns a tuple containing
+  `{modules, filtered}`, two lists of modules that were extracted and filtered
+  by `config.filter_modules`, respectively.
   """
-  @spec docs_from_dir(Path.t(), options()) :: {[ModuleNode.t()], [ModuleNode.t()]}
-  def docs_from_dir(ebin_dir, opts \\ []) do
-    opts = Keyword.put(opts, :ebin_dir, ebin_dir)
-
-    modules =
-      ebin_dir
-      |> chunks_dir_from_ebin()
-      |> docs_from_chunks(opts)
-
-    {modules, []}
+  @spec docs_from_modules([atom], Markdown.ExDoc.Config.t()) ::
+          {[Markdown.ExDoc.ModuleNode.t()], [Markdown.ExDoc.ModuleNode.t()]}
+  def docs_from_modules(modules, config) when is_list(modules) do
+    modules |> docs_from_modules({[], []}, config) |> sort_modules(config)
   end
 
-  defp module_from_chunk(path, opts) do
-    module = path |> Path.basename(".chunk") |> String.to_atom()
+  defp docs_from_modules(modules, acc, config) do
+    modules
+    |> Task.async_stream(&get_module(&1, config), timeout: :infinity)
+    |> Enum.reduce(acc, fn {:ok, result}, {modules, filtered} = acc ->
+      case result do
+        {:error, _module} ->
+          acc
 
-    with {:ok, binary} <- File.read(path),
-         {:docs_v1, anno, language, format, moduledoc, metadata, entries} <-
-           :erlang.binary_to_term(binary) do
-      metadata = metadata || %{}
-      {source_file, source_path} = source_paths(anno, metadata, opts)
-      line = anno_line(anno)
-      source_line = source_line(metadata, anno)
-      doc = moduledoc |> parse_doc(format, opts) |> normalize_doc_ast("module-")
-      declarations = declarations(module, opts)
-      module_source = {source_file, source_path}
+        {:ok, module_node} ->
+          if config.filter_modules.(module_node.module, module_node.metadata),
+            do: {[module_node | modules], filtered},
+            else: {modules, [module_node | filtered]}
+      end
+    end)
+  end
 
-      docs =
-        entries
-        |> Enum.filter(&public_entry?(&1, module))
-        |> Enum.flat_map(&doc_node(&1, format, opts, module_source, declarations))
-        |> Markdown.ExDoc.Utils.natural_sort_by(&"#{&1.name}/#{&1.arity}")
+  defp sort_modules({modules, filtered}, config) do
+    {sort_modules(modules, config), sort_modules(filtered, config)}
+  end
 
-      %ModuleNode{
-        id: Atom.to_string(module),
-        title: Atom.to_string(module),
-        module: module,
-        doc: doc,
-        source_doc: normalize_source_doc(moduledoc),
-        source_format: format,
-        moduledoc_line: line,
-        moduledoc_file: source_file,
-        source_path: source_path,
-        source_url: source_url(source_path, source_line, opts),
-        docs_groups: docs_groups(docs),
-        type: module_type(docs),
-        language: language_module(language),
-        metadata: metadata
-      }
+  defp sort_modules(modules, config) when is_list(modules) do
+    Enum.sort_by(modules, fn module ->
+      {Config.index(config.groups_for_modules, module.group), module.nested_context,
+       module.nested_title, module.id}
+    end)
+  end
+
+  defp filename_to_module(name) do
+    name = Path.basename(name, ".beam")
+    String.to_atom(name)
+  end
+
+  defp get_module(module, config) do
+    with {:docs_v1, _, language, _, _, _metadata, _} = docs_chunk <- docs_chunk(module),
+         {:ok, language} <- Markdown.ExDoc.Language.get(language, module),
+         %{} = module_data <- language.module_data(module, docs_chunk, config) do
+      {:ok, generate_node(module, module_data, config)}
     else
-      _ -> nil
-    end
-  end
-
-  defp chunks_dir_from_ebin(ebin_dir) do
-    ebin_dir
-    |> Path.dirname()
-    |> Path.join("doc/chunks")
-  end
-
-  defp ebin_dir_from_chunks(chunks_dir) do
-    chunks_dir
-    |> Path.dirname()
-    |> Path.dirname()
-    |> Path.join("ebin")
-  end
-
-  defp public_entry?({{:function, name, arity}, _anno, _signature, _doc, _metadata}, module) do
-    case Code.ensure_loaded(module) do
-      {:module, _} -> function_exported?(module, name, arity)
-      _ -> true
-    end
-  end
-
-  defp public_entry?(_entry, _module), do: true
-
-  defp doc_node(
-         {{kind, name, arity}, anno, signature, source_doc, metadata},
-         format,
-         opts,
-         module_source,
-         declarations
-       ) do
-    case source_doc do
-      :hidden ->
-        []
-
       _ ->
-        {source_file, source_path} = source_paths(anno, metadata, opts, module_source)
-        line = anno_line(anno)
-        source_line = source_line(metadata, anno)
-        type_definition = Map.get(declarations, {:type, name, arity})
-        type = doc_type(kind, metadata, type_definition)
-        group = doc_group(type)
-        id = id_for(type, name, arity)
-        spec_definition = spec_definition(type, name, arity, declarations, type_definition)
-
-        specs = specs_for(spec_definition)
-
-        [
-          %DocNode{
-            id: id,
-            name: name,
-            arity: arity,
-            deprecated: metadata[:deprecated],
-            doc: source_doc |> parse_doc(format, opts) |> normalize_doc_ast(id <> "-"),
-            source_doc: normalize_source_doc(source_doc),
-            type: type,
-            signature: format_signature(signature),
-            source_specs: specs,
-            specs: Enum.map(specs, &Markdown.ExDoc.Language.Erlang.format_spec/1),
-            annotations: annotations(type, name, arity, declarations),
-            group: group,
-            doc_line: line,
-            doc_file: source_file,
-            source_url: source_url(source_path, source_line, opts)
-          }
-        ]
+        {:error, module}
     end
   end
 
-  defp docs_groups(docs) do
-    docs
-    |> Enum.group_by(& &1.group)
-    |> Enum.sort_by(fn {group, _docs} -> group_order(group) end)
-    |> Enum.map(fn {group, group_docs} ->
-      %DocGroupNode{title: group, docs: group_docs}
-    end)
-  end
+  defp docs_chunk(module) do
+    result = Code.fetch_docs(module)
+    Refs.insert_from_chunk(module, result)
 
-  defp module_type(docs) do
-    if Enum.any?(docs, &(&1.type == :callback)), do: :behaviour, else: :module
-  end
+    case result do
+      {:docs_v1, _, _, _, :hidden, _, _} ->
+        false
 
-  defp doc_type(:type, _metadata, %{kind: :opaque}), do: :opaque
-  defp doc_type(:type, _metadata, %{kind: :nominal}), do: :nominal
+      {:docs_v1, _, _, _, _, _, _} = docs ->
+        case Code.ensure_loaded(module) do
+          {:module, _} ->
+            docs
 
-  defp doc_type(:type, %{signature: [{:attribute, _anno, :opaque, _spec} | _]}, _type_definition),
-    do: :opaque
+          {:error, reason} ->
+            Markdown.ExDoc.warn(
+              "skipping docs for module #{inspect(module)}, reason: #{reason}",
+              []
+            )
 
-  defp doc_type(
-         :type,
-         %{signature: [{:attribute, _anno, :nominal, _spec} | _]},
-         _type_definition
-       ),
-       do: :nominal
-
-  defp doc_type(kind, _metadata, _type_definition), do: kind
-
-  defp annotations(:callback, name, arity, declarations) do
-    if Map.has_key?(declarations, {:optional_callback, name, arity}), do: ["optional"], else: []
-  end
-
-  defp annotations(_type, _name, _arity, _declarations), do: []
-
-  defp language_module(:erlang), do: Markdown.ExDoc.Language.Erlang
-  defp language_module("erlang"), do: Markdown.ExDoc.Language.Erlang
-  defp language_module(_language), do: Markdown.ExDoc.Language.Erlang
-
-  defp declarations(module, opts) do
-    with beam_path when is_binary(beam_path) <- beam_path(module, opts),
-         {:ok, {^module, [{:abstract_code, abstract_code}]}} <-
-           :beam_lib.chunks(String.to_charlist(beam_path), [:abstract_code]),
-         forms when is_list(forms) <- abstract_forms(abstract_code) do
-      forms
-      |> expand_records_in_types()
-      |> Enum.flat_map(&declaration/1)
-      |> Enum.reduce(%{}, fn {key, declaration}, declarations ->
-        Map.update(declarations, key, declaration, &merge_declarations(&1, declaration))
-      end)
-    else
-      _ -> %{}
-    end
-  end
-
-  defp beam_path(module, opts) do
-    beam_name = Atom.to_string(module) <> ".beam"
-
-    candidates =
-      [
-        Keyword.get(opts, :ebin_dir) && Path.join(Keyword.fetch!(opts, :ebin_dir), beam_name),
-        code_path(module)
-      ]
-      |> Enum.reject(&is_nil/1)
-
-    Enum.find(candidates, &File.regular?/1)
-  end
-
-  defp code_path(module) do
-    case :code.which(module) do
-      path when is_list(path) -> List.to_string(path)
-      path when is_binary(path) -> path
-      _other -> nil
-    end
-  end
-
-  defp abstract_forms({:raw_abstract_v1, forms}), do: forms
-  defp abstract_forms({:abstract_v1, forms}), do: forms
-  defp abstract_forms(_abstract_code), do: nil
-
-  defp expand_records_in_types(forms) do
-    records =
-      forms
-      |> Enum.flat_map(&record_declaration/1)
-      |> Map.new()
-
-    Enum.map(forms, fn
-      {:attribute, anno, kind, {mfa, specs}} when kind in [:spec, :callback, :macrocallback] ->
-        specs = Enum.map(specs, &expand_records(&1, records))
-        {:attribute, anno, kind, {mfa, specs}}
-
-      {:attribute, anno, kind, {name, definition, args}}
-      when kind in [:type, :opaque, :nominal] ->
-        {:attribute, anno, kind, {name, expand_records(definition, records), args}}
-
-      form ->
-        form
-    end)
-  end
-
-  defp record_declaration({:attribute, anno, :record, {name, fields}}) do
-    fields =
-      Enum.flat_map(fields, fn
-        {:typed_record_field, record_field, type} ->
-          [{:type, anno, :field_type, [record_field_name(record_field), type]}]
-
-        {:record_field, _, _} = record_field ->
-          [
-            {:type, anno, :field_type,
-             [record_field_name(record_field), {:type, anno, :term, []}]}
-          ]
-
-        {:record_field, _, _, _} = record_field ->
-          [
-            {:type, anno, :field_type,
-             [record_field_name(record_field), {:type, anno, :term, []}]}
-          ]
-
-        _field ->
-          []
-      end)
-
-    [{name, fields}]
-  end
-
-  defp record_declaration(_form), do: []
-
-  defp record_field_name(record_field), do: elem(record_field, 2)
-
-  defp expand_records(types, records) when is_list(types) do
-    Enum.map(types, &expand_records(&1, records))
-  end
-
-  defp expand_records({:ann_type, anno, [name, type]}, records) do
-    {:ann_type, anno, [name, expand_records(type, records)]}
-  end
-
-  defp expand_records({:type, anno, :record, [{:atom, _, record} = name | args]}, records) do
-    args =
-      (args ++ Map.get(records, record, []))
-      |> Enum.uniq_by(fn {:type, _, :field_type, [{:atom, _, name} | _]} -> name end)
-
-    records = Map.delete(records, record)
-    {:type, anno, :record, expand_records([name | args], records)}
-  end
-
-  defp expand_records({kind, anno, name, args}, records) when kind in [:type, :user_type] do
-    {kind, anno, name, expand_records(args, records)}
-  end
-
-  defp expand_records({:remote_type, anno, [module, type, args]}, records) do
-    {:remote_type, anno, [module, type, expand_records(args, records)]}
-  end
-
-  defp expand_records(other, _records), do: other
-
-  defp declaration({:attribute, _anno, kind, {name, _definition, args}} = form)
-       when kind in [:type, :opaque, :nominal] do
-    [{{:type, name, length(args)}, %{kind: kind, specs: [form]}}]
-  end
-
-  defp declaration({:attribute, _anno, kind, {{name, arity}, _specs}} = form)
-       when kind in [:spec, :callback, :macrocallback] do
-    [{{kind, name, arity}, %{kind: kind, specs: [form]}}]
-  end
-
-  defp declaration({:attribute, _anno, :optional_callbacks, callbacks}) do
-    for {name, arity} <- callbacks do
-      {{:optional_callback, name, arity}, %{kind: :optional_callback, specs: []}}
-    end
-  end
-
-  defp declaration(_form), do: []
-
-  defp merge_declarations(%{specs: specs} = declaration, %{specs: more_specs}) do
-    %{declaration | specs: specs ++ more_specs}
-  end
-
-  defp spec_definition(type, _name, _arity, _declarations, type_definition)
-       when type in [:type, :opaque, :nominal],
-       do: type_definition
-
-  defp spec_definition(:callback, name, arity, declarations, _type_definition),
-    do: Map.get(declarations, {:callback, name, arity})
-
-  defp spec_definition(:macrocallback, name, arity, declarations, _type_definition),
-    do: Map.get(declarations, {:macrocallback, name, arity})
-
-  defp spec_definition(:function, name, arity, declarations, _type_definition),
-    do: Map.get(declarations, {:spec, name, arity})
-
-  defp spec_definition(_type, _name, _arity, _declarations, _type_definition), do: nil
-
-  defp specs_for(%{specs: specs}), do: specs
-  defp specs_for(_spec_definition), do: []
-
-  defp doc_group(type) when type in [:type, :opaque, :nominal], do: "Types"
-  defp doc_group(:callback), do: "Callbacks"
-  defp doc_group(:function), do: "Functions"
-  defp doc_group(other), do: other |> to_string() |> String.capitalize()
-
-  defp group_order("Types"), do: 0
-  defp group_order("Callbacks"), do: 1
-  defp group_order("Functions"), do: 2
-  defp group_order(_), do: 3
-
-  defp id_for(type, name, arity) when type in [:type, :opaque, :nominal],
-    do: "t:#{name}/#{arity}"
-
-  defp id_for(:callback, name, arity), do: "c:#{name}/#{arity}"
-  defp id_for(_type, name, arity), do: "#{name}/#{arity}"
-
-  # Mirrors upstream `ExDoc.Retriever.normalize_doc_ast/2`: anchor moduledoc and
-  # doc-entry H2/H3 headers so the sidebar `sections` and search section split can
-  # reference them. `prefix` is `"module-"` for moduledocs and `id <> "-"` for
-  # individual doc entries.
-  defp normalize_doc_ast(nil, _prefix), do: nil
-  defp normalize_doc_ast(ast, prefix), do: DocAST.add_ids_to_headers(ast, [:h2, :h3], prefix)
-
-  defp parse_doc(:hidden, _format, _opts), do: nil
-  defp parse_doc(:none, _format, _opts), do: nil
-  defp parse_doc(map, _format, _opts) when map == %{}, do: nil
-  defp parse_doc(%{"en" => source}, format, opts), do: DocAST.parse!(source, format, opts)
-  defp parse_doc(%{en: source}, format, opts), do: DocAST.parse!(source, format, opts)
-  defp parse_doc(source, format, opts), do: DocAST.parse!(source, format, opts)
-
-  defp normalize_source_doc(:none), do: nil
-  defp normalize_source_doc(map) when map == %{}, do: nil
-  defp normalize_source_doc(source_doc), do: source_doc
-
-  defp format_signature(signature) when is_list(signature), do: Enum.join(signature, " ")
-  defp format_signature(signature), do: to_string(signature)
-
-  defp source_paths(anno, metadata, opts) do
-    file = source_file(metadata) || anno_file(anno)
-    {file, source_path(file, opts)}
-  end
-
-  defp source_paths(anno, metadata, opts, {module_file, module_path}) do
-    file = source_file(metadata) || anno_file(anno) || module_file
-    path = if file == module_file, do: module_path, else: source_path(file, opts)
-    {file, path}
-  end
-
-  defp source_path(nil, _opts), do: nil
-
-  defp source_path(file, opts) do
-    app_dir = Keyword.get(opts, :app_dir)
-    file = file_to_string(file)
-    app_dir = if app_dir, do: Path.expand(app_dir)
-
-    cond do
-      app_dir && Path.type(file) == :absolute ->
-        file
-        |> Path.expand()
-        |> Path.relative_to(app_dir)
-
-      app_dir && File.exists?(Path.join(app_dir, file)) ->
-        app_dir
-        |> Path.join(file)
-        |> Path.relative_to(app_dir)
-
-      true ->
-        candidates =
-          case app_dir do
-            nil -> []
-            _ -> ["src", "include"] |> Enum.map(&Path.join([app_dir, &1, file]))
-          end
-
-        case Enum.find(candidates, &File.exists?/1) do
-          nil -> file
-          path -> path |> Path.relative_to(app_dir)
+            false
         end
+
+      {:error, :chunk_not_found} ->
+        false
+
+      {:error, :module_not_found} ->
+        unless Code.ensure_loaded?(module) do
+          raise Error, "module #{inspect(module)} is not defined/available"
+        end
+
+      {:error, _} = error ->
+        raise Error, "error accessing #{inspect(module)}: #{inspect(error)}"
     end
   end
 
-  defp source_url(nil, _line, _opts), do: nil
+  defp generate_node(module, module_data, config) do
+    source = %{
+      url_pattern: config.source_url_pattern,
+      path: module_data.source_file,
+      relative_path: path_relative_to_cwd(module_data.source_file)
+    }
 
-  defp source_url(path, line, opts) do
-    case Keyword.get(opts, :source_url_pattern) do
-      nil ->
-        nil
+    {doc_line, doc_file, format, source_doc, doc_ast, metadata} =
+      get_module_docs(module_data, source, config)
 
-      pattern ->
-        pattern
-        |> to_string()
-        |> String.replace("%{path}", path)
-        |> String.replace("%{line}", Integer.to_string(line))
+    group_for_doc = config.group_for_doc
+    annotations_for_docs = config.annotations_for_docs
+
+    {docs, nodes_groups} =
+      get_docs(module_data, source, group_for_doc, annotations_for_docs, config)
+
+    docs = Markdown.ExDoc.Utils.natural_sort_by(docs, &"#{&1.name}/#{&1.arity}")
+
+    moduledoc_groups = Map.get(metadata, :groups, [])
+
+    docs_groups =
+      get_docs_groups(
+        moduledoc_groups ++ config.docs_groups ++ module_data.default_groups,
+        nodes_groups,
+        docs,
+        config
+      )
+
+    metadata = Map.put(metadata, :kind, module_data.type)
+    group = Config.match_module(config.groups_for_modules, module, module_data.id, metadata)
+    {nested_title, nested_context} = module_data.nesting_info || {nil, nil}
+
+    %Markdown.ExDoc.ModuleNode{
+      id: module_data.id,
+      title: module_data.title,
+      nested_title: nested_title,
+      nested_context: nested_context,
+      group: group,
+      module: module,
+      type: module_data.type,
+      deprecated: metadata[:deprecated],
+      docs_groups: docs_groups,
+      doc: normalize_doc_ast(doc_ast, "module-"),
+      source_doc: source_doc,
+      source_format: format,
+      moduledoc_line: doc_line,
+      moduledoc_file: doc_file,
+      source_url: source_link(source, module_data.source_line),
+      language: module_data.language,
+      annotations: List.wrap(metadata[:tags]),
+      metadata: metadata
+    }
+  end
+
+  defp doc_ast(format, %{"en" => doc_content}, options) do
+    DocAST.parse!(doc_content, format, options)
+  end
+
+  defp doc_ast(_format, _, _options) do
+    nil
+  end
+
+  defp normalize_doc_ast(doc_ast, prefix) do
+    doc_ast
+    |> DocAST.add_ids_to_headers([:h2, :h3], prefix)
+  end
+
+  # Helpers
+
+  defp get_module_docs(module_data, source, config) do
+    {:docs_v1, anno, _, format, moduledoc, metadata, _} = module_data.docs
+    doc_file = anno_file(anno, source)
+    doc_line = anno_line(anno)
+    options = [file: doc_file, line: doc_line + 1, markdown_processor: config.markdown_processor]
+    {doc_line, doc_file, format, moduledoc, doc_ast(format, moduledoc, options), metadata}
+  end
+
+  defp get_docs(module_data, source, group_for_doc, annotations_for_docs, config) do
+    {:docs_v1, _, _, _, _, _, docs} = module_data.docs
+
+    {nodes, groups} =
+      for doc <- docs,
+          doc_data = module_data.language.doc_data(doc, module_data) do
+        {_node, _group} =
+          get_doc(doc, doc_data, module_data, source, group_for_doc, annotations_for_docs, config)
+      end
+      |> Enum.unzip()
+
+    {filter_defaults(nodes), groups}
+  end
+
+  defp get_doc(doc, doc_data, module_data, source, group_for_doc, annotations_for_docs, config) do
+    {:docs_v1, _, _, content_type, _, module_metadata, _} = module_data.docs
+    {{type, name, arity}, anno, _signature, source_doc, metadata} = doc
+    doc_file = anno_file(anno, source)
+    doc_line = anno_line(anno)
+
+    metadata =
+      Map.merge(
+        %{kind: type, name: name, arity: arity, module: module_data.module},
+        metadata
+      )
+
+    source_url = source_link(doc_data.source_file, source, doc_data.source_line)
+
+    annotations =
+      annotations_for_docs.(metadata) ++
+        annotations_from_metadata(metadata, module_metadata) ++ doc_data.extra_annotations
+
+    defaults = get_defaults(name, arity, Map.get(metadata, :defaults, 0))
+
+    doc_ast =
+      doc_ast(content_type, source_doc,
+        file: doc_file,
+        line: doc_line + 1,
+        markdown_processor: config.markdown_processor
+      ) ||
+        doc_data.doc_fallback.()
+
+    group = normalize_group(group_for_doc.(metadata) || doc_data.default_group)
+    id = doc_data.id_key <> nil_or_name(name, arity)
+
+    doc_node = %Markdown.ExDoc.DocNode{
+      id: id,
+      name: name,
+      arity: arity,
+      deprecated: metadata[:deprecated],
+      doc: normalize_doc_ast(doc_ast, id <> "-"),
+      source_doc: source_doc,
+      doc_line: doc_line,
+      doc_file: doc_file,
+      defaults:
+        Markdown.ExDoc.Utils.natural_sort_by(defaults, fn {name, arity} -> "#{name}/#{arity}" end),
+      signature: signature(doc_data.signature),
+      source_specs: doc_data.specs,
+      source_url: source_url,
+      type: doc_data.type,
+      group: group.title,
+      annotations: annotations
+    }
+
+    {doc_node, group}
+  end
+
+  defp get_defaults(_name, _arity, 0), do: []
+
+  defp get_defaults(name, arity, defaults) do
+    for default <- (arity - defaults)..(arity - 1), do: {name, default}
+  end
+
+  defp filter_defaults(nodes) do
+    Enum.map(nodes, &filter_defaults(&1, nodes))
+  end
+
+  defp filter_defaults(node, nodes) do
+    update_in(node.defaults, fn defaults ->
+      Enum.reject(defaults, fn {name, arity} ->
+        Enum.any?(nodes, &match?(%{name: ^name, arity: ^arity}, &1))
+      end)
+    end)
+  end
+
+  defp get_docs_groups(module_groups, nodes_groups, doc_nodes, config) do
+    module_groups = Enum.map(module_groups, &normalize_group/1)
+
+    nodes_groups_descriptions = Map.new(nodes_groups, &{&1.title, &1.description})
+
+    # Doc nodes already have normalized groups
+    nodes_groups = Markdown.ExDoc.Utils.natural_sort_by(nodes_groups, & &1.title)
+    normal_groups = module_groups ++ nodes_groups
+    nodes_by_group_title = Enum.group_by(doc_nodes, & &1.group)
+
+    {docs_groups, _} =
+      Enum.flat_map_reduce(normal_groups, %{}, fn
+        group, seen when is_map_key(seen, group.title) ->
+          {[], seen}
+
+        group, seen ->
+          seen = Map.put(seen, group.title, true)
+
+          case Map.get(nodes_by_group_title, group.title, []) do
+            [] ->
+              {[], seen}
+
+            child_nodes ->
+              group = finalize_group(group, child_nodes, nodes_groups_descriptions, config)
+              {[group], seen}
+          end
+      end)
+
+    docs_groups
+  end
+
+  defp finalize_group(group, doc_nodes, description_fallbacks, config) do
+    description =
+      case group.description do
+        nil -> Map.get(description_fallbacks, group.title)
+        text -> text
+      end
+
+    doc_ast =
+      case description do
+        nil ->
+          nil
+
+        text ->
+          doc_ast =
+            doc_ast("text/markdown", %{"en" => text},
+              markdown_processor: config.markdown_processor
+            )
+
+          sub_id = Markdown.ExDoc.Utils.text_to_id(group.title)
+          normalize_doc_ast(doc_ast, "group-#{sub_id}-")
+      end
+
+    %Markdown.ExDoc.DocGroupNode{
+      title: group.title,
+      description: description,
+      doc: doc_ast,
+      docs: doc_nodes
+    }
+  end
+
+  ## General helpers
+
+  defp nil_or_name(name, arity) do
+    if name == nil do
+      "nil/#{arity}"
+    else
+      "#{name}/#{arity}"
     end
   end
 
-  defp source_file(%{source_path: path}), do: file_to_string(path)
-  defp source_file(_metadata), do: nil
+  defp signature(list) when is_list(list), do: Enum.join(list, " ")
 
-  defp source_line(%{source_anno: source_anno}, _fallback_anno), do: anno_line(source_anno)
-  defp source_line(_metadata, fallback_anno), do: anno_line(fallback_anno)
+  defp annotations_from_metadata(metadata, module_metadata) do
+    # Give precedence to the function/callback/type metadata over the module metadata.
+    cond do
+      since = metadata[:since] -> ["since #{since}"]
+      since = module_metadata[:since] -> ["since #{since}"]
+      true -> []
+    end
+  end
 
   defp anno_line(line) when is_integer(line), do: abs(line)
-  defp anno_line({line, _column}) when is_integer(line), do: abs(line)
-  defp anno_line(anno) when is_list(anno), do: abs(Keyword.get(anno, :location, 1))
+  defp anno_line(anno), do: anno |> :erl_anno.line() |> abs()
 
-  defp anno_line(anno) do
-    anno
-    |> :erl_anno.line()
-    |> abs()
+  defp anno_file(anno, source) do
+    case :erl_anno.file(anno) do
+      :undefined ->
+        source.relative_path
+
+      file ->
+        source.path
+        |> Path.dirname()
+        |> Path.join(file)
+        |> path_relative_to_cwd()
+    end
   end
 
-  defp anno_file(anno) when is_list(anno) do
-    anno
-    |> Keyword.get(:file)
-    |> file_to_string()
+  # TODO: Remove when we require Elixir 1.16
+  if function_exported?(Path, :relative_to_cwd, 2) do
+    defp path_relative_to_cwd(path), do: Path.relative_to_cwd(path, force: true)
+  else
+    defp path_relative_to_cwd(path), do: Path.relative_to_cwd(path)
   end
 
-  defp anno_file(anno) do
-    anno
-    |> :erl_anno.file()
-    |> file_to_string()
+  defp source_link(nil, source, line), do: source_link(source, line)
+
+  defp source_link(file, %{url_pattern: url_pattern}, line) do
+    url_pattern.(path_relative_to_cwd(file), line)
   end
 
-  defp file_to_string(:undefined), do: nil
-  defp file_to_string(nil), do: nil
-  defp file_to_string(file) when is_binary(file), do: file
-  defp file_to_string(file), do: to_string(file)
+  defp source_link(%{url_pattern: url_pattern, relative_path: path}, line) do
+    url_pattern.(path, line)
+  end
+
+  defp normalize_group(group) do
+    case group do
+      %{title: title, description: description}
+      when is_binary(title) and (is_binary(description) or is_nil(description)) ->
+        %{group | title: title, description: description}
+
+      kw when is_list(kw) ->
+        true = Keyword.keyword?(kw)
+        %{title: to_string(Keyword.fetch!(kw, :title)), description: kw[:description]}
+
+      title when is_binary(title) when is_atom(title) ->
+        %{title: to_string(title), description: nil}
+    end
+  end
 end

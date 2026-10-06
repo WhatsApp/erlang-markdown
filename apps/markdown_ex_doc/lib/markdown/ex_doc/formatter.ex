@@ -1,18 +1,54 @@
 defmodule Markdown.ExDoc.Formatter do
-  @moduledoc false
+  @moduledoc """
+  Specifies the custom formatter API.
+  """
 
-  # Mirrors upstream `ExDoc.Formatter`: formatters return their entrypoint and
-  # the files they built, which are recorded in `.build` (HTML) or
-  # `.build.<format>` so the next run can remove exactly those files.
+  @doc """
+  The callback that must be implemented by formatters.
 
-  @spec run(module(), map(), [Markdown.ExDoc.ModuleNode.t()], [
-          Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
-        ]) :: String.t()
+  It receives the configuration, a list of nodes,
+  and it must return the documentation entrypoint
+  plus a list of files built inside the output folder.
+  """
+  @callback run(
+              Markdown.ExDoc.Formatter.Config.t(),
+              [Markdown.ExDoc.ModuleNode.t()],
+              [Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()]
+            ) :: %{entrypoint: String.t(), build: [String.t()]}
+
+  @doc """
+  A list of options to configure autolinking behaviour.
+  """
+  @callback autolink_options() :: [highlight_tag: String.t(), extension: String.t()]
+
+  @optional_callbacks autolink_options: 0
+
+  # Retain the original convenience entrypoint for direct formatter callers.
   def run(formatter, config, module_nodes, extras) do
-    build_file = build_file_path(formatter, config)
-    cleanup_build_file(build_file, config)
+    options = config |> Map.to_list() |> Keyword.put_new(:proglang, :erlang)
+    config = Markdown.ExDoc.Formatter.Config.build(config.project, config.version, options)
+    run(formatter, config, module_nodes, [], extras)
+  end
 
-    %{entrypoint: entrypoint, build: build} = formatter.run(config, module_nodes, extras)
+  @doc false
+  def run(formatter, formatter_config, module_nodes, filtered_nodes, extras) do
+    if not Code.ensure_loaded?(formatter) do
+      raise "formatter module #{inspect(formatter)} not found"
+    end
+
+    build_file = build_file_path(formatter, formatter_config)
+    cleanup_build_file(build_file, formatter_config)
+
+    {module_nodes, extras} =
+      if function_exported?(formatter, :autolink_options, 0) do
+        autolink_opts = formatter.autolink_options()
+        autolink(formatter_config, module_nodes, filtered_nodes, extras, autolink_opts)
+      else
+        {module_nodes, extras}
+      end
+
+    %{entrypoint: entrypoint, build: build} =
+      formatter.run(formatter_config, module_nodes, extras)
 
     write_build_file(build_file, build)
     entrypoint
@@ -64,9 +100,8 @@ defmodule Markdown.ExDoc.Formatter do
   ## Assets/image helpers
 
   @doc """
-  Copies `assets` to the given `output` folder.
+  Copy `assets` to the given `output` folder.
   """
-  @spec copy_assets(Enumerable.t(), Path.t()) :: [Path.t()]
   def copy_assets(assets, output) do
     Enum.flat_map(assets, fn {dir_or_files, relative_target_dir} ->
       target_dir = Path.join(output, relative_target_dir)
@@ -105,25 +140,35 @@ defmodule Markdown.ExDoc.Formatter do
   @doc """
   Copies the logo to the given location in the output directory.
   """
-  @spec copy_logo(map(), Path.t()) :: [Path.t()]
-  def copy_logo(%{logo: nil}, _target), do: []
-  def copy_logo(%{output: output, logo: logo}, target), do: copy_image(output, logo, target)
+  def copy_logo(%{logo: nil}, _target) do
+    []
+  end
+
+  def copy_logo(%{output: output, logo: logo}, target) do
+    copy_image(output, logo, target)
+  end
 
   @doc """
   Copies the favicon to the given location in the output directory.
   """
-  @spec copy_favicon(map(), Path.t()) :: [Path.t()]
-  def copy_favicon(%{favicon: nil}, _target), do: []
+  def copy_favicon(%{favicon: nil}, _target) do
+    []
+  end
 
-  def copy_favicon(%{output: output, favicon: favicon}, target),
-    do: copy_image(output, favicon, target)
+  def copy_favicon(%{output: output, favicon: favicon}, target) do
+    copy_image(output, favicon, target)
+  end
 
   @doc """
   Copies the cover to the given location in the output directory.
   """
-  @spec copy_cover(map(), Path.t()) :: [Path.t()]
-  def copy_cover(%{cover: nil}, _target), do: []
-  def copy_cover(%{output: output, cover: cover}, target), do: copy_image(output, cover, target)
+  def copy_cover(%{cover: nil}, _target) do
+    []
+  end
+
+  def copy_cover(%{output: output, cover: cover}, target) do
+    copy_image(output, cover, target)
+  end
 
   defp copy_image(output, source, target) do
     extname = source |> Path.extname() |> String.downcase()
@@ -137,5 +182,156 @@ defmodule Markdown.ExDoc.Formatter do
     else
       raise ArgumentError, "image format not recognized, allowed formats are: .png, .jpg, .svg"
     end
+  end
+
+  ## Autolinking
+
+  @doc false
+  def autolink(config, nodes, filtered_nodes, extras, opts) do
+    {ext, highlight_opts} = Keyword.pop!(opts, :extension)
+
+    language =
+      case config.proglang do
+        :erlang -> Markdown.ExDoc.Language.Erlang
+        _ -> Markdown.ExDoc.Language.Elixir
+      end
+
+    base_config = %Markdown.ExDoc.Autolink{
+      apps: config.apps,
+      deps: config.deps,
+      ext: ext,
+      extras: extra_paths(extras),
+      skip_undefined_reference_warnings_on: config.skip_undefined_reference_warnings_on,
+      skip_code_autolink_to: config.skip_code_autolink_to,
+      filtered_modules: filtered_nodes,
+      assets: config.assets
+    }
+
+    extras =
+      extras
+      |> Task.async_stream(
+        &autolink_extra(&1, language, base_config, highlight_opts),
+        timeout: :infinity
+      )
+      |> Enum.map(fn {:ok, res} -> res end)
+
+    # Render project nodes with autolinked extras
+    nodes =
+      nodes
+      |> Task.async_stream(
+        &autolink_node(&1, base_config, highlight_opts),
+        timeout: :infinity
+      )
+      |> Enum.map(&elem(&1, 1))
+
+    {nodes, extras}
+  end
+
+  defp autolink_node(node, base_config, highlight_opts) do
+    language = node.language
+
+    autolink_config = %{
+      base_config
+      | current_module: node.module,
+        module_id: node.id,
+        language: language
+    }
+
+    docs_groups =
+      for group <- node.docs_groups do
+        docs =
+          for child_node <- group.docs do
+            child_config = %{
+              autolink_config
+              | id: id(node, child_node),
+                line: child_node.doc_line,
+                file: child_node.doc_file,
+                current_kfa: {child_node.type, child_node.name, child_node.arity}
+            }
+
+            specs =
+              Enum.map(child_node.source_specs, &language.autolink_spec(&1, child_config))
+
+            child_node = %{child_node | specs: specs}
+            autolink_doc(child_node, language, child_config, highlight_opts)
+          end
+
+        %{autolink_doc(group, language, autolink_config, highlight_opts) | docs: docs}
+      end
+
+    module_config = %{
+      autolink_config
+      | id: node.id,
+        file: node.moduledoc_file,
+        line: node.moduledoc_line
+    }
+
+    %{
+      autolink_doc(node, language, module_config, highlight_opts)
+      | docs_groups: docs_groups
+    }
+  end
+
+  defp autolink_doc(%{doc: nil} = node, _language, _autolink_opts, _opts),
+    do: node
+
+  defp autolink_doc(%{doc: doc} = node, language, autolink_opts, opts) do
+    doc = autolink_and_highlight(doc, language, autolink_opts, opts)
+    %{node | doc: doc}
+  end
+
+  defp autolink_extra(%Markdown.ExDoc.URLNode{} = extra, _language, _autolink_opts, _opts),
+    do: extra
+
+  defp autolink_extra(
+         %Markdown.ExDoc.ExtraNode{doc: nil} = extra,
+         _language,
+         _autolink_opts,
+         _opts
+       ),
+       do: extra
+
+  defp autolink_extra(
+         %Markdown.ExDoc.ExtraNode{doc: doc, source_path: source_path, id: id} = extra,
+         language,
+         base_config,
+         opts
+       ) do
+    extra_config = %{base_config | file: source_path, id: id, language: language}
+    doc = autolink_and_highlight(doc, language, extra_config, opts)
+    %{extra | doc: doc}
+  end
+
+  defp id(%{id: mod_id}, %{id: "c:" <> id}) do
+    "c:" <> mod_id <> "." <> id
+  end
+
+  defp id(%{id: mod_id}, %{id: "t:" <> id}) do
+    "t:" <> mod_id <> "." <> id
+  end
+
+  defp id(%{id: mod_id}, %{id: id}) do
+    mod_id <> "." <> id
+  end
+
+  defp autolink_and_highlight(doc, language, autolink_opts, opts) do
+    doc
+    |> language.autolink_doc(autolink_opts)
+    |> Markdown.ExDoc.DocAST.highlight(language, opts)
+  end
+
+  defp extra_paths(extras) do
+    Enum.reduce(extras, %{}, fn
+      %Markdown.ExDoc.URLNode{}, acc ->
+        acc
+
+      %Markdown.ExDoc.ExtraNode{source_path: source_path, id: id}, acc
+      when is_binary(source_path) ->
+        base = Path.basename(source_path)
+        Map.put(acc, base, id)
+
+      _extra, acc ->
+        acc
+    end)
   end
 end

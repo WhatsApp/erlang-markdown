@@ -29,7 +29,7 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.2.3",
         ebin,
@@ -77,7 +77,7 @@ defmodule MarkdownExDoc.CLITest do
     File.write!(config, "{api_reference_noindex, true}.\n")
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.2.3",
         ebin,
@@ -102,7 +102,7 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.2.3",
         ebin,
@@ -170,7 +170,7 @@ defmodule MarkdownExDoc.CLITest do
 
     stderr =
       capture_io(:stderr, fn ->
-        MarkdownExDoc.CLI.main([
+        MarkdownExDoc.CLIFixture.generate([
           "demo",
           "0.0.1",
           ebin,
@@ -201,7 +201,7 @@ defmodule MarkdownExDoc.CLITest do
     output = Path.join(tmp, "doc")
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "0.0.1",
         ebin,
@@ -247,7 +247,7 @@ defmodule MarkdownExDoc.CLITest do
     output = Path.join(tmp, "doc")
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "0.0.1",
         ebin,
@@ -286,7 +286,7 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.0.0",
         ebin,
@@ -338,7 +338,7 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.0.0",
         ebin,
@@ -377,7 +377,7 @@ defmodule MarkdownExDoc.CLITest do
 
     stderr =
       capture_io(:stderr, fn ->
-        MarkdownExDoc.CLI.main([
+        MarkdownExDoc.CLIFixture.generate([
           "demo",
           "1.0.0",
           ebin,
@@ -412,7 +412,7 @@ defmodule MarkdownExDoc.CLITest do
 ))
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "0.0.1",
         ebin,
@@ -468,7 +468,7 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main([
+      MarkdownExDoc.CLIFixture.generate([
         "demo",
         "1.0.0",
         ebin,
@@ -511,7 +511,7 @@ defmodule MarkdownExDoc.CLITest do
 
     render = fn version ->
       capture_io(fn ->
-        MarkdownExDoc.CLI.main([
+        MarkdownExDoc.CLIFixture.generate([
           "demo",
           version,
           ebin,
@@ -549,7 +549,7 @@ defmodule MarkdownExDoc.CLITest do
       before = System.os_time(:second)
 
       capture_io(fn ->
-        MarkdownExDoc.CLI.main([
+        MarkdownExDoc.CLIFixture.generate([
           "demo",
           "1.2.3",
           ebin,
@@ -590,7 +590,16 @@ defmodule MarkdownExDoc.CLITest do
     File.mkdir_p!(ebin)
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main(["demo", "1.0.0", ebin, "--quiet", "--output", output, "-f", "html"])
+      MarkdownExDoc.CLIFixture.generate([
+        "demo",
+        "1.0.0",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "-f",
+        "html"
+      ])
     end)
 
     contents = File.read!(Path.join(output, "index.html"))
@@ -604,7 +613,16 @@ defmodule MarkdownExDoc.CLITest do
     output = Path.join(tmp, "doc")
 
     capture_io(fn ->
-      MarkdownExDoc.CLI.main(["demo", "0.0.1", ebin, "--quiet", "--output", output, "-f", "html"])
+      MarkdownExDoc.CLIFixture.generate([
+        "demo",
+        "0.0.1",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "-f",
+        "html"
+      ])
     end)
 
     page = File.read!(Path.join(output, "math_module.html"))

@@ -263,7 +263,7 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchTest do
       output = Path.join(tmp, "doc")
 
       capture_io(fn ->
-        MarkdownExDoc.CLI.main([
+        MarkdownExDoc.CLIFixture.generate([
           "demo",
           "1.0.0",
           ebin,
@@ -300,7 +300,7 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchTest do
 
       render = fn ->
         capture_io(fn ->
-          MarkdownExDoc.CLI.main([
+          MarkdownExDoc.CLIFixture.generate([
             "demo",
             "0.0.1",
             ebin,
