@@ -145,6 +145,9 @@ Markdown-aware ExDoc fork into `apps/markdown/doc-markdown_ex_doc`. Run
 `gmake ex_doc` to generate documentation with upstream ExDoc into
 `apps/markdown/doc-ex_doc`.
 
+[OTP_CANDIDATE.md](OTP_CANDIDATE.md) states the proposed Erlang/OTP API,
+dialects, provenance, compatibility results, and remaining upstream blockers.
+
 ## Property And External Comparison Tests
 
 Run the full Common Test suite with:
