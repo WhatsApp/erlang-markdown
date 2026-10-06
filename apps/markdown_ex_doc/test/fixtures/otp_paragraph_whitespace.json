@@ -1,0 +1,82 @@
+[
+  {
+    "label": "one terminal space",
+    "input": "a \n",
+    "html": "<p>a </p>"
+  },
+  {
+    "label": "paragraph separator",
+    "input": "a \n\nb\n",
+    "html": "<p>a </p><p>b</p>"
+  },
+  {
+    "label": "two terminal spaces",
+    "input": "a  \n",
+    "html": "<p>a  </p>"
+  },
+  {
+    "label": "three terminal spaces",
+    "input": "a   \n",
+    "html": "<p>a   </p>"
+  },
+  {
+    "label": "terminal tab",
+    "input": "a\t\n",
+    "html": "<p>a   </p>"
+  },
+  {
+    "label": "space and tab",
+    "input": "a \t\n",
+    "html": "<p>a   </p>"
+  },
+  {
+    "label": "no terminal newline",
+    "input": "a ",
+    "html": "<p>a </p>"
+  },
+  {
+    "label": "soft break",
+    "input": "a \nb\n",
+    "html": "<p>a \nb</p>"
+  },
+  {
+    "label": "hard break",
+    "input": "a  \nb\n",
+    "html": "<p>a<br/>b</p>"
+  },
+  {
+    "label": "loose list",
+    "input": "- a \n\n  b.\n",
+    "html": "<ul><li><p>a </p><p>b.</p></li></ul>"
+  },
+  {
+    "label": "loose list two spaces",
+    "input": "- a  \n\n  b.\n",
+    "html": "<ul><li><p>a  </p><p>b.</p></li></ul>"
+  },
+  {
+    "label": "tight list",
+    "input": "- a \n- b\n",
+    "html": "<ul><li>a </li><li>b</li></ul>"
+  },
+  {
+    "label": "quote",
+    "input": "> a \n\nb\n",
+    "html": "<blockquote><p>a </p></blockquote><p>b</p>"
+  },
+  {
+    "label": "inline end",
+    "input": "*a* \n",
+    "html": "<p><em>a</em> </p>"
+  },
+  {
+    "label": "escaped space",
+    "input": "a\\ \n",
+    "html": "<p>a\\ </p>"
+  },
+  {
+    "label": "unicode",
+    "input": "é \n",
+    "html": "<p>é </p>"
+  }
+]

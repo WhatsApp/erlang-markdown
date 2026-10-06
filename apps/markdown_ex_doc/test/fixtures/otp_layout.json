@@ -1,0 +1,182 @@
+[
+  {
+    "label": "bullet continuation 0",
+    "input": "- one\ntwo\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "bullet continuation 1",
+    "input": "- one\n two\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "bullet continuation 2",
+    "input": "- one\n  two\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "bullet continuation 3",
+    "input": "- one\n   two\n",
+    "html": "<ul><li>one\n two</li></ul>"
+  },
+  {
+    "label": "bullet continuation 4",
+    "input": "- one\n    two\n",
+    "html": "<ul><li>one\n  two</li></ul>"
+  },
+  {
+    "label": "bullet continuation 5",
+    "input": "- one\n     two\n",
+    "html": "<ul><li>one\n   two</li></ul>"
+  },
+  {
+    "label": "paragraph continuation 0",
+    "input": "one\ntwo\n",
+    "html": "<p>one\ntwo</p>"
+  },
+  {
+    "label": "paragraph continuation 1",
+    "input": "one\n two\n",
+    "html": "<p>one\n two</p>"
+  },
+  {
+    "label": "paragraph continuation 2",
+    "input": "one\n  two\n",
+    "html": "<p>one\n  two</p>"
+  },
+  {
+    "label": "paragraph continuation 3",
+    "input": "one\n   two\n",
+    "html": "<p>one\n   two</p>"
+  },
+  {
+    "label": "empty anchor",
+    "input": "[](){: #host }",
+    "html": "<p><a href=\"\" id=\"host\"></a></p>"
+  },
+  {
+    "label": "anchor id class",
+    "input": "[link](target){: #host .blue}",
+    "html": "<p><a class=\"blue\" href=\"target\" id=\"host\">link</a></p>"
+  },
+  {
+    "label": "anchor class id",
+    "input": "[link](target){: .blue #host}",
+    "html": "<p><a class=\"blue\" href=\"target\" id=\"host\">link</a></p>"
+  },
+  {
+    "label": "anchor overwrite",
+    "input": "[link](target \"title\"){: href=\"other\" title=\"next\" #host}",
+    "html": "<p><a href=\"target other\" id=\"host\" title=\"title next\">link</a></p>"
+  },
+  {
+    "label": "code class merge",
+    "input": "`x`{: .blue #host}",
+    "html": "<p><code class=\"inline blue\" id=\"host\">x</code></p>"
+  },
+  {
+    "label": "block attributes",
+    "input": "paragraph\n{: #id .blue}\n",
+    "html": "<p class=\"blue\" id=\"id\">paragraph</p>"
+  },
+  {
+    "label": "bold attributes",
+    "input": "**text**{: #id .blue}",
+    "html": "<p><strong class=\"blue\" id=\"id\">text</strong></p>"
+  },
+  {
+    "label": "ordered continuation",
+    "input": "12. one\n     two\n",
+    "html": "<ol start=\"12\"><li>one\n two</li></ol>"
+  },
+  {
+    "label": "nested continuation",
+    "input": "- one\n  - two\n     three\n",
+    "html": "<ul><li>one<ul><li>two\n three</li></ul></li></ul>"
+  },
+  {
+    "label": "quote continuation",
+    "input": "> one\n>   two\n",
+    "html": "<blockquote><p>one\n  two</p></blockquote>"
+  },
+  {
+    "label": "quote list continuation",
+    "input": "> - one\n>    two\n",
+    "html": "<blockquote><ul><li>one\n two</li></ul></blockquote>"
+  },
+  {
+    "label": "loose continuation",
+    "input": "- one\n\n   two\n    three\n",
+    "html": "<ul><li><p>one</p><p> two\n  three</p></li></ul>"
+  },
+  {
+    "label": "inline continuation",
+    "input": "- *one*\n   *two*\n",
+    "html": "<ul><li><em>one</em>\n <em>two</em></li></ul>"
+  },
+  {
+    "label": "padded bullet continuation 3",
+    "input": "-   one\n   two\n",
+    "html": "<ul><li>  one\ntwo</li></ul>"
+  },
+  {
+    "label": "padded bullet continuation 4",
+    "input": "-   one\n    two\n",
+    "html": "<ul><li>  one\ntwo</li></ul>"
+  },
+  {
+    "label": "padded bullet continuation 5",
+    "input": "-   one\n     two\n",
+    "html": "<ul><li>  one\n two</li></ul>"
+  },
+  {
+    "label": "padded bullet continuation 6",
+    "input": "-   one\n      two\n",
+    "html": "<ul><li>  one\n  two</li></ul>"
+  },
+  {
+    "label": "padded ordered continuation",
+    "input": "12.   one\n       two\n",
+    "html": "<ol start=\"12\"><li>  one\n two</li></ol>"
+  },
+  {
+    "label": "padded inline continuation",
+    "input": "*   **Context**:\n    text content\n*   **Content model**:\n    `AutolinkEmail`,\n    `AutolinkMarker`\n",
+    "html": "<ul><li>  <strong>Context</strong>:\ntext content</li><li>  <strong>Content model</strong>:\n<code class=\"inline\">AutolinkEmail</code>,\n<code class=\"inline\">AutolinkMarker</code></li></ul>"
+  },
+  {
+    "label": "tab marker continuation",
+    "input": "-\tone\n     two\n",
+    "html": "<ul><li>  one\n two</li></ul>"
+  },
+  {
+    "label": "indented root one",
+    "input": " - one\n   two\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "indented root two",
+    "input": "  - one\n    two\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "indented root three",
+    "input": "   - one\n     two\n",
+    "html": "<ul><li>one\ntwo</li></ul>"
+  },
+  {
+    "label": "indented nested marker",
+    "input": "- one\n    - two\n      three\n",
+    "html": "<ul><li>one<ul><li>two\nthree</li></ul></li></ul>"
+  },
+  {
+    "label": "indented nested quoted marker",
+    "input": "> - one\n>     - two\n>       three\n",
+    "html": "<blockquote><ul><li>one<ul><li>two\nthree</li></ul></li></ul></blockquote>"
+  },
+  {
+    "label": "indented padded marker",
+    "input": "  -   one\n       two\n",
+    "html": "<ul><li>  one\n two</li></ul>"
+  }
+]

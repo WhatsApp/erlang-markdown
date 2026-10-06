@@ -112,7 +112,12 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     definitions = collect_definitions(inner, %{})
 
     inner
-    |> mdast_to_ast(%{definitions: definitions, source: source, options: options})
+    |> mdast_to_ast(%{
+      definitions: definitions,
+      source: source,
+      options: options,
+      block_indent: 0
+    })
     |> fixup()
   end
 
@@ -126,8 +131,16 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     children_to_ast(children, ctx)
   end
 
-  defp mdast_to_ast(markdown_mdast_paragraph(children: children), ctx) do
-    {:p, [], children_to_ast(children, ctx), %{}}
+  defp mdast_to_ast(markdown_mdast_paragraph(children: children, position: position), ctx) do
+    # CommonMark drops terminal paragraph whitespace. Earmark keeps it, so use
+    # the source span (which still includes it) when adapting for ExDoc.
+    trailing = position |> expanded_source(ctx) |> trailing_spaces()
+    children = children_to_ast(children, ctx)
+    [padding] = Regex.run(~r/\A */, expanded_source(position, ctx))
+    padding = if start_line(position) == Map.get(ctx, :list_line), do: "", else: padding
+    children = prepend_text(padding, children)
+    children = if trailing == "", do: children, else: children ++ [trailing]
+    {:p, [], children, %{}}
   end
 
   defp mdast_to_ast(markdown_mdast_delete(children: children), ctx) do
@@ -138,8 +151,8 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {String.to_atom("h#{depth}"), [], children_to_ast(children, ctx), %{}}
   end
 
-  defp mdast_to_ast(markdown_mdast_text(value: value), _ctx) do
-    value
+  defp mdast_to_ast(markdown_mdast_text(value: value, position: position), ctx) do
+    preserve_soft_break_spaces(value, position, ctx)
   end
 
   defp mdast_to_ast(markdown_mdast_emphasis(children: children), ctx) do
@@ -179,7 +192,8 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:pre, [], [{:code, attrs, [value], %{}}], %{}}
   end
 
-  defp mdast_to_ast(markdown_mdast_blockquote(children: children), ctx) do
+  defp mdast_to_ast(markdown_mdast_blockquote(children: children, position: position), ctx) do
+    ctx = %{ctx | block_indent: start_column(position) + 1}
     {:blockquote, [], children_to_ast(children, ctx), %{}}
   end
 
@@ -214,6 +228,14 @@ defmodule MarkdownExDoc.MarkdownAdapter do
          ),
          ctx
        ) do
+    [marker] = Regex.run(~r/\A *(?:[*+-]|\d+[.)]) */, expanded_source(position, ctx))
+
+    ctx =
+      Map.merge(ctx, %{
+        block_indent: start_column(position) + byte_size(marker) - 1,
+        list_line: start_line(position)
+      })
+
     attrs =
       case if(ctx.task_list?, do: option_value(checked)) do
         nil -> []
@@ -488,13 +510,9 @@ defmodule MarkdownExDoc.MarkdownAdapter do
           inner: markdown_mdast_heading(children: content, position: position, depth: 2)
         )
 
-      after_children =
-        prepend_paragraph_padding(
-          vec_to_list(after_children),
-          empty_item_padding(node_position(item), ctx)
-        )
+      children =
+        :markdown_vec.from_list(Enum.drop(before, -1) ++ [heading | vec_to_list(after_children)])
 
-      children = :markdown_vec.from_list(Enum.drop(before, -1) ++ [heading | after_children])
       position = span(node_position(previous), node_position(item))
 
       markdown_mdast_node(previous,
@@ -502,36 +520,6 @@ defmodule MarkdownExDoc.MarkdownAdapter do
       )
     else
       _ -> nil
-    end
-  end
-
-  defp prepend_paragraph_padding([node | rest], padding) when padding != "" do
-    case node_inner(node) do
-      markdown_mdast_paragraph(children: children) = paragraph ->
-        prefix = markdown_mdast_node(inner: markdown_mdast_text(value: padding, position: :none))
-        children = :markdown_vec.from_list([prefix | vec_to_list(children)])
-
-        [
-          markdown_mdast_node(node,
-            inner: markdown_mdast_paragraph(paragraph, children: children)
-          )
-          | rest
-        ]
-
-      _ ->
-        [node | rest]
-    end
-  end
-
-  defp prepend_paragraph_padding(children, _padding), do: children
-
-  defp empty_item_padding(position, ctx) do
-    case Regex.run(~r/\A([*+-]|\d+[.)])[ \t]*\r?\n([ ]+)/, block_source(position, ctx)) do
-      [_, marker, padding] ->
-        String.duplicate(" ", max(byte_size(padding) - byte_size(marker) - 1, 0))
-
-      nil ->
-        ""
     end
   end
 
@@ -646,9 +634,9 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp restore_task_marker(children, _checked, _position, _ctx), do: children
 
   defp preserve_list_padding([{:p, attrs, children, meta} | rest], position, ctx) do
-    case Regex.run(~r/\A(?:[*+-]|\d+[.)]) ([ ]+)(?=\S)/, source_slice(position, ctx)) do
+    case Regex.run(~r/\A *(?:[*+-]|\d+[.)]) ([ ]+)(?=\S)/, expanded_source(position, ctx)) do
       [_, padding] -> [{:p, attrs, prepend_text(padding, children), meta} | rest]
-      nil -> [{:p, attrs, prepend_text(empty_item_padding(position, ctx), children), meta} | rest]
+      nil -> [{:p, attrs, children, meta} | rest]
     end
   end
 
@@ -669,6 +657,89 @@ defmodule MarkdownExDoc.MarkdownAdapter do
        do: binary_part(ctx.source, first, last - first)
 
   defp source_slice(:none, _ctx), do: ""
+
+  defp start_column({:some, position}),
+    do: position |> markdown_unist_position(:start) |> markdown_unist_point(:column)
+
+  defp start_line({:some, position}),
+    do: position |> markdown_unist_position(:start) |> markdown_unist_point(:line)
+
+  defp continuation_padding(source, ctx) do
+    [prefix] = Regex.run(~r/\A[ >]*/, source)
+    String.duplicate(" ", max(byte_size(prefix) - ctx.block_indent, 0))
+  end
+
+  defp preserve_soft_break_spaces(value, position, ctx) do
+    if String.contains?(value, "\n") do
+      text_lines = String.split(value, "\n")
+      source_lines = position |> expanded_source(ctx) |> String.split(~r/\r\n|\n|\r/)
+
+      # A character reference can introduce a newline without a source line
+      # break. In that case there is no one-to-one line mapping to restore.
+      if length(text_lines) == length(source_lines) do
+        last = length(text_lines) - 1
+
+        Enum.zip(text_lines, source_lines)
+        |> Enum.with_index()
+        |> Enum.map_join("\n", fn {{text, source}, index} ->
+          # A text node ending at a soft break may stop before the following
+          # line's indentation. Read that line through its next visible byte.
+          source = if index == last and source == "", do: line_after(position, ctx), else: source
+          prefix = if index == 0, do: "", else: continuation_padding(source, ctx)
+          suffix = if index == last, do: "", else: trailing_spaces(source)
+          prefix <> text <> suffix
+        end)
+      else
+        value
+      end
+    else
+      value
+    end
+  end
+
+  defp line_after({:some, position}, ctx) do
+    offset = position |> markdown_unist_position(:end) |> markdown_unist_point(:offset)
+
+    ctx.source
+    |> binary_part(offset, byte_size(ctx.source) - offset)
+    |> String.split("\n", parts: 2)
+    |> hd()
+  end
+
+  defp trailing_spaces(source) do
+    case Regex.run(~r/ +\z/, source) do
+      [spaces] -> spaces
+      nil -> ""
+    end
+  end
+
+  defp expanded_source(:none, _ctx), do: ""
+
+  defp expanded_source({:some, position} = wrapped, ctx) do
+    source = source_slice(wrapped, ctx)
+
+    if String.contains?(source, "\t") do
+      column = position |> markdown_unist_position(:start) |> markdown_unist_point(:column)
+
+      source
+      |> String.codepoints()
+      |> Enum.map_reduce(column - 1, fn
+        "\t", column ->
+          width = 4 - rem(column, 4)
+          {String.duplicate(" ", width), column + width}
+
+        char, _column when char in ["\r", "\n"] ->
+          {char, 0}
+
+        char, column ->
+          {char, column + 1}
+      end)
+      |> elem(0)
+      |> IO.iodata_to_binary()
+    else
+      source
+    end
+  end
 
   defp collect_definitions(markdown_mdast_node(inner: inner), acc) do
     collect_definitions(inner, acc)
@@ -840,10 +911,11 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp merge_attrs(attrs, ial_attrs) do
-    Enum.reduce(ial_attrs, attrs, fn
-      {:class, class}, attrs -> add_class(attrs, class)
-      {key, value}, attrs -> Keyword.put(attrs, key, value)
+    # Earmark combines existing and IAL values, then emits keys in lexical order.
+    Enum.reduce(ial_attrs, attrs, fn {key, value}, attrs ->
+      Keyword.update(attrs, key, value, &(&1 <> " " <> value))
     end)
+    |> Enum.sort_by(fn {key, _value} -> Atom.to_string(key) end)
   end
 
   defp admonition_attrs(attrs, classes) do
