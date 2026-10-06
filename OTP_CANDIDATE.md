@@ -145,11 +145,11 @@ Pinned inputs:
 | `make eqwalizer` | 0 | full test,analysis project, 698 seconds | `1b43ace` |
 | `rebar3 ct` with real Pandoc and markdown-rs | 1 | 2,634 executed: 2,631 passed, 3 failed, 0 skipped | `1b43ace` |
 | `rebar3 as test dialyzer` | 1 | 179 warnings, all in test code; see below | `1b43ace` |
-| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 184 tests passed, including 70 reference fixtures and an HTML-token source-byte check; dependency `makeup_c` emits an uppercase-sigil deprecation during its fresh build | `69f4946` |
+| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 376 tests passed, including 135 new exact OTP reference fixtures; all 70 earlier probes match; dependency `makeup_c` emits an uppercase-sigil deprecation during its fresh build | `93ea7da` |
 | frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 24 tests passed; two builds reproduce the same 16 assets | `3b68283` |
 
 The reopened ExDoc requirement is still incomplete. On identical self-doc inputs
-at `69f4946`, both engines write the same 180 file names; build manifests,
+at `93ea7da`, both engines write 180 files; build manifests,
 sidebar/search payloads, the redirect page and the whole EPUB (172/172 entries)
 are byte-identical, the EPUB under a wall clock pinned identically for both
 because OTP's `zip` ignores `SOURCE_DATE_EPOCH`. The complete comparison still
@@ -162,8 +162,14 @@ conflicts with keeping the latest dependencies. Both engines also lose the
 unknown-language fixture's terminal newline (Earmark at parse time, the adapter
 when mapping mdast); its separate source-preservation assertion remains a
 failure. All text, including preformatted whitespace, remains significant.
-Erlang/OTP 29 source-doc parity and the frozen top-100 Hex package comparison
-remain pending.
+All 38 Erlang/OTP 29 source documentation sets now build with both engines on
+the same prepared source/runtime inputs. Independent complete output trees
+retain 2,583 files each. Six sets differ only through the newer frontend assets;
+32 retain other differences, so strict parity remains 0/38. Adapter repairs
+resolve 45 non-asset file differences, leaving 189 plus differing EDoc search
+and SNMP sidebar payloads. The broader 136-case probe has one remaining padded
+reference-label mismatch. The top-100 Hex ranking, versions and comparisons
+remain pending (0/100).
 See [PARITY.md](apps/markdown_ex_doc/PARITY.md) for exact scope and open cases.
 These ExDoc changes leave the parser, core tests and frontend inputs unchanged;
 the earlier core analysis and performance qualifications below remain applicable.

@@ -6,10 +6,12 @@ Erlang/Elixir language modules, source URLs, formatter pipeline, Markdown
 formatter and mix docs task are ported from upstream. Legacy raw-chunk callers
 remain supported. See [UPSTREAM.md](UPSTREAM.md) for provenance.
 
-At 537dfaa, a fresh OTP 29.1.1 / Elixir 1.20.4 build passes all 241 ExUnit tests
-and formatting. This includes the 70 retained compatibility fixtures, 52 new
-exact paragraph/list/attribute fixtures and regressions for OTP's config
-callbacks, CLI options, warning policy and generated Markdown output.
+At 93ea7da, a fresh OTP 29.1.1 / Elixir 1.20.4 build passes all 376 ExUnit tests
+and formatting. This includes 135 new exact EarmarkParser 1.4.46 fixtures for
+emphasis, attributes, entities, paragraph interruption and table whitespace,
+alongside the retained paragraph/list fixtures and config/CLI regressions.
+All 70 earlier compatibility probes still match. A broader 136-case probe has
+one open padded-reference-label difference; its complete comparison fails.
 Compilation and tests pass with warnings-as-errors; makeup_c 0.1.1 still emits
 its existing uppercase-sigil deprecation when the dependency is compiled.
 Core/debug sources, tests, build inputs and frontend assets are unchanged.
@@ -39,25 +41,34 @@ OTP 29 source comparisons use its actual v0.40.4 ex_doc_otp_28 release escript,
 verified against source and release checksums. Both escripts have the same
 recorded JSON key order on OTP 29.1.1. All 38 documentation sets are frozen
 with their Makefile arguments and have been attempted. Their identical
-prepared source tree contains 13,241 files; its fingerprint is unchanged after
+prepared source tree contains 13,244 files; its fingerprint is unchanged after
 rendering. Missing Jinterface metadata, system guides and the top-level module
-index were generated with OTP's own Makefile recipes.
+index were generated with OTP's own Makefile recipes. Both runtimes now receive
+the source-only module paths and three crypto native libraries from the pinned
+OTP 29.1.1 image, after verifying identical crypto BEAM code. Each renderer builds
+its own complete OTP directory tree, with the top-level index generated last.
 
-The final OTP run has 35 successful paired builds, three sets with only known
-frontend differences (parsetools, eldap and ftp), 32 sets with other differences,
-and three failed builds. Compiler has an unresolved erl_id_trans reference.
-The reference crypto module cannot load its missing source-tree crypto.so;
-the fork emits that module. Index has unresolved source-only modules and
-redirect targets because per-set output is not yet assembled into OTP's
-directory layout. These failures do not pass parity. The run retains all
-2,581 reference files and 2,583 candidate files.
+All 38 paired builds now succeed and retain 2,583 files per renderer. Six sets
+have only known frontend differences (dialyzer, eldap, ftp, os_mon, parsetools
+and tftp); 32 have other differences. Strict parity remains 0/38. The adapter
+repairs remove 45 previously unequal shared files from the non-asset difference
+inventory, leaving 189, plus differing EDoc search and SNMP sidebar payloads.
 
-Remaining parser differences include Earmark's permissive emphasis around
-whitespace, indented-code interruption, repeated inline-attribute class order,
-newline entities and the previously recorded link-title quirks. Warning
-locations still differ, and seven self-doc unclosed-fence warnings are emitted
-only by Earmark. Full expected/actual data and commands are retained under the
-md-7 harness's experiments/017-otp-config-port directory.
+The adapter now handles permissive/escaped emphasis, literal entities,
+indented-code interruption, repeated attribute values and Unicode table padding.
+Whole-output validation also caught and repaired lost anchor attributes and
+hard breaks. Fragment reparsing includes only relevant reference definitions:
+the initial ERTS slowdown (253.6 seconds) falls to 33.5 seconds. The entire final
+round takes 98.5 seconds versus 93.9 before these changes; no throughput gain is
+claimed from these single runs.
+
+Remaining differences include loose lists and blocks after fences, HTML
+comments/autolinks, code tabs, headerless tables and padded reference labels.
+The historical title matrix now matches 31/38 cases; literal entities are fixed.
+Warning locations still differ, and seven self-doc unclosed-fence
+warnings are emitted only by Earmark. Full inputs, expected/actual output, failed
+attempts and commands are retained under the md-7 harness's
+experiments/018-otp-runtime-parity directory.
 
 The required sequence remains self-docs, OTP source docs, then all top 100 Hex
 packages by total downloads. Hex ranking/date/versions and package builds are
@@ -69,7 +80,8 @@ output matches upstream. The fork boundaries are listed in [UPSTREAM.md](UPSTREA
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Markdown parser adapter | done | Same-VM Erlang parser adapter covers CommonMark plus current GFM extensions. |
+| Markdown parser adapter | partial | Same-VM Erlang parser with ExDoc-specific dialect handling; the core CommonMark/GFM behavior is unchanged. |
+| Emphasis and attributes | partial | Reference fixtures cover whitespace and escaped delimiters, nested inline elements, repeated values, hard breaks and anchor IDs. Full OTP dialect parity remains open. |
 | Inline code | done | Inline spans use `<code class="inline">` and Earmark's whitespace folding, including line breaks. This behavior is confined to the ExDoc adapter. |
 | Extras | done | The upstream EEx template supplies exact page whitespace, source links, and previous/next navigation. The self-doc README and feature pages now match the reference main elements. URL-only extras are excluded from local previous/next navigation. |
 | Main page | done | As upstream, `index.html` and any configured `redirects` use the release's redirect template, warning when the target page does not exist. A `:main` naming an extra by file name still resolves to that extra's page. |
@@ -94,4 +106,4 @@ output matches upstream. The fork boundaries are listed in [UPSTREAM.md](UPSTREA
 | Livebook | partial | Output comments mark code blocks with the `output` class. `.livemd` extras expose the Run in Livebook badge and copy the source download; a regression checks both. Full Livebook corpus parity has not been established. |
 | Dark/light theme | partial | Upstream theme assets are shipped. Interactive browser behavior is not established by the command-based comparison. |
 | ePub | done | Archives include metadata, nav, title, extras, modules and assets, and `.build.epub` names the archive. Highlighting uses upstream's `<samp>` tokens. With the same pinned wall clock, the self-doc archive is byte-identical to the reference. |
-| List tightness | done | Tight items omit paragraph wrappers and loose items retain them. Source padding, mixed/padded task markers, marker-only openers and bare-dash setext continuations match the reference fixtures, including nested and Unicode input. |
+| List tightness | partial | Source padding, mixed/padded task markers, marker-only openers and bare-dash setext continuations match the retained fixtures. OTP still exposes loose-list and fenced-block continuation differences. |
