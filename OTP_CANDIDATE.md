@@ -118,6 +118,16 @@ and npm 12.2.0. `eqwalizer_support` is pinned at
 `01f151ca206bb019db0999a2c9c8c8aaae79bbab`, and Erlang.mk is generated from
 `beafddd3f722d8cacf857e0fed205e66d8a7a064`.
 
+Some pins are deliberately not the latest release:
+- **ESLint and plugins (ExDoc frontend):** ESLint 8.57.1, eslint-plugin-n 16.6.2
+  and eslint-plugin-promise 6.6.0. The latest Standard, 17.1.0, still declares peer
+  ranges for ESLint 8, plugin-n 15/16 and plugin-promise 6; resolving the newest
+  peers produced peer-override warnings.
+- **`eqwalizer_support`:** pinned to a commit because its release tags predate the
+  support code in use.
+- **CommonMark 0.31.2 and Unicode 17.0.0 inputs:** kept, because changing them
+  changes parser behaviour.
+
 | Command | Exit | Result | Revision |
 | --- | ---: | --- | --- |
 | `rebar3 compile`, `rebar3 xref` | 0 | 162 production modules | `1b43ace` |
