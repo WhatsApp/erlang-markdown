@@ -1,0 +1,205 @@
+{
+  "reference": "ExDoc 0.40.4 OTP 29 release, sha256 a7380157280beba3e8772edc9070f114681a807ab51cea5143516afff5ef12c8",
+  "cases": [
+    {
+      "label": "multiword backtick fence",
+      "input": "```erlang ignore\nfoo().\n```\n",
+      "html": "<p><code class=\"inline\">erlang ignore foo().</code></p>"
+    },
+    {
+      "label": "multiword tilde fence",
+      "input": "~~~erlang ignore\nfoo().\n~~~\n",
+      "html": "<p>~~~erlang ignore\nfoo().</p><pre><code class=\"makeup erlang\" translate=\"no\"></code></pre>"
+    },
+    {
+      "label": "closing bracket in link code span",
+      "input": "*   [Character escape of `]` does not work in footnote identifiers](https://github.com/github/cmark-gfm/issues/240)\\\n    — some character escapes don’t work",
+      "html": "<ul><li>  [Character escape of <code class=\"inline\">]</code> does not work in footnote identifiers](<a href=\"https://github.com/github/cmark-gfm/issues/240)%5C\">https://github.com/github/cmark-gfm/issues/240)\\</a>\n— some character escapes don’t work</li></ul>"
+    },
+    {
+      "label": "HTML quoted attribute",
+      "input": "```html\n<a title=\"a b c\">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a</span><span class=\"w\"> </span><span class=\"na\">b</span><span class=\"w\"> </span><span class=\"s\">c&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML comment and entity",
+      "input": "```html\n<!-- hello -->\n<p>&amp; a</p>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"c\">&lt;!-- hello --&gt;</span><span class=\"s\">\n</span><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">&amp;amp; a</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "padded task list",
+      "input": "-   [x] done\n-   [ ] todo",
+      "html": "<ul><li>  [x] done</li><li>  [ ] todo</li></ul>"
+    },
+    {
+      "label": "marker-only list opener",
+      "input": "-\n   text",
+      "html": "<p>-\n   text</p>"
+    },
+    {
+      "label": "unknown-language terminal newline",
+      "input": "```unknown\n  first\n    second\n```\n",
+      "html": "<pre><code class=\"unknown\">  first\n    second</code></pre>"
+    },
+    {
+      "label": "backtick following paragraph",
+      "input": "```erlang ignore\nfoo().\n```\n\nafter",
+      "html": "<p><code class=\"inline\">erlang ignore foo().</code></p><p>after</p>"
+    },
+    {
+      "label": "tilde following paragraph",
+      "input": "~~~erlang ignore\nfoo().\n~~~\n\nafter",
+      "html": "<p>~~~erlang ignore\nfoo().</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"w\">\n</span><span class=\"k\">after</span></code></pre>"
+    },
+    {
+      "label": "backtick no close",
+      "input": "```erlang ignore\nfoo().",
+      "html": "<p>```erlang ignore\nfoo().</p>"
+    },
+    {
+      "label": "tilde no close",
+      "input": "~~~erlang ignore\nfoo().",
+      "html": "<p>~~~erlang ignore\nfoo().</p>"
+    },
+    {
+      "label": "quoted backtick fence",
+      "input": "> ```erlang ignore\n> foo().\n> ```",
+      "html": "<blockquote><p><code class=\"inline\">erlang ignore foo().</code></p></blockquote>"
+    },
+    {
+      "label": "multiword spaces",
+      "input": "```erlang  \nfoo().\n```",
+      "html": "<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"nf\">foo</span><span class=\"p\" data-group-id=\"group-1\">(</span><span class=\"p\" data-group-id=\"group-1\">)</span><span class=\"p\">.</span></code></pre>"
+    },
+    {
+      "label": "backtick blank body",
+      "input": "```erlang ignore\nfoo().\n\nbar().\n```",
+      "html": "<p><code class=\"inline\">erlang ignore foo(). bar().</code></p>"
+    },
+    {
+      "label": "padded tasks mixed",
+      "input": "- [X] checked\n-  [x] padded\n-   [ ] unchecked\n- [x]  spaced",
+      "html": "<ul><li>[X] checked</li><li> [x] padded</li><li>  [ ] unchecked</li><li>[x]  spaced</li></ul>"
+    },
+    {
+      "label": "padded tasks nested",
+      "input": "> -   [X] **yes**\n> - [ ] no",
+      "html": "<blockquote><ul><li>  [X] <strong>yes</strong></li><li>[ ] no</li></ul></blockquote>"
+    },
+    {
+      "label": "ordered tasks",
+      "input": "1. [x] yes\n2.   [ ] no",
+      "html": "<ol><li>[x] yes</li><li>  [ ] no</li></ol>"
+    },
+    {
+      "label": "only list markers",
+      "input": "-\n-",
+      "html": "<p>-</p><p>-</p>"
+    },
+    {
+      "label": "marker-only opener siblings",
+      "input": "-\n   text\n- another",
+      "html": "<p>-\n   text</p><ul><li>another</li></ul>"
+    },
+    {
+      "label": "marker-only later item",
+      "input": "- first\n-\n   text",
+      "html": "<ul><li><h2>first</h2> text</li></ul>"
+    },
+    {
+      "label": "marker space opener",
+      "input": "- \n   text",
+      "html": "<ul><li> text</li></ul>"
+    },
+    {
+      "label": "marker only quote",
+      "input": "> -\n>   **text**",
+      "html": "<blockquote><p>-\n  <strong>text</strong></p></blockquote>"
+    },
+    {
+      "label": "ordered marker only",
+      "input": "1.\n   text",
+      "html": "<p>1.\n   text</p>"
+    },
+    {
+      "label": "link bracket only",
+      "input": "[a `]` b](https://example.com)",
+      "html": "<p>[a <code class=\"inline\">]</code> b](<a href=\"https://example.com\">https://example.com</a>)</p>"
+    },
+    {
+      "label": "link with suffix",
+      "input": "[a `]` b](https://example.com)\\\nnext",
+      "html": "<p>[a <code class=\"inline\">]</code> b](<a href=\"https://example.com)%5C\">https://example.com)\\</a>\nnext</p>"
+    },
+    {
+      "label": "link embedded HTML bracket",
+      "input": "[a <i title=\"]\">b</i>](https://example.com)",
+      "html": "<p>[a &lt;i title=&quot;]&quot;&gt;b&lt;/i&gt;](<a href=\"https://example.com\">https://example.com</a>)</p>"
+    },
+    {
+      "label": "link opening bracket",
+      "input": "[a `[` b](https://example.com)",
+      "html": "<p>[a <code class=\"inline\">[</code> b](<a href=\"https://example.com\">https://example.com</a>)</p>"
+    },
+    {
+      "label": "link matching brackets",
+      "input": "[a `[]` b](https://example.com)",
+      "html": "<p><a href=\"https://example.com\">a <code class=\"inline\">[]</code> b</a></p>"
+    },
+    {
+      "label": "normal link beside bracket",
+      "input": "[ok](https://good.example) [a `]` b](https://bad.example) **after**",
+      "html": "<p><a href=\"https://good.example\">ok</a> [a <code class=\"inline\">]</code> b](<a href=\"https://bad.example\">https://bad.example</a>) <strong>after</strong></p>"
+    },
+    {
+      "label": "HTML single quote",
+      "input": "```html\n<a title='a b c'>x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&#39;a</span><span class=\"w\"> </span><span class=\"na\">b</span><span class=\"w\"> </span><span class=\"s\">c&#39;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML leading attr spaces",
+      "input": "```html\n<a title=\" a  b \">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;</span><span class=\"w\"> </span><span class=\"na\">a</span><span class=\"w\">  </span><span class=\"na\">b</span><span class=\"w\"> </span><span class=\"s\">&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML attr newline",
+      "input": "```html\n<a title=\"a\nb\nc\">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a</span><span class=\"w\">\n</span><span class=\"na\">b</span><span class=\"w\">\n</span><span class=\"s\">c&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML attr tab",
+      "input": "```html\n<a title=\"a\tb\tc\">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a\tb\tc&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML attr entities",
+      "input": "```html\n<a title=\"a &amp; b\">&amp;&lt; a</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a</span><span class=\"w\"> </span><span class=\"s\">&amp;amp;</span><span class=\"w\"> </span><span class=\"s\">b&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">&amp;amp;&amp;lt; a</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML attr equals",
+      "input": "```html\n<a title=\"a=b c=d\">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a</span><span class=\"o\">=</span><span class=\"na\">b</span><span class=\"w\"> </span><span class=\"na\">c</span><span class=\"o\">=</span><span class=\"s\">d&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML attr punctuation",
+      "input": "```html\n<a title=\"a ! b\">x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"o\">=</span><span class=\"s\">&quot;a</span><span class=\"w\"> </span><span class=\"s\">!</span><span class=\"w\"> </span><span class=\"s\">b&quot;</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML entity before tag",
+      "input": "```html\nhello &amp; <p>x</p>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"s\">hello</span><span class=\"w\"> </span><span class=\"s\">&amp;amp;</span><span class=\"w\"> </span><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML multiple comments",
+      "input": "```html\n<!--a--><!--b-->\n<p>&amp;&lt; a</p>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"c\">&lt;!--a--&gt;</span><span class=\"c\">&lt;!--b--&gt;</span><span class=\"s\">\n</span><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">&amp;amp;&amp;lt; a</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">p</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "HTML unquoted spaced",
+      "input": "```html\n<a title = value empty= >x</a>\n```",
+      "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"w\"> </span><span class=\"o\">=</span><span class=\"w\"> </span><span class=\"na\">value</span><span class=\"w\"> </span><span class=\"na\">empty</span><span class=\"o\">=</span><span class=\"s\"> </span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    }
+  ]
+}

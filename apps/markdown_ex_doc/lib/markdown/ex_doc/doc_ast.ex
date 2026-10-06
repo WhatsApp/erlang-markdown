@@ -161,14 +161,8 @@ defmodule Markdown.ExDoc.DocAST do
       ast
   end
 
-  # Makeup HTML 1.0 uses text tokens for element content. Retain ExDoc 0.40.4's
-  # string colour while using the current single-pass lexer and its group IDs.
-  defp highlight_tokens(tokens, Makeup.Lexers.HTMLLexer) do
-    Enum.map(tokens, fn
-      {:text, metadata, value} -> {:string, metadata, value}
-      token -> token
-    end)
-  end
+  defp highlight_tokens(tokens, Makeup.Lexers.HTMLLexer),
+    do: Markdown.ExDoc.HTMLTokens.for_ex_doc(tokens)
 
   defp highlight_tokens(tokens, _lexer), do: tokens
 

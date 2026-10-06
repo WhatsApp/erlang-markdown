@@ -71,9 +71,11 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   @spec as_ast(String.t(), keyword()) :: {:ok | :error, ast(), [message()]}
   def as_ast(text, opts \\ []) when is_binary(text) and is_list(opts) do
-    case :markdown.to_mdast(text, parse_options(opts)) do
+    options = parse_options(opts)
+
+    case :markdown.to_mdast(text, options) do
       {:ok, mdast} ->
-        {:ok, to_doc_ast(mdast, text), []}
+        {:ok, to_doc_ast(mdast, text, options), []}
 
       {:error, message} ->
         {:error, [], [format_message(message)]}
@@ -106,11 +108,11 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:error, 1, inspect(message)}
   end
 
-  defp to_doc_ast(markdown_mdast_node(inner: inner), source) do
+  defp to_doc_ast(markdown_mdast_node(inner: inner), source, options) do
     definitions = collect_definitions(inner, %{})
 
     inner
-    |> mdast_to_ast(%{definitions: definitions, source: source})
+    |> mdast_to_ast(%{definitions: definitions, source: source, options: options})
     |> fixup()
   end
 
@@ -155,6 +157,18 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:code, [class: "inline"], [value |> String.split() |> Enum.join(" ")], %{}}
   end
 
+  defp mdast_to_ast(markdown_mdast_code(meta: {:some, _}, position: position, value: value), ctx) do
+    source = block_source(position, ctx)
+    [opening | _] = String.split(source, "\n")
+
+    if closed_fence?(source) and String.starts_with?(opening, "`") do
+      content = Regex.replace(~r/\A`+/, opening, "") <> "\n" <> value
+      [{:p, [], [{:code, [class: "inline"], [Enum.join(String.split(content), " ")], %{}}], %{}}]
+    else
+      fragment_ast(source, ctx, code_fenced: false)
+    end
+  end
+
   defp mdast_to_ast(markdown_mdast_code(value: value, lang: lang), _ctx) do
     attrs =
       case option_value(lang) do
@@ -180,7 +194,13 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         do: [start: option_value(start)],
         else: []
 
-    item_ctx = Map.put(ctx, :tight_list?, not spread)
+    task_list? =
+      not ordered? and
+        Enum.all?(vec_to_list(children), fn child ->
+          Regex.match?(~r/\A[*+-] \[[ x]\] (?:\S|$)/, source_slice(node_position(child), ctx))
+        end)
+
+    item_ctx = Map.merge(ctx, %{tight_list?: not spread, task_list?: task_list?})
 
     {tag, attrs, children_to_ast(children, item_ctx), %{}}
   end
@@ -195,7 +215,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
          ctx
        ) do
     attrs =
-      case option_value(checked) do
+      case if(ctx.task_list?, do: option_value(checked)) do
         nil -> []
         true -> [class: "checked"]
         false -> [class: "unchecked"]
@@ -204,15 +224,20 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     children =
       children
       |> children_to_ast(ctx)
+      |> restore_task_marker(checked, position, ctx)
       |> preserve_list_padding(position, ctx)
       |> maybe_unwrap_tight_list_paragraphs(ctx, spread)
 
     {:li, attrs, children, %{}}
   end
 
-  defp mdast_to_ast(markdown_mdast_link(children: children, url: url, title: title), ctx) do
-    attrs = optional_attr([href: url], :title, option_value(title))
-    {:a, attrs, children_to_ast(children, ctx), %{}}
+  defp mdast_to_ast(markdown_mdast_link(children: children, url: url, title: title) = link, ctx) do
+    if incompatible_link?(link, ctx) do
+      literal_link(source_slice(node_position(link), ctx), ctx)
+    else
+      attrs = optional_attr([href: url], :title, option_value(title))
+      {:a, attrs, children_to_ast(children, ctx), %{}}
+    end
   end
 
   defp mdast_to_ast(markdown_mdast_image(alt: alt, url: url, title: title), _ctx) do
@@ -310,7 +335,252 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp children_to_ast(children, ctx) do
     children
     |> vec_to_list()
-    |> Enum.flat_map(&node_to_ast_list(&1, ctx))
+    |> nodes_to_ast(ctx)
+  end
+
+  defp nodes_to_ast([], _ctx), do: []
+
+  defp nodes_to_ast([node | rest], ctx) do
+    inner = node_inner(node)
+
+    cond do
+      match?(markdown_mdast_code(meta: {:some, _}), inner) and
+          String.starts_with?(source_slice(node_position(inner), ctx), "~") ->
+        tilde_fence_ast(node, rest, ctx)
+
+      match?(markdown_mdast_list(), inner) and marker_only_list?(inner, ctx) ->
+        split_marker_only_list(inner, ctx) ++ nodes_to_ast(rest, ctx)
+
+      incompatible_link?(inner, ctx) and escaped_break_after?(node, rest, ctx) ->
+        literal_link(source_slice(node_position(node), ctx) <> "\\", ctx) ++
+          ["\n" | nodes_to_ast(tl(rest), ctx)]
+
+      true ->
+        node_to_ast_list(node, ctx) ++ nodes_to_ast(rest, ctx)
+    end
+  end
+
+  # Earmark's fenced-block opener accepts a single info word. Backticks then
+  # form inline code; a closing tilde line instead starts the next fenced block.
+  defp tilde_fence_ast(node, rest, ctx) do
+    position = node_position(node)
+    source = block_source(position, ctx)
+
+    if closed_fence?(source) do
+      last = node_position(List.last(rest, node))
+      combined = block_source(span(position, last), ctx)
+
+      {paragraph, fence} =
+        Enum.split(String.split(combined, "\n"), length(String.split(source, "\n")) - 1)
+
+      fragment_ast(Enum.join(paragraph, "\n"), ctx, code_fenced: false) ++
+        fragment_ast(Enum.join(fence, "\n"), ctx)
+    else
+      fragment_ast(source, ctx, code_fenced: false) ++ nodes_to_ast(rest, ctx)
+    end
+  end
+
+  defp closed_fence?(source) do
+    case String.split(source, "\n") do
+      [opening | [_ | _] = lines] ->
+        [marker] = Regex.run(~r/\A(?:`{3,}|~{3,})/, opening)
+        closing = lines |> List.last() |> String.trim()
+
+        String.starts_with?(closing, marker) and
+          String.trim(closing, binary_part(marker, 0, 1)) == ""
+
+      _ ->
+        false
+    end
+  end
+
+  defp fragment_ast(source, ctx, overrides \\ []) do
+    options = :markdown_parse_options.new([constructs: overrides], %{extend: ctx.options})
+    {:ok, markdown_mdast_node(inner: root)} = :markdown.to_mdast(source, options)
+    mdast_to_ast(root, %{ctx | source: source, options: options})
+  end
+
+  defp node_inner(markdown_mdast_node(inner: inner)), do: inner
+  defp node_inner(inner), do: inner
+  defp node_position(markdown_mdast_node() = node), do: :markdown_mdast_node.position(node)
+  defp node_position(inner), do: node_position(markdown_mdast_node(inner: inner))
+
+  defp span({:some, first}, {:some, last}),
+    do: {:some, markdown_unist_position(first, end: markdown_unist_position(last, :end))}
+
+  defp block_source({:some, position} = wrapped, ctx) do
+    column = position |> markdown_unist_position(:start) |> markdown_unist_point(:column)
+    [first | rest] = String.split(source_slice(wrapped, ctx), "\n")
+    prefix = Regex.compile!("\\A[ >\\t]{0,#{column - 1}}")
+    rest = Enum.map(rest, &Regex.replace(prefix, &1, ""))
+    Enum.join([first | rest], "\n")
+  end
+
+  defp marker_only?(node, ctx),
+    do: Regex.match?(~r/\A(?:[*+-]|\d+[.)])(?:\r?\n|$)/, source_slice(node_position(node), ctx))
+
+  defp marker_only_list?(markdown_mdast_list(children: children), ctx),
+    do: Enum.any?(vec_to_list(children), &marker_only?(&1, ctx))
+
+  defp split_marker_only_list(markdown_mdast_list(children: children) = list, ctx) do
+    children
+    |> vec_to_list()
+    |> merge_setext_markers(ctx)
+    |> Enum.chunk_by(&marker_only?(&1, ctx))
+    |> Enum.flat_map(fn items ->
+      if marker_only?(hd(items), ctx) do
+        Enum.flat_map(items, fn item ->
+          source = block_source(node_position(item), ctx)
+
+          # These are paragraph continuations, so retain their visible padding.
+          source =
+            Regex.replace(~r/\n([ \t]+)/, source, fn _, spaces ->
+              "\n" <>
+                String.replace(spaces, [" ", "\t"], fn
+                  " " -> "&#32;"
+                  "\t" -> "&#9;"
+                end)
+            end)
+
+          fragment_ast(source, ctx, list_item: false, heading_setext: false)
+        end)
+      else
+        [mdast_to_ast(markdown_mdast_list(list, children: :markdown_vec.from_list(items)), ctx)]
+      end
+    end)
+  end
+
+  # A bare dash after list text is Earmark's setext underline, not a new item.
+  defp merge_setext_markers(items, ctx) do
+    items
+    |> Enum.reduce([], fn item, acc ->
+      case acc do
+        [previous | rest] ->
+          case merge_setext_item(previous, item, ctx) do
+            nil -> [item | acc]
+            merged -> [merged | rest]
+          end
+
+        [] ->
+          [item]
+      end
+    end)
+    |> Enum.reverse()
+  end
+
+  defp merge_setext_item(previous, item, ctx) do
+    markdown_mdast_list_item(children: before) = previous_inner = node_inner(previous)
+    markdown_mdast_list_item(children: after_children) = node_inner(item)
+    before = vec_to_list(before)
+
+    with true <- Regex.match?(~r/\A-(?:\r?\n|$)/, source_slice(node_position(item), ctx)),
+         markdown_mdast_paragraph(children: content, position: position) <-
+           node_inner(List.last(before)) do
+      heading =
+        markdown_mdast_node(
+          inner: markdown_mdast_heading(children: content, position: position, depth: 2)
+        )
+
+      after_children =
+        prepend_paragraph_padding(
+          vec_to_list(after_children),
+          empty_item_padding(node_position(item), ctx)
+        )
+
+      children = :markdown_vec.from_list(Enum.drop(before, -1) ++ [heading | after_children])
+      position = span(node_position(previous), node_position(item))
+
+      markdown_mdast_node(previous,
+        inner: markdown_mdast_list_item(previous_inner, children: children, position: position)
+      )
+    else
+      _ -> nil
+    end
+  end
+
+  defp prepend_paragraph_padding([node | rest], padding) when padding != "" do
+    case node_inner(node) do
+      markdown_mdast_paragraph(children: children) = paragraph ->
+        prefix = markdown_mdast_node(inner: markdown_mdast_text(value: padding, position: :none))
+        children = :markdown_vec.from_list([prefix | vec_to_list(children)])
+
+        [
+          markdown_mdast_node(node,
+            inner: markdown_mdast_paragraph(paragraph, children: children)
+          )
+          | rest
+        ]
+
+      _ ->
+        [node | rest]
+    end
+  end
+
+  defp prepend_paragraph_padding(children, _padding), do: children
+
+  defp empty_item_padding(position, ctx) do
+    case Regex.run(~r/\A([*+-]|\d+[.)])[ \t]*\r?\n([ ]+)/, block_source(position, ctx)) do
+      [_, marker, padding] ->
+        String.duplicate(" ", max(byte_size(padding) - byte_size(marker) - 1, 0))
+
+      nil ->
+        ""
+    end
+  end
+
+  defp incompatible_link?(markdown_mdast_link(position: position), ctx) do
+    case Regex.run(~r/\A\[(.*)\]\(/s, source_slice(position, ctx)) do
+      [_, label] ->
+        label
+        |> String.replace(~r/\\./s, "")
+        |> String.graphemes()
+        |> Enum.reduce_while(0, fn
+          "]", 0 -> {:halt, :unbalanced}
+          "]", depth -> {:cont, depth - 1}
+          "[", depth -> {:cont, depth + 1}
+          _, depth -> {:cont, depth}
+        end)
+        |> Kernel.!=(0)
+
+      nil ->
+        false
+    end
+  end
+
+  defp incompatible_link?(_node, _ctx), do: false
+
+  defp escaped_break_after?(node, [next | _], ctx) do
+    {:some, position} = node_position(node)
+    offset = position |> markdown_unist_position(:end) |> markdown_unist_point(:offset)
+
+    match?(markdown_mdast_break(), node_inner(next)) and
+      binary_part(ctx.source, offset, 1) == "\\"
+  end
+
+  defp escaped_break_after?(_node, [], _ctx), do: false
+
+  defp literal_link(source, ctx) do
+    [{:p, _, children, _}] =
+      fragment_ast(source, ctx, label_start_link: false, gfm_autolink_literal: false)
+
+    Enum.flat_map(children, fn
+      text when is_binary(text) -> literal_autolinks(text)
+      node -> [node]
+    end)
+  end
+
+  defp literal_autolinks(text) do
+    ~r/(https?:\/\/[^\s<]+)/u
+    |> Regex.split(text, include_captures: true, trim: true)
+    |> Enum.flat_map(fn part ->
+      if String.starts_with?(part, ["http://", "https://"]) do
+        url = String.trim_trailing(part, ")")
+        suffix = binary_part(part, byte_size(url), byte_size(part) - byte_size(url))
+        [{:a, [href: URI.encode(url)], [url], %{}}] ++ if(suffix == "", do: [], else: [suffix])
+      else
+        [part]
+      end
+    end)
   end
 
   defp node_to_ast_list(node, ctx) do
@@ -358,15 +628,26 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   # Earmark removes one separator after a list marker. MDAST treats the rest as
   # indentation, so recover it from the source for ExDoc's rendered paragraph.
+  defp restore_task_marker([{:p, attrs, children, meta} | rest], {:some, _}, position, ctx)
+       when not ctx.task_list? do
+    [_, marker] =
+      Regex.run(~r/\A(?:[*+-]|\d+[.)])[ \t]+(\[[xX ]\][ \t])/, source_slice(position, ctx))
+
+    [{:p, attrs, prepend_text(marker, children), meta} | rest]
+  end
+
+  defp restore_task_marker(children, _checked, _position, _ctx), do: children
+
   defp preserve_list_padding([{:p, attrs, children, meta} | rest], position, ctx) do
     case Regex.run(~r/\A(?:[*+-]|\d+[.)]) ([ ]+)(?=\S)/, source_slice(position, ctx)) do
       [_, padding] -> [{:p, attrs, prepend_text(padding, children), meta} | rest]
-      nil -> [{:p, attrs, children, meta} | rest]
+      nil -> [{:p, attrs, prepend_text(empty_item_padding(position, ctx), children), meta} | rest]
     end
   end
 
   defp preserve_list_padding(children, _position, _ctx), do: children
 
+  defp prepend_text("", children), do: children
   defp prepend_text(prefix, [text | rest]) when is_binary(text), do: [prefix <> text | rest]
   defp prepend_text(prefix, children), do: [prefix | children]
 
