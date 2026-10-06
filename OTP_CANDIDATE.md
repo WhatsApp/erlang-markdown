@@ -157,6 +157,56 @@ tool artifacts:
 
 Core modules have none.
 
+## Test suites
+
+The full OTP 29 CT run at `1b43ace` executed all 89 suites: 87 in
+`markdown_test` and one in each external comparison app. Classification follows
+the asserted contract, using compiled imports, helper/callback dependencies and
+source assertions. Counts below are CT cases, not individual PropEr samples;
+a mixed suite's entire case count stays in that class. Suite names abbreviate
+`markdown_<name>_SUITE`.
+
+| Class | Suites | Cases | Suite names (cases) |
+| --- | ---: | ---: | --- |
+| Public behavior | 71 | 2,515 | `attention` (133), `autolink` (42), `basic` (12), `block_quote` (34), `character_escape` (13), `character_reference` (31), `code_fenced` (47), `code_indented` (29), `code_text` (28), `commonmark` (652), `definition` (80), `doc_labels` (10), `earmark_code` (4), `earmark_escape` (2), `earmark_footnote` (3), `earmark_html` (5), `earmark_ial` (79), `earmark_image` (3), `earmark_link` (4), `earmark_list` (4), `earmark_math` (3), `ex_doc_admonition` (4), `ex_doc_autolink` (14), `ex_doc_headers` (4), `ex_doc_highlight` (4), `ex_doc_livebook` (5), `ex_doc_math` (2), `ex_doc_nofollow` (4), `ex_doc_sectionize` (1), `frontmatter` (22), `fuzz` (19), `gfm_autolink_literal` (62), `gfm_footnote` (50), `gfm_strikethrough` (17), `gfm_table` (66), `gfm_tagfilter` (6), `gfm_task_list_item` (9), `hard_break_escape` (8), `hard_break_trailing` (19), `heading_atx` (35), `heading_setext` (47), `html_flow` (151), `html_text` (69), `ial` (12), `image` (37), `link_reference` (60), `link_resource` (76), `list` (95), `markdown_it_container` (4), `markdown_it_emoji` (5), `markdown_it_mark` (11), `markdown_it_pathological` (7), `markdown_it_sup` (6), `math_flow` (40), `math_text` (27), `mdex_html` (1), `mdx_esm` (49), `mdx_expression_flow` (40), `mdx_expression_text` (39), `misc_bom` (2), `misc_dangerous_html` (3), `misc_dangerous_protocol` (34), `misc_default_line_ending` (6), `misc_line_ending` (31), `misc_soft_break` (2), `misc_tabs` (44), `misc_url` (6), `misc_zero` (5), `options` (5), `text` (3), `thematic_break` (29) |
+| Internal representation | 6 | 19 | `event` (4), `util_encode` (2), `util_sanitize_uri` (4), `util_unicode` (4), `vec` (4), `vec_spbt` (1) |
+| Mixed | 7 | 76 | `extension` (15), `low_level` (18), `mdast_basic` (10), `mdast_node` (16), `mdx_jsx_flow` (7), `public_api` (6), `util_normalize_identifier` (4) |
+| Development tooling | 3 | 19 | `debug` (5), `e2e_html` (10), `formatter` (4) |
+| External oracle | 2 | 5 | `e2e_markdown_rs` (2), `e2e_pandoc` (3) |
+
+Public behavior covers HTML, documented Mdast values, options and extension
+results. Some fixtures use internal constructors or vector accessors to build
+or traverse those values; this does not add those helper modules to the proposed
+API. In particular, expected trees built through `vec!` do not assert the
+vector's backing fields. ExDoc/Earmark/markdown-it fixture suites test parser or
+extension output; `e2e_html` tests the development comparator itself.
+
+The mixed suites contain these internal checks alongside public behavior:
+
+- `extension`: event-name guards and records, and parser flow/text hooks through
+  `markdown_parser:parse/2` and event names.
+- `low_level`: point/position conversions, attempt/state/subresult defaults,
+  event and tokenizer invariants, and option/Unicode/character utilities. The
+  `markdown_message` creation and formatting case is public behavior.
+- `mdast_basic`: `markdown_mdast_equiv` normalization/equivalence laws in
+  `prop_normalize_is_idempotent`, `prop_equivalent_to_normalized` and
+  `prop_parsed_document_normalizes_positions`; these are test-model contracts.
+- `mdast_node`: compile-context defaults, direct parser/compiler calls, the
+  reference constructor and explicit `markdown_vec` record checks.
+- `mdx_jsx_flow`: `serialize_abbreviated_tag/1` assertions in the compile-context
+  error case and a vector-record check in `assert_non_empty_stops/2`.
+- `public_api`: the two `test_parse_*` cases check parse-state fields/bytes and
+  internal event names.
+- `util_normalize_identifier`: three utility/property cases; the fourth checks
+  spaced-reference matching through public HTML output.
+
+Internal-representation tests and the internal parts of mixed suites are not API
+promises; they may evolve with implementation changes while preserving public
+behavior. This documentation-only classification changes no case, assertion or
+generator. All 2,634 cases remain in full CT: 2,631 passed, the same three Pandoc
+cases failed, and none skipped. The 179 test-profile analysis warnings above
+remain unchanged.
+
 ## Size and performance
 
 Core is every tracked `.erl` and `.hrl` file under `apps/markdown/src` and
