@@ -55,7 +55,34 @@ defmodule MarkdownExDoc.CLITest do
     assert contents =~ "API Reference"
     assert contents =~ ~s(class="heading-with-actions top-heading")
     refute contents =~ "markdown-ex-doc-stub"
+    refute contents =~ ~s(<meta name="robots" content="noindex">)
     refute File.exists?(Path.join(output, "stub.epub"))
+  end
+
+  test "api_reference_noindex applies only to the API index", %{tmp: tmp} do
+    ebin = write_chunk(tmp, :demo_module)
+    output = Path.join(tmp, "doc")
+    config = Path.join(tmp, "docs.config")
+    File.write!(config, "{api_reference_noindex, true}.\n")
+
+    capture_io(fn ->
+      MarkdownExDoc.CLI.main([
+        "demo",
+        "1.2.3",
+        ebin,
+        "--quiet",
+        "--output",
+        output,
+        "--config",
+        config
+      ])
+    end)
+
+    assert File.read!(Path.join(output, "api-reference.html")) =~
+             ~s(<meta name="robots" content="noindex">)
+
+    refute File.read!(Path.join(output, "demo_module.html")) =~
+             ~s(<meta name="robots" content="noindex">)
   end
 
   test "copies the selected built html asset output", %{tmp: tmp} do
@@ -441,6 +468,87 @@ defmodule MarkdownExDoc.CLITest do
     assert footer_pos < index_of(contents, "</footer>")
     assert body_pos < index_of(contents, "</body>")
     assert footer_pos < body_pos
+  end
+
+  test "EPUB package metadata is reproducible with SOURCE_DATE_EPOCH", %{tmp: tmp} do
+    restore_source_date_epoch_on_exit()
+    System.put_env("SOURCE_DATE_EPOCH", "946684800")
+    ebin = write_chunk(tmp, :demo_module)
+    output = Path.join(tmp, "doc")
+
+    render = fn version ->
+      capture_io(fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          version,
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "-f",
+          "epub"
+        ])
+      end)
+
+      epub_entries(Path.join(output, "demo.epub"))["OEBPS/content.opf"]
+    end
+
+    first = render.("1.2.3")
+    second = render.("1.2.3")
+    next_version = render.("1.2.4")
+
+    assert first == second
+    assert first =~ ~s(<meta property="dcterms:modified">2000-01-01T00:00:00Z</meta>)
+    assert [identifier] = Regex.run(~r/urn:uuid:[0-9a-f-]+/, first)
+    refute next_version =~ identifier
+  end
+
+  test "EPUB falls back to the current time for missing or invalid SOURCE_DATE_EPOCH", %{tmp: tmp} do
+    restore_source_date_epoch_on_exit()
+    ebin = write_chunk(tmp, :demo_module)
+    output = Path.join(tmp, "doc")
+
+    for epoch <- [nil, "invalid", "946684800 trailing"] do
+      if epoch,
+        do: System.put_env("SOURCE_DATE_EPOCH", epoch),
+        else: System.delete_env("SOURCE_DATE_EPOCH")
+
+      before = System.os_time(:second)
+
+      capture_io(fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "1.2.3",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "-f",
+          "epub"
+        ])
+      end)
+
+      content = epub_entries(Path.join(output, "demo.epub"))["OEBPS/content.opf"]
+
+      assert [_, timestamp] =
+               Regex.run(~r/<meta property="dcterms:modified">([^<]+)<\/meta>/, content)
+
+      assert {:ok, datetime, 0} = DateTime.from_iso8601(timestamp)
+      assert DateTime.to_unix(datetime) >= before
+      assert DateTime.to_unix(datetime) <= System.os_time(:second)
+    end
+  end
+
+  defp restore_source_date_epoch_on_exit do
+    original = System.get_env("SOURCE_DATE_EPOCH")
+
+    on_exit(fn ->
+      if original do
+        System.put_env("SOURCE_DATE_EPOCH", original)
+      else
+        System.delete_env("SOURCE_DATE_EPOCH")
+      end
+    end)
   end
 
   test "absent before_closing hooks leave the page free of injected markup", %{tmp: tmp} do

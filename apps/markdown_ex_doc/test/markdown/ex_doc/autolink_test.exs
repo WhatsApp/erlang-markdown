@@ -146,6 +146,26 @@ defmodule Markdown.ExDoc.AutolinkTest do
   end
 
   describe "custom links" do
+    test "uses package subdomains for external module and extra links" do
+      config = config(:markdown_options)
+
+      assert Autolink.app_module_url(:ex_doc, Makeup.Lexers.ErlangLexer, config) ==
+               "https://makeup-erlang.hexdocs.pm/Makeup.Lexers.ErlangLexer.html#content"
+
+      assert Autolink.url("e:makeup_erlang:README.md#intro", :custom_link, config) ==
+               "https://makeup-erlang.hexdocs.pm/README.html#intro"
+    end
+
+    test "keeps explicit dependency URLs for module and extra links" do
+      config = config(:markdown_options, deps: [makeup_erlang: "https://docs.example/erlang/"])
+
+      assert Autolink.app_module_url(:ex_doc, Makeup.Lexers.ErlangLexer, config) ==
+               "https://docs.example/erlang/Makeup.Lexers.ErlangLexer.html#content"
+
+      assert Autolink.url("e:makeup_erlang:README.md#intro", :custom_link, config) ==
+               "https://docs.example/erlang/README.html#intro"
+    end
+
     test "removes and warns on an undefined custom reference" do
       assert Autolink.url("does_not_exist/9", :custom_link, config(:markdown_options)) ==
                :remove_link

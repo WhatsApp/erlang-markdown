@@ -104,6 +104,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
   defp normalize_config(config) do
     defaults = %{
       api_reference: true,
+      api_reference_noindex: false,
       authors: nil,
       before_closing_body_tag: &__MODULE__.before_closing_tag/1,
       before_closing_footer_tag: &__MODULE__.before_closing_tag/1,

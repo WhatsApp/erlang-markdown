@@ -12,8 +12,9 @@ HTML AST tuples is documented in `ADAPTER.md`.
 
 ## Toolchain
 
-- Erlang/OTP 28.
-- Elixir 1.19 paired with OTP 28 (the version that ships with Erlang/OTP 28).
+- Erlang/OTP 29.1.1.
+- Elixir/Mix 1.20.4, built for OTP 29.
+- Node 26.10.0 and npm 12.2.0 for frontend assets.
 - No `earmark`, no `earmark_parser`. The adapter calls
   `:markdown.to_mdast/2` in the same BEAM VM.
 
@@ -72,9 +73,16 @@ under `assets/` change, rebuild the generated formatter assets from this
 directory:
 
 ```
-npm install --prefix assets
+npm ci --prefix assets
 npm run --prefix assets build
 ```
+
+The fork incorporates ExDoc v0.40.4's relevant updates. Set
+`{api_reference_noindex, true}` in `docs.config` to exclude the API Reference
+page from search-engine indexing; other module pages remain indexable. EPUB
+metadata uses a stable project/version identifier and honors `SOURCE_DATE_EPOCH`.
+See `UPSTREAM.md` for the exact source and `PARITY.md` for verified behavior and
+remaining differences.
 
 ## Rendering math and Mermaid
 

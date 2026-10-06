@@ -144,7 +144,7 @@ defmodule Markdown.ExDoc.DocAST do
     |> pre_code()
     |> Makeup.highlight_inner_html(
       lexer: lexer,
-      lexer_options: lexer_opts,
+      lexer_options: Keyword.put_new(lexer_opts, :group_prefix, "group"),
       formatter_options: opts
     )
     |> fun.()

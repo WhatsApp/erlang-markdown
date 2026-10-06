@@ -36,6 +36,15 @@ defmodule Markdown.ExDoc.DocASTTest do
     assert DocAST.highlight(ast, @erlang) == ast
   end
 
+  test "highlighted grouping identifiers are reproducible" do
+    ast = {:pre, [], [{:code, [class: "erlang"], ["hello(Name) -> [Name]."], %{}}], %{}}
+    first = ast |> DocAST.highlight(@erlang) |> DocAST.to_html()
+    second = ast |> DocAST.highlight(@erlang) |> DocAST.to_html()
+
+    assert first =~ "data-group-id="
+    assert first == second
+  end
+
   test "sectionizes nested h2 and h3 ranges" do
     ast = [
       {:p, [], ["Intro"], %{}},

@@ -171,6 +171,7 @@ defmodule MarkdownExDoc.CLI do
     %{
       project: to_string(project),
       version: to_string(version),
+      api_reference_noindex: opts[:api_reference_noindex] || false,
       assets: opts[:assets] || [],
       authors: opts[:authors],
       language: string_opt(opts[:language], "en"),
