@@ -1,0 +1,680 @@
+{
+  "reference": "ExDoc v0.40.4 ex_doc_otp_28; EarmarkParser 1.4.46",
+  "cases": [
+    {
+      "label": "bullet continuation 0",
+      "input": "- one\ntwo\n",
+      "html": "<ul><li>one\ntwo</li></ul>"
+    },
+    {
+      "label": "bullet continuation 1",
+      "input": "- one\n two\n",
+      "html": "<ul><li>one\ntwo</li></ul>"
+    },
+    {
+      "label": "bullet continuation 2",
+      "input": "- one\n  two\n",
+      "html": "<ul><li>one\ntwo</li></ul>"
+    },
+    {
+      "label": "bullet continuation 3",
+      "input": "- one\n   two\n",
+      "html": "<ul><li>one\n two</li></ul>"
+    },
+    {
+      "label": "bullet continuation 4",
+      "input": "- one\n    two\n",
+      "html": "<ul><li>one\n  two</li></ul>"
+    },
+    {
+      "label": "bullet continuation 5",
+      "input": "- one\n     two\n",
+      "html": "<ul><li>one\n   two</li></ul>"
+    },
+    {
+      "label": "bullet continuation 6",
+      "input": "- one\n      two\n",
+      "html": "<ul><li>one<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre></li></ul>"
+    },
+    {
+      "label": "paragraph continuation 0",
+      "input": "one\ntwo\n",
+      "html": "<p>one\ntwo</p>"
+    },
+    {
+      "label": "paragraph continuation 1",
+      "input": "one\n two\n",
+      "html": "<p>one\n two</p>"
+    },
+    {
+      "label": "paragraph continuation 2",
+      "input": "one\n  two\n",
+      "html": "<p>one\n  two</p>"
+    },
+    {
+      "label": "paragraph continuation 3",
+      "input": "one\n   two\n",
+      "html": "<p>one\n   two</p>"
+    },
+    {
+      "label": "paragraph continuation 4",
+      "input": "one\n    two\n",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre>"
+    },
+    {
+      "label": "empty anchor",
+      "input": "[](){: #host }",
+      "html": "<p><a href=\"\" id=\"host\"></a></p>"
+    },
+    {
+      "label": "anchor id class",
+      "input": "[link](target){: #host .blue}",
+      "html": "<p><a class=\"blue\" href=\"target\" id=\"host\">link</a></p>"
+    },
+    {
+      "label": "anchor class id",
+      "input": "[link](target){: .blue #host}",
+      "html": "<p><a class=\"blue\" href=\"target\" id=\"host\">link</a></p>"
+    },
+    {
+      "label": "anchor overwrite",
+      "input": "[link](target \"title\"){: href=\"other\" title=\"next\" #host}",
+      "html": "<p><a href=\"target other\" id=\"host\" title=\"title next\">link</a></p>"
+    },
+    {
+      "label": "code class merge",
+      "input": "`x`{: .blue #host}",
+      "html": "<p><code class=\"inline blue\" id=\"host\">x</code></p>"
+    },
+    {
+      "label": "two classes",
+      "input": "[link](target){: .blue .green}",
+      "html": "<p><a class=\"green blue\" href=\"target\">link</a></p>"
+    },
+    {
+      "label": "block attributes",
+      "input": "paragraph\n{: #id .blue}\n",
+      "html": "<p class=\"blue\" id=\"id\">paragraph</p>"
+    },
+    {
+      "label": "bold attributes",
+      "input": "**text**{: #id .blue}",
+      "html": "<p><strong class=\"blue\" id=\"id\">text</strong></p>"
+    },
+    {
+      "label": "ordered continuation",
+      "input": "12. one\n     two\n",
+      "html": "<ol start=\"12\"><li>one\n two</li></ol>"
+    },
+    {
+      "label": "nested continuation",
+      "input": "- one\n  - two\n     three\n",
+      "html": "<ul><li>one<ul><li>two\n three</li></ul></li></ul>"
+    },
+    {
+      "label": "quote continuation",
+      "input": "> one\n>   two\n",
+      "html": "<blockquote><p>one\n  two</p></blockquote>"
+    },
+    {
+      "label": "quote list continuation",
+      "input": "> - one\n>    two\n",
+      "html": "<blockquote><ul><li>one\n two</li></ul></blockquote>"
+    },
+    {
+      "label": "loose continuation",
+      "input": "- one\n\n   two\n    three\n",
+      "html": "<ul><li><p>one</p><p> two\n  three</p></li></ul>"
+    },
+    {
+      "label": "inline continuation",
+      "input": "- *one*\n   *two*\n",
+      "html": "<ul><li><em>one</em>\n <em>two</em></li></ul>"
+    },
+    {
+      "label": "unknown newline entity",
+      "input": "- one&#10;  two\n   three\n",
+      "html": "<ul><li>one&amp;#10;  two\n three</li></ul>"
+    },
+    {
+      "label": "escaped stars spaced",
+      "input": "\\*** warning \\***\n",
+      "html": "<p>*<strong> warning *</strong></p>"
+    },
+    {
+      "label": "escaped stars tight",
+      "input": "\\***warning\\***\n",
+      "html": "<p>*<strong>warning*</strong></p>"
+    },
+    {
+      "label": "escaped stars open",
+      "input": "\\*** warning ***\n",
+      "html": "<p>*<strong> warning *</strong></p>"
+    },
+    {
+      "label": "stars spaced",
+      "input": "*** warning ***\n",
+      "html": "<p><strong><em> warning </em></strong></p>"
+    },
+    {
+      "label": "strong spaced",
+      "input": "** warning **\n",
+      "html": "<p><strong> warning </strong></p>"
+    },
+    {
+      "label": "strong left space",
+      "input": "** warning**\n",
+      "html": "<p><strong> warning</strong></p>"
+    },
+    {
+      "label": "strong right space",
+      "input": "**warning **\n",
+      "html": "<p><strong>warning </strong></p>"
+    },
+    {
+      "label": "emphasis spaced",
+      "input": "* warning *\n",
+      "html": "<ul><li>warning *</li></ul>"
+    },
+    {
+      "label": "escaped underscores",
+      "input": "\\___ warning \\___\n",
+      "html": "<p>_<strong> warning _</strong></p>"
+    },
+    {
+      "label": "edoc see also",
+      "input": "_See also: _[x](target).",
+      "html": "<p><em>See also: </em><a href=\"target\">x</a>.</p>"
+    },
+    {
+      "label": "underscore whitespace both",
+      "input": "_ warning _",
+      "html": "<p><em> warning </em></p>"
+    },
+    {
+      "label": "underscore leading whitespace",
+      "input": "_ warning_",
+      "html": "<p><em> warning</em></p>"
+    },
+    {
+      "label": "underscore trailing whitespace",
+      "input": "_warning _",
+      "html": "<p><em>warning </em></p>"
+    },
+    {
+      "label": "star leading whitespace",
+      "input": "* warning*",
+      "html": "<ul><li>warning*</li></ul>"
+    },
+    {
+      "label": "star trailing whitespace",
+      "input": "*warning *",
+      "html": "<p><em>warning </em></p>"
+    },
+    {
+      "label": "triple tight",
+      "input": "***warning***",
+      "html": "<p><strong><em>warning</em></strong></p>"
+    },
+    {
+      "label": "triple nested mixed",
+      "input": "***a `b` c***",
+      "html": "<p><strong><em>a <code class=\"inline\">b</code> c</em></strong></p>"
+    },
+    {
+      "label": "strong inline code",
+      "input": "**`warn` | `warn_types` **{: #warning }  \nAfter.",
+      "html": "<p><strong id=\"warning\"><code class=\"inline\">warn</code> | <code class=\"inline\">warn_types</code> </strong><br/>After.</p>"
+    },
+    {
+      "label": "underscore numeric wildcard",
+      "input": "3.0._ and 3.1._.",
+      "html": "<p>3.0.<em> and 3.1.</em>.</p>"
+    },
+    {
+      "label": "escaped stars double",
+      "input": "\\**a\\**",
+      "html": "<p>*<em>a*</em></p>"
+    },
+    {
+      "label": "escaped stars close",
+      "input": "**a\\**",
+      "html": "<p><strong>a\\</strong></p>"
+    },
+    {
+      "label": "escaped emphasis open",
+      "input": "\\*a*",
+      "html": "<p>*a*</p>"
+    },
+    {
+      "label": "escaped emphasis close",
+      "input": "*a\\*",
+      "html": "<p><em>a\\</em></p>"
+    },
+    {
+      "label": "emphasis escaped content",
+      "input": "*a\\*b*",
+      "html": "<p><em>a\\</em>b*</p>"
+    },
+    {
+      "label": "strong escaped content",
+      "input": "**a\\**b**",
+      "html": "<p><strong>a\\</strong>b**</p>"
+    },
+    {
+      "label": "emphasis spaced code",
+      "input": "_See `also`: _",
+      "html": "<p><em>See <code class=\"inline\">also</code>: </em></p>"
+    },
+    {
+      "label": "emphasis nested space",
+      "input": "**a _b _ c**",
+      "html": "<p><strong>a <em>b </em> c</strong></p>"
+    },
+    {
+      "label": "space emphasis list",
+      "input": "- ** warning **\n",
+      "html": "<ul><li><strong> warning </strong></li></ul>"
+    },
+    {
+      "label": "space emphasis quote",
+      "input": "> ** warning **\n",
+      "html": "<blockquote><p><strong> warning </strong></p></blockquote>"
+    },
+    {
+      "label": "space emphasis heading",
+      "input": "# ** warning **\n",
+      "html": "<h1><strong> warning </strong></h1>"
+    },
+    {
+      "label": "literal underscore word",
+      "input": "foo_bar_baz",
+      "html": "<p>foo_bar_baz</p>"
+    },
+    {
+      "label": "literal escaped strong",
+      "input": "\\*\\*a\\*\\*",
+      "html": "<p>**a**</p>"
+    },
+    {
+      "label": "entity stars",
+      "input": "&#42;&#42; warning &#42;&#42;",
+      "html": "<p>&amp;#42;&amp;#42; warning &amp;#42;&amp;#42;</p>"
+    },
+    {
+      "label": "code stars",
+      "input": "`** warning **`",
+      "html": "<p><code class=\"inline\">** warning **</code></p>"
+    },
+    {
+      "label": "url stars",
+      "input": "[x](https://example.com/**foo**)",
+      "html": "<p><a href=\"https://example.com/**foo**\">x</a></p>"
+    },
+    {
+      "label": "strong break",
+      "input": "**a\n b**",
+      "html": "<p><strong>a\n b</strong></p>"
+    },
+    {
+      "label": "underscore double whitespace",
+      "input": "__ warning __",
+      "html": "<p><strong> warning </strong></p>"
+    },
+    {
+      "label": "triple whitespace with suffix",
+      "input": "*** warning *** suffix",
+      "html": "<p><strong><em> warning </em></strong> suffix</p>"
+    },
+    {
+      "label": "four stars",
+      "input": "****warning****",
+      "html": "<p><strong><strong>warning</strong></strong></p>"
+    },
+    {
+      "label": "punctuation strong",
+      "input": "** a **, ** b **!",
+      "html": "<p><strong> a </strong>, <strong> b </strong>!</p>"
+    },
+    {
+      "label": "inline html emphasis",
+      "input": "**<span> a </span> **",
+      "html": "<p><strong>&lt;span&gt; a &lt;/span&gt; </strong></p>"
+    },
+    {
+      "label": "source nbsp table",
+      "input": "| a | b |\n| - | - |\n| 1 | 2  |",
+      "html": "<table><thead><tr><th style=\"text-align: left;\">a</th><th style=\"text-align: left;\">b</th></tr></thead><tbody><tr><td style=\"text-align: left;\">1</td><td style=\"text-align: left;\">2</td></tr></tbody></table>"
+    },
+    {
+      "label": "entity nbsp table",
+      "input": "| a | b |\n| - | - |\n|&nbsp;1 | 2&nbsp; |",
+      "html": "<table><thead><tr><th style=\"text-align: left;\">a</th><th style=\"text-align: left;\">b</th></tr></thead><tbody><tr><td style=\"text-align: left;\">&amp;nbsp;1</td><td style=\"text-align: left;\">2&amp;nbsp;</td></tr></tbody></table>"
+    },
+    {
+      "label": "source nbsp paragraph",
+      "input": " text ",
+      "html": "<p> text </p>"
+    },
+    {
+      "label": "fenced tabs",
+      "input": "```text\ntry E catch _:A:A -> A\n\t    end.\n```",
+      "html": "<pre><code class=\"text\">try E catch _:A:A -&gt; A\n\t    end.</code></pre>"
+    },
+    {
+      "label": "inline ial line continuation",
+      "input": "[](){: #anchor }\n continuation",
+      "html": "<p><a href=\"\" id=\"anchor\"></a>\n continuation</p>"
+    },
+    {
+      "label": "classes three",
+      "input": "[x](y){: .one .two .three}",
+      "html": "<p><a class=\"three two one\" href=\"y\">x</a></p>"
+    },
+    {
+      "label": "class full and shortcut",
+      "input": "[x](y){: class=\"one two\" .three}",
+      "html": "<p><a class=\"three one two\" href=\"y\">x</a></p>"
+    },
+    {
+      "label": "classes block",
+      "input": "paragraph\n{: .one .two .three}",
+      "html": "<p class=\"three two one\">paragraph</p>"
+    },
+    {
+      "label": "class base",
+      "input": "`x`{: .one .two}",
+      "html": "<p><code class=\"inline twoone\">x</code></p>"
+    },
+    {
+      "label": "attributes duplicate id",
+      "input": "[x](y){: #one #two}",
+      "html": "<p><a href=\"y\" id=\"two one\">x</a></p>"
+    },
+    {
+      "label": "attributes duplicate title",
+      "input": "[x](y \"base\"){: title=\"one\" title=\"two\"}",
+      "html": "<p><a href=\"y\" title=\"base twoone\">x</a></p>"
+    },
+    {
+      "label": "paragraph code then text",
+      "input": "one\n    two\nthree",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre><p>three</p>"
+    },
+    {
+      "label": "paragraph code inline",
+      "input": "one\n    *two*\n    **three**",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"o\">*</span><span class=\"ss\">two</span><span class=\"o\">*</span><span class=\"w\">\n</span><span class=\"o\">*</span><span class=\"o\">*</span><span class=\"ss\">three</span><span class=\"o\">*</span><span class=\"o\">*</span></code></pre>"
+    },
+    {
+      "label": "list indented code siblings",
+      "input": "- one\n      two\n- three",
+      "html": "<ul><li>one<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre></li><li>three</li></ul>"
+    },
+    {
+      "label": "padded list code",
+      "input": "-   one\n        two\n",
+      "html": "<ul><li>  one<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre></li></ul>"
+    },
+    {
+      "label": "nested list code",
+      "input": "- one\n  - two\n        three\n",
+      "html": "<ul><li>one<ul><li>two<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">three</span></code></pre></li></ul></li></ul>"
+    },
+    {
+      "label": "loose list code",
+      "input": "- one\n\n      two\n\n  three\n",
+      "html": "<ul><li><p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre><p>three</p></li></ul>"
+    },
+    {
+      "label": "quote code interruption",
+      "input": "> one\n>     two\n",
+      "html": "<blockquote><p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre></blockquote>"
+    },
+    {
+      "label": "quote list code interruption",
+      "input": "> - one\n>       two\n",
+      "html": "<blockquote><ul><li>one<pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre></li></ul></blockquote>"
+    },
+    {
+      "label": "code interruption link",
+      "input": "one\n    [two](url)\nthree",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">[</span><span class=\"ss\">two</span><span class=\"p\" data-group-id=\"group-1\">]</span><span class=\"p\" data-group-id=\"group-2\">(</span><span class=\"ss\">url</span><span class=\"p\" data-group-id=\"group-2\">)</span></code></pre><p>three</p>"
+    },
+    {
+      "label": "newline entity",
+      "input": "a&#10;b",
+      "html": "<p>a&amp;#10;b</p>"
+    },
+    {
+      "label": "newline hex entity",
+      "input": "a&#xA;b",
+      "html": "<p>a&amp;#xA;b</p>"
+    },
+    {
+      "label": "carriage return entity",
+      "input": "a&#13;b",
+      "html": "<p>a&amp;#13;b</p>"
+    },
+    {
+      "label": "tab entity",
+      "input": "a&#9;b",
+      "html": "<p>a&amp;#9;b</p>"
+    },
+    {
+      "label": "nonbreaking entity",
+      "input": "a&#160;b",
+      "html": "<p>a&amp;#160;b</p>"
+    },
+    {
+      "label": "named newline entity",
+      "input": "a&NewLine;b",
+      "html": "<p>a&amp;NewLine;b</p>"
+    },
+    {
+      "label": "literal entity spelling",
+      "input": "`&#10;`",
+      "html": "<p><code class=\"inline\">&amp;#10;</code></p>"
+    },
+    {
+      "label": "nested newline entity",
+      "input": "- one&#10; two\n   three\n",
+      "html": "<ul><li>one&amp;#10; two\n three</li></ul>"
+    },
+    {
+      "label": "reference inside strong",
+      "input": "**[x][r]**\n\n[r]: target \"title\"",
+      "html": "<p><strong><a href=\"target\" title=\"title\">x</a></strong></p>"
+    },
+    {
+      "label": "reference after emphasis",
+      "input": "*one* [x][r]\n\n[r]: target \"title\"",
+      "html": "<p><em>one</em> <a href=\"target\" title=\"title\">x</a></p>"
+    },
+    {
+      "label": "reference before emphasis",
+      "input": "[x][r] ** two **\n\n[r]: target \"title\"",
+      "html": "<p><a href=\"target\" title=\"title\">x</a> <strong> two </strong></p>"
+    },
+    {
+      "label": "reference after interrupted code",
+      "input": "one\n    two\n[x][r]\n\n[r]: target",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre><p><a href=\"target\" title=\"\">x</a></p>"
+    },
+    {
+      "label": "strong link label",
+      "input": "[** label **](url)",
+      "html": "<p><a href=\"url\"><strong> label </strong></a></p>"
+    },
+    {
+      "label": "double escaped opener",
+      "input": "\\\\*word*",
+      "html": "<p>\\<em>word</em></p>"
+    },
+    {
+      "label": "unicode adjacent emphasis",
+      "input": "λ _trailing _ λ",
+      "html": "<p>λ <em>trailing </em> λ</p>"
+    },
+    {
+      "label": "strong only space",
+      "input": "** **",
+      "html": "<hr class=\"thick\"/>"
+    },
+    {
+      "label": "strong paragraph terminal space",
+      "input": "**a** ",
+      "html": "<p><strong>a</strong> </p>"
+    },
+    {
+      "label": "emphasis continuation padding",
+      "input": "-   **a\n      b**\n",
+      "html": "<ul><li>  <strong>a\n  b</strong></li></ul>"
+    },
+    {
+      "label": "code closing before emphasis",
+      "input": "`**a`b**",
+      "html": "<p><code class=\"inline\">**a</code>b**</p>"
+    },
+    {
+      "label": "emphasis closing inside code",
+      "input": "**a`b**c`**",
+      "html": "<p><strong>a`b</strong>c`**</p>"
+    },
+    {
+      "label": "text entities",
+      "input": "&amp; &lt; &gt; &quot; &#39; &copy;",
+      "html": "<p>&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#39; &amp;copy;</p>"
+    },
+    {
+      "label": "link entities",
+      "input": "[x](https://example.test/?a=1&amp;b=2 \"&amp;\")",
+      "html": "<p><a href=\"https://example.test/?a=1&amp;amp;b=2\" title=\"&amp;amp;\">x</a></p>"
+    },
+    {
+      "label": "paragraph code CRLF",
+      "input": "one\r\n    two\r\nthree\r\n",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre><p>three</p>"
+    },
+    {
+      "label": "paragraph code tabs",
+      "input": "one\n\ttwo\n",
+      "html": "<p>one</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">two</span></code></pre>"
+    },
+    {
+      "label": "strong followed by empty anchor",
+      "input": "**`{active, false|true|once|N}`** [](){: #option-active }",
+      "html": "<p><strong><code class=\"inline\">{active, false|true|once|N}</code></strong> <a href=\"\" id=\"option-active\"></a></p>"
+    },
+    {
+      "label": "strong followed by empty anchor in list",
+      "input": "- **`{active, false|true|once|N}`** [](){: #option-active }\n",
+      "html": "<ul><li><strong><code class=\"inline\">{active, false|true|once|N}</code></strong> <a href=\"\" id=\"option-active\"></a></li></ul>"
+    },
+    {
+      "label": "strong followed by trailing link IAL",
+      "input": "**one** [two](three){: #four .five }",
+      "html": "<p><strong>one</strong> <a class=\"five\" href=\"three\" id=\"four\">two</a></p>"
+    },
+    {
+      "label": "strong followed by trailing code IAL",
+      "input": "**one** `two`{: #three .four }",
+      "html": "<p><strong>one</strong> <code class=\"inline four\" id=\"three\">two</code></p>"
+    },
+    {
+      "label": "strong followed by hard break",
+      "input": "**text**  \nAfter",
+      "html": "<p><strong>text</strong><br/>After</p>"
+    },
+    {
+      "label": "strong followed by hard break in list",
+      "input": "- **text**  \n  After",
+      "html": "<ul><li><strong>text</strong><br/>After</li></ul>"
+    },
+    {
+      "label": "emphasis followed by hard break",
+      "input": "*text*  \nAfter",
+      "html": "<p><em>text</em><br/>After</p>"
+    },
+    {
+      "label": "hard break before emphasis",
+      "input": "Before  \n**after**",
+      "html": "<p>Before<br/><strong>after</strong></p>"
+    },
+    {
+      "label": "hard break within emphasis",
+      "input": "**one  \ntwo**",
+      "html": "<p><strong>one<br/>two</strong></p>"
+    },
+    {
+      "label": "escaped hard break after emphasis",
+      "input": "**text**\\\nAfter",
+      "html": "<p><strong>text</strong><br/>After</p>"
+    },
+    {
+      "label": "strong ending in spaces",
+      "input": "**text  **",
+      "html": "<p><strong>text  </strong></p>"
+    },
+    {
+      "label": "emphasis around multiline whitespace",
+      "input": "**\ntext\n**",
+      "html": "<p><strong>\ntext\n</strong></p>"
+    },
+    {
+      "label": "emphasis separated by hard break",
+      "input": "**one**  \n**two**",
+      "html": "<p><strong>one</strong><br/><strong>two</strong></p>"
+    },
+    {
+      "label": "strong before trailing attributed image",
+      "input": "**one** ![two](three){: #four .five }",
+      "html": "<p><strong>one</strong> <img alt=\"two\" class=\"five\" id=\"four\" src=\"three\"/></p>"
+    },
+    {
+      "label": "IAL on emphasis before later emphasis",
+      "input": "**Long-running NIFs**{: #lengthy_work }  \nAs mentioned, it is of _vital importance_.",
+      "html": "<p><strong id=\"lengthy_work\">Long-running NIFs</strong><br/>As mentioned, it is of <em>vital importance</em>.</p>"
+    },
+    {
+      "label": "underscore emphasis with underscored IAL",
+      "input": "the _strict_{: #strict_relation } relation, or the _weak_{: #weak_relation } relation",
+      "html": "<p>the <em id=\"strict_relation\">strict</em> relation, or the <em id=\"weak_relation\">weak</em> relation</p>"
+    },
+    {
+      "label": "emphasis with multiline IAL",
+      "input": "the _inverse image_{:\n#inverse_image } of B",
+      "html": "<p>the <em id=\"inverse_image\">inverse image</em> of B</p>"
+    },
+    {
+      "label": "emphasis with separate line IAL",
+      "input": "the _inverse image_\n{: #inverse_image } of B",
+      "html": "<p>the <em id=\"inverse_image\">inverse image</em> of B</p>"
+    },
+    {
+      "label": "emphasis with quoted attribute delimiters",
+      "input": "**text**{: title=\"a_b *c*\" } and _after_",
+      "html": "<p><strong title=\"a_b *c*\">text</strong> and <em>after</em></p>"
+    },
+    {
+      "label": "emphasis reference with irrelevant definitions",
+      "input": "**[hello][Case]** and [Case]\n\n[case]: /hit\n[unused0]: /unused0\n[unused1]: /unused1\n[unused2]: /unused2\n[unused3]: /unused3\n[unused4]: /unused4\n[unused5]: /unused5\n[unused6]: /unused6\n[unused7]: /unused7\n[unused8]: /unused8\n[unused9]: /unused9\n[unused10]: /unused10\n[unused11]: /unused11\n[unused12]: /unused12\n[unused13]: /unused13\n[unused14]: /unused14\n[unused15]: /unused15\n[unused16]: /unused16\n[unused17]: /unused17\n[unused18]: /unused18\n[unused19]: /unused19\n[unused20]: /unused20\n[unused21]: /unused21\n[unused22]: /unused22\n[unused23]: /unused23\n[unused24]: /unused24\n[unused25]: /unused25\n[unused26]: /unused26\n[unused27]: /unused27\n[unused28]: /unused28\n[unused29]: /unused29\n[unused30]: /unused30\n[unused31]: /unused31",
+      "html": "<p><strong><a href=\"/hit\" title=\"\">hello</a></strong> and <a href=\"/hit\" title=\"\">Case</a></p>"
+    },
+    {
+      "label": "emphasis reference with Unicode label",
+      "input": "**[Café]** and **[κόσμε]**\n\n[cAFé]: /hit\n[ΚΌΣΜΕ]: /world",
+      "html": "<p><strong><a href=\"/hit\" title=\"\">Café</a></strong> and <strong><a href=\"/world\" title=\"\">κόσμε</a></strong></p>"
+    },
+    {
+      "label": "emphasis reference with escaped label",
+      "input": "**[a\\*b]**\n\n[a\\*b]: /hit",
+      "html": "<p><strong><a href=\"/hit\" title=\"\">a*b</a></strong></p>"
+    },
+    {
+      "label": "emphasis reference after indented interruption",
+      "input": "first\n    code\n**[Case]**\n\n[case]: /hit\n[unused]: /other",
+      "html": "<p>first</p><pre><code class=\"makeup erlang\" translate=\"no\"><span class=\"ss\">code</span></code></pre><p><strong><a href=\"/hit\" title=\"\">Case</a></strong></p>"
+    }
+  ]
+}

@@ -7,6 +7,10 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   @type message :: {atom(), non_neg_integer(), String.t()}
 
   @admonition_classes ~w(warning error info tip neutral)
+  # ExDoc's Earmark dialect permits whitespace inside emphasis, tries strong
+  # first, and recognizes the closing run before parsing its contents.
+  @strong ~r/\A(?:__([\s\S]+?)__(?!_)|\*\*([\s\S]+?)\*\*(?!\*))/
+  @emphasis ~r/\A(?:_((?:__|[\s\S])+?)_\b|\*((?:\*\*|[\s\S])+?)\*(?!\*))/
   @mdast_header "markdown/include/markdown_mdast.hrl"
   @mdast_records [
     :markdown_mdast_blockquote,
@@ -93,7 +97,10 @@ defmodule MarkdownExDoc.MarkdownAdapter do
       end
 
     :markdown_parse_options.new(
-      [{:constructs, construct_overrides}, {:extensions, [:markdown_ial]}],
+      [
+        {:constructs, [{:attention, false}, {:character_reference, false} | construct_overrides]},
+        {:extensions, [:markdown_ial]}
+      ],
       %{extend: extend}
     )
   end
@@ -114,6 +121,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     inner
     |> mdast_to_ast(%{
       definitions: definitions,
+      definition_sources: definition_sources(inner, source),
       source: source,
       options: options,
       block_indent: 0
@@ -124,7 +132,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp mdast_to_ast(node = markdown_mdast_node(inner: inner), ctx) do
     inner
     |> mdast_to_ast(ctx)
-    |> apply_ial_attrs(node)
+    |> apply_ial_attrs(node, ctx)
   end
 
   defp mdast_to_ast(markdown_mdast_root(children: children), ctx) do
@@ -132,23 +140,30 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(markdown_mdast_paragraph(children: children, position: position), ctx) do
-    # CommonMark drops terminal paragraph whitespace. Earmark keeps it, so use
-    # the source span (which still includes it) when adapting for ExDoc.
-    trailing = position |> expanded_source(ctx) |> trailing_spaces()
-    children = children_to_ast(children, ctx)
-    [padding] = Regex.run(~r/\A */, expanded_source(position, ctx))
-    padding = if start_line(position) == Map.get(ctx, :list_line), do: "", else: padding
-    children = prepend_text(padding, children)
-    children = if trailing == "", do: children, else: children ++ [trailing]
-    {:p, [], children, %{}}
+    source = expanded_source(position, ctx)
+
+    case interrupting_code(source, ctx) do
+      nil ->
+        # CommonMark drops terminal paragraph whitespace. Earmark keeps it.
+        trailing = trailing_spaces(source)
+        children = inline_children_to_ast(children, ctx)
+        [padding] = Regex.run(~r/\A */, source)
+        padding = if start_line(position) == Map.get(ctx, :list_line), do: "", else: padding
+        children = prepend_text(padding, children)
+        children = if trailing == "", do: children, else: children ++ [trailing]
+        {:p, [], children, %{}}
+
+      blocks ->
+        blocks
+    end
   end
 
   defp mdast_to_ast(markdown_mdast_delete(children: children), ctx) do
-    {:del, [], children_to_ast(children, ctx), %{}}
+    {:del, [], inline_children_to_ast(children, ctx), %{}}
   end
 
   defp mdast_to_ast(markdown_mdast_heading(children: children, depth: depth), ctx) do
-    {String.to_atom("h#{depth}"), [], children_to_ast(children, ctx), %{}}
+    {String.to_atom("h#{depth}"), [], inline_children_to_ast(children, ctx), %{}}
   end
 
   defp mdast_to_ast(markdown_mdast_text(value: value, position: position), ctx) do
@@ -262,7 +277,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
       literal_link(source_slice(node_position(link), ctx), ctx)
     else
       attrs = optional_attr([href: url], :title, inline_title(title, position, ctx))
-      {:a, attrs, children_to_ast(children, ctx), %{}}
+      {:a, attrs, inline_children_to_ast(children, ctx), %{}}
     end
   end
 
@@ -274,8 +289,15 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:img, attrs, [], %{}}
   end
 
-  defp mdast_to_ast(markdown_mdast_thematic_break(), _ctx) do
-    {:hr, [], [], %{}}
+  defp mdast_to_ast(markdown_mdast_thematic_break(position: position), ctx) do
+    class =
+      case String.trim_leading(source_slice(position, ctx)) do
+        "*" <> _ -> "thick"
+        "_" <> _ -> "medium"
+        "-" <> _ -> "thin"
+      end
+
+    {:hr, [class: class], [], %{}}
   end
 
   defp mdast_to_ast(markdown_mdast_break(), _ctx) do
@@ -341,7 +363,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
       {url, title} ->
         # Earmark gives every resolved reference a title, empty when the
         # definition has none.
-        {:a, [href: url, title: title || ""], children_to_ast(children, ctx), %{}}
+        {:a, [href: url, title: title || ""], inline_children_to_ast(children, ctx), %{}}
 
       nil ->
         ["[", children_to_ast(children, ctx), "][", identifier, "]"] |> List.flatten()
@@ -365,6 +387,212 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     children
     |> vec_to_list()
     |> nodes_to_ast(ctx)
+  end
+
+  defp interrupting_code(source, ctx) do
+    unless Map.get(ctx, :inline?, false) or Map.get(ctx, :literal_continuation?, false) do
+      source = String.replace(source, ~r/\r\n?/, "\n")
+      [first | rest] = String.split(source, "\n")
+      prefix = Regex.compile!("\\A[ >]{0,#{ctx.block_indent}}")
+      rest = Enum.map(rest, &Regex.replace(prefix, &1, ""))
+      code? = &String.starts_with?(&1, "    ")
+
+      if Enum.any?(rest, code?) do
+        ctx = ctx |> Map.put(:block_indent, 0) |> Map.delete(:list_line)
+
+        [first | rest]
+        |> Enum.chunk_by(code?)
+        |> Enum.flat_map(fn lines ->
+          if code?.(hd(lines)) do
+            code = Enum.map_join(lines, "\n", &binary_part(&1, 4, byte_size(&1) - 4))
+            [{:pre, [], [{:code, [], [code], %{}}], %{}}]
+          else
+            fragment_ast(with_definitions(Enum.join(lines, "\n"), ctx), ctx)
+          end
+        end)
+      end
+    end
+  end
+
+  defp inline_children_to_ast(children, ctx),
+    do: children |> vec_to_list() |> inline_nodes_to_ast(ctx)
+
+  defp coalesce_text(nodes) do
+    nodes
+    |> Enum.reduce([], fn
+      text, [previous | rest] when is_binary(text) and is_binary(previous) ->
+        [previous <> text | rest]
+
+      node, rest ->
+        [node | rest]
+    end)
+    |> Enum.reverse()
+  end
+
+  defp inline_nodes_to_ast([], _ctx), do: []
+
+  defp inline_nodes_to_ast([node | rest] = nodes, ctx) do
+    text = source_slice(node_position(node), ctx)
+
+    match =
+      if match?(markdown_mdast_text(), node_inner(node)) and String.contains?(text, ["*", "_"]) do
+        last = List.last(nodes)
+        source = source_slice(span(node_position(node), node_position(last)), ctx)
+        source = source <> following_ial_source(last, ctx)
+        attention_match(text, source, escaped_text_start?(node_position(node), ctx))
+      end
+
+    case match do
+      {tag, before, content, after_text} ->
+        emphasis = {tag, [], inline_fragment_ast(content, ctx), %{}}
+
+        {emphasis, after_text} =
+          case leading_ial_attrs(after_text) do
+            {:ok, attrs, rest} -> {merge_ast_attrs(emphasis, attrs), rest}
+            :error -> {emphasis, after_text}
+          end
+
+        inline_fragment_ast(before, ctx) ++
+          [emphasis] ++
+          inline_fragment_ast(after_text, ctx)
+
+      nil ->
+        if incompatible_link?(node_inner(node), ctx) and escaped_break_after?(node, rest, ctx) do
+          literal_link(source_slice(node_position(node), ctx) <> "\\", ctx) ++
+            ["\n" | inline_nodes_to_ast(tl(rest), ctx)]
+        else
+          node_to_ast_list(node, ctx) ++ inline_nodes_to_ast(rest, ctx)
+        end
+    end
+  end
+
+  defp attention_match(text, source, escaped_start?) do
+    # Only consider openers in a text node. Code, links and escaped openers
+    # remain protected by the Erlang parser; a match can enclose inline nodes.
+    {text, source} = if escaped_start?, do: {"\\" <> text, "\\" <> source}, else: {text, source}
+
+    Regex.scan(~r/\\.|\{:\s*[^}\n]*\}|[_*]/s, text, return: :index)
+    |> Enum.find_value(fn [{offset, length}] ->
+      if length == 1 do
+        suffix = binary_part(source, offset, byte_size(source) - offset)
+
+        Enum.find_value([{:strong, @strong}, {:em, @emphasis}], fn {tag, regex} ->
+          case Regex.run(regex, suffix) do
+            [matched | captures] ->
+              content = Enum.find(captures, &(&1 != ""))
+              consumed = offset + byte_size(matched)
+
+              {tag, binary_part(source, 0, offset), content,
+               binary_part(source, consumed, byte_size(source) - consumed)}
+
+            nil ->
+              nil
+          end
+        end)
+      end
+    end)
+  end
+
+  defp escaped_text_start?({:some, position}, ctx) do
+    offset = position |> markdown_unist_position(:start) |> markdown_unist_point(:offset)
+    before = binary_part(ctx.source, 0, offset)
+    escaped = byte_size(before) - byte_size(String.trim_trailing(before, "\\"))
+    rem(escaped, 2) == 1
+  end
+
+  defp inline_fragment_ast("", _ctx), do: []
+
+  defp inline_fragment_ast(source, ctx) do
+    # Reparse only the affected inline fragment, retaining the core parser for
+    # its links, code, escapes and extensions. Container prefixes are not text.
+    [first | lines] = String.split(source, "\n")
+    prefix = Regex.compile!("\\A[ >\\t]{0,#{ctx.block_indent}}")
+    source = Enum.join([first | Enum.map(lines, &Regex.replace(prefix, &1, ""))], "\n")
+    [_, leading, source, trailing] = Regex.run(~r/\A([ \t\r\n]*)(.*?)([ \t\r\n]*)\z/s, source)
+    leading = if source == "", do: [leading], else: inline_whitespace_ast(leading)
+    source = with_definitions(source, ctx)
+    ctx = ctx |> Map.put(:block_indent, 0) |> Map.put(:inline?, true) |> Map.delete(:list_line)
+
+    nodes =
+      fragment_ast(source, ctx,
+        block_quote: false,
+        code_indented: false,
+        code_fenced: false,
+        heading_atx: false,
+        heading_setext: false,
+        list_item: false,
+        thematic_break: false,
+        gfm_table: false,
+        html_flow: false,
+        math_flow: false
+      )
+      |> Enum.flat_map(fn
+        {:p, [], children, %{}} -> children
+        node -> [node]
+      end)
+
+    (leading ++ nodes ++ [trailing])
+    |> Enum.reject(&(&1 == ""))
+    |> coalesce_text()
+  end
+
+  defp inline_whitespace_ast(source) do
+    ~r/ {2,}\r?\n/
+    |> Regex.split(source, include_captures: true, trim: true)
+    |> Enum.map(fn part ->
+      if Regex.match?(~r/\A {2,}\r?\n\z/, part), do: {:br, [], [], %{}}, else: part
+    end)
+  end
+
+  defp following_ial_source(node, ctx) do
+    if node |> :markdown_ial.attributes() |> vec_to_list() != [] do
+      {:some, position} = node_position(node)
+      offset = position |> markdown_unist_position(:end) |> markdown_unist_point(:offset)
+      after_node = binary_part(ctx.source, offset, byte_size(ctx.source) - offset)
+
+      case Regex.run(~r/\A[ \t]*\{:\s*[^}\n]*\}/, after_node) do
+        [ial] -> ial
+        nil -> ""
+      end
+    else
+      ""
+    end
+  end
+
+  defp definition_sources(markdown_mdast_root(children: children), source) do
+    children
+    |> vec_to_list()
+    |> Enum.flat_map(fn node ->
+      case node_inner(node) do
+        markdown_mdast_definition(identifier: id) ->
+          [{id, source_slice(node_position(node), %{source: source})}]
+
+        _ ->
+          []
+      end
+    end)
+  end
+
+  defp with_definitions(source, ctx) do
+    # A fragment needs its references, but reparsing hundreds of unrelated
+    # release-note definitions for every emphasis span is prohibitively slow.
+    # Substring matching is conservative and uses the parser's normalization.
+    definitions =
+      if ctx.definition_sources != [] and String.contains?(source, "[") do
+        normalized =
+          source
+          |> :markdown_util_normalize_identifier.normalize_identifier()
+          |> :string.casefold()
+          |> IO.chardata_to_string()
+
+        ctx.definition_sources
+        |> Enum.filter(fn {id, _} -> String.contains?(normalized, id) end)
+        |> Enum.map_join("\n", &elem(&1, 1))
+      else
+        ""
+      end
+
+    source <> "\n\n" <> definitions
   end
 
   defp nodes_to_ast([], _ctx), do: []
@@ -461,17 +689,17 @@ defmodule MarkdownExDoc.MarkdownAdapter do
         Enum.flat_map(items, fn item ->
           source = block_source(node_position(item), ctx)
 
-          # These are paragraph continuations, so retain their visible padding.
-          source =
-            Regex.replace(~r/\n([ \t]+)/, source, fn _, spaces ->
-              "\n" <>
-                String.replace(spaces, [" ", "\t"], fn
-                  " " -> "&#32;"
-                  "\t" -> "&#9;"
-                end)
-            end)
+          ctx =
+            ctx
+            |> Map.put(:block_indent, 0)
+            |> Map.put(:literal_continuation?, true)
+            |> Map.delete(:list_line)
 
-          fragment_ast(source, ctx, list_item: false, heading_setext: false)
+          fragment_ast(source, ctx,
+            list_item: false,
+            heading_setext: false,
+            code_indented: false
+          )
         end)
       else
         [mdast_to_ast(markdown_mdast_list(list, children: :markdown_vec.from_list(items)), ctx)]
@@ -603,12 +831,27 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp render_table_cell(markdown_mdast_table_cell(children: children), align, cell_tag, ctx) do
-    {cell_tag, align_style_attrs(align), children_to_ast(children, ctx), %{}}
+    children =
+      children
+      |> inline_children_to_ast(ctx)
+      |> trim_cell_edge(:leading)
+      |> Enum.reverse()
+      |> trim_cell_edge(:trailing)
+      |> Enum.reverse()
+
+    {cell_tag, align_style_attrs(align), children, %{}}
   end
 
   defp render_table_cell(markdown_mdast_node(inner: inner), align, cell_tag, ctx) do
     render_table_cell(inner, align, cell_tag, ctx)
   end
+
+  defp trim_cell_edge([text | rest], edge) when is_binary(text) do
+    text = if edge == :leading, do: String.trim_leading(text), else: String.trim_trailing(text)
+    if text == "", do: rest, else: [text | rest]
+  end
+
+  defp trim_cell_edge(children, _edge), do: children
 
   defp maybe_unwrap_tight_list_paragraphs(children, ctx, spread) do
     if Map.get(ctx, :tight_list?, false) and not spread do
@@ -849,24 +1092,35 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   defp admonition_from_content(_attrs, _other), do: nil
 
-  defp apply_ial_attrs(ast = {tag, attrs, children, meta}, node) when is_atom(tag) do
-    case ial_attrs(node) do
+  defp apply_ial_attrs(ast = {tag, attrs, children, meta}, node, ctx) when is_atom(tag) do
+    case ial_attrs(node, ctx) do
       [] -> ast
       ial_attrs -> {tag, merge_attrs(attrs, ial_attrs), children, meta}
     end
   end
 
-  defp apply_ial_attrs(ast, _node), do: ast
+  defp apply_ial_attrs(ast, _node, _ctx), do: ast
 
-  defp ial_attrs(node) do
-    node
-    |> :markdown_ial.attributes()
-    |> vec_to_list()
-    |> Enum.map(&ial_attr/1)
+  defp ial_attrs(node, ctx) do
+    case node |> :markdown_ial.attributes() |> vec_to_list() do
+      [] ->
+        []
+
+      attrs ->
+        {:some, position} = node_position(node)
+        offset = position |> markdown_unist_position(:end) |> markdown_unist_point(:offset)
+        after_node = binary_part(ctx.source, offset, byte_size(ctx.source) - offset)
+
+        case Regex.run(~r/\A[ \t\r\n]*\{:\s*([^}\n]*)\}/, after_node) ||
+               Regex.run(~r/\{:\s*([^}\n]*)\}\s*\z/, source_slice(node_position(node), ctx)) do
+          [_, raw] -> ial_attrs_from_text(":" <> raw)
+          nil -> Enum.map(attrs, &ial_attr/1)
+        end
+    end
   end
 
   defp ial_attr(markdown_mdast_attribute(name: name, value: value)) do
-    {String.to_atom(name), value}
+    {String.to_atom(name), [value]}
   end
 
   defp maybe_attach_following_ial(ast = {_tag, _attrs, _children, _meta}, [text | tail])
@@ -883,7 +1137,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp maybe_attach_following_ial(ast, tail), do: {ast, tail}
 
   defp leading_ial_attrs(text) do
-    case Regex.run(~r/\A[ \t]*\{:(?<attrs>[^}\n]*)\}(?<rest>.*)\z/s, text,
+    case Regex.run(~r/\A(?! {2,}\r?\n)\s*\{:\s*(?<attrs>[^}\n]*?)\s*\}(?<rest>.*)\z/s, text,
            capture: ["attrs", "rest"]
          ) do
       [attrs, rest] ->
@@ -898,9 +1152,15 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp ial_attrs_from_text(text) do
-    text
-    |> :markdown_attribute_list.parse()
-    |> Enum.map(fn {name, value} -> {String.to_atom(name), value} end)
+    # Retain repeated values separately: Earmark prepends them, and combining
+    # them with an existing attribute differs from introducing a new key.
+    ~r/(?:\.[^\s]+|\#[^\s]+|[^\s=]+=(?:"[^"]*"|'[^']*'|[^\s]+))/u
+    |> Regex.scan(String.trim_leading(text, ":"))
+    |> Enum.reduce([], fn [token], attrs ->
+      Enum.reduce(:markdown_attribute_list.parse(":" <> token), attrs, fn {key, value}, attrs ->
+        Keyword.update(attrs, String.to_atom(key), [value], &[value | &1])
+      end)
+    end)
   end
 
   defp maybe_keep_text("", tail), do: tail
@@ -911,9 +1171,10 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp merge_attrs(attrs, ial_attrs) do
-    # Earmark combines existing and IAL values, then emits keys in lexical order.
-    Enum.reduce(ial_attrs, attrs, fn {key, value}, attrs ->
-      Keyword.update(attrs, key, value, &(&1 <> " " <> value))
+    # A fresh key joins values with spaces. Earmark's merge with an existing
+    # string instead treats the repeated values as one iodata element.
+    Enum.reduce(ial_attrs, attrs, fn {key, values}, attrs ->
+      Keyword.update(attrs, key, Enum.join(values, " "), &(&1 <> " " <> Enum.join(values)))
     end)
     |> Enum.sort_by(fn {key, _value} -> Atom.to_string(key) end)
   end
