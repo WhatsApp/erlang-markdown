@@ -30,9 +30,39 @@ defmodule Markdown.ExDoc.Formatter.HTML.SidebarTest do
       assert json([1, "two", nil]) == ~s([1,"two",null])
       assert json(%{a: 1}) == ~s({"a":1})
 
-      # `to_json/1` mirrors upstream and emits keys in `Map.to_list/1` order,
-      # which OTP 28 does not guarantee to be sorted, so accept either ordering.
+      # Keys outside upstream's payload vocabulary keep `Map.to_list/1` order,
+      # which depends on atom creation order, so accept either ordering.
       assert json(%{b: 1, a: 2}) in [~s({"a":2,"b":1}), ~s({"b":1,"a":2})]
+    end
+
+    test "emits payload keys in the reference escript's order" do
+      module = %{nodeGroups: [], sections: [], title: "m", group: "", deprecated: false, id: "m"}
+
+      assert json(module) ==
+               ~s({"id":"m","deprecated":false,"group":"","title":"m","sections":[],"nodeGroups":[]})
+
+      assert json(%{key: "k", nodes: [], name: "Functions"}) ==
+               ~s({"name":"Functions","nodes":[],"key":"k"})
+
+      assert json(%{anchor: "a", title: "t", deprecated: true, id: "f/1"}) ==
+               ~s({"id":"f/1","deprecated":true,"title":"t","anchor":"a"})
+
+      assert json(%{tasks: [], extras: [], modules: []}) ==
+               ~s({"modules":[],"extras":[],"tasks":[]})
+
+      search = %{
+        producer: %{version: "0.40.4", name: "ex_doc"},
+        content_type: "text/markdown",
+        proglang: :erlang,
+        items: [%{ref: "r", doc: "d", title: "t", type: :module}]
+      }
+
+      assert json(search) ==
+               ~s({"items":[{"type":"module","title":"t","doc":"d","ref":"r"}],) <>
+                 ~s("proglang":"erlang","content_type":"text/markdown",) <>
+                 ~s("producer":{"name":"ex_doc","version":"0.40.4"}})
+
+      assert json(%{zz_unlisted: 1, id: 2}) == ~s({"id":2,"zz_unlisted":1})
     end
 
     test "escapes control characters and quotes in strings" do
@@ -211,30 +241,37 @@ defmodule Markdown.ExDoc.Formatter.HTML.SidebarTest do
       assert readme_page =~ "Details."
     end
 
-    test "replaces stale sidebar payloads from a previous run", %{tmp: tmp} do
+    test "replaces the sidebar payload recorded by the previous run", %{tmp: tmp} do
       ebin = write_chunk(tmp, :demo_module)
       output = Path.join(tmp, "doc")
-      File.mkdir_p!(Path.join(output, "dist"))
-      stale = Path.join(output, "dist/sidebar_items-DEADBEEF.js")
-      File.write!(stale, "sidebarNodes={extras:[],modules:[],tasks:[]};")
 
-      capture_io(fn ->
-        MarkdownExDoc.CLI.main([
-          "demo",
-          "0.0.1",
-          ebin,
-          "--quiet",
-          "--output",
-          output,
-          "-f",
-          "html"
-        ])
-      end)
+      render = fn ->
+        capture_io(fn ->
+          MarkdownExDoc.CLI.main([
+            "demo",
+            "0.0.1",
+            ebin,
+            "--quiet",
+            "--output",
+            output,
+            "-f",
+            "html"
+          ])
+        end)
+      end
 
-      remaining = Path.wildcard(Path.join(output, "dist/sidebar_items-*.js"))
-      assert length(remaining) == 1
-      refute File.exists?(stale)
-      assert File.read!(hd(remaining)) =~ ~s("id":"demo_module")
+      render.()
+      [first] = Path.wildcard(Path.join(output, "dist/sidebar_items-*.js"))
+      assert File.read!(Path.join(output, ".build")) =~ Path.relative_to(first, output)
+
+      # A new module changes the payload digest; .build removes the old file.
+      write_chunk(tmp, :other_module)
+      render.()
+
+      [second] = Path.wildcard(Path.join(output, "dist/sidebar_items-*.js"))
+      assert second != first
+      refute File.exists?(first)
+      assert File.read!(second) =~ ~s("id":"other_module")
     end
   end
 

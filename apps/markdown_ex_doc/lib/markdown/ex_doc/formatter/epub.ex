@@ -5,6 +5,7 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
   @assets_dir "OEBPS/assets"
 
   alias __MODULE__.{Assets, Templates}
+  alias Markdown.ExDoc.Formatter
 
   @spec run(
           map(),
@@ -20,10 +21,11 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
     File.mkdir_p!(Path.join(config.output, "OEBPS"))
 
     static_files =
-      copy_assets(config.assets, Path.join(config.output, "OEBPS")) ++
-        copy_assets(additional_assets(config), config.output) ++
-        copy_logo(config, Path.join(@assets_dir, "logo")) ++
-        copy_cover(config, Path.join(@assets_dir, "cover"))
+      Formatter.copy_assets(config.assets, Path.join(config.output, "OEBPS")) ++
+        Formatter.copy_assets(additional_assets(config), config.output)
+
+    Formatter.copy_logo(config, Path.join(@assets_dir, "logo"))
+    Formatter.copy_cover(config, Path.join(@assets_dir, "cover"))
 
     {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
     generate_content(config, modules, tasks, page_extras, static_files)
@@ -161,57 +163,6 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
       {Assets.dist(config.proglang), "OEBPS/dist"},
       {Assets.metainfo(), "META-INF"}
     ]
-  end
-
-  defp copy_assets(assets, output) do
-    Enum.flat_map(assets, fn {dir_or_files, relative_target_dir} ->
-      target_dir = Path.join(output, relative_target_dir)
-      File.mkdir_p!(target_dir)
-
-      cond do
-        is_list(dir_or_files) ->
-          Enum.map(dir_or_files, fn {name, content} ->
-            target = Path.join(target_dir, name)
-            File.write!(target, content)
-            Path.relative_to(target, output)
-          end)
-
-        is_binary(dir_or_files) and File.dir?(dir_or_files) ->
-          dir_or_files
-          |> File.cp_r!(target_dir, dereference_symlinks: true)
-          |> Enum.reduce([], fn path, acc ->
-            if File.dir?(path), do: acc, else: [Path.relative_to(path, output) | acc]
-          end)
-          |> Enum.reverse()
-
-        is_binary(dir_or_files) ->
-          []
-
-        true ->
-          raise ":assets must be a map or keyword list of source directories to target directories"
-      end
-    end)
-  end
-
-  defp copy_logo(%{logo: nil}, _target), do: []
-  defp copy_logo(%{output: output, logo: logo}, target), do: copy_image(output, logo, target)
-
-  defp copy_cover(%{cover: nil}, _target), do: []
-  defp copy_cover(%{output: output, cover: cover}, target), do: copy_image(output, cover, target)
-
-  defp copy_image(output, source, target) do
-    extname = source |> Path.extname() |> String.downcase()
-
-    if extname in ~w(.png .jpg .jpeg .svg) do
-      filename = "#{target}#{extname}"
-      target = Path.join(output, filename)
-      File.mkdir_p!(Path.dirname(target))
-      File.copy!(source, target)
-      [filename]
-    else
-      raise ArgumentError,
-            "image format not recognized, allowed formats are: .png, .jpg, .jpeg, .svg"
-    end
   end
 
   defp files_to_add(path) do

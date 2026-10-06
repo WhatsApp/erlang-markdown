@@ -200,6 +200,156 @@
       "label": "HTML unquoted spaced",
       "input": "```html\n<a title = value empty= >x</a>\n```",
       "html": "<pre><code class=\"makeup html\" translate=\"no\"><span class=\"p\" data-group-id=\"group-1\">&lt;</span><span class=\"nt\">a</span><span class=\"w\"> </span><span class=\"na\">title</span><span class=\"w\"> </span><span class=\"o\">=</span><span class=\"w\"> </span><span class=\"na\">value</span><span class=\"w\"> </span><span class=\"na\">empty</span><span class=\"o\">=</span><span class=\"s\"> </span><span class=\"p\" data-group-id=\"group-1\">&gt;</span><span class=\"s\">x</span><span class=\"p\" data-group-id=\"group-2\">&lt;/</span><span class=\"nt\">a</span><span class=\"p\" data-group-id=\"group-2\">&gt;</span></code></pre>"
+    },
+    {
+      "label": "link title: ref full no title",
+      "input": "[a][x]\n\n[x]: https://e.com\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref full title",
+      "input": "[a][x]\n\n[x]: https://e.com \"T\"\n",
+      "html": "<p><a href=\"https://e.com\" title=\"T\">a</a></p>"
+    },
+    {
+      "label": "link title: ref full empty title",
+      "input": "[a][x]\n\n[x]: https://e.com \"\"\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref full paren title",
+      "input": "[a][x]\n\n[x]: https://e.com (T)\n",
+      "html": "<p><a href=\"https://e.com\" title=\"T\">a</a></p>"
+    },
+    {
+      "label": "link title: ref collapsed no title",
+      "input": "[x][]\n\n[x]: https://e.com\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">x</a></p>"
+    },
+    {
+      "label": "link title: ref shortcut no title",
+      "input": "[x]\n\n[x]: https://e.com\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">x</a></p>"
+    },
+    {
+      "label": "link title: ref shortcut title",
+      "input": "[x]\n\n[x]: https://e.com 'T'\n",
+      "html": "<p><a href=\"https://e.com\" title=\"T\">x</a></p>"
+    },
+    {
+      "label": "link title: ref angle destination",
+      "input": "[a][x]\n\n[x]: <https://e.com>\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref case-insensitive label",
+      "input": "[a][X]\n\n[x]: https://e.com\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref emphasis code text",
+      "input": "See [*§ 1 The `a` element*][x] here.\n\n[x]: https://e.com/#a\n",
+      "html": "<p>See <a href=\"https://e.com/#a\" title=\"\"><em>§ 1 The <code class=\"inline\">a</code> element</em></a> here.</p>"
+    },
+    {
+      "label": "link title: ref relative destination",
+      "input": "[a][x]\n\n[x]: other.html\n",
+      "html": "<p><a href=\"other.html\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref definition before use",
+      "input": "[x]: https://e.com\n\n[a][x]\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: ref undefined",
+      "input": "[a][y]\n",
+      "html": "<p>[a][y]</p>"
+    },
+    {
+      "label": "link title: inline no title",
+      "input": "[a](https://e.com)\n",
+      "html": "<p><a href=\"https://e.com\">a</a></p>"
+    },
+    {
+      "label": "link title: inline empty title",
+      "input": "[a](https://e.com \"\")\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: inline title",
+      "input": "[a](https://e.com \"T\")\n",
+      "html": "<p><a href=\"https://e.com\" title=\"T\">a</a></p>"
+    },
+    {
+      "label": "link title: image ref full no title",
+      "input": "![a][x]\n\n[x]: https://e.com/i.png\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"a\" title=\"\"/></p>"
+    },
+    {
+      "label": "link title: image ref full title",
+      "input": "![a][x]\n\n[x]: https://e.com/i.png \"T\"\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"a\" title=\"T\"/></p>"
+    },
+    {
+      "label": "link title: image ref collapsed no title",
+      "input": "![x][]\n\n[x]: https://e.com/i.png\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"x\" title=\"\"/></p>"
+    },
+    {
+      "label": "link title: image ref shortcut no title",
+      "input": "![x]\n\n[x]: https://e.com/i.png\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"x\" title=\"\"/></p>"
+    },
+    {
+      "label": "link title: image inline no title",
+      "input": "![a](https://e.com/i.png)\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"a\"/></p>"
+    },
+    {
+      "label": "link title: image inline empty title",
+      "input": "![a](https://e.com/i.png \"\")\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"a\" title=\"\"/></p>"
+    },
+    {
+      "label": "link title: autolink",
+      "input": "<https://e.com>\n",
+      "html": "<p><a href=\"https://e.com\">https://e.com</a></p>"
+    },
+    {
+      "label": "link title: gfm autolink literal",
+      "input": "see https://e.com now\n",
+      "html": "<p>see <a href=\"https://e.com\">https://e.com</a> now</p>"
+    },
+    {
+      "label": "link title: ref in list item",
+      "input": "*   [a][x]\n\n[x]: https://e.com\n",
+      "html": "<ul><li>  <a href=\"https://e.com\" title=\"\">a</a></li></ul>"
+    },
+    {
+      "label": "link title: ref footnote-like label",
+      "input": "[^a][x]\n\n[x]: https://e.com\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">^a</a></p>"
+    },
+    {
+      "label": "link title: ref nested image in link",
+      "input": "[![i][y]][x]\n\n[x]: https://e.com\n[y]: https://e.com/i.png\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\"><img src=\"https://e.com/i.png\" alt=\"i\" title=\"\"/></a></p>"
+    },
+    {
+      "label": "link title: inline empty title single quotes",
+      "input": "[a](https://e.com '')\n",
+      "html": "<p><a href=\"https://e.com\" title=\"\">a</a></p>"
+    },
+    {
+      "label": "link title: inline destination quotes no space",
+      "input": "[a](b\"\")\n",
+      "html": "<p><a href=\"b&quot;&quot;\">a</a></p>"
+    },
+    {
+      "label": "link title: image inline empty title single quotes",
+      "input": "![a](https://e.com/i.png '')\n",
+      "html": "<p><img src=\"https://e.com/i.png\" alt=\"a\" title=\"\"/></p>"
     }
   ]
 }

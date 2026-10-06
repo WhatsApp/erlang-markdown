@@ -60,10 +60,7 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchTest do
       assert data["content_type"] == "text/markdown"
       assert data["proglang"] == "erlang"
 
-      assert data["producer"] == %{
-               "name" => "markdown_ex_doc",
-               "version" => Markdown.ExDoc.version()
-             }
+      assert data["producer"] == %{"name" => "ex_doc", "version" => "0.40.4"}
 
       assert items["demo_module.html"] == %{
                "doc" => "Module docs.",
@@ -297,32 +294,40 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchTest do
       assert items["readme.html#usage"]["doc"] == "Usage details."
     end
 
-    test "replaces stale search_data payloads from a previous run", %{tmp: tmp} do
+    test "replaces the search_data payload recorded by the previous run", %{tmp: tmp} do
       ebin = write_chunk(tmp, :demo_module)
       output = Path.join(tmp, "doc")
-      File.mkdir_p!(Path.join(output, "dist"))
-      stale = Path.join(output, "dist/search_data-DEADBEEF.js")
-      File.write!(stale, "searchData={\"items\":[]};")
 
-      capture_io(fn ->
-        MarkdownExDoc.CLI.main([
-          "demo",
-          "0.0.1",
-          ebin,
-          "--quiet",
-          "--output",
-          output,
-          "-f",
-          "html"
-        ])
-      end)
+      render = fn ->
+        capture_io(fn ->
+          MarkdownExDoc.CLI.main([
+            "demo",
+            "0.0.1",
+            ebin,
+            "--quiet",
+            "--output",
+            output,
+            "-f",
+            "html"
+          ])
+        end)
+      end
 
-      remaining = Path.wildcard(Path.join(output, "dist/search_data-*.js"))
-      assert length(remaining) == 1
-      refute File.exists?(stale)
+      render.()
+      [first] = Path.wildcard(Path.join(output, "dist/search_data-*.js"))
+      assert File.read!(Path.join(output, ".build")) =~ Path.relative_to(first, output)
 
-      data = remaining |> hd() |> File.read!() |> decode_search_data()
+      # A new module changes the payload digest; .build removes the old file.
+      write_chunk(tmp, :other_module)
+      render.()
+
+      [second] = Path.wildcard(Path.join(output, "dist/search_data-*.js"))
+      assert second != first
+      refute File.exists?(first)
+
+      data = second |> File.read!() |> decode_search_data()
       assert Enum.any?(data["items"], &(&1["ref"] == "demo_module.html"))
+      assert Enum.any?(data["items"], &(&1["ref"] == "other_module.html"))
     end
   end
 

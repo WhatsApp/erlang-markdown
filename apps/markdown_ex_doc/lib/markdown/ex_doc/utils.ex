@@ -67,12 +67,24 @@ defmodule Markdown.ExDoc.Utils do
   defp make_sortable([char | chars]), do: [char | make_sortable(chars)]
   defp make_sortable([]), do: []
 
+  # Upstream `ExDoc.Utils.to_json/1` walks `Map.to_list/1`. Since OTP 26,
+  # small maps order atom keys by atom-table index, so upstream's key order is
+  # the order in which its escript VM created these atoms, not something this
+  # VM reproduces. This is that order, recorded inside the v0.40.4 OTP 29
+  # escript for every key its sidebar and search payloads can contain.
+  @json_key_order ~w(id name type version nodes deprecated group modules title doc
+                     items key sections proglang extras url nested_context
+                     nested_title ref labels anchor content_type producer headers
+                     tasks nodeGroups searchData)a
+                  |> Enum.with_index()
+                  |> Map.new()
+
   @doc """
   A very simple JSON encoder.
 
   Mirrors upstream `ExDoc.Utils.to_json/1` so we can serialize sidebar data
-  without taking on a JSON dependency. Map keys must be atoms; they are emitted
-  in the runtime's `Map.to_list/1` order, matching upstream output exactly.
+  without taking on a JSON dependency. Map keys must be atoms; known keys are
+  emitted in the reference escript's order and any others follow them.
   """
   @spec to_json(term()) :: iodata()
   def to_json(nil), do: "null"
@@ -81,7 +93,10 @@ defmodule Markdown.ExDoc.Utils do
 
   def to_json(map) when is_map(map) do
     mapped =
-      Enum.map_intersperse(Map.to_list(map), ?,, fn {key, value} ->
+      map
+      |> Map.to_list()
+      |> Enum.sort_by(fn {key, _value} -> Map.get(@json_key_order, key, :unknown) end)
+      |> Enum.map_intersperse(?,, fn {key, value} ->
         [key |> Atom.to_string() |> inspect(), ?:, to_json(value)]
       end)
 

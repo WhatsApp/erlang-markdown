@@ -83,30 +83,13 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
     trim: true
   )
 
-  @spec index_template(map(), [Markdown.ExDoc.ModuleNode.t()], [
-          Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
-        ]) ::
-          String.t()
-  def index_template(config, modules, _extras \\ []) do
-    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
-    api_reference_template(config, modules, tasks)
-  end
-
-  @spec redirect_template(map(), String.t()) :: String.t()
-  def redirect_template(config, target) do
-    """
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8">
-        <title>#{h(config.project)} v#{h(config.version)} — Documentation</title>
-        <meta http-equiv="refresh" content="0; url=#{h(target)}">
-        <meta name="generator" content="markdown_ex_doc v#{Markdown.ExDoc.version()}">
-      </head>
-      <body></body>
-    </html>
-    """
-  end
+  EEx.function_from_file(
+    :def,
+    :redirect_template,
+    Path.join(@template_dir, "redirect_template.eex"),
+    [:config, :redirect_to],
+    trim: true
+  )
 
   @spec module_template(map(), Markdown.ExDoc.ModuleNode.t(), [
           Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
@@ -128,22 +111,13 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
     render_extra_template(config, extra, extra_refs(extra, extras))
   end
 
-  @spec not_found_template(map()) :: String.t()
-  def not_found_template(config) do
-    """
-    #{head_template(config, "404", true)}
-    #{sidebar_template(config, :extra)}
-    <h1>
-      <span>Page not found</span>
-    </h1>
-
-    <p>Sorry, but the page you were trying to get to, does not exist. You
-    may want to try searching this site using the sidebar
-    #{api_reference_not_found_link(config)}
-    to find what you were looking for.</p>
-    #{footer_template(config, nil)}
-    """
-  end
+  EEx.function_from_file(
+    :def,
+    :not_found_template,
+    Path.join(@template_dir, "not_found_template.eex"),
+    [:config],
+    trim: true
+  )
 
   @doc """
   Builds the `sidebarNodes=` JS payload consumed by the HTML bundle.
@@ -302,12 +276,6 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
   end
 
   defp bottom_action_title(%Markdown.ExDoc.ExtraNode{title: title}), do: h(title)
-
-  defp api_reference_not_found_link(%{api_reference: false}), do: ""
-
-  defp api_reference_not_found_link(_config) do
-    ~s(\n  or using our <a href="api-reference.html">API Reference</a> page\n)
-  end
 
   defp extra_title(%Markdown.ExDoc.ExtraNode{title_doc: title_doc})
        when not is_nil(title_doc) and

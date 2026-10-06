@@ -1,31 +1,16 @@
 defmodule Markdown.ExDoc.Formatter.HTML.Assets do
   @moduledoc false
 
-  @spec copy_dist!(Path.t(), atom() | String.t()) :: [Path.t()]
-  def copy_dist!(output, proglang) do
-    target = Path.join(output, "dist")
-    File.mkdir_p!(target)
-
-    Enum.map(dist_files(proglang), fn source ->
-      destination = Path.join(target, Path.basename(source))
-      File.cp!(source, destination)
-      Path.relative_to(destination, output)
-    end)
+  # Mirrors upstream `ExDoc.Formatter.HTML.Assets.dist/1` and `fonts/0`:
+  # `{basename, content}` pairs copied into the output's `dist` directory.
+  @spec dist(atom() | String.t()) :: [{String.t(), binary()}]
+  def dist(proglang) do
+    read_all("html-*.js") ++
+      read_all("html-#{normalize_proglang(proglang)}-*.css") ++ read_all("*.LICENSE.txt")
   end
 
-  @spec dist_files(atom() | String.t()) :: [Path.t()]
-  def dist_files(proglang) do
-    [
-      "html-*.js",
-      "html-#{normalize_proglang(proglang)}-*.css",
-      "lato-latin-*.woff2",
-      "lato-latin-ext-*.woff2",
-      "remixicon-*.woff2"
-    ]
-    |> Enum.flat_map(&find_all!/1)
-    |> Enum.uniq()
-    |> Enum.sort()
-  end
+  @spec fonts() :: [{String.t(), binary()}]
+  def fonts, do: read_all("*.woff2")
 
   @spec inline_js_source() :: String.t()
   def inline_js_source, do: read_one!("inline_html-*.js")
@@ -67,17 +52,12 @@ defmodule Markdown.ExDoc.Formatter.HTML.Assets do
     |> File.read!()
   end
 
-  defp find_all!(pattern) do
-    matches =
-      dist_dir()
-      |> Path.join(pattern)
-      |> Path.wildcard()
-      |> Enum.filter(&File.regular?/1)
-
-    case matches do
-      [] -> raise "could not find built HTML asset matching #{pattern} in #{dist_dir()}"
-      paths -> paths
-    end
+  defp read_all(pattern) do
+    dist_dir()
+    |> Path.join(pattern)
+    |> Path.wildcard()
+    |> Enum.filter(&File.regular?/1)
+    |> Enum.map(&{Path.basename(&1), File.read!(&1)})
   end
 
   defp find_one!(pattern) do

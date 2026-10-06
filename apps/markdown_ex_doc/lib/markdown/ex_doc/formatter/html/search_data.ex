@@ -12,7 +12,7 @@ defmodule Markdown.ExDoc.Formatter.HTML.SearchData do
       content_type: "text/markdown",
       proglang: proglang,
       producer: %{
-        name: "markdown_ex_doc",
+        name: "ex_doc",
         version: Markdown.ExDoc.version()
       }
     }

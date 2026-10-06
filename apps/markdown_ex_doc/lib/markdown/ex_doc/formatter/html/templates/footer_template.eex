@@ -34,7 +34,7 @@
 
         <p class="built-using">
           Built using
-          <a href="https://github.com/WhatsApp/erlang-markdown" title="markdown_ex_doc" target="_blank" rel="help noopener" translate="no">markdown_ex_doc</a> (v<%= Markdown.ExDoc.version() %>) for the
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v<%= Markdown.ExDoc.version() %>) for the
           <%= if config.proglang == :erlang do %>
             <a href="https://erlang.org" title="Erlang" target="_blank" translate="no">Erlang programming language</a>
           <% else %>
@@ -44,7 +44,7 @@
       <% else %>
         <p class="built-using">
           Built using
-          <a href="https://github.com/WhatsApp/erlang-markdown" title="markdown_ex_doc" target="_blank" rel="help noopener" translate="no">markdown_ex_doc</a> (v<%= Markdown.ExDoc.version() %>)
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v<%= Markdown.ExDoc.version() %>)
         </p>
       <% end %>
 

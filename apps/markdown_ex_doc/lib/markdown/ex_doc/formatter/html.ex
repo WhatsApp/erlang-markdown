@@ -1,89 +1,222 @@
 defmodule Markdown.ExDoc.Formatter.HTML do
   @moduledoc false
 
+  alias Markdown.ExDoc.Formatter
   alias Markdown.ExDoc.Formatter.HTML.Assets
   alias Markdown.ExDoc.Formatter.HTML.SearchData
   alias Markdown.ExDoc.Formatter.HTML.Templates
 
+  @assets_dir "assets"
+
+  # Mirrors upstream `ExDoc.Formatter.HTML.run/3`, including the file list it
+  # returns for the `.build` manifest. Autolinking runs here because this fork
+  # calls formatters directly rather than through upstream's `ExDoc.Formatter`.
   @spec run(map(), [Markdown.ExDoc.ModuleNode.t()], [
           Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
         ]) ::
           %{entrypoint: Path.t(), build: [Path.t()]}
-  def run(config, modules, extras \\ []) do
+  def run(config, project_nodes, extras \\ []) do
     config = normalize_config(config)
-    {modules, extras} = Markdown.ExDoc.Autolinker.run(modules, extras, config)
+
+    if config.main == "index" do
+      raise ArgumentError,
+            ~S("main" cannot be set to "index", otherwise it will recursively link to itself)
+    end
+
+    {project_nodes, extras} = Markdown.ExDoc.Autolinker.run(project_nodes, extras, config)
     main_id = main_extra_id(config.main, extras)
     config = if main_id, do: %{config | main: main_id}, else: config
 
-    clean_output!(config.output)
     File.mkdir_p!(config.output)
 
-    asset_files = Assets.copy_dist!(config.output, config.proglang)
-    sidebar_items = write_sidebar_items!(config, modules, extras)
-    search_data = write_search_data!(config, modules, extras)
-    search = write!(config, "search.html", Templates.search_template(config))
-    docs_config = write_docs_config!(config)
-    api_reference = write_api_reference!(config, modules)
-    not_found = write!(config, "404.html", Templates.not_found_template(config))
+    static_files =
+      Formatter.copy_assets(config.assets, config.output) ++
+        Formatter.copy_assets(additional_assets(config), config.output)
 
-    extra_files =
-      extras
-      |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
-      |> Enum.flat_map(fn extra ->
-        page = write!(config, "#{extra.id}.html", Templates.extra_template(config, extra, extras))
-        [page | copy_extra_source(config, extra)]
-      end)
+    search_data = generate_search_data(config, project_nodes, extras)
 
-    main_extra =
-      main_id && Enum.find(extras, &match?(%Markdown.ExDoc.ExtraNode{id: ^main_id}, &1))
+    {modules, tasks} = Enum.split_with(project_nodes, &(&1.type != :task))
 
-    index_content =
-      cond do
-        main_extra ->
-          Templates.redirect_template(config, "#{main_extra.id}.html")
+    all_files =
+      search_data ++
+        static_files ++
+        generate_sidebar_items(config, modules, tasks, extras) ++
+        generate_api_reference(config, modules, tasks) ++
+        generate_extras(config, extras) ++
+        Formatter.copy_favicon(config, Path.join(@assets_dir, "favicon")) ++
+        Formatter.copy_logo(config, Path.join(@assets_dir, "logo")) ++
+        generate_search(config) ++
+        generate_not_found(config) ++
+        generate_list(config, modules) ++
+        generate_list(config, tasks) ++
+        generate_redirects(config, ".html")
 
-        true ->
-          Templates.index_template(config, modules, extras)
-      end
-
-    index = write!(config, "index.html", index_content)
-
-    module_files =
-      Enum.map(modules, fn module ->
-        filename = "#{module.id}.html"
-        write!(config, filename, Templates.module_template(config, module, extras))
-      end)
-
-    %{
-      entrypoint: index,
-      build:
-        (asset_files ++
-           [
-             sidebar_items,
-             search_data,
-             docs_config,
-             search,
-             api_reference,
-             not_found,
-             index | extra_files ++ module_files
-           ])
-        |> Enum.reject(&is_nil/1)
-    }
+    entrypoint = config.output |> Path.join("index.html") |> Path.relative_to_cwd()
+    %{entrypoint: entrypoint, build: all_files}
   end
 
-  def before_closing_tag(_format), do: ""
+  defp generate_not_found(config) do
+    filename = "404.html"
+    config = set_canonical_url(config, filename)
+    write!(config, filename, Templates.not_found_template(config))
+    [filename]
+  end
 
-  defp copy_extra_source(config, %{source_path: source, id: id}) when is_binary(source) do
-    if Path.extname(source) == ".livemd" do
-      destination = Path.join(config.output, "#{id}.livemd")
-      File.cp!(source, destination)
-      [destination]
-    else
-      []
+  defp generate_search(config) do
+    filename = "search.html"
+    config = set_canonical_url(config, filename)
+    write!(config, filename, Templates.search_template(config))
+    [filename]
+  end
+
+  defp generate_sidebar_items(config, modules, tasks, extras) do
+    content = Templates.create_sidebar_items(config, modules, tasks, extras)
+    path = "dist/sidebar_items-#{digest(content)}.js"
+    write!(config, path, content)
+    [path]
+  end
+
+  defp generate_search_data(config, linked, extras) do
+    content = SearchData.create(linked, extras, config.proglang)
+    path = "dist/search_data-#{digest(content)}.js"
+    write!(config, path, content)
+    [path]
+  end
+
+  defp digest(content) do
+    content
+    |> :erlang.md5()
+    |> Base.encode16(case: :upper)
+    |> binary_part(0, 8)
+  end
+
+  defp generate_extras(config, extras) do
+    generated_extras =
+      extras
+      |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
+      |> Enum.map(fn node ->
+        filename = "#{node.id}.html"
+        output = Path.join(config.output, filename)
+        config = set_canonical_url(config, filename)
+        html = Templates.extra_template(config, node, extras)
+
+        if File.regular?(output) do
+          Markdown.ExDoc.warn("file #{Path.relative_to_cwd(output)} already exists", [])
+        end
+
+        File.write!(output, html)
+        filename
+      end)
+
+    generated_extras ++ copy_extras(config, extras)
+  end
+
+  # As upstream, copied Livebook sources are recorded by their full output path.
+  defp copy_extras(config, extras) do
+    for %Markdown.ExDoc.ExtraNode{source_path: source_path, id: id} when source_path != nil <-
+          extras,
+        ext = source_path |> Path.extname() |> String.downcase(),
+        ext == ".livemd" do
+      output = Path.join(config.output, "#{id}#{ext}")
+      File.copy!(source_path, output)
+      output
     end
   end
 
-  defp copy_extra_source(_config, _extra), do: []
+  defp additional_assets(config) do
+    [
+      {Assets.dist(config.proglang), "dist"},
+      {Assets.fonts(), "dist"}
+    ]
+  end
+
+  defp generate_api_reference(%{api_reference: false}, _modules, _tasks), do: []
+
+  defp generate_api_reference(config, modules, tasks) do
+    filename = "api-reference.html"
+    output = Path.join(config.output, filename)
+    config = set_canonical_url(config, filename)
+    html = Templates.api_reference_template(config, modules, tasks)
+
+    if File.regular?(output) do
+      Markdown.ExDoc.warn("file #{Path.relative_to_cwd(output)} already exists", [])
+    end
+
+    File.write!(output, html)
+    [filename]
+  end
+
+  defp generate_redirects(config, ext) do
+    config.redirects
+    |> Map.new()
+    |> Map.put_new("index", config.main)
+    |> Enum.map(fn {from, to} ->
+      unless is_binary(from),
+        do: raise("expected a string for the source of a redirect, got: #{inspect(from)}")
+
+      unless is_binary(to),
+        do: raise("expected a string for the destination of a redirect, got: #{inspect(to)}")
+
+      source = from <> ext
+
+      destination =
+        case String.split(to, "#", parts: 2) do
+          [to, anchor] -> to <> ext <> "#" <> anchor
+          _ -> to <> ext
+        end
+
+      generate_redirect(config, source, destination)
+
+      source
+    end)
+  end
+
+  defp generate_redirect(config, filename, redirect_to) do
+    without_anchor = redirect_to |> String.split("#") |> hd()
+
+    unless config.output |> Path.join(without_anchor) |> case_sensitive_file_regular?() do
+      Markdown.ExDoc.warn("#{filename} redirects to #{redirect_to}, which does not exist", [])
+    end
+
+    write!(config, filename, Templates.redirect_template(config, redirect_to))
+  end
+
+  defp case_sensitive_file_regular?(path) do
+    if File.regular?(path) do
+      files = path |> Path.dirname() |> File.ls!()
+      Path.basename(path) in files
+    else
+      false
+    end
+  end
+
+  defp generate_list(config, nodes) do
+    nodes
+    |> Task.async_stream(&generate_module_page(config, &1), timeout: :infinity)
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  defp generate_module_page(config, module_node) do
+    filename = "#{module_node.id}.html"
+    config = set_canonical_url(config, filename)
+    write!(config, filename, Templates.module_template(config, module_node))
+    filename
+  end
+
+  defp set_canonical_url(config, filename) do
+    if config.canonical do
+      canonical_url =
+        config.canonical
+        |> String.trim_trailing("/")
+        |> Kernel.<>("/" <> filename)
+
+      Map.put(config, :canonical, canonical_url)
+    else
+      config
+    end
+  end
+
+  def before_closing_tag(_format), do: ""
 
   defp main_extra_id(nil, _extras), do: nil
   defp main_extra_id("", _extras), do: nil
@@ -118,6 +251,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
     defaults = %{
       api_reference: true,
       api_reference_noindex: false,
+      assets: %{},
       authors: nil,
       before_closing_body_tag: &__MODULE__.before_closing_tag/1,
       before_closing_footer_tag: &__MODULE__.before_closing_tag/1,
@@ -133,6 +267,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
       main: "api-reference",
       package: nil,
       proglang: :erlang,
+      redirects: %{},
       source_url: nil,
       search: [%{name: "Default", help: "In-browser search", url: "search.html?q="}]
     }
@@ -177,78 +312,6 @@ defmodule Markdown.ExDoc.Formatter.HTML do
   defp normalize_proglang("elixir"), do: :elixir
   defp normalize_proglang("erlang"), do: :erlang
   defp normalize_proglang(_other), do: :erlang
-
-  defp write_sidebar_items!(config, modules, extras) do
-    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
-    content = Templates.create_sidebar_items(config, modules, tasks, extras)
-    write_revved!(config, "dist/sidebar_items-*.js", "dist/sidebar_items", content)
-  end
-
-  defp write_search_data!(config, modules, extras) do
-    content = SearchData.create(modules, extras, config.proglang)
-    write_revved!(config, "dist/search_data-*.js", "dist/search_data", content)
-  end
-
-  defp write_api_reference!(%{api_reference: false}, _modules), do: nil
-
-  defp write_api_reference!(config, modules) do
-    {modules, tasks} = Enum.split_with(modules, &(&1.type != :task))
-    write!(config, "api-reference.html", Templates.api_reference_template(config, modules, tasks))
-  end
-
-  defp write_revved!(config, stale_pattern, basename, content) do
-    # The templates resolve revved payloads by glob and take the first match,
-    # so drop stale digest-named files before writing the current one.
-    config.output
-    |> Path.join(stale_pattern)
-    |> Path.wildcard()
-    |> Enum.each(&File.rm!/1)
-
-    write!(config, "#{basename}-#{digest(content)}.js", content)
-  end
-
-  defp clean_output!(output) do
-    File.rm_rf!(Path.join(output, "dist"))
-
-    output
-    |> Path.join("*.html")
-    |> Path.wildcard()
-    |> Enum.each(&File.rm!/1)
-
-    rm_if_exists!(Path.join(output, "docs_config.js"))
-  end
-
-  defp rm_if_exists!(path) do
-    case File.rm(path) do
-      :ok -> :ok
-      {:error, :enoent} -> :ok
-      {:error, reason} -> raise File.Error, reason: reason, action: "remove", path: path
-    end
-  end
-
-  defp write_docs_config!(config) do
-    content =
-      "window.docsConfig={project:#{js_string(config.project)},version:#{js_string(config.version)}};\n"
-
-    write!(config, "docs_config.js", content)
-  end
-
-  defp digest(content) do
-    content
-    |> :erlang.md5()
-    |> Base.encode16(case: :upper)
-    |> binary_part(0, 8)
-  end
-
-  defp js_string(value) do
-    escaped =
-      value
-      |> to_string()
-      |> String.replace("\\", "\\\\")
-      |> String.replace("\"", "\\\"")
-
-    "\"#{escaped}\""
-  end
 
   defp write!(config, filename, content) do
     path = Path.join(config.output, filename)

@@ -114,15 +114,16 @@ defmodule MarkdownExDoc.CLI do
   defp render_formatter("html", project, version, ebin_dir, output, opts) do
     {modules, extras} = project_docs(ebin_dir, output, opts)
 
-    result =
-      Markdown.ExDoc.Formatter.HTML.run(
+    entrypoint =
+      Markdown.ExDoc.Formatter.run(
+        Markdown.ExDoc.Formatter.HTML,
         formatter_config(project, version, output, opts),
         modules,
         extras
       )
 
     unless opts[:quiet] do
-      IO.puts("View html docs at #{inspect(result.entrypoint)}")
+      IO.puts("View html docs at #{inspect(entrypoint)}")
     end
   end
 
@@ -131,15 +132,16 @@ defmodule MarkdownExDoc.CLI do
     rm_if_exists!(Path.join(output, "stub.epub"))
     {modules, extras} = project_docs(ebin_dir, output, opts)
 
-    result =
-      Markdown.ExDoc.Formatter.EPUB.run(
+    entrypoint =
+      Markdown.ExDoc.Formatter.run(
+        Markdown.ExDoc.Formatter.EPUB,
         formatter_config(project, version, output, opts),
         modules,
         extras
       )
 
     unless opts[:quiet] do
-      IO.puts("View epub docs at #{inspect(result.entrypoint)}")
+      IO.puts("View epub docs at #{inspect(entrypoint)}")
     end
   end
 

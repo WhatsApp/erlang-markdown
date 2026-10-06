@@ -23,7 +23,7 @@ defmodule MarkdownExDoc.CLITest do
     %{tmp: tmp}
   end
 
-  test "writes a real html index with project metadata", %{tmp: tmp} do
+  test "writes the API reference and an upstream index redirect", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
@@ -42,10 +42,21 @@ defmodule MarkdownExDoc.CLITest do
     end)
 
     index = Path.join(output, "index.html")
-    assert File.exists?(index)
-    assert File.exists?(Path.join(output, "api-reference.html"))
-    contents = File.read!(index)
+    assert File.read!(index) == ~s(<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>demo v1.2.3 — Documentation</title>
+    <meta http-equiv="refresh" content="0; url=api-reference.html">
+    <meta name="generator" content="ExDoc v0.40.4">
+  </head>
+  <body></body>
+</html>
+)
+
+    contents = File.read!(Path.join(output, "api-reference.html"))
     assert contents =~ "<title>API Reference — demo v1.2.3</title>"
+    assert contents =~ ~s(<meta name="generator" content="ExDoc v0.40.4">)
     assert contents =~ ~s(<meta charset="utf-8">)
     assert contents =~ ~s(<meta name="viewport" content="width=device-width, initial-scale=1.0">)
     assert contents =~ ~s(<link rel="stylesheet" href="dist/html-erlang-)
@@ -133,8 +144,17 @@ defmodule MarkdownExDoc.CLITest do
     refute Enum.any?(copied_asset_files, &String.starts_with?(&1, "lato-all-"))
     assert Enum.any?(copied_files, &String.match?(&1, ~r/^sidebar_items-[A-F0-9]+\.js$/))
     assert Enum.any?(copied_files, &String.match?(&1, ~r/^search_data-[A-F0-9]+\.js$/))
-    assert File.exists?(Path.join(output, "docs_config.js"))
+    # Upstream leaves docs_config.js to the documentation host.
+    refute File.exists?(Path.join(output, "docs_config.js"))
     assert File.exists?(Path.join(output, "404.html"))
+
+    # As upstream, .build lists every generated file once, sorted and relative.
+    expected =
+      ["404.html", "api-reference.html", "index.html", "search.html"] ++
+        Enum.map(copied_files, &"dist/#{&1}")
+
+    assert File.read!(Path.join(output, ".build")) ==
+             Enum.map_join(Enum.sort(expected), &"#{&1}\n")
   end
 
   test "merges docs.config file options", %{tmp: tmp} do
@@ -148,22 +168,30 @@ defmodule MarkdownExDoc.CLITest do
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
 
-    capture_io(fn ->
-      MarkdownExDoc.CLI.main([
-        "demo",
-        "0.0.1",
-        ebin,
-        "--quiet",
-        "--output",
-        output,
-        "--config",
-        config,
-        "-f",
-        "html"
-      ])
-    end)
+    stderr =
+      capture_io(:stderr, fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "0.0.1",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "--config",
+          config,
+          "-f",
+          "html"
+        ])
+      end)
 
-    contents = File.read!(Path.join(output, "index.html"))
+    # As upstream, index.html only redirects to the configured main page and
+    # warns because this project has no readme extra.
+    assert stderr =~ "index.html redirects to readme.html, which does not exist"
+
+    assert File.read!(Path.join(output, "index.html")) =~
+             ~s(<meta http-equiv="refresh" content="0; url=readme.html">)
+
+    contents = File.read!(Path.join(output, "api-reference.html"))
     assert contents =~ "https://example.test/repo"
     assert contents =~ ~s(href="readme.html" class="sidebar-projectName")
   end
@@ -189,11 +217,11 @@ defmodule MarkdownExDoc.CLITest do
     api_reference = File.read!(Path.join(output, "api-reference.html"))
     module_page = File.read!(Path.join(output, "demo_module.html"))
 
+    assert index =~ ~s(<meta http-equiv="refresh" content="0; url=api-reference.html">)
     assert api_reference =~ "API Reference"
+    assert api_reference =~ ~s(<div class="summary-row">)
     assert api_reference =~ ~s(href="demo_module.html")
-    assert index =~ ~s(<div class="summary-row">)
-    assert index =~ ~s(href="demo_module.html")
-    assert index =~ "demo_module"
+    assert api_reference =~ "demo_module"
     assert module_page =~ ~s(<div id="top-content">)
     assert module_page =~ ~s(<span translate="no">demo_module</span>)
     assert module_page =~ ~s(<section id="summary" class="details-list">)
@@ -335,7 +363,7 @@ defmodule MarkdownExDoc.CLITest do
     assert page =~ ~s(class="makeup erlang")
   end
 
-  test "falls back to module index when main extra is missing", %{tmp: tmp} do
+  test "redirects index to a missing main page with upstream's warning", %{tmp: tmp} do
     File.write!(Path.join(tmp, "README.md"), "# README\n")
     config = Path.join(tmp, "docs.config")
 
@@ -347,23 +375,25 @@ defmodule MarkdownExDoc.CLITest do
     ebin = Path.join(tmp, "ebin")
     File.mkdir_p!(ebin)
 
-    capture_io(fn ->
-      MarkdownExDoc.CLI.main([
-        "demo",
-        "1.0.0",
-        ebin,
-        "--quiet",
-        "--output",
-        output,
-        "--config",
-        config,
-        "-f",
-        "html"
-      ])
-    end)
+    stderr =
+      capture_io(:stderr, fn ->
+        MarkdownExDoc.CLI.main([
+          "demo",
+          "1.0.0",
+          ebin,
+          "--quiet",
+          "--output",
+          output,
+          "--config",
+          config,
+          "-f",
+          "html"
+        ])
+      end)
 
+    assert stderr =~ "index.html redirects to missing.html, which does not exist"
     index = File.read!(Path.join(output, "index.html"))
-    assert index =~ "API Reference"
+    assert index =~ ~s(<meta http-equiv="refresh" content="0; url=missing.html">)
     refute index =~ "Documentation entry point"
     assert File.exists?(Path.join(output, "readme.html"))
     assert File.exists?(Path.join(output, "api-reference.html"))
@@ -452,7 +482,7 @@ defmodule MarkdownExDoc.CLITest do
       ])
     end)
 
-    contents = File.read!(Path.join(output, "index.html"))
+    contents = File.read!(Path.join(output, "api-reference.html"))
 
     head_tag = ~s(<link rel="stylesheet" href="https://example.test/katex.css">)
     body_tag = ~s(<script src="https://example.test/mermaid.min.js"></script>)

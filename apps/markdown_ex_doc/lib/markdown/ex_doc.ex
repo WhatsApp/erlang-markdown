@@ -1,15 +1,16 @@
 defmodule Markdown.ExDoc do
   @moduledoc false
 
-  @fallback_version "0.1.0"
+  # Generated documentation reports the upstream release this fork mirrors
+  # (see UPSTREAM.md) exactly as that release reports itself, so complete output
+  # can match it; the application keeps its own version.
+  @producer_version "0.40.4"
 
+  @doc """
+  Returns the ExDoc version named in generated documentation.
+  """
   @spec version() :: String.t()
-  def version do
-    case Application.spec(:markdown_ex_doc, :vsn) do
-      nil -> @fallback_version
-      vsn -> List.to_string(vsn)
-    end
-  end
+  def version, do: @producer_version
 
   @doc """
   Emits a documentation warning to standard error.

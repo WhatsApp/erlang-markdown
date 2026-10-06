@@ -231,17 +231,24 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:li, attrs, children, %{}}
   end
 
-  defp mdast_to_ast(markdown_mdast_link(children: children, url: url, title: title) = link, ctx) do
+  defp mdast_to_ast(
+         markdown_mdast_link(children: children, url: url, title: title, position: position) =
+           link,
+         ctx
+       ) do
     if incompatible_link?(link, ctx) do
       literal_link(source_slice(node_position(link), ctx), ctx)
     else
-      attrs = optional_attr([href: url], :title, option_value(title))
+      attrs = optional_attr([href: url], :title, inline_title(title, position, ctx))
       {:a, attrs, children_to_ast(children, ctx), %{}}
     end
   end
 
-  defp mdast_to_ast(markdown_mdast_image(alt: alt, url: url, title: title), _ctx) do
-    attrs = optional_attr([src: url, alt: alt], :title, option_value(title))
+  defp mdast_to_ast(
+         markdown_mdast_image(alt: alt, url: url, title: title, position: position),
+         ctx
+       ) do
+    attrs = optional_attr([src: url, alt: alt], :title, inline_title(title, position, ctx))
     {:img, attrs, [], %{}}
   end
 
@@ -310,8 +317,9 @@ defmodule MarkdownExDoc.MarkdownAdapter do
        ) do
     case Map.get(ctx.definitions, String.downcase(identifier)) do
       {url, title} ->
-        attrs = optional_attr([href: url], :title, title)
-        {:a, attrs, children_to_ast(children, ctx), %{}}
+        # Earmark gives every resolved reference a title, empty when the
+        # definition has none.
+        {:a, [href: url, title: title || ""], children_to_ast(children, ctx), %{}}
 
       nil ->
         ["[", children_to_ast(children, ctx), "][", identifier, "]"] |> List.flatten()
@@ -324,8 +332,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
        ) do
     case Map.get(ctx.definitions, String.downcase(identifier)) do
       {url, title} ->
-        attrs = optional_attr([src: url, alt: alt], :title, title)
-        {:img, attrs, [], %{}}
+        {:img, [src: url, alt: alt, title: title || ""], [], %{}}
 
       nil ->
         "![#{alt}][#{identifier}]"
@@ -869,6 +876,18 @@ defmodule MarkdownExDoc.MarkdownAdapter do
 
   defp option_value({:some, value}), do: value
   defp option_value(:none), do: nil
+
+  # mdast has no title for an explicitly empty inline one, which Earmark keeps
+  # as `title=""` when quoted after a space and directly closing the resource.
+  defp inline_title(title, position, ctx) do
+    case option_value(title) do
+      nil ->
+        if Regex.match?(~r/[ \t](?:""|'')\)\z/, source_slice(position, ctx)), do: ""
+
+      value ->
+        value
+    end
+  end
 
   defp optional_attr(attrs, _key, nil), do: attrs
   defp optional_attr(attrs, key, value), do: attrs ++ [{key, value}]

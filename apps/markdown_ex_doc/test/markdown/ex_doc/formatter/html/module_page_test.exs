@@ -38,30 +38,41 @@ defmodule Markdown.ExDoc.Formatter.HTML.ModulePageTest do
     end
   end
 
-  test "removes stale generated html artifacts before rendering", %{tmp: tmp} do
+  test "removes files listed by the previous build manifest before rendering", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
     File.mkdir_p!(Path.join(output, "dist"))
     File.write!(Path.join(output, "old_module.html"), "stale")
-    File.write!(Path.join(output, "docs_config.js"), "stale")
     File.write!(Path.join(output, "dist/stale.js"), "stale")
+    File.write!(Path.join(output, "unlisted.html"), "keep")
     File.write!(Path.join(output, "keep.txt"), "keep")
+    File.write!(Path.join(output, ".build"), "dist/stale.js\nold_module.html\n")
 
-    HTML.run(
-      %{
-        project: "demo",
-        version: "1.0.0",
-        output: output,
-        source_url: nil
-      },
-      [],
-      []
-    )
+    entrypoint =
+      Markdown.ExDoc.Formatter.run(
+        HTML,
+        %{
+          project: "demo",
+          version: "1.0.0",
+          output: output,
+          source_url: nil
+        },
+        [],
+        []
+      )
 
+    assert entrypoint == Path.relative_to_cwd(Path.join(output, "index.html"))
     refute File.exists?(Path.join(output, "old_module.html"))
     refute File.exists?(Path.join(output, "dist/stale.js"))
+    assert File.read!(Path.join(output, "unlisted.html")) == "keep"
     assert File.read!(Path.join(output, "keep.txt")) == "keep"
     assert File.exists?(Path.join(output, "index.html"))
-    assert File.exists?(Path.join(output, "docs_config.js"))
+    refute File.exists?(Path.join(output, "docs_config.js"))
+
+    build = output |> Path.join(".build") |> File.read!() |> String.split("\n", trim: true)
+    assert build == Enum.sort(build)
+    assert "index.html" in build and "404.html" in build
+    refute "old_module.html" in build or "unlisted.html" in build
+    assert Enum.all?(build, &File.regular?(Path.join(output, &1)))
   end
 
   test "renders upstream-shaped module details and API reference rows", %{tmp: tmp} do
@@ -155,13 +166,12 @@ defmodule Markdown.ExDoc.Formatter.HTML.ModulePageTest do
     assert page =~ "https://example.com"
     assert page =~ ~s(rel="nofollow")
 
-    for api_page <- [index, api_reference] do
-      assert api_page =~ "API Reference"
-      assert api_page =~ ~s(<div class="summary-row">)
-      assert api_page =~ ~s(href="demo.module.html")
+    assert index =~ ~s(<meta http-equiv="refresh" content="0; url=api-reference.html">)
+    assert api_reference =~ "API Reference"
+    assert api_reference =~ ~s(<div class="summary-row">)
+    assert api_reference =~ ~s(href="demo.module.html")
 
-      assert api_page =~
-               ~s(<div class="summary-synopsis"><p>Module docs with <a href="https://example.com">external</a></p></div>)
-    end
+    assert api_reference =~
+             ~s(<div class="summary-synopsis"><p>Module docs with <a href="https://example.com">external</a></p></div>)
   end
 end
