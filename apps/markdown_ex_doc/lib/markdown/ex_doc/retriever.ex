@@ -58,7 +58,7 @@ defmodule Markdown.ExDoc.Retriever do
         entries
         |> Enum.filter(&public_entry?(&1, module))
         |> Enum.flat_map(&doc_node(&1, format, opts, module_source, declarations))
-        |> Enum.sort_by(&{group_order(&1.group), to_string(&1.name), &1.arity})
+        |> Markdown.ExDoc.Utils.natural_sort_by(&"#{&1.name}/#{&1.arity}")
 
       %ModuleNode{
         id: Atom.to_string(module),
@@ -138,6 +138,7 @@ defmodule Markdown.ExDoc.Retriever do
             signature: format_signature(signature),
             source_specs: specs,
             specs: Enum.map(specs, &Markdown.ExDoc.Language.Erlang.format_spec/1),
+            annotations: annotations(type, name, arity, declarations),
             group: group,
             doc_line: line,
             doc_file: source_file,
@@ -174,6 +175,12 @@ defmodule Markdown.ExDoc.Retriever do
        do: :nominal
 
   defp doc_type(kind, _metadata, _type_definition), do: kind
+
+  defp annotations(:callback, name, arity, declarations) do
+    if Map.has_key?(declarations, {:optional_callback, name, arity}), do: ["optional"], else: []
+  end
+
+  defp annotations(_type, _name, _arity, _declarations), do: []
 
   defp language_module(:erlang), do: Markdown.ExDoc.Language.Erlang
   defp language_module("erlang"), do: Markdown.ExDoc.Language.Erlang
@@ -304,6 +311,12 @@ defmodule Markdown.ExDoc.Retriever do
   defp declaration({:attribute, _anno, kind, {{name, arity}, _specs}} = form)
        when kind in [:spec, :callback, :macrocallback] do
     [{{kind, name, arity}, %{kind: kind, specs: [form]}}]
+  end
+
+  defp declaration({:attribute, _anno, :optional_callbacks, callbacks}) do
+    for {name, arity} <- callbacks do
+      {{:optional_callback, name, arity}, %{kind: :optional_callback, specs: []}}
+    end
   end
 
   defp declaration(_form), do: []

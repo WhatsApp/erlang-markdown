@@ -47,6 +47,7 @@ defmodule Markdown.ExDoc.Formatter.EPUB do
       before_closing_head_tag: &__MODULE__.before_closing_tag/1,
       cover: nil,
       ext: ".xhtml",
+      highlight_opts: [highlight_tag: "samp"],
       language: "en",
       logo: nil,
       proglang: :erlang

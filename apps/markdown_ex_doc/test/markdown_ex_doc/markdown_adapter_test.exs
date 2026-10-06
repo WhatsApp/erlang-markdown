@@ -46,6 +46,27 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
            ]
   end
 
+  test "normalizes inline code whitespace as ExDoc does" do
+    for input <- ["`{ok,\nContext}`", "`{ok,\r\nContext}`", "`  {ok,   Context}  `"] do
+      assert {:ok, [{:p, [], [{:code, [class: "inline"], ["{ok, Context}"], %{}}], %{}}], []} =
+               MarkdownAdapter.as_ast(input)
+    end
+  end
+
+  test "retains spaces following the first list marker separator" do
+    for {input, expected} <- [
+          {"-   a\n- b", "<ul><li>  a</li><li>b</li></ul>"},
+          {"12.   text", "<ol start=\"12\"><li>  text</li></ol>"},
+          {"> -   a", "<blockquote><ul><li>  a</li></ul></blockquote>"},
+          {"-   **text**", "<ul><li>  <strong>text</strong></li></ul>"},
+          {"-   a\n\n-   b", "<ul><li><p>  a</p></li><li><p>  b</p></li></ul>"},
+          {"é\n\n-   λ", "<p>é</p><ul><li>  λ</li></ul>"}
+        ] do
+      assert {:ok, ast, []} = MarkdownAdapter.as_ast(input)
+      assert Markdown.ExDoc.DocAST.to_html(ast) == expected
+    end
+  end
+
   test "converts GFM strikethrough to <del>" do
     assert {:ok, ast, []} = MarkdownAdapter.as_ast("~~gone~~")
 
@@ -89,7 +110,7 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
                       {:th, [style: "text-align: left;"], ["left"], %{}},
                       {:th, [style: "text-align: center;"], ["center"], %{}},
                       {:th, [style: "text-align: right;"], ["right"], %{}},
-                      {:th, [], ["none"], %{}}
+                      {:th, [style: "text-align: left;"], ["none"], %{}}
                     ], %{}}
                  ], %{}},
                 {:tbody, [],
@@ -99,7 +120,7 @@ defmodule MarkdownExDoc.MarkdownAdapterTest do
                       {:td, [style: "text-align: left;"], ["a"], %{}},
                       {:td, [style: "text-align: center;"], ["b"], %{}},
                       {:td, [style: "text-align: right;"], ["c"], %{}},
-                      {:td, [], ["d"], %{}}
+                      {:td, [style: "text-align: left;"], ["d"], %{}}
                     ], %{}}
                  ], %{}}
               ], %{}}

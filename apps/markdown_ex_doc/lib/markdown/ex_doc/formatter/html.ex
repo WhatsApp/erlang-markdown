@@ -29,8 +29,9 @@ defmodule Markdown.ExDoc.Formatter.HTML do
     extra_files =
       extras
       |> Enum.filter(&match?(%Markdown.ExDoc.ExtraNode{}, &1))
-      |> Enum.map(fn extra ->
-        write!(config, "#{extra.id}.html", Templates.extra_template(config, extra, extras))
+      |> Enum.flat_map(fn extra ->
+        page = write!(config, "#{extra.id}.html", Templates.extra_template(config, extra, extras))
+        [page | copy_extra_source(config, extra)]
       end)
 
     main_extra =
@@ -71,6 +72,18 @@ defmodule Markdown.ExDoc.Formatter.HTML do
   end
 
   def before_closing_tag(_format), do: ""
+
+  defp copy_extra_source(config, %{source_path: source, id: id}) when is_binary(source) do
+    if Path.extname(source) == ".livemd" do
+      destination = Path.join(config.output, "#{id}.livemd")
+      File.cp!(source, destination)
+      [destination]
+    else
+      []
+    end
+  end
+
+  defp copy_extra_source(_config, _extra), do: []
 
   defp main_extra_id(nil, _extras), do: nil
   defp main_extra_id("", _extras), do: nil
@@ -120,6 +133,7 @@ defmodule Markdown.ExDoc.Formatter.HTML do
       main: "api-reference",
       package: nil,
       proglang: :erlang,
+      source_url: nil,
       search: [%{name: "Default", help: "In-browser search", url: "search.html?q="}]
     }
 

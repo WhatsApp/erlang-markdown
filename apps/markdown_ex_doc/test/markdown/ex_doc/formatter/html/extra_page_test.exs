@@ -99,6 +99,22 @@ defmodule Markdown.ExDoc.Formatter.HTML.ExtraPageTest do
     assert readme =~ ~s(href="readme.html" class="sidebar-projectName")
   end
 
+  test "Livebook extras include the badge and downloadable source", %{tmp: tmp} do
+    source = "# Notebook\n\n```elixir\nIO.puts(:hello)\n```\n"
+    path = Path.join(tmp, "notebook.livemd")
+    File.write!(path, source)
+    extras = Markdown.ExDoc.Extras.build([path], app_dir: tmp)
+    output = Path.join(tmp, "doc")
+
+    result = HTML.run(%{project: "demo", version: "1.0.0", output: output}, [], extras)
+    html = File.read!(Path.join(output, "notebook.html"))
+
+    assert html =~ ~s(class="livebook-badge-container")
+    assert html =~ ~s(src="https://livebook.dev/badge/v1/blue.svg" alt="Run in Livebook")
+    assert File.read!(Path.join(output, "notebook.livemd")) == source
+    assert Path.join(output, "notebook.livemd") in result.build
+  end
+
   test "generates 404 page with noindex and API reference link", %{tmp: tmp} do
     output = Path.join(tmp, "doc")
 

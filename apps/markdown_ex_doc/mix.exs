@@ -14,6 +14,7 @@ defmodule MarkdownExDoc.MixProject do
 
   def application do
     [
+      mod: {Markdown.ExDoc.Application, []},
       extra_applications: [:eex]
     ]
   end
@@ -22,7 +23,9 @@ defmodule MarkdownExDoc.MixProject do
     [
       {:markdown, path: "../markdown", manager: :rebar3},
       {:makeup_elixir, "~> 1.0"},
-      {:makeup_erlang, "~> 1.0"}
+      {:makeup_erlang, "~> 1.0"},
+      {:makeup_html, "~> 1.0"},
+      {:makeup_c, "~> 0.1.1"}
     ]
   end
 end

@@ -113,26 +113,19 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
         ]) :: String.t()
   def module_template(config, module, _extras), do: module_template(config, module)
 
+  EEx.function_from_file(
+    :defp,
+    :render_extra_template,
+    Path.join(@template_dir, "extra_template.eex"),
+    [:config, :node, :refs],
+    trim: true
+  )
+
   @spec extra_template(map(), Markdown.ExDoc.ExtraNode.t(), [
           Markdown.ExDoc.ExtraNode.t() | Markdown.ExDoc.URLNode.t()
         ]) :: String.t()
   def extra_template(config, extra, extras \\ []) do
-    """
-    #{head_template(config, extra.title, false)}
-    #{sidebar_template(config, extra.type)}
-    <div id="top-content">
-      <div class="heading-with-actions top-heading">
-        <h1>#{extra_title(extra)}</h1>
-        #{cheatsheet_print_link(extra)}
-          #{extra_source_link(extra)}
-      </div>
-
-    #{doc_block(extra)}
-    </div>
-
-    #{bottom_actions(extra, extras)}
-    #{footer_template(config, extra.source_path)}
-    """
+    render_extra_template(config, extra, extra_refs(extra, extras))
   end
 
   @spec not_found_template(map()) :: String.t()
@@ -284,95 +277,24 @@ defmodule Markdown.ExDoc.Formatter.HTML.Templates do
   defp sidebar_type(:livemd), do: "extras"
   defp sidebar_type(:extra), do: "extras"
 
-  defp extra_source_link(%{source_url: nil}), do: ""
-  defp extra_source_link(%{source_url: ""}), do: ""
-
-  defp extra_source_link(extra) do
-    """
-    <a href="#{h(extra.source_url)}" title="View Source" class="icon-action" rel="help nofollow">
-      <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-      <span class="sr-only">View Source</span>
-    </a>
-    """
-  end
-
-  defp cheatsheet_print_link(%Markdown.ExDoc.ExtraNode{type: :cheatmd}) do
-    """
-    <a onclick="window.print()" title="Print Cheatsheet" class="icon-action" rel="print">
-      <i class="ri-printer-line" aria-hidden="true"></i>
-      <span class="sr-only">Print Cheatsheet</span>
-    </a>
-    """
-  end
-
-  defp cheatsheet_print_link(_extra), do: ""
-
-  defp doc_block(%Markdown.ExDoc.ExtraNode{doc: nil}),
-    do: ~s(<p class="doc-empty">No documentation available.</p>)
-
-  defp doc_block(%Markdown.ExDoc.ExtraNode{type: :cheatmd, doc: doc}) do
-    doc =
-      doc
-      |> DocAST.sectionize([:h2, :h3])
-      |> render_doc()
-
-    doc
-  end
-
-  defp doc_block(%Markdown.ExDoc.ExtraNode{doc: doc}) do
-    render_doc(doc)
-  end
-
-  defp bottom_actions(extra, extras) do
+  defp extra_refs(extra, extras) do
     pages = Enum.filter(extras, &match?(%Markdown.ExDoc.ExtraNode{}, &1))
-    index = Enum.find_index(pages, &(&1.id == extra.id))
 
-    if is_nil(index) do
-      ""
-    else
-      previous = if index > 0, do: Enum.at(pages, index - 1)
-      next = if index < length(pages) - 1, do: Enum.at(pages, index + 1)
+    case Enum.find_index(pages, &(&1.id == extra.id)) do
+      nil ->
+        %{prev: nil, next: nil}
 
-      """
-      <div class="bottom-actions" id="bottom-actions">
-        <div class="bottom-actions-item">
-      #{bottom_action(previous, :prev)}
-        </div>
-        <div class="bottom-actions-item">
-      #{bottom_action(next, :next)}
-        </div>
-      </div>
-      """
+      index ->
+        previous = if index > 0, do: Enum.at(pages, index - 1)
+        next = Enum.at(pages, index + 1)
+        %{prev: extra_ref(previous), next: extra_ref(next)}
     end
   end
 
-  defp bottom_action(nil, _direction), do: ""
+  defp extra_ref(nil), do: nil
 
-  defp bottom_action(extra, :prev) do
-    """
-        <a href="#{enc(extra.id)}.html" class="bottom-actions-button" rel="prev">
-          <span class="subheader">
-            ← Previous Page
-          </span>
-          <span class="title">
-    #{bottom_action_title(extra)}
-          </span>
-        </a>
-    """
-  end
-
-  defp bottom_action(extra, :next) do
-    """
-        <a href="#{enc(extra.id)}.html" class="bottom-actions-button" rel="next">
-          <span class="subheader">
-            Next Page →
-          </span>
-          <span class="title">
-    #{bottom_action_title(extra)}
-          </span>
-        </a>
-    """
-  end
+  defp extra_ref(extra),
+    do: %{path: enc(extra.id) <> ".html", title: bottom_action_title(extra)}
 
   defp bottom_action_title(%Markdown.ExDoc.ExtraNode{title_doc: title_doc})
        when not is_nil(title_doc) and not is_binary(title_doc) do

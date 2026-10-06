@@ -140,13 +140,11 @@ defmodule Markdown.ExDoc.DocAST do
   end
 
   defp highlight_code(ast, lang, lexer, lexer_opts, opts, fun) do
-    ast
-    |> pre_code()
-    |> Makeup.highlight_inner_html(
-      lexer: lexer,
-      lexer_options: Keyword.put_new(lexer_opts, :group_prefix, "group"),
-      formatter_options: opts
-    )
+    tokens = lexer.lex(pre_code(ast), Keyword.put_new(lexer_opts, :group_prefix, "group"))
+
+    tokens
+    |> highlight_tokens(lexer)
+    |> Makeup.Formatters.HTML.HTMLFormatter.format_inner_as_binary(opts)
     |> fun.()
   rescue
     exception ->
@@ -162,6 +160,17 @@ defmodule Markdown.ExDoc.DocAST do
 
       ast
   end
+
+  # Makeup HTML 1.0 uses text tokens for element content. Retain ExDoc 0.40.4's
+  # string colour while using the current single-pass lexer and its group IDs.
+  defp highlight_tokens(tokens, Makeup.Lexers.HTMLLexer) do
+    Enum.map(tokens, fn
+      {:text, metadata, value} -> {:string, metadata, value}
+      token -> token
+    end)
+  end
+
+  defp highlight_tokens(tokens, _lexer), do: tokens
 
   defp pre_code({:pre, _pre_attrs, [{:code, _code_attrs, [code], _code_meta}], _pre_meta}),
     do: code
@@ -186,12 +195,8 @@ defmodule Markdown.ExDoc.DocAST do
   end
 
   defp ensure_makeup_started do
-    Enum.each([:makeup, :makeup_elixir, :makeup_erlang], fn app ->
-      case Application.ensure_all_started(app) do
-        {:ok, _apps} -> :ok
-        {:error, _reason} -> :ok
-      end
-    end)
+    {:ok, _apps} = Application.ensure_all_started(:markdown_ex_doc)
+    :ok
   end
 
   @doc """

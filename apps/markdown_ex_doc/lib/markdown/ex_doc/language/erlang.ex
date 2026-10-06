@@ -245,11 +245,14 @@ defmodule Markdown.ExDoc.Language.Erlang do
     # deciding where continuation lines belong.
     offset = byte_size(Atom.to_string(kind)) + 2
 
-    ast
-    |> :erl_pp.attribute(linewidth: 98 + offset)
-    |> IO.chardata_to_string()
-    |> String.trim()
-    |> String.trim_leading("-#{kind} ")
+    spec =
+      ast
+      |> :erl_pp.attribute(linewidth: 98 + offset)
+      |> IO.chardata_to_string()
+      |> String.trim()
+      |> String.trim_leading("-#{kind} ")
+
+    if kind == :opaque, do: String.replace(spec, ~r/ ::.*$/s, ""), else: spec
   end
 
   # Traverses quoted and formatted typespec ASTs, replacing type references with

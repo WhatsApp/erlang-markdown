@@ -44,6 +44,29 @@ defmodule Markdown.ExDoc.Utils do
     |> String.downcase()
   end
 
+  # ExDoc v0.40.4's ordering keeps numbered names, arities, punctuation and
+  # Unicode decomposition consistent across pages, navigation and search.
+  def natural_sort_by(enumerable, mapper) when is_function(mapper, 1) do
+    Enum.sort_by(enumerable, fn element ->
+      element |> mapper.() |> :unicode.characters_to_nfkd_list() |> make_sortable()
+    end)
+  end
+
+  defp make_sortable([digit | chars]) when digit in ?0..?9 do
+    {digits, chars} = Enum.split_while(chars, &(&1 in ?0..?9))
+    [-1_000_000_000 + List.to_integer([digit | digits]) | make_sortable(chars)]
+  end
+
+  defp make_sortable([?! | chars]), do: [?0 | make_sortable(chars)]
+  defp make_sortable([?? | chars]), do: [?1 | make_sortable(chars)]
+  defp make_sortable([?_ | chars]), do: [?2 | make_sortable(chars)]
+
+  defp make_sortable([char | chars]) when char in ?a..?z,
+    do: [char - 31.5 | make_sortable(chars)]
+
+  defp make_sortable([char | chars]), do: [char | make_sortable(chars)]
+  defp make_sortable([]), do: []
+
   @doc """
   A very simple JSON encoder.
 

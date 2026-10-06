@@ -36,6 +36,56 @@ defmodule Markdown.ExDoc.DocASTTest do
     assert DocAST.highlight(ast, @erlang) == ast
   end
 
+  test "highlights HTML fences with tag tokens and deterministic groups" do
+    html =
+      "```html\n<table>\n<tr><td>value</td></tr>\n</table>\n```"
+      |> DocAST.parse!("text/markdown", [])
+      |> DocAST.highlight(@erlang)
+      |> DocAST.to_html()
+
+    assert html =~ ~s(<code class="makeup html" translate="no">)
+    assert html =~ ~s(<span class="nt">table</span>)
+    assert html =~ ~s(data-group-id="group-1")
+    assert html =~ ~s(<span class="s">value</span>)
+  end
+
+  test "includes the release executable's C lexer" do
+    html =
+      "```c\nint main(void) { return 0; }\n```"
+      |> DocAST.parse!("text/markdown", [])
+      |> DocAST.highlight(@erlang)
+      |> DocAST.to_html()
+
+    assert html =~ ~s(<code class="makeup c" translate="no">)
+    assert html =~ ~s(<span class="kt">int</span>)
+    assert html =~ ~s(<span class="k">return</span>)
+  end
+
+  test "registers every upstream shell alias and retains its final code newline" do
+    for language <- ~w(shell console sh bash zsh) do
+      html =
+        "```#{language}\nREBAR_BASE_DIR=_build/fresh rebar3 as test,analysis compile\n```"
+        |> DocAST.parse!("text/markdown", [])
+        |> DocAST.highlight(@erlang)
+        |> DocAST.to_html()
+
+      assert html =~ ~s(<code class="makeup #{language}" translate="no">)
+      assert html =~ "REBAR_BASE_DIR=_build/fresh rebar3 as test,analysis compile\n</span>"
+    end
+  end
+
+  test "shell fences preserve indentation and blank final lines" do
+    html =
+      "```sh\n  first\n    second\n\n```"
+      |> DocAST.parse!("text/markdown", [])
+      |> DocAST.highlight(@erlang)
+      |> DocAST.to_html()
+
+    assert html =~ "  first\n</span>"
+    assert html =~ "    second\n</span>"
+    assert html =~ "\n</span></code></pre>"
+  end
+
   test "highlighted grouping identifiers are reproducible" do
     ast = {:pre, [], [{:code, [class: "erlang"], ["hello(Name) -> [Name]."], %{}}], %{}}
     first = ast |> DocAST.highlight(@erlang) |> DocAST.to_html()

@@ -374,7 +374,7 @@ defmodule MarkdownExDoc.CLITest do
     ebin = write_chunk(tmp, :demo_module)
     File.mkdir_p!(output)
     File.write!(Path.join(output, "stub.epub"), "stale")
-    File.write!(Path.join(tmp, "README.md"), "# README\n\nWelcome.\n")
+    File.write!(Path.join(tmp, "README.md"), "# README\n\nWelcome.\n\n```erlang\nok.\n```\n")
 
     config = Path.join(tmp, "docs.config")
     File.write!(config, ~S({main, <<"readme">>}.
@@ -412,6 +412,9 @@ defmodule MarkdownExDoc.CLITest do
     assert entries["OEBPS/content.opf"] =~ ~s(href="demo_module.xhtml")
     assert entries["OEBPS/nav.xhtml"] =~ "Table of contents"
     assert entries["OEBPS/readme.xhtml"] =~ "Welcome."
+    assert entries["OEBPS/readme.xhtml"] =~ ~s(<samp class="ss">ok</samp>)
+    refute entries["OEBPS/readme.xhtml"] =~ ~s(<span class="ss">ok</span>)
+    assert File.read!(Path.join(output, "readme.html")) =~ ~s(<span class="ss">ok</span>)
     assert entries["OEBPS/demo_module.xhtml"] =~ "Says hello."
     assert Enum.any?(Map.keys(entries), &String.match?(&1, ~r|^OEBPS/dist/epub-erlang-.*\.css$|))
     assert Enum.any?(Map.keys(entries), &String.match?(&1, ~r|^OEBPS/dist/epub-.*\.js$|))

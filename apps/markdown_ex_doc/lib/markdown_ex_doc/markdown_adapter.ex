@@ -44,6 +44,13 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     Record.defrecordp(record, Record.extract(record, from_lib: @mdast_header))
   end
 
+  for record <- [:markdown_unist_position, :markdown_unist_point] do
+    Record.defrecordp(
+      record,
+      Record.extract(record, from_lib: "markdown/include/markdown_unist.hrl")
+    )
+  end
+
   @spec available?() :: boolean()
   def available? do
     Code.ensure_loaded?(:markdown)
@@ -66,7 +73,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   def as_ast(text, opts \\ []) when is_binary(text) and is_list(opts) do
     case :markdown.to_mdast(text, parse_options(opts)) do
       {:ok, mdast} ->
-        {:ok, mdast_to_ast(mdast), []}
+        {:ok, to_doc_ast(mdast, text), []}
 
       {:error, message} ->
         {:error, [], [format_message(message)]}
@@ -99,11 +106,11 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     {:error, 1, inspect(message)}
   end
 
-  defp mdast_to_ast(markdown_mdast_node(inner: inner)) do
+  defp to_doc_ast(markdown_mdast_node(inner: inner), source) do
     definitions = collect_definitions(inner, %{})
 
     inner
-    |> mdast_to_ast(%{definitions: definitions})
+    |> mdast_to_ast(%{definitions: definitions, source: source})
     |> fixup()
   end
 
@@ -145,7 +152,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     # Match EarmarkParser, which tags inline code spans with class="inline"
     # (ExDoc's HTML stylesheet targets `code.inline`). Block/fenced code goes
     # through the separate :markdown_mdast_code clause below.
-    {:code, [class: "inline"], [value], %{}}
+    {:code, [class: "inline"], [value |> String.split() |> Enum.join(" ")], %{}}
   end
 
   defp mdast_to_ast(markdown_mdast_code(value: value, lang: lang), _ctx) do
@@ -179,7 +186,12 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   end
 
   defp mdast_to_ast(
-         markdown_mdast_list_item(children: children, spread: spread, checked: checked),
+         markdown_mdast_list_item(
+           children: children,
+           position: position,
+           spread: spread,
+           checked: checked
+         ),
          ctx
        ) do
     attrs =
@@ -192,6 +204,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
     children =
       children
       |> children_to_ast(ctx)
+      |> preserve_list_padding(position, ctx)
       |> maybe_unwrap_tight_list_paragraphs(ctx, spread)
 
     {:li, attrs, children, %{}}
@@ -342,6 +355,32 @@ defmodule MarkdownExDoc.MarkdownAdapter do
       children
     end
   end
+
+  # Earmark removes one separator after a list marker. MDAST treats the rest as
+  # indentation, so recover it from the source for ExDoc's rendered paragraph.
+  defp preserve_list_padding([{:p, attrs, children, meta} | rest], position, ctx) do
+    case Regex.run(~r/\A(?:[*+-]|\d+[.)]) ([ ]+)(?=\S)/, source_slice(position, ctx)) do
+      [_, padding] -> [{:p, attrs, prepend_text(padding, children), meta} | rest]
+      nil -> [{:p, attrs, children, meta} | rest]
+    end
+  end
+
+  defp preserve_list_padding(children, _position, _ctx), do: children
+
+  defp prepend_text(prefix, [text | rest]) when is_binary(text), do: [prefix <> text | rest]
+  defp prepend_text(prefix, children), do: [prefix | children]
+
+  defp source_slice(
+         {:some,
+          markdown_unist_position(
+            start: markdown_unist_point(offset: first),
+            end: markdown_unist_point(offset: last)
+          )},
+         ctx
+       ),
+       do: binary_part(ctx.source, first, last - first)
+
+  defp source_slice(:none, _ctx), do: ""
 
   defp collect_definitions(markdown_mdast_node(inner: inner), acc) do
     collect_definitions(inner, acc)
@@ -543,7 +582,7 @@ defmodule MarkdownExDoc.MarkdownAdapter do
   defp align_style_attrs(:left), do: [style: "text-align: left;"]
   defp align_style_attrs(:right), do: [style: "text-align: right;"]
   defp align_style_attrs(:center), do: [style: "text-align: center;"]
-  defp align_style_attrs(_), do: []
+  defp align_style_attrs(_), do: [style: "text-align: left;"]
 
   defp vec_to_list(vec), do: :markdown_vec.to_list(vec)
 

@@ -183,9 +183,57 @@ defmodule Markdown.ExDoc.RetrieverTest do
     assert %DocNode{
              id: "t:payload/0",
              type: :opaque,
-             specs: ["payload() :: <<_:8>>."],
+             specs: ["payload()"],
              source_url: ^payload_source_url
            } = Enum.find(docs, &(&1.name == :payload))
+  end
+
+  test "orders numbered entries naturally in documentation and navigation", %{tmp: tmp} do
+    chunks = Path.join(tmp, "chunks")
+    File.mkdir_p!(chunks)
+
+    entries =
+      for name <- [:u64, :u16, :u8, :u32] do
+        {{:type, name, 0}, 1, ["#{name}()"], :none, %{}}
+      end
+
+    chunk = {:docs_v1, 1, :erlang, "text/markdown", :none, %{}, entries}
+    File.write!(Path.join(chunks, "numbered_types.chunk"), :erlang.term_to_binary(chunk))
+
+    assert [%ModuleNode{docs_groups: [%{docs: docs}]}] = Retriever.docs_from_chunks(chunks)
+    assert Enum.map(docs, & &1.name) == [:u8, :u16, :u32, :u64]
+  end
+
+  test "preserves optional callback annotations from compiled declarations", %{tmp: tmp} do
+    module = :"retriever_callback_module_#{System.unique_integer([:positive])}"
+    ebin = Path.join(tmp, "ebin")
+    chunks = Path.join([tmp, "doc", "chunks"])
+    source = Path.join(tmp, "#{module}.erl")
+    File.mkdir_p!(ebin)
+    File.mkdir_p!(chunks)
+
+    File.write!(source, """
+    -module(#{module}).
+    -moduledoc "A behaviour.".
+    -callback required() -> ok.
+    -callback optional() -> ok.
+    -optional_callbacks([optional/0]).
+    """)
+
+    assert {:ok, ^module} =
+             :compile.file(String.to_charlist(source), [
+               :debug_info,
+               {:outdir, String.to_charlist(ebin)}
+             ])
+
+    assert {:ok, {^module, [{~c"Docs", docs}]}} =
+             :beam_lib.chunks(String.to_charlist(Path.join(ebin, "#{module}.beam")), [~c"Docs"])
+
+    File.write!(Path.join(chunks, "#{module}.chunk"), docs)
+    assert {[%ModuleNode{type: :behaviour} = node], []} = Retriever.docs_from_dir(ebin)
+    entries = Enum.flat_map(node.docs_groups, & &1.docs)
+    assert Enum.find(entries, &(&1.name == :optional)).annotations == ["optional"]
+    assert Enum.find(entries, &(&1.name == :required)).annotations == []
   end
 
   test "expands record fields in type declarations", %{tmp: tmp} do
