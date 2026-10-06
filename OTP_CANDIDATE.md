@@ -106,7 +106,9 @@ permits any image source. Other compile options are `default_line_ending`, the
   external executables only. Neither is linked or shipped with the library.
 - `markdown_ex_doc` is based on `elixir-lang/ex_doc` at
   `281d449e820e8b46aa30c18a91ad49073599fb97` (Apache-2.0); see
-  [UPSTREAM.md](apps/markdown_ex_doc/UPSTREAM.md).
+  [UPSTREAM.md](apps/markdown_ex_doc/UPSTREAM.md). Its asset lint configuration
+  carries the rules of `eslint-config-standard` 17.1.0 (MIT), attributed in
+  `apps/markdown_ex_doc/assets/eslint.config.mjs`.
 
 ## Compatibility
 
@@ -116,13 +118,11 @@ Elixir/Mix 1.20.4, Pandoc 3.12, Rust/Cargo 1.99.0 with markdown-rs 1.0.0
 (`unicode-id` 0.3.7), Python 3.14.8, Poetry 2.5.1, Just 1.58.0, Node 26.10.0
 and npm 12.2.0. `eqwalizer_support` is pinned at
 `01f151ca206bb019db0999a2c9c8c8aaae79bbab`, and Erlang.mk is generated from
-`beafddd3f722d8cacf857e0fed205e66d8a7a064`.
+`beafddd3f722d8cacf857e0fed205e66d8a7a064`. Every direct ExDoc frontend
+dependency is at its latest release as of 2026-10-05, including ESLint 10.12.0
+and handlebars 4.7.10.
 
 Some pins are deliberately not the latest release:
-- **ESLint and plugins (ExDoc frontend):** ESLint 8.57.1, eslint-plugin-n 16.6.2
-  and eslint-plugin-promise 6.6.0. The latest Standard, 17.1.0, still declares peer
-  ranges for ESLint 8, plugin-n 15/16 and plugin-promise 6; resolving the newest
-  peers produced peer-override warnings.
 - **`eqwalizer_support`:** pinned to a commit because its release tags predate the
   support code in use.
 - **CommonMark 0.31.2 and Unicode 17.0.0 inputs:** kept, because changing them
@@ -136,8 +136,8 @@ Some pins are deliberately not the latest release:
 | `make eqwalizer` | 0 | full test,analysis project, 698 seconds | `1b43ace` |
 | `rebar3 ct` with real Pandoc and markdown-rs | 1 | 2,634 executed: 2,631 passed, 3 failed, 0 skipped | `1b43ace` |
 | `rebar3 as test dialyzer` | 1 | 179 warnings, all in test code; see below | `1b43ace` |
-| `mix compile --warnings-as-errors`, `mix test` (ExDoc) | 0 | 97 tests passed | `1b43ace` |
-| frontend `npm test`, lint and build | 0 | 19 tests passed | `913ee4a`; assets unchanged since |
+| `mix compile --warnings-as-errors`, `mix test` (ExDoc) | 0 | 97 tests passed | `03bfbe5` |
+| frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 19 tests passed; rebuild matches tracked assets | `03bfbe5` |
 
 The three CT failures are the Pandoc smoke, property and stateful comparisons.
 Pandoc omits the final newline inside fenced code. This library and markdown-rs
