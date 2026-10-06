@@ -4,7 +4,7 @@ All asset sources for `ExDoc` live in this directory. The built, ready-to-use ve
 
 To work on these assets you need [Node.js] and [npm]. The build and tests use Node 26.10.0 and npm 12.2.0.
 
-The lint configuration uses the latest `eslint-config-standard` release, which requires ESLint 8, `eslint-plugin-n` 15 or 16, and `eslint-plugin-promise` 6. These packages stay at the newest compatible releases until that configuration supports newer versions.
+The lint configuration in `eslint.config.mjs` carries the rules of `eslint-config-standard` 17.1.0 over to current ESLint, because that latest release still requires ESLint 8. Formatting rules come from `@stylistic/eslint-plugin` and import rules from `eslint-plugin-import-x`.
 
 Assets are built with [esbuild], which, along with the JavaScript linter and test-runner, is set as a dependency in the assets `package.json` and installed via [npm]:
 
