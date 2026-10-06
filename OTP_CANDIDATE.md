@@ -104,11 +104,12 @@ permits any image source. Other compile options are `default_line_ending`, the
   for its named-reference table in `markdown_const.hrl`.
 - Tests compare against Pandoc 3.12 (GPL-2.0-or-later) and markdown-rs 1.0.0 as
   external executables only. Neither is linked or shipped with the library.
-- `markdown_ex_doc` is based on `elixir-lang/ex_doc` at
-  `281d449e820e8b46aa30c18a91ad49073599fb97` (Apache-2.0); see
+- `markdown_ex_doc` incorporates ExDoc v0.40.4 at
+  `80270f3a4c4fe0d85c4b86029128e50995fcc21a` (Apache-2.0); see
   [UPSTREAM.md](apps/markdown_ex_doc/UPSTREAM.md). Its asset lint configuration
   carries the rules of `eslint-config-standard` 17.1.0 (MIT), attributed in
-  `apps/markdown_ex_doc/assets/eslint.config.mjs`.
+  `apps/markdown_ex_doc/assets/eslint.config.mjs`. The Remix Icon font and
+  collection have upstream's Remix Design Apache-2.0 `.license` notices.
 
 ## Compatibility
 
@@ -120,13 +121,21 @@ and npm 12.2.0. `eqwalizer_support` is pinned at
 `01f151ca206bb019db0999a2c9c8c8aaae79bbab`, and Erlang.mk is generated from
 `beafddd3f722d8cacf857e0fed205e66d8a7a064`. Every direct ExDoc frontend
 dependency is at its latest release as of 2026-10-05, including ESLint 10.12.0
-and handlebars 4.7.10.
+and handlebars 4.7.10. The vendored ExDoc incorporates v0.40.4; its partial
+feature parity is documented in [PARITY.md](apps/markdown_ex_doc/PARITY.md).
 
-Some pins are deliberately not the latest release:
+Pinned inputs:
+
 - **`eqwalizer_support`:** pinned to a commit because its release tags predate the
   support code in use.
-- **CommonMark 0.31.2 and Unicode 17.0.0 inputs:** kept, because changing them
-  changes parser behaviour.
+- **CommonMark 0.31.2:** the [latest published spec](https://spec.commonmark.org/),
+  not an outdated dependency exception.
+- **Unicode 17.0.0:** retained to match OTP 29.1.1's Unicode 17 tables
+  (`unicode_util:spec_version/0` returns `{17, 0}`). The parser uses OTP's
+  `string:casefold/1`, `lowercase/1`, and `uppercase/1`, so its generated tables
+  must stay aligned with that runtime.
+  [Unicode 18.0.0](https://www.unicode.org/versions/Unicode18.0.0/) was released
+  on 2026-09-16; adopting it requires a coordinated runtime/data change.
 
 | Command | Exit | Result | Revision |
 | --- | ---: | --- | --- |
@@ -136,8 +145,8 @@ Some pins are deliberately not the latest release:
 | `make eqwalizer` | 0 | full test,analysis project, 698 seconds | `1b43ace` |
 | `rebar3 ct` with real Pandoc and markdown-rs | 1 | 2,634 executed: 2,631 passed, 3 failed, 0 skipped | `1b43ace` |
 | `rebar3 as test dialyzer` | 1 | 179 warnings, all in test code; see below | `1b43ace` |
-| `mix compile --warnings-as-errors`, `mix test` (ExDoc) | 0 | 97 tests passed | `03bfbe5` |
-| frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 19 tests passed; rebuild matches tracked assets | `03bfbe5` |
+| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 103 tests passed | `eb6c019` |
+| frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 24 tests passed; two builds produce the same 16 assets | `eb6c019` |
 
 The three CT failures are the Pandoc smoke, property and stateful comparisons.
 Pandoc omits the final newline inside fenced code. This library and markdown-rs
