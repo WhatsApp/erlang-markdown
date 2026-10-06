@@ -34,10 +34,17 @@ registered lexer. The Markdown adapter also handles Earmark's multiword fences,
 unbalanced brackets inside links, and padded/marker-only list behavior. Forty
 exact reference fixtures cover these cases. Native parser behavior is unchanged.
 
-Full self-doc output parity remains required: complete file/EPUB comparisons
-still report producer, attribute, manifest, index and asset differences. Elixir
-retriever support and the OTP-source/top-100 Hex comparisons remain required
-work; the fork boundaries above do not waive them.
+Generated documentation names the mirrored release, `ExDoc v0.40.4`, as its
+producer, exactly as that release does; the application keeps its own version.
+Formatters record `.build` manifests and redirects as upstream does, and JSON
+payload keys follow the order recorded inside the release escript.
+
+Full self-doc output parity remains required. Complete comparisons now differ
+only in four frontend assets built from upstream's unchanged sources with newer
+handlebars, swup, @swup/a11y-plugin and @fontsource/lato releases, plus the
+pages and manifest that name them. Elixir retriever support and the
+OTP-source/top-100 Hex comparisons remain required work; the fork boundaries
+above do not waive them.
 
 The reference comparison uses the release's `ex_doc_otp_29` escript, SHA-256
 `a7380157280beba3e8772edc9070f114681a807ab51cea5143516afff5ef12c8`, verified

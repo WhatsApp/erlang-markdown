@@ -145,18 +145,25 @@ Pinned inputs:
 | `make eqwalizer` | 0 | full test,analysis project, 698 seconds | `1b43ace` |
 | `rebar3 ct` with real Pandoc and markdown-rs | 1 | 2,634 executed: 2,631 passed, 3 failed, 0 skipped | `1b43ace` |
 | `rebar3 as test dialyzer` | 1 | 179 warnings, all in test code; see below | `1b43ace` |
-| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 153 tests passed, including 40 reference fixtures and an HTML-token source-byte check; dependency `makeup_c` emits an uppercase-sigil deprecation during its fresh build | `403c0b9` |
+| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 184 tests passed, including 70 reference fixtures and an HTML-token source-byte check; dependency `makeup_c` emits an uppercase-sigil deprecation during its fresh build | `69f4946` |
 | frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 24 tests passed; two builds reproduce the same 16 assets | `3b68283` |
 
-The reopened ExDoc requirement is still incomplete. Identical self-doc inputs
-produce all expected pages, with 168/168 HTML main elements and 166/166 EPUB
-bodies matching under the diagnostic scope. Whole-artifact comparison still
-fails: only 3 files and 6 of 172 EPUB entries are byte-equal. Manifests, producer
-metadata, empty attributes, index serialization and HTML assets still differ.
-Both engines also lose the unknown-language fixture's terminal newline; its
-separate source-preservation assertion remains a failure. All text, including
-preformatted whitespace, remains significant. Erlang/OTP 29
-source-doc parity and the frozen top-100 Hex package comparison remain pending.
+The reopened ExDoc requirement is still incomplete. On identical self-doc inputs
+at `69f4946`, both engines write the same 180 file names; build manifests,
+sidebar/search payloads, the redirect page and the whole EPUB (172/172 entries)
+are byte-identical, the EPUB under a wall clock pinned identically for both
+because OTP's `zip` ignores `SOURCE_DATE_EPOCH`. The complete comparison still
+fails on four frontend assets — the HTML JavaScript bundle, Erlang CSS and two
+Lato latin-ext fonts — and on the 168 files that name them; every other byte
+matches. Those assets come from frontend sources identical to v0.40.4 built with
+newer handlebars, swup, @swup/a11y-plugin and @fontsource/lato releases: the
+release's own lockfile reproduces its assets exactly, so byte parity here
+conflicts with keeping the latest dependencies. Both engines also lose the
+unknown-language fixture's terminal newline (Earmark at parse time, the adapter
+when mapping mdast); its separate source-preservation assertion remains a
+failure. All text, including preformatted whitespace, remains significant.
+Erlang/OTP 29 source-doc parity and the frozen top-100 Hex package comparison
+remain pending.
 See [PARITY.md](apps/markdown_ex_doc/PARITY.md) for exact scope and open cases.
 These ExDoc changes leave the parser, core tests and frontend inputs unchanged;
 the earlier core analysis and performance qualifications below remain applicable.
