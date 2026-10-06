@@ -8,25 +8,45 @@ escript on OTP 29.1.1 / Elixir 1.20.4. The reference and fork render the same
 162 parser BEAM files, their exact compiler `Docs` chunks, two extras, and
 `docs.config`. Both generate the same 168 HTML page names and an EPUB containing
 all 162 modules. Exact commands, inputs, output trees and comparison results are
-retained under the md-7 harness's `experiments/013-exdoc-upgrade/` directory.
+retained under the md-7 harness's `experiments/014-exdoc-self-parity/` directory.
 
 The v0.40.4 update's package links, Makeup group IDs, `api_reference_noindex`,
 EPUB identifier and `SOURCE_DATE_EPOCH` metadata agree with the reference.
-ExUnit passes 103 tests; the frontend passes 24 tests, including upstream's five
-navigation tests. Two frontend builds produce the same 16 assets.
+At `3b68283`, ExUnit passes 112 tests; the frontend passes 24 tests, including
+upstream's five navigation tests. Two frontend builds reproduce all 16 existing
+assets. A fresh compile and test run pass with `--warnings-as-errors`; the latest
+`makeup_c` 0.1.1 dependency emits an uppercase-sigil deprecation during its build.
 
-Full output parity remains partial: no HTML page is byte-identical, the exact
-main-element tag/attribute and text comparisons each agree on 1/168 pages, and
-decoded sidebar/search payloads differ. Exact `<pre>` text agrees on 161/168
-pages. The reference emits 55 warnings and the fork 48, including unresolved doc
-references and README links to files outside the two-extra fixture; the reference
-also warns about seven unclosed fences. Both render commands exit 0.
+Full output parity remains open. HTML main elements, including their footers,
+agree on 165/168 pages; EPUB bodies agree on 163/166 pages. These comparisons
+preserve all text and whitespace, except producer attribution, empty `class` and
+`title` attributes, and the content hash in the search-index script filename.
+Decoded sidebar payloads now agree, and search records and ordering agree after
+excluding producer name/version. No complete HTML page is byte-identical.
+Exact `<pre>` text agrees on 167/168 HTML pages and 165/166 EPUB pages.
+
+The three unequal pages are `markdown_mdx_signal` (multiword fence info),
+`markdown_construct_label_end` (HTML attribute highlighting), and
+`markdown_construct_gfm_footnote_definition` (HTML highlighting and a closing
+bracket inside a link's code span). Complete results are in
+`parity/comparison-final.json`; small exact input/output reproductions are in
+`open-cases-comparison.json`. The latter also exposes differences in padded task
+lists, marker-only list openers, HTML comments and entities. These remain failures.
+The reference emits 55 warnings and the fork 48, including unresolved doc
+references, README links outside the two-extra fixture and seven reference-only
+unclosed-fence warnings. Both render commands exit 0.
 
 An additional strict source-whitespace assertion exits 1: both renderers emit
 `"  first\n    second"` for a fenced block whose source ends in `\n`. Its failed
 records and the complete comparison result are retained; code whitespace is not
 normalized away. This is separate from the parser HTML/Pandoc comparator.
 The parser's HTML renderer retains that newline, as a separate diagnostic confirms.
+Shell fences now retain their final newline through the registered shell lexer;
+this does not resolve the unknown-language fixture above.
+
+The required comparison sequence remains self-docs, Erlang/OTP 29 source docs,
+then all 100 Hex packages by total downloads. The latter two stages have not been
+run, and the Hex ranking and exact package versions have not yet been frozen.
 
 In the table below, "done" means the feature is implemented, not that all of its
 output matches upstream. The fork boundaries are listed in [UPSTREAM.md](UPSTREAM.md).
@@ -34,12 +54,12 @@ output matches upstream. The fork boundaries are listed in [UPSTREAM.md](UPSTREA
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Markdown parser adapter | done | Same-VM Erlang parser adapter covers CommonMark plus current GFM extensions. |
-| Inline code | done | Inline code spans are tagged `<code class="inline">` to match EarmarkParser, so ExDoc's `code.inline` styling applies. |
-| Extras | done | Markdown extras render as standalone pages with upstream-shaped `top-content`, `heading-with-actions`, source `icon-action`, and `bottom-actions` previous/next navigation. URL-only extras are excluded from local previous/next navigation. |
+| Inline code | done | Inline spans use `<code class="inline">` and Earmark's whitespace folding, including line breaks. This behavior is confined to the ExDoc adapter. |
+| Extras | done | The upstream EEx template supplies exact page whitespace, source links, and previous/next navigation. The self-doc README and feature pages now match the reference main elements. URL-only extras are excluded from local previous/next navigation. |
 | Main page | done | When `:main` resolves to an extra, `index.html` is an immediate redirect to that extra's standalone page. Otherwise the API index is used. |
 | Module pages | partial | Compiler `Docs` chunks for EEP-59 `-doc` / `-moduledoc` attributes feed the retriever as `text/markdown`, including `markdown`'s prose moduledoc. All 162 module page names agree with the reference; content differences remain. |
 | API Reference page | done | `api-reference.html` uses the upstream template and module summary rows; README-as-index works when configured as `:main`. `api_reference_noindex` defaults to false and, when enabled, adds noindex to the API page without changing module-page indexing. |
-| Function/type specs | done | Type and function declarations are hydrated from BEAM abstract code, render as upstream-shaped `<div class="specs"><pre>…</pre></div>` blocks, and run through the Erlang typespec autolinker so local, remote, and built-in types link like upstream ExDoc. |
+| Function/type specs | done | Declarations from BEAM abstract code render in upstream-shaped spec blocks with typespec autolinks. Opaque types expose only the declaration head; optional callbacks carry the upstream annotation. Entry ordering uses upstream's natural numeric sort. |
 | Per-entry source links | done | Function/type/callback details render upstream-shaped "View Source" `icon-action` links using compiler `source_path` plus each entry's `source_anno`. |
 | Not-found page | done | `404.html` is generated with the normal shell, `noindex`, and an API Reference link when enabled. |
 | Asset bundle | done | Built HTML CSS, JS, and referenced fonts from `formatters/html/dist` copy into `doc/dist/`; the fork now copies only the selected `proglang` CSS and referenced HTML assets. |
@@ -50,12 +70,12 @@ output matches upstream. The fork boundaries are listed in [UPSTREAM.md](UPSTREA
 | Reference-style links | done | Markdown link and image references resolve through document definitions instead of rendering fallback literal reference text. |
 | Autolinks | done | Doc-reference autolinking ported from upstream (`Markdown.ExDoc.Refs`, `Markdown.ExDoc.Autolink`, `Markdown.ExDoc.Language` + `Markdown.ExDoc.Language.Erlang`, run via `Markdown.ExDoc.Autolinker`). Inline-code refs (`` `fn/arity` ``, `` `mod:fn/arity` ``, `` `t:type/arity` ``, `` `c:cb/arity` ``, `` `m:module` ``), autoimported BIFs, built-in types, custom `` [text](`ref`) `` links, relative extra links, and Erlang typespec references all resolve; unresolved refs are left unlinked (or removed + warned for custom links). |
 | Admonitions | partial | ExDoc-style blockquote admonitions (`> #### Warning {: .warning}` and sibling classes) are normalized to upstream-shaped `<section role="note" class="admonition ...">` AST. |
-| Makeup highlighting | done | Formatter-side highlighting runs after autolinking via `Markdown.ExDoc.DocAST.highlight/3`, using Makeup's Erlang/Elixir lexer packages and upstream's shell-prompt lexer behavior. Group IDs use v0.40.4's reproducible prefix, preserving an explicit lexer prefix. Generated pages emit `class="makeup erlang"` token spans; unknown languages pass through unchanged. |
+| Makeup highlighting | partial | Erlang, Elixir, HTML 1.0.0 and C 0.1.1 lexers start with the application; shell/console/sh/bash/zsh aliases use the upstream shell lexer. Group IDs use v0.40.4's reproducible prefix, preserving explicit prefixes. HTML text tokens retain the reference's string colour, but the newer HTML lexer segments quoted attributes, comments and entities differently. Unknown languages pass through unchanged. |
 | Runtime asset hooks | done | `before_closing_head_tag`, `before_closing_body_tag`, and `before_closing_footer_tag` from `docs.config` are threaded through the CLI and normalized (`{m,f,a}` \| map \| arity-1 fn, mirroring upstream `normalize_callback/1`) into the head/body/footer templates. This is how custom runtime JS/CSS (KaTeX, Mermaid, Vega-Lite, etc.) is injected. |
 | KaTeX | done | Following the upstream model, ExDoc renders no math itself: inline `$x$` and display `$$…$$` are preserved as source notation by the adapter, and a KaTeX runtime is enabled by injecting `renderMathInElement` via `before_closing_head_tag`/`before_closing_body_tag` (it listens on the bundled `exdoc:loaded` event). |
 | Mermaid | done | Following the upstream model, a `mermaid` fence renders as `<pre><code class="mermaid">` (adapter emits the class; the highlight pass leaves unknown languages untouched), matching the `pre code.mermaid` runtime selector. The Mermaid runtime is enabled via `before_closing_body_tag` or the `markdown_ex_doc` `with_mermaid` convenience, which feeds the same hook. |
 | Cheatsheet | done | `.cheatmd` extras are recognized, render on `page-cheatmd`, expose the print action, and wrap H2/H3 ranges with upstream-shaped `<section class="h2">` / `<section class="h3">` cheatsheet sections while preserving autolink/highlight order. |
-| Livebook | partial | Livebook output comments before fenced code mark the following code block with the `output` class; full `.livemd` rendering is not ported yet. |
+| Livebook | partial | Output comments mark code blocks with the `output` class. `.livemd` extras expose the Run in Livebook badge and copy the source download; a regression checks both. Full Livebook corpus parity has not been established. |
 | Dark/light theme | partial | Upstream theme assets are shipped. Interactive browser behavior is not established by the command-based comparison. |
-| ePub | partial | Real `<project>.epub` archives include metadata, nav, title, extras, modules and assets. The project/version identifier and `SOURCE_DATE_EPOCH` modification time match v0.40.4. Full archive byte/content parity remains unestablished. |
-| List tightness | done | Tight list items render without paragraph wrappers, matching upstream spacing; loose lists keep their `<p>` wrappers. |
+| ePub | partial | Archives include metadata, nav, title, extras, modules and assets. Highlighting uses upstream's `<samp>` tokens. The identifier, reproducible time and entry names agree; three XHTML bodies differ. Full archive byte/content parity remains unestablished. |
+| List tightness | done | Tight items omit paragraph wrappers, loose items retain them, and source padding after the first marker separator is preserved, including nested and Unicode input. Padded task lists and marker-only openers still differ. |

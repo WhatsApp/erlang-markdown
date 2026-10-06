@@ -145,8 +145,17 @@ Pinned inputs:
 | `make eqwalizer` | 0 | full test,analysis project, 698 seconds | `1b43ace` |
 | `rebar3 ct` with real Pandoc and markdown-rs | 1 | 2,634 executed: 2,631 passed, 3 failed, 0 skipped | `1b43ace` |
 | `rebar3 as test dialyzer` | 1 | 179 warnings, all in test code; see below | `1b43ace` |
-| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 103 tests passed | `eb6c019` |
-| frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 24 tests passed; two builds produce the same 16 assets | `eb6c019` |
+| `mix compile --warnings-as-errors`, `mix test --warnings-as-errors` (ExDoc) | 0 | 112 tests passed; dependency `makeup_c` emits an uppercase-sigil deprecation during its fresh build | `3b68283` |
+| frontend `npm ci`, `npm outdated`, lint, `npm test` and build | 0 | no peer overrides or outdated direct dependencies; 24 tests passed; two builds reproduce the same 16 assets | `3b68283` |
+
+The reopened ExDoc requirement is still incomplete. Identical self-doc inputs
+produce all expected pages, with 165/168 HTML main elements and 163/166 EPUB
+bodies matching after explicit cosmetic exceptions; three pages still differ.
+All text, including preformatted whitespace, remains significant. Erlang/OTP 29
+source-doc parity and the frozen top-100 Hex package comparison remain pending.
+See [PARITY.md](apps/markdown_ex_doc/PARITY.md) for exact scope and open cases.
+These ExDoc changes leave the parser, core tests and frontend inputs unchanged;
+the earlier core analysis and performance qualifications below remain applicable.
 
 The three CT failures are the Pandoc smoke, property and stateful comparisons.
 Pandoc omits the final newline inside fenced code. This library and markdown-rs
