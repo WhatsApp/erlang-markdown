@@ -29,7 +29,8 @@ ProjectDir = rebar_file_utils:absolute_path(filename:join([AppDir, "..", ".."]))
 
 FileNameList = ["CHANGELOG.md", "CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "LICENSE.md", "README.md"],
 
-Sources = [filename:join([ProjectDir, FileName]) || FileName <- FileNameList],
+AllSources = [filename:join([ProjectDir, FileName]) || FileName <- FileNameList],
+Sources = [Source || Source <- AllSources, filelib:is_file(Source)],
 Dest = AppDir,
 Options = [{dereference, true}],
 ok = rebar_file_utils:cp_r(Sources, Dest, Options),
